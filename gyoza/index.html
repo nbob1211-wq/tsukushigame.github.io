@@ -1,0 +1,2332 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>一粒入魂！餃子キャッチ</title>
+    <style>
+      button, [role="button"] { min-height: 2.25rem; }
+
+      :root {
+        --bg: #fdf3e3;
+        --panel: #fffaf0;
+        --ink: #33231a;
+        --ink-soft: #7a5c48;
+        --accent: #d63c2a;
+        --accent-deep: #a8231a;
+        --gold: #e79b1e;
+        --line: #e8d3b5;
+        --stage-top: #8f1f16;
+        --stage-bottom: #5f130d;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #1d1210;
+          --panel: #2b1a15;
+          --ink: #f6e8d8;
+          --ink-soft: #c9a582;
+          --accent: #f0563a;
+          --accent-deep: #c93a26;
+          --gold: #f0ab2e;
+          --line: #4a2f24;
+          --stage-top: #6e1710;
+          --stage-bottom: #3d0c07;
+        }
+      }
+
+      * { box-sizing: border-box; }
+      html, body {
+        margin: 0; padding: 0;
+        height: 100%;
+        overflow: hidden;
+        overscroll-behavior: none;
+      }
+      body {
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", "Yu Gothic UI", "Noto Sans JP", sans-serif;
+        -webkit-tap-highlight-color: transparent;
+        position: fixed;
+        inset: 0;
+        width: 100%;
+      }
+      .wrap {
+        max-width: 480px;
+        margin: 0 auto;
+        height: 100vh;
+        height: 100dvh;
+        padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+        overflow: hidden;
+      }
+
+      /* ---------- HUD（1行・高さ完全固定） ---------- */
+      .hud {
+        display: flex;
+        gap: 6px;
+        align-items: stretch;
+        flex: 0 0 46px;
+        height: 46px;
+        overflow: hidden;
+      }
+      .hud .box {
+        background: var(--panel);
+        border: 2px solid var(--line);
+        border-radius: 10px;
+        padding: 3px 8px;
+        min-width: 0;
+        height: 100%;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        white-space: nowrap;
+      }
+      .hud .box:nth-child(1) { flex: 1.25 0 0; }
+      .hud .box:nth-child(2) { flex: 0.72 0 0; }
+      .hud .box:nth-child(3) { flex: 1 0 0; }
+      .hud .label { font-size: 9px; color: var(--ink-soft); letter-spacing: 0; flex: 0 0 auto; white-space: nowrap; }
+      .hud .value { font-size: 15px; font-weight: 800; line-height: 1.15; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: visible; text-overflow: clip; flex: 0 0 auto; }
+      #timeValue { overflow: visible; text-overflow: clip; white-space: nowrap; flex: 0 0 auto; }
+      @media (max-width: 430px) {
+        .hud { gap: 4px; }
+        .hud .box { padding: 3px 5px; gap: 3px; }
+        .hud .value { font-size: 14px; }
+        .hud .value small { font-size: 9px; }
+      }
+      .hud .value small { font-size: 11px; font-weight: 700; color: var(--ink-soft); }
+      .hud .value.danger { color: var(--accent); }
+      #score { display: inline-block; min-width: 3ch; text-align: right; }
+      #insideCount { display: inline-block; min-width: 1ch; text-align: right; }
+      .gauge-box { flex: 1 1 0; display: flex; flex-direction: column; justify-content: center; }
+      .gauge-head { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; white-space: nowrap; overflow: hidden; }
+      .gauge-head .pct { font-size: 15px; font-weight: 900; font-variant-numeric: tabular-nums; flex: 0 0 auto; }
+      .gauge-head .pct small { font-size: 10px; color: var(--ink-soft); font-weight: 700; }
+      .gauge-head .combo { font-size: 10px; color: var(--ink-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 1 1 auto; }
+      .gauge {
+        position: relative;
+        height: 11px;
+        margin-top: 2px;
+        border-radius: 999px;
+        background: color-mix(in srgb, var(--line) 55%, transparent);
+        overflow: hidden;
+      }
+      .gauge .fill {
+        position: absolute; inset: 0 auto 0 0;
+        width: 0%;
+        border-radius: 999px;
+        background: linear-gradient(90deg, #7fb069, #e79b1e 68%, #d63c2a 90%);
+        transition: width .18s ease;
+      }
+      .gauge .burstzone {
+        position: absolute; top: 0; bottom: 0;
+        right: 0; width: 3px;
+        background: #ff5252;
+        pointer-events: none;
+      }
+      .gauge.warn { animation: gaugePulse .45s ease-in-out infinite alternate; }
+      @keyframes gaugePulse { from { box-shadow: 0 0 0 0 rgba(214,60,42,0); } to { box-shadow: 0 0 0 3px rgba(214,60,42,.55); } }
+      @media (prefers-reduced-motion: reduce) { .gauge.warn { animation: none; } }
+      /* ---------- 実況＆餃子の一言（1行・高さ完全固定） ---------- */
+      .talk { display: flex; gap: 6px; align-items: stretch; flex: 0 0 40px; height: 40px; overflow: hidden; }
+      .talk .commentary { flex: 1.2 1 0; min-width: 0; }
+      .talk .gyoza-say { flex: 1 1 0; min-width: 0; }
+      .commentary {
+        background: var(--ink);
+        color: #ffe9c9;
+        border-radius: 12px;
+        padding: 5px 9px;
+        font-size: 13px;
+        font-weight: 700;
+        height: 100%;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        line-height: 1.35;
+      }
+      #commentaryText {
+        flex: 1 1 auto;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .commentary .mic {
+        flex: 0 0 auto;
+        background: var(--accent);
+        color: #fff;
+        font-size: 11px;
+        font-weight: 800;
+        border-radius: 6px;
+        padding: 3px 7px;
+        letter-spacing: .1em;
+      }
+      /* 実況更新の合図は色の明滅のみ（サイズは一切変えない） */
+      .commentary.pop { animation: pop .25s ease; }
+      @keyframes pop { 0% { filter: brightness(1.25); } 100% { filter: brightness(1); } }
+      .gyoza-say {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        background: var(--panel);
+        border: 2px solid var(--line);
+        border-radius: 12px;
+        padding: 4px 9px;
+        font-size: 12px;
+        font-weight: 700;
+        height: 100%;
+        overflow: hidden;
+        line-height: 1.35;
+      }
+      .gyoza-say .face { font-size: 18px; flex: 0 0 auto; }
+      .gyoza-say .who { display: none; }
+      .gyoza-say > span:last-child {
+        flex: 1 1 auto;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      #gyozaText {
+        display: block;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      @media (prefers-reduced-motion: reduce) { .commentary.pop { animation: none; } }
+
+      /* ---------- stage ---------- */
+      .stage {
+        position: relative;
+        flex: 1 1 0;
+        min-height: 0;
+        border-radius: 18px;
+        overflow: hidden;
+        border: 3px solid var(--accent-deep);
+        background: linear-gradient(180deg, var(--stage-top), var(--stage-bottom));
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      canvas {
+        display: block;
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+      }
+
+      .big-bang {
+        position: absolute; inset: 0;
+        display: flex; align-items: center; justify-content: center;
+        pointer-events: none;
+        font-weight: 900;
+        letter-spacing: .05em;
+        text-align: center;
+        opacity: 0;
+      }
+      .big-bang.show { opacity: 1; }
+      .big-bang.god {
+        font-size: 64px;
+        color: #ffd740;
+        text-shadow: 0 0 24px rgba(255,180,0,.9), 0 4px 0 #a85b00, 0 8px 22px rgba(0,0,0,.5);
+        transform: scale(.6);
+        transition: transform .35s cubic-bezier(.2,2.2,.4,1), opacity .2s;
+      }
+      .big-bang.god.show { transform: scale(1); }
+      .big-bang.burst {
+        font-size: 58px;
+        color: #fff;
+        text-shadow: 0 0 18px rgba(255,80,40,.95), 0 4px 0 #7a1503, 0 8px 22px rgba(0,0,0,.5);
+        transform: rotate(-6deg) scale(.6);
+        transition: transform .25s cubic-bezier(.2,2.4,.4,1), opacity .15s;
+      }
+      .big-bang.burst.show { transform: rotate(-6deg) scale(1); }
+
+      .overlay {
+        position: absolute; inset: 0; z-index: 20;
+        display: flex; flex-direction: column;
+        align-items: center; justify-content: flex-start;
+        text-align: center;
+        padding: 10px 10px 8px;
+        background: #2b0f09;
+        color: #ffedd6;
+        gap: 5px;
+        overflow: hidden;
+        touch-action: none;
+        height: 100%;
+        max-height: 100%;
+      }
+      .overlay[hidden] { display: none; }
+      .overlay h2 { margin: 0; font-size: 19px; font-weight: 900; flex: 0 0 auto; line-height: 1.2; position: relative; z-index: 1; }
+      .overlay p { margin: 0; font-size: 12px; line-height: 1.45; color: #ffd9ae; max-width: 34em; }
+      .overlay .title-name {
+        font-size: 11px; font-weight: 800; color: #ffd9ae; flex: 0 0 auto; line-height: 1.2;
+      }
+      .overlay .title-name b {
+        display: block;
+        font-size: 22px;
+        color: #ffc93c;
+        letter-spacing: .03em;
+        margin-top: 1px;
+        line-height: 1.15;
+      }
+      .overlay.rarity-rare .title-name b { font-size: 24px; text-shadow: 0 0 14px rgba(255,180,0,.55); }
+      .overlay.rarity-epic .title-name b { font-size: 26px; text-shadow: 0 0 18px rgba(255,150,40,.8); }
+      .overlay.rarity-legendary .title-name b { font-size: 28px; color: #ffe873; text-shadow: 0 0 22px rgba(255,200,0,.95), 0 3px 0 #a85b00; }
+      .rarity-tag { flex: 0 0 auto; font-size: 10px; font-weight: 900; letter-spacing: .08em; color: #2b0f09; background: #ffc93c; border-radius: 999px; padding: 2px 9px; line-height: 1.4; }
+      .rarity-tag.epic { background: #ff9a3c; color: #fff; }
+      .rarity-tag.legendary { background: linear-gradient(90deg,#ffe873,#ffb300); color: #5a3200; box-shadow: 0 0 16px rgba(255,200,0,.8); }
+      .girigiri-badge { flex: 0 0 auto; width: 100%; max-width: 360px; border: 2px dashed #ff7043; background: rgba(214,60,42,.22); border-radius: 9px; padding: 5px 8px; }
+      .girigiri-badge .g-title { font-size: 15px; font-weight: 900; color: #ffb199; letter-spacing: .04em; line-height: 1.2; }
+      .girigiri-badge .g-comment { font-size: 11px; color: #ffd9ae; margin-top: 1px; line-height: 1.35; }
+      .girigiri-badge.lv3 { border-style: solid; border-color: #ff5252; background: rgba(214,60,42,.38); }
+      .girigiri-badge.lv3 .g-title { font-size: 17px; color: #fff; text-shadow: 0 0 12px rgba(255,80,40,.9); }
+      .lottery-banner { flex: 0 0 auto; width: 100%; max-width: 360px; border-radius: 9px; padding: 5px 8px; font-weight: 900; background: #fff3d6; color: #7a3b00; border: 2px solid #ffc93c; }
+      .lottery-banner .l-title { font-size: 14px; line-height: 1.25; }
+      .lottery-banner .l-desc { font-size: 11px; font-weight: 800; margin-top: 1px; line-height: 1.3; }
+      .lottery-banner.gold { background: linear-gradient(90deg,#fff6b0,#ffd94d); box-shadow: 0 0 20px rgba(255,200,0,.85); }
+      .lottery-banner.gold .l-title { font-size: 16px; }
+      .lottery-banner.none { background: transparent; color: #c9a582; border: 1px solid rgba(255,237,214,.3); font-size: 11px; font-weight: 700; padding: 3px 6px; }
+      .overlay.just-revealed .title-name b, .overlay.just-revealed .big-score { animation: donPop .6s cubic-bezier(.2,2.2,.4,1) both; }
+      .overlay.just-revealed .lottery-banner:not(.none), .overlay.just-revealed .girigiri-badge { animation: donPop .6s .12s cubic-bezier(.2,2.2,.4,1) both; }
+      .overlay.rarity-legendary.just-revealed .title-name b { animation: donPopBig .8s cubic-bezier(.2,2.4,.4,1) both; }
+      @keyframes donPop { 0% { transform: scale(.35); opacity: 0; } 60% { transform: scale(1.16); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
+      @keyframes donPopBig { 0% { transform: scale(.2) rotate(-3deg); opacity: 0; } 60% { transform: scale(1.28) rotate(1deg); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
+      @media (prefers-reduced-motion: reduce) { .overlay.just-revealed .title-name b, .overlay.just-revealed .big-score, .overlay.just-revealed .lottery-banner, .overlay.just-revealed .girigiri-badge { animation: none; } }
+      .overlay .big-score { font-size: 34px; font-weight: 900; color: #ffc93c; line-height: 1; flex: 0 0 auto; }
+      .overlay .big-score small { font-size: 14px !important; }
+      .overlay .breakdown { font-size: 11px; color: #e8c9a0; line-height: 1.4; flex: 0 0 auto; }
+      .overlay .btn { padding: 9px 20px; font-size: 15px; }
+      .overlay .btn.ghost { padding: 7px 14px; font-size: 12px; }
+      .overlay .btn-row { gap: 7px; flex: 0 0 auto; margin-top: 1px; }
+
+      .btn {
+        appearance: none;
+        border: none;
+        cursor: pointer;
+        font: inherit;
+        font-weight: 800;
+        border-radius: 999px;
+        padding: 12px 28px;
+        font-size: 17px;
+        background: var(--accent);
+        color: #fff;
+        box-shadow: 0 4px 0 var(--accent-deep);
+        text-decoration: none;
+        display: inline-block;
+      }
+      .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--accent-deep); }
+      .btn.ghost {
+        background: transparent;
+        color: #ffedd6;
+        border: 2px solid rgba(255,237,214,.6);
+        box-shadow: none;
+        font-size: 14px;
+        padding: 9px 20px;
+      }
+      .btn-row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+
+      .hint {
+        font-size: 11px;
+        color: var(--ink-soft);
+        text-align: center;
+        line-height: 1.55;
+        flex: 0 0 auto;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .result-gyoza {
+        display: block;
+        width: 136px;
+        max-width: 54%;
+        height: auto;
+        margin: 0 auto;
+        flex: 0 1 auto;
+        min-height: 0;
+        position: relative;
+        z-index: 0;
+      }
+      .hint b { color: var(--accent); }
+
+      /* ---------- アクションバー（包むボタン） ---------- */
+      .action-bar {
+        display: flex;
+        gap: 9px;
+        align-items: stretch;
+        flex: 0 0 auto;
+      }
+      .wrap-btn {
+        appearance: none;
+        border: none;
+        cursor: pointer;
+        font: inherit;
+        flex: 1 1 auto;
+        min-height: 58px;
+        border-radius: 16px;
+        background: var(--accent);
+        color: #fff;
+        font-size: 24px;
+        font-weight: 900;
+        letter-spacing: .12em;
+        box-shadow: 0 5px 0 var(--accent-deep);
+        user-select: none;
+        -webkit-user-select: none;
+        touch-action: manipulation;
+      }
+      .wrap-btn:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--accent-deep); }
+      .wrap-btn:disabled { opacity: .45; box-shadow: 0 5px 0 var(--accent-deep); transform: none; }
+      .wrap-btn .sub { display: block; font-size: 11px; font-weight: 700; letter-spacing: .04em; opacity: .9; margin-top: 1px; }
+      .zukan-btn {
+        appearance: none;
+        cursor: pointer;
+        font: inherit;
+        flex: 0 0 auto;
+        min-height: 58px;
+        border-radius: 16px;
+        background: var(--panel);
+        color: var(--ink);
+        border: 2px solid var(--line);
+        font-size: 14px;
+        font-weight: 800;
+        padding: 0 16px;
+        touch-action: manipulation;
+      }
+      .zukan-btn:active { transform: translateY(2px); }
+
+      /* ---------- zukan（ボトムシート） ---------- */
+      .zukan {
+        position: fixed;
+        left: 50%;
+        transform: translateX(-50%);
+        bottom: 0;
+        width: min(480px, 100%);
+        max-height: 74vh;
+        max-height: 74dvh;
+        overflow-y: auto;
+        touch-action: pan-y;
+        z-index: 60;
+        background: var(--panel);
+        border: 2px solid var(--line);
+        border-bottom: none;
+        border-radius: 18px 18px 0 0;
+        box-shadow: 0 -10px 34px rgba(0,0,0,.35);
+        padding: 12px 12px calc(14px + env(safe-area-inset-bottom));
+      }
+      .zukan[hidden] { display: none; }
+      .zukan-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+      .zukan-close {
+        appearance: none;
+        cursor: pointer;
+        font: inherit;
+        background: var(--accent);
+        color: #fff;
+        border: none;
+        border-radius: 999px;
+        font-size: 13px;
+        font-weight: 800;
+        padding: 7px 16px;
+        min-height: 2.25rem;
+      }
+      .zukan h3 { margin: 0 0 4px; font-size: 16px; font-weight: 900; }
+      .zukan .lead { margin: 0 0 10px; font-size: 12px; color: var(--ink-soft); line-height: 1.6; }
+      .zukan-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+      @media (max-width: 380px) { .zukan-grid { grid-template-columns: 1fr; } }
+      .zukan-item {
+        border: 2px solid var(--line);
+        border-radius: 12px;
+        padding: 8px 10px;
+        display: flex;
+        gap: 9px;
+        align-items: flex-start;
+      }
+      .zukan-item.rare { border-color: var(--gold); background: color-mix(in srgb, var(--gold) 9%, var(--panel)); }
+      .zukan-item .dot {
+        flex: 0 0 auto;
+        width: 30px; height: 30px;
+        border-radius: 50%;
+        margin-top: 1px;
+        border: 2px solid rgba(0,0,0,.18);
+      }
+      .zukan-item .name { font-weight: 800; font-size: 14px; }
+      .zukan-item .name .tag {
+        font-size: 10px; font-weight: 800; color: #fff; background: var(--gold);
+        border-radius: 4px; padding: 1px 5px; margin-left: 5px; vertical-align: 2px;
+      }
+      .zukan-item .name .tag.hot { background: var(--accent); }
+      .zukan-item .desc { font-size: 12px; color: var(--ink-soft); line-height: 1.5; }
+      .zukan-item .count { font-size: 12px; font-weight: 800; color: var(--accent); white-space: nowrap; }
+
+      /* 背の低い画面ではさらに詰めて1画面に収める */
+      @media (max-height: 720px) {
+        .overlay { gap: 4px; padding: 8px 8px 6px; }
+        .overlay h2 { font-size: 17px; }
+        .overlay .big-score { font-size: 29px; }
+        .overlay .title-name b { font-size: 20px; }
+        .overlay.rarity-rare .title-name b { font-size: 21px; }
+        .overlay.rarity-epic .title-name b { font-size: 22px; }
+        .overlay.rarity-legendary .title-name b { font-size: 24px; }
+        .result-gyoza { width: 108px; }
+        .result-comment { font-size: 11px; padding: 5px 8px; }
+      }
+      @media (max-height: 600px) {
+        .overlay { gap: 3px; padding: 6px 8px 5px; }
+        .overlay h2 { font-size: 15px; }
+        .overlay .big-score { font-size: 25px; }
+        .overlay .title-name b { font-size: 18px; }
+        .result-gyoza { width: 84px; }
+        .girigiri-badge .g-title { font-size: 13px; }
+        .lottery-banner .l-title { font-size: 12px; }
+      }
+
+      .result-comment {
+        flex: 0 1 auto;
+        width: 100%;
+        max-width: 380px;
+        font-size: 12px;
+        font-weight: 700;
+        line-height: 1.45;
+        color: #ffe9c9;
+        background: rgba(255,250,240,.09);
+        border: 1px solid rgba(255,237,214,.28);
+        border-radius: 9px;
+        padding: 6px 9px;
+        text-align: left;
+        min-height: 0;
+      }
+      .result-comment:empty { display: none; }
+      .result-zukan {
+        width: 100%;
+        flex: 0 1 auto;
+        min-height: 0;
+        overflow: hidden;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        justify-content: center;
+        align-content: flex-start;
+        text-align: left;
+      }
+      .result-zukan .zukan-item {
+        background: rgba(255,250,240,.08);
+        border: 1px solid rgba(255,237,214,.25);
+        color: #ffedd6;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 3px 8px 3px 5px;
+        border-radius: 999px;
+        flex: 0 0 auto;
+        max-width: 100%;
+      }
+      .result-zukan .zukan-item .dot { width: 12px; height: 12px; border-width: 1px; margin-top: 0; flex: 0 0 auto; }
+      .result-zukan .zukan-item .name { font-size: 11px; font-weight: 700; white-space: nowrap; }
+      .result-zukan .zukan-item .desc { color: #e8c9a0; }
+      .result-zukan .zukan-item .count { color: #ffc93c; font-size: 11px; font-weight: 800; white-space: nowrap; }
+      .result-zukan .none { font-size: 11px; color: #e8c9a0; text-align: center; padding: 2px 6px; width: 100%; }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <!-- HUD（1行） -->
+      <div class="hud">
+        <div class="box">
+          <div class="label">スコア</div>
+          <div class="value"><span id="score">0</span><small> 点</small></div>
+        </div>
+        <div class="box">
+          <div class="label">具</div>
+          <div class="value"><span id="insideCount">0</span><small> 種</small></div>
+        </div>
+        <div class="box">
+          <div class="label">残り</div>
+          <div class="value" id="timeValue">45<small> 秒</small></div>
+        </div>
+        <div class="box gauge-box">
+          <div class="gauge-head">
+            <span class="label">パンパン度</span>
+            <span class="pct"><span id="fillPct">0</span><small> %</small></span>
+          </div>
+          <div class="gauge" id="gauge"><div class="fill" id="fillBar"></div><div class="burstzone"></div></div>
+        </div>
+      </div>
+
+      <!-- 実況＆餃子の一言（1行） -->
+      <div class="talk">
+        <div class="commentary" id="commentary"><span class="mic">実況</span><span id="commentaryText">一粒入魂！開店です！</span></div>
+        <div class="gyoza-say"><span class="face" id="gyozaFace">🥟</span><span><span class="who">餃子の一言</span><span id="gyozaText">今日の俺は一味違うぜ…</span></span></div>
+      </div>
+
+      <!-- ステージ -->
+      <div class="stage" id="stage">
+        <canvas id="game" width="420" height="560"></canvas>
+        <div class="big-bang god" id="godText">神包み！！</div>
+        <div class="big-bang burst" id="burstText">破裂！！</div>
+
+        <div class="overlay" id="endOverlay" hidden>
+          <h2 id="endTitle">包み終わりました</h2>
+          <canvas class="result-gyoza" id="resultGyoza" width="440" height="190"></canvas>
+          <div class="rarity-tag" id="rarityTag" hidden></div>
+          <div class="title-name">この一粒の称号<b id="rankTitle">ただの餃子</b></div>
+          <div class="girigiri-badge" id="girigiriBadge" hidden><div class="g-title" id="girigiriTitle"></div><div class="g-comment" id="girigiriComment"></div></div>
+          <div class="lottery-banner" id="lotteryBanner" hidden><div class="l-title" id="lotteryTitle"></div><div class="l-desc" id="lotteryDesc"></div></div>
+          <div class="big-score"><span id="finalScore">0</span><small style="font-size:18px;"> 点</small></div>
+          <p class="result-comment" id="resultComment"></p>
+          <div class="breakdown" id="finalStats"></div>
+          <div class="result-zukan" id="resultZukan"></div>
+          <div class="btn-row">
+            <button class="btn" id="retryBtn" type="button">もう一粒つくる</button>
+            <a class="btn ghost" id="shareBtn" href="#" target="_blank" rel="noopener">Xで自慢する</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="hint">
+        ドラッグで皮を移動／速く振ると傾いて、嫌な具は端から<b>こぼして</b>捨てられる
+      </div>
+
+      <!-- アクションバー -->
+      <div class="action-bar">
+        <button class="wrap-btn" id="wrapBtn" type="button">包む！</button>
+        <button class="zukan-btn" id="zukanBtn" type="button" aria-haspopup="true" aria-expanded="false">具の図鑑</button>
+      </div>
+
+      <!-- 図鑑（ボトムシート） -->
+      <section class="zukan" id="zukanSheet" hidden>
+        <div class="zukan-head">
+          <h3>具の図鑑</h3>
+          <button class="zukan-close" id="zukanClose" type="button">閉じる</button>
+        </div>
+        <p class="lead">普通の具は安心の美味しさ。金色の枠はレアな「変な具」——入ると状態異常としてこの一粒に残り続けます。嫌なら傾けてこぼして捨てるべし。効果は自己責任。</p>
+        <div class="zukan-grid" id="zukanGrid"></div>
+      </section>
+    </div>
+
+    <script>
+      "use strict";
+
+      /* ================= 具の定義 ================= */
+      // kind: normal / hot / weird
+      // fam: うま味コンボの系統 / mass: 重さ（大きいほど転がりにくい） / fric: 摩擦（大きいほど張り付く）
+      // bounce: 跳ね / shape: ball | long（ニラ） | flat（靴下・議事録）
+      var INGREDIENTS = [
+        // ---- 普通の具 ----
+        { id:"niku",    name:"豚ひき肉",   kind:"normal", fam:"meat",  color:"#e2703a", fill:16, score:10, mass:2.2, fric:1.2, bounce:0.08, shape:"ball",
+          lines:["いい肉が入った！","肉汁の予感…！","王道の豚ひき肉！"],
+          desc:"餃子の主役。重くドスンと沈む。安定の美味しさ。" },
+        { id:"kyabetsu",name:"キャベツ",   kind:"normal", fam:"veg",   color:"#8fce62", fill:13, score:8, mass:0.7, fric:0.5, bounce:0.3, shape:"ball",
+          lines:["シャキシャキキャベツ！","甘み担当が到着！","キャベツ、いい仕事する。"],
+          desc:"軽くてふわふわ、よく転がる。甘みと食感の立役者。" },
+        { id:"nira",    name:"ニラ",       kind:"normal", fam:"veg",   color:"#3f9e4d", fill:12, score:8, mass:0.9, fric:2.2, bounce:0.05, shape:"long",
+          lines:["ニラの香りが立った！","ニラ投入、食欲ブースト！","緑のアクセント！"],
+          desc:"細長くて絡まる。香りで勝負する緑のやつ。" },
+        { id:"ninniku", name:"にんにく",   kind:"normal", fam:"aroma", color:"#f2ead8", fill:10, score:9, mass:1.1, fric:1.0, bounce:0.15, shape:"ball",
+          lines:["にんにく効いてるー！","明日が心配な香り！","パンチ担当、参上！"],
+          desc:"効く。いろんな意味で効く。" },
+        { id:"shoga",   name:"しょうが",   kind:"normal", fam:"aroma", color:"#f0c75e", fill:10, score:8, mass:1.0, fric:1.0, bounce:0.15, shape:"ball",
+          lines:["しょうがでさっぱり！","爽やか担当が来た！","口の中がリセットされる。"],
+          desc:"さっぱり爽やか担当。" },
+        { id:"shiitake",name:"しいたけ",   kind:"normal", fam:"veg",   color:"#9a6b4f", fill:12, score:9, mass:1.2, fric:1.4, bounce:0.1, shape:"ball",
+          lines:["うま味の爆弾、しいたけ！","出汁がにじむやつ！","しいたけ、渋い活躍。"],
+          desc:"うま味の爆弾。" },
+
+        // ---- 辛口 ----
+        { id:"rayu",    name:"ラー油",     kind:"hot", fam:"hot", color:"#d63c2a", fill:6, score:15, mass:0.8, fric:0.7, bounce:0.1, shape:"ball",
+          lines:["ラー油ドバーッ！この一粒は辛口2倍！","辛口モード突入！","赤いのが来た、これは熱い！"],
+          desc:"入っている間、この一粒は辛口化して最終スコア2倍。", tag:"辛口" },
+
+        // ---- 変な具（レア） ----
+        { id:"guchi",   name:"課長の愚痴", kind:"weird", fam:"work", color:"#6b5b95", fill:9, score:-30, mass:1.6, fric:1.6, bounce:0.05, shape:"ball",
+          lines:["課長の愚痴が入った…苦い…","「最近の若いもんは」風味です。","苦い。とにかく苦い。"],
+          desc:"苦い。スコア-30。入ると餃子の顔が暗くなる。嫌ならこぼせ。", tag:"変な具" },
+        { id:"zangyo",  name:"残業の疲れ", kind:"weird", fam:"work", color:"#5d6d7e", fill:14, score:5, mass:2.6, fric:1.8, bounce:0.03, shape:"ball",
+          lines:["残業の疲れがずっしり…皮の動きが重い！","重い…終電の重さだ…","疲れが具に染み込んだ。"],
+          desc:"入っている間、皮の動きが鈍くなる。具としては重め。", tag:"変な具" },
+        { id:"gijiroku",name:"会議の議事録", kind:"weird", fam:"work", color:"#b8c4ce", fill:7, score:12, mass:0.9, fric:2.4, bounce:0.02, shape:"flat",
+          lines:["議事録で皮を補強！皮が横に広がった！","誰も読まない議事録、皮としては優秀。","「前回からの持ち越し事項」入り。"],
+          desc:"紙の補強で、入っている間は皮がワイドに。", tag:"変な具" },
+        { id:"jiman",   name:"部長の自慢話", kind:"weird", fam:"work", color:"#c9902e", fill:22, score:5, mass:1.8, fric:1.2, bounce:0.08, shape:"ball",
+          lines:["部長の自慢話、長い…！具が一気に増えた！","「俺が若い頃は」×3セット入り。","長い話は具になる。知らんけど。"],
+          desc:"話が長いぶん具がドカッと増える。破裂注意。", tag:"変な具" },
+        { id:"nekonoke",name:"猫の毛",     kind:"weird", fam:"misc", color:"#f5f0e6", fill:4, score:12, mass:0.4, fric:0.4, bounce:0.35, shape:"ball",
+          lines:["猫の毛が入った。ふわっふわ。","ふわふわ食感で具の落下がゆっくりに。","猫様からの贈り物。"],
+          desc:"ふわふわ。入っている間、具の落下がゆっくりになる。", tag:"変な具" },
+        { id:"hesokuri",name:"へそくり",   kind:"weird", fam:"misc", color:"#f2c230", fill:2, score:200, mass:1.4, fric:1.0, bounce:0.1, shape:"ball",
+          lines:["へそくり発見！！+200点！誰にも言うなよ。","タンスの奥から出てきたやつ！大ボーナス！","これは…包む前に隠したい。"],
+          desc:"まさかの現金。スコア+200の大ボーナス。", tag:"変な具" },
+        { id:"kutsushita", name:"靴下",    kind:"weird", fam:"misc", color:"#7d8590", fill:11, score:-50, mass:1.0, fric:3.2, bounce:0.0, shape:"flat",
+          lines:["靴下が入った…くさい…スコア-50。","誰の靴下だよこれ…","洗濯カゴと間違えた説。"],
+          desc:"くさい。スコア-50。ベチャッと張り付く。臭いがずっと出続ける。", tag:"変な具" },
+        { id:"kinkai",  name:"謎の金塊",   kind:"weird", fam:"misc", color:"#ffd94d", fill:18, score:80, mass:3.4, fric:1.5, bounce:0.05, shape:"ball",
+          lines:["金塊！？重い！でも+80点！","歯が折れる硬さ。でも高得点。","なんで落ちてくるんだ金塊。"],
+          desc:"重くて硬いが+80点。底にドスンと沈む。歯には注意。", tag:"変な具" }
+      ];
+      var BY_ID = {};
+      INGREDIENTS.forEach(function (g) { BY_ID[g.id] = g; });
+      var FAM_NAME = { meat:"肉系", veg:"野菜系", aroma:"香味系" };
+
+      /* ================= 状態 ================= */
+      var W = 420, H = 560;
+      var RIM_Y = H - 118;       // 皮（器）の縁の高さ
+      var DEPTH = 34;            // くぼみの深さ
+      var FLOOR_Y = H - 26;
+      var GAME_TIME = 45;
+
+      var canvas = document.getElementById("game");
+      var ctx = canvas.getContext("2d");
+      var stage = document.getElementById("stage");
+
+      var state = {
+        phase: "play", // play | god | burst | wrapped | over
+        timeLeft: GAME_TIME,
+        elapsed: 0,
+        bonus: 0,              // 組み合わせ反応のボーナス累計
+        chain: 0, lastFam: null, maxChain: 0,
+        reactions: {},         // 発動済み反応
+        caught: {},            // id -> 受けた回数（図鑑用、こぼしても残る）
+        maxFill: 0,
+        bowlX: W / 2, bowlTargetX: W / 2, bowlVX: 0, tilt: 0,
+        items: [],             // {def,x,y,vx,vy,r,rot,vr,mode:fall|in|out}
+        particles: [],
+        floats: [],
+        spawnTimer: 0.4,
+        shake: 0,
+        burstTimer: -1,        // 100%到達後の破裂までの猶予
+        phaseT: 0,             // 演出フェーズ用タイマ
+        warnTimer: 0,
+        finalKind: null,
+        finalContents: null,
+        lottery: null,
+        girigiri: null,
+        wasTimeout: false,
+        revealed: false,
+      };
+
+      /* 現在の皮の半幅（議事録でワイド化） */
+      function bowlHW() { return hasIn("gijiroku") ? 86 : 62; }
+      /* くぼみの底面のY（x位置での受け面） */
+      function surfYAt(x) {
+        var hw = bowlHW();
+        var u = (x - state.bowlX) / hw;
+        if (u > 1) u = 1; if (u < -1) u = -1;
+        return RIM_Y + DEPTH * (1 - u * u);
+      }
+      function inItems() { return state.items.filter(function (it) { return it.mode === "in"; }); }
+      function hasIn(id) { return state.items.some(function (it) { return it.mode === "in" && it.def.id === id; }); }
+      function countIn(id) { return state.items.reduce(function (n, it) { return n + (it.mode === "in" && it.def.id === id ? 1 : 0); }, 0); }
+
+      function calcFill() {
+        return inItems().reduce(function (s, it) { return s + it.def.fill; }, 0);
+      }
+      function calcScore() {
+        var base = inItems().reduce(function (s, it) { return s + it.def.score; }, 0);
+        var mul = state.maxChain >= 2 ? Math.min(2.2, 1 + 0.15 * (state.maxChain - 1)) : 1;
+        var spicy = hasIn("rayu");
+        var total = Math.round((base + state.bonus) * mul * (spicy ? 2 : 1));
+        return { base: base, bonus: state.bonus, mul: mul, spicy: spicy, total: total };
+      }
+
+      /* ================= DOM ================= */
+      var el = {
+        score: document.getElementById("score"),
+        insideCount: document.getElementById("insideCount"),
+        timeValue: document.getElementById("timeValue"),
+        fillBar: document.getElementById("fillBar"),
+        fillPct: document.getElementById("fillPct"),
+        gauge: document.getElementById("gauge"),
+        commentary: document.getElementById("commentary"),
+        commentaryText: document.getElementById("commentaryText"),
+        gyozaFace: document.getElementById("gyozaFace"),
+        gyozaText: document.getElementById("gyozaText"),
+        endOverlay: document.getElementById("endOverlay"),
+        endTitle: document.getElementById("endTitle"),
+        rankTitle: document.getElementById("rankTitle"),
+        finalScore: document.getElementById("finalScore"),
+        finalStats: document.getElementById("finalStats"),
+        resultComment: document.getElementById("resultComment"),
+        resultZukan: document.getElementById("resultZukan"),
+        shareBtn: document.getElementById("shareBtn"),
+        godText: document.getElementById("godText"),
+        burstText: document.getElementById("burstText"),
+        zukanGrid: document.getElementById("zukanGrid"),
+        wrapBtn: document.getElementById("wrapBtn"),
+        rarityTag: document.getElementById("rarityTag"),
+        girigiriBadge: document.getElementById("girigiriBadge"),
+        girigiriTitle: document.getElementById("girigiriTitle"),
+        girigiriComment: document.getElementById("girigiriComment"),
+        lotteryBanner: document.getElementById("lotteryBanner"),
+        lotteryTitle: document.getElementById("lotteryTitle"),
+        lotteryDesc: document.getElementById("lotteryDesc")
+      };
+      var GOD_SCORE_LINE = 350;
+      function rollLottery() {
+        var r = Math.random();
+        if (r < 0.04) return { id: "gold", title: "お楽しみ抽選：黄金化！！", desc: "餃子が黄金に輝いた！レア称号に変化！", mul: 1 };
+        if (r < 0.14) return { id: "miracle", title: "お楽しみ抽選：奇跡の追い風！", desc: "最終点数 +50%！", mul: 1.5 };
+        if (r < 0.29) return { id: "wind", title: "お楽しみ抽選：小さな追い風", desc: "最終点数 +20%", mul: 1.2 };
+        return { id: "none", title: "お楽しみ抽選：通常通り", desc: "", mul: 1 };
+      }
+      function girigiriFor(fill) {
+        if (fill >= 100 || fill < 95) return null;
+        if (fill >= 99) return { level: 3, badge: "神業ギリギリ包み！！", comment: "99%台！破裂と紙一重、伝説級の見切り！" };
+        if (fill >= 97) return { level: 2, badge: "超ギリギリ包み！", comment: "ヒビ寸前の見切り！職人の勘が光った！" };
+        return { level: 1, badge: "ギリギリ包み！", comment: "あと少しで破裂…よくその手で止めた！" };
+      }
+
+      function say(text) {
+        el.commentaryText.textContent = text;
+        el.commentary.classList.remove("pop");
+        void el.commentary.offsetWidth;
+        el.commentary.classList.add("pop");
+      }
+      function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+      function addFloat(x, y, text, color) {
+        state.floats.push({ x: x, y: y, text: text, color: color, t: 0, life: 1.1 });
+      }
+
+      /* 餃子の一言：状態で変化 */
+      var lastSpeech = "";
+      function updateSpeech() {
+        var fill = calcFill();
+        var text, face = "🥟";
+        if (state.phase !== "play" && state.phase !== "over") { text = "……！"; face = "😳"; }
+        else if (hasIn("kutsushita")) { text = pick(["く、くさい…誰だ靴下入れたの…", "臭いで具の味が分からん…"]); face = "🤢"; }
+        else if (hasIn("guchi") && hasIn("jiman")) { text = "職場の話はもう勘弁してくれ…"; face = "😱"; }
+        else if (hasIn("guchi")) { text = pick(["うっ、課長の愚痴が重い…", "愚痴の味がする…苦い…"]); face = "😖"; }
+        else if (hasIn("zangyo")) { text = "重い…もう帰りたい…"; face = "😩"; }
+        else if (fill >= 95) { text = "もう無理！！限界！！"; face = "😱"; }
+        else if (fill >= 80) { text = "パ、パンパンだよ…破れる…"; face = "😰"; }
+        else if (hasIn("rayu")) { text = "辛い！でも…悪くない！"; face = "🥵"; }
+        else if (hasIn("hesokuri")) { text = "へへ…中に大金が…"; face = "🤑"; }
+        else if (fill >= 55) { text = "いい感じに詰まってきた…！"; face = "😋"; }
+        else if (fill >= 25) { text = "まだまだ入るよ、どんとこい。"; face = "😌"; }
+        else { text = pick(["今日の俺は一味違うぜ…", "さあ、具を入れてくれ。", "一粒入魂でいこう。"]); face = "🥟"; }
+        if (text !== lastSpeech) {
+          lastSpeech = text;
+          el.gyozaText.textContent = text;
+          el.gyozaFace.textContent = face;
+        }
+      }
+
+      /* ================= 効果音（簡易シンセ） ================= */
+      var audioCtx = null;
+      function beep(freq, dur, type, vol, delay) {
+        try {
+          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          if (audioCtx.state === "suspended") audioCtx.resume();
+          var t0 = audioCtx.currentTime + (delay || 0);
+          var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+          o.type = type || "sine"; o.frequency.value = freq;
+          g.gain.value = vol || 0.08;
+          g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+          o.connect(g); g.connect(audioCtx.destination);
+          o.start(t0); o.stop(t0 + dur);
+        } catch (e) { /* 音が出なくてもゲームは続く */ }
+      }
+      function sndCatch() { beep(520 + Math.random() * 120, 0.09, "triangle", 0.07); }
+      function sndWeird() { beep(300, 0.08, "square", 0.05); beep(450, 0.1, "square", 0.05, 0.07); }
+      function sndSpill() { beep(340, 0.12, "sine", 0.05); beep(240, 0.14, "sine", 0.05, 0.08); }
+      function sndWarn() { beep(980, 0.09, "square", 0.06); beep(980, 0.09, "square", 0.06, 0.14); }
+      function sndBurst() { beep(160, 0.35, "sawtooth", 0.12); beep(90, 0.5, "sawtooth", 0.1, 0.05); }
+      function sndWrapDone() { beep(660, 0.1, "triangle", 0.08); beep(880, 0.16, "triangle", 0.08, 0.09); }
+      function sndGod() {
+        [523, 659, 784, 1046, 1318].forEach(function (f, i) { beep(f, 0.22, "triangle", 0.09, i * 0.09); });
+        beep(1568, 0.5, "sine", 0.08, 0.5);
+      }
+
+      /* ================= 図鑑 ================= */
+      function renderZukan() {
+        el.zukanGrid.innerHTML = "";
+        INGREDIENTS.forEach(function (g) {
+          var d = document.createElement("div");
+          d.className = "zukan-item" + (g.kind !== "normal" ? " rare" : "");
+          var tag = g.tag ? '<span class="tag' + (g.kind === "hot" ? " hot" : "") + '">' + g.tag + "</span>" : "";
+          d.innerHTML =
+            '<span class="dot" style="background:' + g.color + '"></span>' +
+            '<span style="flex:1;min-width:0;"><span class="name">' + g.name + tag + "</span>" +
+            '<span class="desc" style="display:block;">' + g.desc + "</span></span>" +
+            '<span class="count" data-count="' + g.id + '"></span>';
+          el.zukanGrid.appendChild(d);
+        });
+      }
+      function refreshZukanCounts() {
+        var nodes = el.zukanGrid.querySelectorAll("[data-count]");
+        for (var i = 0; i < nodes.length; i++) {
+          var id = nodes[i].getAttribute("data-count");
+          var c = state.caught[id] || 0;
+          nodes[i].textContent = c > 0 ? "×" + c : "";
+        }
+      }
+      renderZukan();
+
+      /* ================= HUD ================= */
+      var lastShownSecond = -1;
+      function renderHUD() {
+        var sc = calcScore();
+        el.score.textContent = Math.max(0, sc.total).toLocaleString("ja-JP");
+        var kinds = {};
+        inItems().forEach(function (it) { kinds[it.def.id] = true; });
+        el.insideCount.textContent = Object.keys(kinds).length;
+        var fill = calcFill();
+        el.fillBar.style.width = Math.min(100, fill) + "%";
+        el.fillPct.textContent = Math.floor(fill);
+        el.gauge.classList.toggle("warn", fill >= 95 && state.phase === "play");
+        el.wrapBtn.disabled = state.phase !== "play";
+        var sec = Math.max(0, Math.ceil(state.timeLeft));
+        if (sec !== lastShownSecond) {
+          lastShownSecond = sec;
+          el.timeValue.innerHTML = sec + "<small> 秒</small>";
+          el.timeValue.classList.toggle("danger", sec <= 10 && state.phase === "play");
+        }
+      }
+
+/* ================= 具ごとの形（半幅a・半高b：描画シルエットと当たり判定で共用） ================= */
+var SHAPE_SIZE = {
+niku:      { a: 16, b: 11 },  // 小さな粒の塊
+kyabetsu:  { a: 18, b: 13 },  // 大きめの葉っぱ
+nira:      { a: 25, b: 6 },   // 細長い帯
+ninniku:   { a: 11, b: 12 },  // 丸い粒（球根）
+shoga:     { a: 14, b: 6 },   // 薄いスライス
+shiitake:  { a: 15, b: 11 },  // 傘＋軸
+rayu:      { a: 8,  b: 14 },  // 小さな瓶
+guchi:     { a: 16, b: 12 },  // 吹き出し
+zangyo:    { a: 15, b: 13 },  // 重い塊
+gijiroku:  { a: 17, b: 11 },  // 紙・板状
+jiman:     { a: 21, b: 15 },  // 大きめの吹き出し
+nekonoke:  { a: 12, b: 12 },  // ふわふわ毛玉
+hesokuri:  { a: 13, b: 10 },  // 小判
+kutsushita:{ a: 11, b: 16 },  // 靴下
+kinkai:    { a: 17, b: 10 }   // 台形インゴット
+};
+
+/* ================= スポーン ================= */
+function chooseIngredient() {
+var r = Math.random();
+if (r < 0.70) {
+var normals = INGREDIENTS.filter(function (g) { return g.kind === "normal";});
+return pick(normals);
+}
+if (r < 0.76) return BY_ID.rayu;
+var weirds = INGREDIENTS.filter(function (g) { return g.kind === "weird";});
+return pick(weirds);
+}
+function spawn() {
+var g = chooseIngredient();
+var baseR = 12 + g.fill * 0.3;
+var ss = SHAPE_SIZE[g.id] || { a: 15, b: 13 };
+var sc = baseR / 15;
+state.items.push({
+def: g,
+x: 44 + Math.random() * (W - 88),
+y: -30,
+vx: 0,
+vy: 120 + Math.random() * 50 + state.elapsed * 1.8,
+r: baseR,
+a: ss.a * sc,
+b: ss.b * sc,
+rot: (Math.random() - 0.5) * 0.5,
+vr: (Math.random() - 0.5) * 1.2,
+mode: "fall"
+});
+}
+
+/* ================= 組み合わせ反応 ================= */
+function checkReactions(item) {
+var R = state.reactions;
+if (!R.shokuba && hasIn("guchi") && hasIn("jiman")) {
+R.shokuba = true;
+state.bonus += 150;
+state.shake = Math.max(state.shake, 12);
+say("課長の愚痴×部長の自慢話…「職場崩壊」発生！！ボーナス+150点！");
+addFloat(state.bowlX, RIM_Y - 110, "職場崩壊！！ +150", "#b9a7e6");
+beep(196, 0.3, "sawtooth", 0.09);
+updateSpeech();
+return true;
+}
+if (!R.nikujiru && hasIn("niku") && hasIn("kyabetsu")) {
+R.nikujiru = true;
+state.bonus += 50;
+say("豚肉×キャベツで肉汁ジュワッ！「肉汁ボーナス」+50点！");
+addFloat(state.bowlX, RIM_Y - 110, "肉汁ボーナス +50", "#ffc93c");
+return true;
+}
+if (!R.kusai && hasIn("nira") && hasIn("ninniku")) {
+R.kusai = true;
+state.bonus += 40;
+for (var i = 0; i < 10; i++) {
+state.particles.push({
+x: state.bowlX + (Math.random() - 0.5) * 70, y: RIM_Y - 16,
+vx: (Math.random() - 0.5) * 60, vy: -50 - Math.random() * 60,
+life: 0.9, t: 0, color: "#9db86a", r: 4 + Math.random() * 4, steam: true
+});
+}
+say("ニラ×にんにく…「臭い爆発」！でも美味い、+40点！");
+addFloat(state.bowlX, RIM_Y - 110, "臭い爆発 +40", "#9db86a");
+return true;
+}
+return false;
+}
+
+/* ================= キャッチ／こぼし ================= */
+function catchItem(item) {
+var g = item.def;
+item.mode = "in";
+item.vy *= -g.bounce * 0.4;
+state.caught[g.id] = (state.caught[g.id] || 0) + 1;
+
+// うま味コンボ（同系統の普通の具を連続で）
+if (g.kind === "normal") {
+if (state.lastFam === g.fam) state.chain++;
+else { state.chain = 1; state.lastFam = g.fam;}
+state.maxChain = Math.max(state.maxChain, state.chain);
+}
+if (g.kind === "weird") sndWeird(); else sndCatch();
+if (g.score >= 100) addFloat(item.x, RIM_Y - 84, "+" + g.score + "点！", "#ffc93c");
+else if (g.score < 0) addFloat(item.x, RIM_Y - 84, g.score + "点…", "#b9a7e6");
+if (state.chain >= 3 && g.kind === "normal") {
+addFloat(item.x, RIM_Y - 104, "うま味コンボ " + state.chain + "連続！", "#7fb069");
+}
+
+if (!checkReactions(item)) {
+  var line = pick(g.lines);
+  if (state.chain >= 2 && state.lastFam && g.kind === "normal") line = "うま味コンボ " + state.chain + "連続・" + FAM_NAME[state.lastFam] + "！ " + line;
+  else if (hasIn("rayu")) line = "辛口2倍中！ " + line;
+  say(line);
+}
+refreshZukanCounts();
+updateSpeech();
+renderHUD();
+
+// 100%到達 → 少しだけ間を置いて破裂
+if (calcFill() >= 100 && state.burstTimer < 0 && state.phase === "play") {
+state.burstTimer = 0.35;
+say("あっ…限界突破…！");
+updateSpeech();
+}
+}
+
+function spillItem(item) {
+var g = item.def;
+item.mode = "out";
+if (g.score < 0) {
+say(pick(["賢い！「" + g.name + "」をこぼした！", "ナイス判断、" + g.name + "はポイッ！", "いらない具は捨てる。これ大事。"]));
+addFloat(item.x, RIM_Y - 60, "こぼした！", "#a8e063");
+sndSpill();
+} else if (g.score >= 80) {
+say("あーっ！" + g.name + "をこぼした…！もったいない！");
+addFloat(item.x, RIM_Y - 60, "こぼれた…", "#ff9d7a");
+sndSpill();
+} else if (Math.random() < 0.4) {
+say(g.name + "がこぼれた…まあ、そういう日もある。");
+sndSpill();
+}
+updateSpeech();
+renderHUD();
+}
+
+function splash(x, color) {
+for (var i = 0; i < 6; i++) {
+state.particles.push({
+x: x + (Math.random() - 0.5) * 16, y: FLOOR_Y - 2,
+vx: (Math.random() - 0.5) * 130, vy: -60 - Math.random() * 90,
+life: 0.35, t: 0, color: color, r: 2.5 + Math.random() * 3
+});
+}
+}
+
+/* ================= 終了演出 ================= */
+function snapshotContents() {
+var counts = {};
+inItems().forEach(function (it) { counts[it.def.id] = (counts[it.def.id] || 0) + 1;});
+return counts;
+}
+
+function commitWrap(isTimeout) {
+if (state.phase!== "play") return;
+var fill = calcFill();
+state.maxFill = Math.max(state.maxFill, fill);
+state.finalContents = snapshotContents();
+state.wasTimeout = !!isTimeout;
+state.girigiri = girigiriFor(fill);
+state.lottery = rollLottery();
+state.revealed = false;
+var scNow = calcScore();
+if (scNow.total >= GOD_SCORE_LINE) {
+// 神包み：点数制（350点以上）。パンパン度は破裂判定のみに使う
+state.phase = "god";
+state.phaseT = 0;
+state.finalKind = "god";
+say("包んだ…！何かすごい気配が…！？");
+} else {
+state.phase = "wrapped";
+state.phaseT = 0;
+state.finalKind = isTimeout ? "timeout" : "wrap";
+say("包んだ…！ドキドキの開示待ち…！");
+}
+updateSpeech();
+}
+
+function triggerBurst() {
+if (state.phase!== "play") return;
+state.phase = "burst";
+state.phaseT = 0;
+state.finalKind = "burst";
+state.lottery = null;
+state.girigiri = null;
+state.revealed = true;
+state.finalContents = snapshotContents();
+state.shake = 20;
+sndBurst();
+el.burstText.classList.add("show");
+// 中の具が画面いっぱいに飛び散る
+state.items.forEach(function (it) {
+if (it.mode === "in") {
+it.mode = "out";
+it.vx = (Math.random() - 0.5) * 760;
+it.vy = -260 - Math.random() * 380;
+it.vr = (Math.random() - 0.5) * 14;
+}
+});
+for (var i = 0; i < 26; i++) {
+state.particles.push({
+x: state.bowlX, y: RIM_Y - 10,
+vx: (Math.random() - 0.5) * 560, vy: -Math.random() * 380 - 60,
+life: 0.8 + Math.random() * 0.5, t: 0,
+color: pick(["#e2703a", "#8fce62", "#f2ead8", "#d63c2a", "#f0c75e"]),
+r: 3 + Math.random() * 4
+});
+}
+say(pick(["破裂ー！！具が全部飛んでいった！", "ドッカーン！欲張りすぎましたね！", "破裂！でもこれはこれで大爆笑です！"]));
+updateSpeech();
+}
+
+/* ================= 中身で変わる完成形スタイル ================= */
+function mixRgb(a, b, t) {
+return [Math.round(a[0] + (b[0] - a[0]) * t), Math.round(a[1] + (b[1] - a[1]) * t), Math.round(a[2] + (b[2] - a[2]) * t)];
+}
+function rgbCss(c) { return "rgb(" + c[0] + "," + c[1] + "," + c[2] + ")"; }
+function gyozaStyleFromCounts(counts, forceGold) {
+counts = counts || {};
+function cc(id) { return counts[id] || 0; }
+var rayu = cc("rayu"), kutsu = cc("kutsushita"), guchi = cc("guchi"), kinkai = cc("kinkai"), heso = cc("hesokuri");
+var giji = cc("gijiroku"), zang = cc("zangyo"), neko = cc("nekonoke"), nira = cc("nira"), nin = cc("ninniku");
+var goldLevel = forceGold ? 1 : Math.min(1, kinkai * 0.62 + heso * 0.52);
+var red = rayu ? Math.min(1, 0.58 + 0.2 * (rayu - 1)) : 0;
+var dull = kutsu ? Math.min(1, 0.58 + 0.2 * (kutsu - 1)) : 0;
+var dark = guchi ? Math.min(1, 0.52 + 0.22 * (guchi - 1)) : 0;
+var flat = giji ? Math.min(1, 0.62 + 0.2 * (giji - 1)) : 0;
+var sag = zang ? Math.min(1, 0.62 + 0.2 * (zang - 1)) : 0;
+var fluff = neko ? Math.min(1, 0.68 + 0.18 * (neko - 1)) : 0;
+var smelly = nira + nin + kutsu * 2;
+var steamColor = "#ffffff", steamKind = "plain";
+if (rayu > 0) { steamColor = "#ff8a66"; steamKind = "spicy"; }
+else if (kutsu > 0 || smelly >= 4) { steamColor = "#a9c46a"; steamKind = "smelly"; }
+else if (guchi > 0) { steamColor = "#b3a6d6"; steamKind = "gloomy"; }
+else if (goldLevel >= 0.4) { steamColor = "#ffe98a"; steamKind = "gold"; }
+else if (neko > 0) { steamColor = "#fff6e8"; steamKind = "soft"; }
+return { red: red, dull: dull, dark: dark, goldLevel: goldLevel, flat: flat, sag: sag, fluff: fluff, smelly: smelly, steamColor: steamColor, steamKind: steamKind, hasRayu: rayu > 0, hasKutsu: kutsu > 0, hasGuchi: guchi > 0 };
+}
+function gyozaColors(style, gold) {
+var top = [255, 243, 208], mid = [255, 225, 161], bot = [242, 192, 120], stroke = [201, 141, 61];
+if (style.dull > 0) { var dt = style.dull * 0.52; top = mixRgb(top, [176, 169, 152], dt); mid = mixRgb(mid, [168, 160, 142], dt); bot = mixRgb(bot, [152, 144, 126], dt); stroke = mixRgb(stroke, [120, 114, 100], dt * 0.8); }
+if (style.dark > 0) { var dk = style.dark * 0.42; top = mixRgb(top, [132, 114, 148], dk); mid = mixRgb(mid, [116, 98, 134], dk); bot = mixRgb(bot, [96, 82, 116], dk); stroke = mixRgb(stroke, [84, 70, 102], dk); }
+if (style.red > 0) { var rd = style.red * 0.5; top = mixRgb(top, [255, 176, 138], rd); mid = mixRgb(mid, [238, 110, 66], rd); bot = mixRgb(bot, [214, 82, 46], rd); stroke = mixRgb(stroke, [168, 52, 30], rd * 0.7); }
+var gl = Math.max(gold ? 1 : 0, style.goldLevel || 0);
+if (gl > 0) { var gt = Math.min(1, gl) * 0.92; top = mixRgb(top, [255, 246, 176], gt); mid = mixRgb(mid, [255, 217, 77], gt); bot = mixRgb(bot, [237, 168, 18], gt); stroke = mixRgb(stroke, [185, 122, 0], gt * 0.8); }
+return { top: rgbCss(top), mid: rgbCss(mid), bot: rgbCss(bot), stroke: rgbCss(stroke), goldLevel: gl };
+}
+function contentsHash(counts) {
+var h = 11;
+INGREDIENTS.forEach(function (g, i) { h = (h * 31 + (counts[g.id] || 0) * (i + 5) * 7 + (counts[g.id] ? i + 3 : 0)) >>> 0; });
+return h;
+}
+function dominantOf(counts) {
+var best = null;
+INGREDIENTS.forEach(function (g) { var n = counts[g.id] || 0; if (n > 0 && (!best || n > best.count)) best = { id: g.id, count: n, def: g }; });
+return best;
+}
+function totalPiecesOf(counts) { return Object.keys(counts).reduce(function (s, k) { return s + counts[k]; }, 0); }
+function pickByHash(arr, hash) { return arr[Math.abs(hash) % arr.length]; }
+
+/* ================= 結果コメント：構成で出し分け ================= */
+function pickResultComment(kind, counts, fill, titleInfo) {
+var title = titleInfo ? titleInfo.name : "";
+var hash = contentsHash(counts);
+var total = totalPiecesOf(counts);
+var kinds = Object.keys(counts).filter(function (k) { return counts[k] > 0; }).length;
+var dom = dominantOf(counts);
+var domName = dom ? dom.def.name : "";
+function has(id) { return !!counts[id]; }
+function n(id) { return counts[id] || 0; }
+if (kind === "burst") {
+if (has("kutsushita")) return "破裂の瞬間、靴下の臭いまで一気に広がった。笑うしかない一粒だった。";
+if (has("guchi") && has("jiman")) return "職場の重い話を詰め込みすぎて、皮のほうが先に音を上げた。破裂も納得の結末だ。";
+if (has("kinkai")) return "金塊の重さに皮が耐えきれなかった。豪華なのに破裂とは、欲張りの代償は大きい。";
+if (dom) return pickByHash(["破裂したけれど、" + domName + "の存在感だけは最後まで主役だった。詰め込みすぎもまた一興だ。", domName + "を中心に詰めすぎた結果の破裂。勢いは伝説級だった。", "皮が破れた瞬間、" + domName + "が一番遠くまで飛んだ気がする。豪快な終わり方だ。"], hash);
+return "何もかも吹き飛んだが、破裂の勢いだけは誰にも負けない一粒だった。";
+}
+if (kind === "god") {
+if (dom) return pickByHash(["称号は" + title + "。主役は" + domName + "で、詰め方も輝きも文句なしの神包みだ。", title + "にふさわしい完成度。" + domName + "を中心にすべてが噛み合った一粒だ。", "神包み降臨。" + domName + "の個性が消えず、全体は伝説のバランスに仕上がった。"], hash);
+return "称号は" + title + "。包む手つきからして神がかっていた、文句なしの一粒だ。";
+}
+if (has("guchi") && has("jiman") && has("zangyo")) return pickByHash(["愚痴と自慢話と残業の疲れが全部入り。称号は" + title + "、味は完全に職場のフルコースだ。", "重い話と疲れをまとめて包んだ一粒。称号は" + title + "で、食べる前から肩が重くなる。"], hash);
+if (has("gijiroku") && has("guchi") && has("jiman")) return "議事録の上に愚痴と自慢話まで重なった。紙と話でパンパンの、会議室そのものの一粒だ。";
+if (has("guchi") && has("jiman")) return pickByHash(["課長の愚痴と部長の自慢話が正面衝突。称号は" + title + "、苦さと長さが同時に襲ってくる。", "愚痴と自慢話の二重奏が完成した。称号は" + title + "、職場の空気そのままの味だ。", "誰も止められない話が二つも入った。称号は" + title + "、包んだこと自体が勇気だ。"], hash);
+if (has("kinkai") && has("hesokuri")) return pickByHash(["金塊とへそくりが同時に光る。称号は" + title + "、中身の輝きが皮から透けて見える。", "大金が二重に入った贅沢な一粒。称号は" + title + "、食べるより眺めていたい輝きだ。"], hash);
+if (has("nira") && has("ninniku") && has("kutsushita")) return "ニラとにんにくと靴下が重なった。臭いの三重奏で、湯気の色まで変わってしまった一粒だ。";
+if (has("nira") && has("ninniku")) return pickByHash(["ニラとにんにくの香りが爆発している。美味いのに強烈で、近づくだけで目が覚める一粒だ。", "香りの主役が二人そろった。ニラとにんにくの主張が強く、忘れられない味になった。"], hash);
+if (has("niku") && has("kyabetsu") && has("shiitake")) return pickByHash(["豚ひき肉とキャベツとしいたけの王道三点セット。肉汁とうま味がきれいに重なった一粒だ。", "王道の具がきれいにそろった。称号は" + title + "、迷いのない美味しさだ。"], hash);
+if (has("rayu") && has("ninniku")) return "ラー油とにんにくで攻め切った一粒。赤い湯気が立つほど辛く、香りも強烈だ。";
+if (has("rayu") && has("niku") && n("niku") >= 2) return "肉のうま味にラー油が走った。辛口の肉餃子として完成度が高く、称号は" + title + "だ。";
+if (has("nekonoke") && has("kutsushita")) return "ふわふわの猫の毛と靴下が同じ皮の中にいる。柔らかさと臭さが同時に来る、不思議な一粒だ。";
+if (has("kinkai") && has("rayu")) return "金塊の輝きにラー油の赤が走った。豪華で辛い、見た目も味も派手な一粒だ。";
+if (has("zangyo") && has("gijiroku")) return "残業の疲れと議事録で重く平たくなった。仕事の形そのままに仕上がった一粒だ。";
+if (has("hesokuri") && dom && dom.id === "hesokuri") return "へそくりが主役の一粒。包む前から価値が高く、称号は" + title + "にふさわしい。";
+var WEIRD_LINES = {
+kutsushita: ["靴下入りで皮までくすんだ色になった。称号は" + title + "、臭い湯気が最後まで主張している。", "誰の靴下かは永遠の謎。くさいけれど、存在感だけは主役級の一粒だ。", "靴下が入った時点で普通の餃子ではなくなった。危険な香りの" + title + "だ。"],
+guchi: ["課長の愚痴で全体が暗くなった。称号は" + title + "、苦さが後を引く一粒だ。", "愚痴の味が皮にまで染みた。食べるほどに昔の説教を思い出す重さがある。", "愚痴入りはやはり苦い。称号は" + title + "、包めただけでも立派だ。"],
+jiman: ["部長の自慢話が長く詰まっている。称号は" + title + "、中身の量より話の長さが勝っている。", "自慢話がドカッと入って膨らんだ。昔話を聞きながら食べる一粒だ。"],
+gijiroku: ["議事録で平たく四角く仕上がった。称号は" + title + "、紙の補強が形に出ている。", "誰も読まない議事録が、餃子の形だけはしっかり決めた。角の立った一粒だ。"],
+zangyo: ["残業の疲れで重そうに垂れた一粒。称号は" + title + "、持つ手まで疲れてくる。", "疲れがずっしり詰まって沈んでいる。帰りたい気持ちまで包まれている。"],
+nekonoke: ["猫の毛で表面がふわふわになった。称号は" + title + "、柔らかい手触りの一粒だ。", "ふわふわ食感が全体を包んだ。猫様の贈り物入りの、優しい一粒だ。"],
+hesokuri: ["へそくりが光る一粒。称号は" + title + "、中身の価値が味を超えている。", "タンスの奥の大金がそのまま入った。包む手が少し震える一粒だ。"],
+kinkai: ["金塊でずっしり重く、金色の輝きが増した。称号は" + title + "、歯には注意の一粒だ。", "金塊入りの豪華仕様。重さも輝きも本物で、称号は" + title + "だ。"]
+};
+var weirdPriority = ["kutsushita", "guchi", "kinkai", "hesokuri", "jiman", "gijiroku", "zangyo", "nekonoke"];
+for (var wi = 0; wi < weirdPriority.length; wi++) { var wid = weirdPriority[wi]; if (has(wid) && WEIRD_LINES[wid]) return pickByHash(WEIRD_LINES[wid], hash + wi); }
+if (total === 0) return "具が何も入らない皮だけの一粒。潔すぎて、逆に皮の味だけで勝負している。";
+if (total <= 2 || kinds <= 1) {
+if (dom) return pickByHash(["具は少なめで、主役は" + domName + "だけ。シンプルなのに味の方向がはっきりした一粒だ。", domName + "だけで勝負した潔い一粒。称号は" + title + "、余計なものがない分だけ香りが立つ。", "詰めすぎないのが正解だった。" + domName + "の良さが素直に出た一粒だ。"], hash);
+return "具は控えめで軽やかな一粒。皮の香ばしさが素直に楽しめる仕上がりだ。";
+}
+if (fill < 30) {
+if (dom) return domName + "を中心にした軽めの一粒。あっさりしていて、もう一粒食べたくなる仕上がりだ。";
+return "軽めに包んだ一粒。物足りなさより、すっきりした後味が残る。";
+}
+var DOM_LINES = {
+niku: ["豚ひき肉が主役で肉汁が主役級。称号は" + title + "、王道の満足感がある一粒だ。", "肉が多めで食べ応えが強い。" + domName + "のうま味が全体を引っ張った。"],
+kyabetsu: ["キャベツ多めでシャキシャキ感が主役。甘みが広がる軽やかな一粒だ。", "キャベツの甘みが全体を包んだ。称号は" + title + "、さっぱりした仕上がりだ。"],
+nira: ["ニラの香りが主役の一粒。緑の主張が強く、食欲を引っ張る仕上がりだ。", "ニラ多めで香りが立つ。称号は" + title + "、パンチのある一粒だ。"],
+ninniku: ["にんにくが効きまくった一粒。香りも味も強く、明日まで残りそうな存在感だ。", "にんにく主役で攻めた仕上がり。称号は" + title + "、元気が出る味だ。"],
+shoga: ["しょうが多めでさっぱり主役の一粒。重さがなく、香りがきれいに抜ける。", "しょうがの爽やかさが全体を整えた。軽くて香りの良い一粒だ。"],
+shiitake: ["しいたけのうま味が主役の一粒。出汁の深さが全体に広がっている。", "しいたけ多めで渋く美味い。称号は" + title + "、うま味の厚みがある。"],
+rayu: ["ラー油で真っ赤に染まった一粒。称号は" + title + "、辛さが最後まで主役だ。", "赤い湯気が立つ辛口仕様。ラー油の辛さが全体を支配した一粒だ。"]
+};
+if (dom && DOM_LINES[dom.id]) return pickByHash(DOM_LINES[dom.id], hash);
+if (fill >= 85) return pickByHash(["限界まで詰めたパンパンの一粒。称号は" + title + "、皮の張りが職人技だ。", "満タン寸前の迫力がある。称号は" + title + "、詰める勇気が光った一粒だ。"], hash);
+if (fill >= 55) return pickByHash(["具のバランスが良い一粒。称号は" + title + "、主役がいて全体もまとまっている。", "ほどよく詰まって満足感のある仕上がり。称号は" + title + "だ。"], hash);
+if (dom) return domName + "を中心にまとまった一粒。称号は" + title + "、素直に美味しい仕上がりだ。";
+return "バランスの取れた一粒。称号は" + title + "、安心して食べられる仕上がりだ。";
+}
+
+function pickTitleInfo(kind, counts, fill) {
+if (state.lottery && state.lottery.id === "gold") return { name: "黄金の伝説餃子", rarity: "legendary" };
+if (kind === "god") return { name: "伝説の一粒", rarity: "legendary" };
+if (kind === "burst") return { name: "笑いの破裂餃子", rarity: "rare" };
+if (counts.guchi && counts.jiman) return { name: "職場崩壊餃子", rarity: "epic" };
+if (counts.kutsushita) return { name: "靴下入り危険餃子", rarity: "rare" };
+if (counts.guchi) return { name: "課長泣かせ餃子", rarity: "normal" };
+if (counts.hesokuri) return { name: "へそくり餃子", rarity: "epic" };
+if (counts.kinkai) return { name: "金塊入り豪華餃子", rarity: "rare" };
+if (counts.rayu) return { name: "激辛の一粒", rarity: "normal" };
+if (counts.zangyo) return { name: "残業明け餃子", rarity: "normal" };
+if (fill >= 85) return { name: "パンパン職人餃子", rarity: "rare" };
+if (fill >= 50) return { name: "なかなかの一粒", rarity: "normal" };
+return { name: "ただの餃子", rarity: "normal" };
+}
+function pickTitle(kind, counts, fill) { return pickTitleInfo(kind, counts, fill).name; }
+
+function showResult() {
+state.phase = "over";
+var kind = state.finalKind;
+var counts = state.finalContents || {};
+var sc = calcScoreFor(counts);
+var finalScore = sc.total;
+var notes = [];
+if (kind === "god") { finalScore = Math.round(finalScore * 1.5); notes.push(GOD_SCORE_LINE + "点以上の神包みボーナス ×1.5");}
+if (kind === "burst") { finalScore = Math.floor(finalScore / 2); notes.push("破裂ペナルティ 得点半分");}
+if (state.lottery && state.lottery.mul && state.lottery.mul !== 1 && kind !== "burst") { finalScore = Math.round(finalScore * state.lottery.mul); notes.push(state.lottery.title + " ×" + state.lottery.mul);}
+if (sc.spicy) notes.push("辛口2倍");
+if (sc.mul > 1) notes.push("うま味コンボ倍率 ×" + sc.mul.toFixed(2).replace(/\.?0+$/, ""));
+if (sc.bonus > 0) notes.push("組み合わせ反応 +" + sc.bonus + "点");
+
+var titleInfo = pickTitleInfo(kind, counts, state.maxFill);
+var title = titleInfo.name;
+el.endOverlay.className = "overlay just-revealed rarity-" + titleInfo.rarity;
+el.endTitle.textContent =
+kind === "god"? "神包み、降臨。":
+kind === "burst"? "破裂しました":
+kind === "timeout"? "時間切れ！自動で包まれました": "包みました";
+el.rankTitle.textContent = title;
+if (titleInfo.rarity === "normal") { el.rarityTag.hidden = true; }
+else {
+  el.rarityTag.hidden = false;
+  el.rarityTag.className = "rarity-tag" + (titleInfo.rarity === "epic" ? " epic" : titleInfo.rarity === "legendary" ? " legendary" : "");
+  el.rarityTag.textContent = titleInfo.rarity === "legendary" ? "レア度：伝説級" : titleInfo.rarity === "epic" ? "レア度：超レア" : "レア度：レア";
+}
+if (state.girigiri && kind !== "burst") {
+  el.girigiriBadge.hidden = false;
+  el.girigiriBadge.className = "girigiri-badge lv" + state.girigiri.level;
+  el.girigiriTitle.textContent = state.girigiri.badge;
+  el.girigiriComment.textContent = state.girigiri.comment + " 到達 " + Math.floor(state.maxFill) + "%。神包みとは別枠の称賛です。";
+} else { el.girigiriBadge.hidden = true; }
+if (state.lottery && kind !== "burst") {
+  el.lotteryBanner.hidden = false;
+  el.lotteryBanner.className = "lottery-banner " + state.lottery.id;
+  el.lotteryTitle.textContent = state.lottery.title;
+  el.lotteryDesc.textContent = state.lottery.desc || "";
+  el.lotteryDesc.style.display = state.lottery.desc ? "block" : "none";
+} else { el.lotteryBanner.hidden = true; }
+var rg = document.getElementById("resultGyoza");
+var resultStyle = gyozaStyleFromCounts(counts, kind === "god" || (state.lottery && state.lottery.id === "gold"));
+if (kind === "burst") {
+rg.style.display = "none";
+} else {
+rg.style.display = "block";
+var rctx = rg.getContext("2d");
+rctx.clearRect(0, 0, rg.width, rg.height);
+var rgw = 175 + Math.max(0, Math.min(100, state.maxFill)) * 1.65;
+if (resultStyle.steamKind !== "plain" || resultStyle.goldLevel > 0) {
+rctx.save();
+rctx.strokeStyle = resultStyle.steamColor;
+rctx.globalAlpha = 0.75;
+rctx.lineWidth = 5;
+rctx.lineCap = "round";
+[-52, 0, 52].forEach(function (off, idx) {
+rctx.beginPath();
+rctx.moveTo(rg.width / 2 + off, 52 - idx * 4);
+rctx.bezierCurveTo(rg.width / 2 + off - 10, 36 - idx * 3, rg.width / 2 + off + 10, 24 - idx * 2, rg.width / 2 + off, 10);
+rctx.stroke();
+});
+rctx.restore();
+}
+drawGyozaShape(rctx, rg.width / 2, 172, rgw, kind === "god" || (state.lottery && state.lottery.id === "gold"), 1.2, resultStyle);
+}
+if (el.resultComment) el.resultComment.textContent = pickResultComment(kind, counts, state.maxFill, titleInfo);
+el.finalScore.textContent = Math.max(0, finalScore).toLocaleString("ja-JP");
+el.finalStats.innerHTML =
+"到達パンパン度 " + Math.floor(state.maxFill) + "%" +
+(notes.length? "<br />" + notes.join(" ／ "): "");
+
+var order = INGREDIENTS.filter(function (g) { return counts[g.id];});
+var html = "";
+order.forEach(function (g) {
+html += '<div class="zukan-item"><span class="dot" style="background:' + g.color + '"></span>' +
+'<span class="name">' + g.name + "</span>" +
+'<span class="count">×' + counts[g.id] + "</span></div>";
+});
+if (!html) html = '<div class="none">何も入っていない…皮だけの一粒でした。</div>';
+el.resultZukan.innerHTML = html;
+
+var shareText = "" + Math.max(0, finalScore) + "点！称号『" + title + "』" + (state.girigiri ? state.girigiri.badge + " " : "") + (state.lottery && state.lottery.id !== "none" ? state.lottery.title + " " : "") + "到達パンパン度" + Math.floor(state.maxFill) + "% #一粒入魂";
+el.shareBtn.href = "https://twitter.com/intent/tweet?text=" + encodeURIComponent(shareText);
+el.endOverlay.hidden = false;
+say(kind === "burst"? "閉店です。破裂もまた一興。おつかれさま！": "閉店です。おつかれさまでした！");
+}
+
+/* スナップショット（最終内容）からスコア再計算 */
+function calcScoreFor(counts) {
+var base = 0, spicy = false;
+Object.keys(counts).forEach(function (id) {
+base += BY_ID[id].score * counts[id];
+if (id === "rayu") spicy = true;
+});
+var mul = state.maxChain >= 2? Math.min(2.2, 1 + 0.15 * (state.maxChain - 1)): 1;
+return { total: Math.round((base + state.bonus) * mul * (spicy? 2: 1)), bonus: state.bonus, mul: mul, spicy: spicy};
+}
+
+/* ================= ゲーム開始 ================= */
+function startGame() {
+state.phase = "play";
+state.timeLeft = GAME_TIME;
+state.elapsed = 0;
+state.bonus = 0;
+state.chain = 0; state.lastFam = null; state.maxChain = 0;
+state.reactions = {};
+state.caught = {};
+state.maxFill = 0;
+state.items = []; state.particles = []; state.floats = [];
+state.spawnTimer = 0.5;
+state.shake = 0;
+state.burstTimer = -1;
+state.phaseT = 0;
+state.warnTimer = 0;
+state.finalKind = null; state.finalContents = null;
+state.lottery = null; state.girigiri = null; state.wasTimeout = false; state.revealed = false;
+state.bowlX = W / 2; state.bowlTargetX = W / 2; state.bowlVX = 0; state.tilt = 0;
+el.endOverlay.hidden = true;
+el.godText.classList.remove("show");
+el.burstText.classList.remove("show");
+lastShownSecond = -1;
+lastSpeech = "";
+say("一粒入魂！具が落ちてきます。嫌な具は傾けてこぼすべし！");
+refreshZukanCounts();
+updateSpeech();
+renderHUD();
+}
+
+/* ================= 物理＆更新 ================= */
+function stepItems(dt) {
+var hw = bowlHW();
+var heavy = hasIn("zangyo");
+var slowFall = hasIn("nekonoke");
+var fallMul = slowFall? 0.55: 1;
+
+var kept = [];
+state.items.forEach(function (item) {
+var g = item.def;
+if (item.mode === "fall") {
+item.vy += 620 * dt;
+var cap = (300 + state.elapsed * 2.2) * fallMul;
+if (item.vy > cap) item.vy = cap;
+item.y += item.vy * dt;
+item.x += item.vx * dt;
+item.rot += item.vr * dt;
+// 皮の受け面に到達＆横位置が合えばキャッチ（形の下端＝半高bで判定）
+var sy = surfYAt(item.x);
+if (item.vy > 0 && Math.abs(item.x - state.bowlX) <= hw + item.a * 0.55 &&
+item.y + item.b >= sy - 6 && item.y < RIM_Y + DEPTH + 10) {
+item.y = sy - item.b * 0.85;
+catchItem(item);
+kept.push(item);
+return;
+}
+// 積み上がった具の上に落ちた場合もキャッチ（楕円同士の重なりで判定）
+if (item.vy > 0 && Math.abs(item.x - state.bowlX) <= hw + item.a * 0.4) {
+var hit = false;
+for (var j = 0; j < state.items.length; j++) {
+var o = state.items[j];
+if (o!== item && o.mode === "in") {
+var dx = item.x - o.x, dy = item.y - o.y;
+var ex = dx / (item.a + o.a - 2), ey = dy / (item.b + o.b - 2);
+if (ex * ex + ey * ey < 1 && item.y < o.y) { hit = true; break;}
+}
+}
+if (hit) { catchItem(item); kept.push(item); return;}
+}
+if (item.y + item.b >= FLOOR_Y) { splash(item.x, g.color); return;}
+kept.push(item);
+return;
+}
+
+if (item.mode === "out") {
+item.vy += 1500 * dt;
+item.x += item.vx * dt;
+item.y += item.vy * dt;
+item.rot += item.vr * dt;
+if (item.y + item.b >= FLOOR_Y) { splash(item.x, g.color); return;}
+if (item.x < -40 || item.x > W + 40) return;
+kept.push(item);
+return;
+}
+
+// ---- mode === "in"：くぼみの中の物理 ----
+item.vy += 1500 * dt;
+// 傾きによる横力（軽い具ほどよく転がる）
+item.vx += Math.sin(state.tilt) * 1500 * dt * (1.7 / g.mass);
+item.x += item.vx * dt;
+item.y += item.vy * dt;
+item.rot += item.vx * dt / Math.max(6, item.b) * (g.shape === "ball"? 1: 0.18);
+
+var u = (item.x - state.bowlX) / hw;
+var sy2 = surfYAt(item.x);
+if (Math.abs(u) <= 1.1 && item.y + item.b > sy2) {
+// 受け面に押し戻す（形の下端＝半高b基準）
+item.y = sy2 - item.b * 0.85;
+if (item.vy > 0) item.vy = -item.vy * g.bounce;
+// 斜面を転がる力
+var slope = -2 * DEPTH * Math.max(-1, Math.min(1, u)) / hw;
+item.vx += slope * 950 * dt * (1.4 / g.mass);
+// 皮の動きへの追従（くっつき具合）
+item.vx += (state.bowlVX - item.vx) * Math.min(1, (1.1 + g.fric) * dt);
+// 摩擦
+item.vx *= Math.exp(-g.fric * 1.6 * dt);
+}
+// こぼれ判定：縁を越えたら外へ（形の半幅a基準）
+if (Math.abs(item.x - state.bowlX) > hw + item.a * 0.45 && item.y < RIM_Y + 30) {
+item.vr = item.vx * 0.02;
+spillItem(item);
+}
+kept.push(item);
+});
+state.items = kept;
+
+// 具同士の衝突（中の具）：楕円同士で判定し、楕円の勾配方向へ押し返す
+var ins = inItems();
+for (var a = 0; a < ins.length; a++) {
+for (var b = a + 1; b < ins.length; b++) {
+var p = ins[a], q = ins[b];
+var dx = q.x - p.x, dy = q.y - p.y;
+var ra = p.a + q.a - 2, rb = p.b + q.b - 2;
+var exx = dx / ra, eyy = dy / rb;
+var e2 = exx * exx + eyy * eyy;
+if (e2 < 1 && e2 > 0.000001) {
+var ed = Math.sqrt(e2);
+var pen = (1 - ed) * Math.min(ra, rb);
+var gx = dx / (ra * ra), gy = dy / (rb * rb);
+var gl = Math.sqrt(gx * gx + gy * gy) || 1;
+var nx = gx / gl, ny = gy / gl;
+var pm = 1 / p.def.mass, qm = 1 / q.def.mass, tm = pm + qm;
+p.x -= nx * pen * (pm / tm); p.y -= ny * pen * (pm / tm);
+q.x += nx * pen * (qm / tm); q.y += ny * pen * (qm / tm);
+var rvx = q.vx - p.vx, rvy = q.vy - p.vy;
+var rel = rvx * nx + rvy * ny;
+if (rel < 0) {
+var imp = -rel * 0.4;
+p.vx -= nx * imp * (pm / tm) * 2 * 0.5; p.vy -= ny * imp * (pm / tm);
+q.vx += nx * imp * (qm / tm) * 2 * 0.5; q.vy += ny * imp * (qm / tm);
+}
+}
+}
+}
+void heavy;
+}
+
+/* ================= 描画 ================= */
+function bowlMood() {
+if (state.phase === "god") return "god";
+if (hasIn("kutsushita")) return "sick";
+if (hasIn("guchi")) return "dark";
+if (calcFill() >= 88) return "strain";
+return "normal";
+}
+
+function drawBowlBack() {
+var hw = bowlHW();
+ctx.save();
+ctx.translate(state.bowlX, RIM_Y);
+ctx.rotate(state.tilt * 0.4);
+ctx.beginPath();
+ctx.moveTo(-hw - 6, -2);
+ctx.quadraticCurveTo(0, DEPTH + 16, hw + 6, -2);
+ctx.quadraticCurveTo(0, 12, -hw - 6, -2);
+ctx.closePath();
+ctx.fillStyle = "#e8c184";
+ctx.fill();
+ctx.restore();
+}
+
+function drawBowlFront(now) {
+var hw = bowlHW();
+var fill = calcFill();
+var puff = 1 + Math.min(1, fill / 100) * 0.16;
+var jitter = 0;
+if (state.phase === "play") {
+if (fill >= 95) jitter = (Math.random() - 0.5) * 5;
+else if (fill >= 80) jitter = (Math.random() - 0.5) * 2.2;
+}
+var mood = bowlMood();
+ctx.save();
+ctx.translate(state.bowlX + jitter, RIM_Y);
+ctx.rotate(state.tilt * 0.4);
+ctx.scale(puff, puff);
+// 皮の前面（器）
+ctx.beginPath();
+ctx.moveTo(-hw - 4, -3);
+ctx.quadraticCurveTo(-hw - 2, DEPTH * 0.75, -hw * 0.5, DEPTH + 12);
+ctx.quadraticCurveTo(0, DEPTH + 19, hw * 0.5, DEPTH + 12);
+ctx.quadraticCurveTo(hw + 2, DEPTH * 0.75, hw + 4, -3);
+ctx.quadraticCurveTo(0, 13, -hw - 4, -3);
+ctx.closePath();
+var grad = ctx.createLinearGradient(0, 0, 0, DEPTH + 19);
+if (mood === "god") { grad.addColorStop(0, "#ffe98a"); grad.addColorStop(1, "#f5b921");}
+else if (mood === "dark") { grad.addColorStop(0, "#cbb493"); grad.addColorStop(1, "#a5855e");}
+else if (mood === "sick") { grad.addColorStop(0, "#d9d3a8"); grad.addColorStop(1, "#b3a877");}
+else { grad.addColorStop(0, "#ffe9bd"); grad.addColorStop(1, "#f3cf8d");}
+ctx.fillStyle = grad;
+ctx.fill();
+ctx.lineWidth = 2.5;
+ctx.strokeStyle = mood === "god"? "#c07f00": "#c98d3d";
+ctx.stroke();
+
+// ヒビ（90%以上）
+if (fill >= 90 && state.phase === "play") {
+ctx.beginPath();
+ctx.moveTo(-hw * 0.4, 8); ctx.lineTo(-hw * 0.3, 18); ctx.lineTo(-hw * 0.42, 27);
+ctx.moveTo(hw * 0.35, 10); ctx.lineTo(hw * 0.28, 21); ctx.lineTo(hw * 0.4, 30);
+ctx.lineWidth = 1.6;
+ctx.strokeStyle = "rgba(120,70,20,.75)";
+ctx.stroke();
+}
+// 顔
+var fy = DEPTH * 0.52;
+ctx.fillStyle = "#5a3a1c";
+ctx.strokeStyle = "#5a3a1c";
+if (mood === "dark") {
+// への字眉＋困り顔
+ctx.lineWidth = 2;
+ctx.beginPath();
+ctx.moveTo(-17, fy - 9); ctx.lineTo(-7, fy - 5);
+ctx.moveTo(17, fy - 9); ctx.lineTo(7, fy - 5);
+ctx.stroke();
+ctx.beginPath(); ctx.arc(-12, fy, 2.4, 0, Math.PI * 2); ctx.arc(12, fy, 2.4, 0, Math.PI * 2); ctx.fill();
+ctx.beginPath(); ctx.arc(0, fy + 13, 5, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
+} else if (mood === "sick") {
+ctx.beginPath(); ctx.arc(-12, fy, 2.4, 0, Math.PI * 2); ctx.arc(12, fy, 2.4, 0, Math.PI * 2); ctx.fill();
+ctx.lineWidth = 2;
+ctx.beginPath();
+ctx.moveTo(-6, fy + 9);
+ctx.quadraticCurveTo(-3, fy + 6, 0, fy + 9);
+ctx.quadraticCurveTo(3, fy + 12, 6, fy + 9);
+ctx.stroke();
+} else if (mood === "strain") {
+ctx.lineWidth = 2;
+ctx.beginPath();
+ctx.moveTo(-16, fy - 7); ctx.lineTo(-6, fy - 3);
+ctx.moveTo(16, fy - 7); ctx.lineTo(6, fy - 3);
+ctx.stroke();
+ctx.beginPath();
+ctx.moveTo(-6, fy + 9); ctx.lineTo(6, fy + 9);
+ctx.stroke();
+} else {
+ctx.beginPath(); ctx.arc(-12, fy, 2.6, 0, Math.PI * 2); ctx.arc(12, fy, 2.6, 0, Math.PI * 2); ctx.fill();
+ctx.lineWidth = 2;
+ctx.beginPath(); ctx.arc(0, fy + 4, 6, Math.PI * 0.15, Math.PI * 0.85); ctx.stroke();
+}
+// 状態ラベル
+ctx.font = "700 10px sans-serif";
+ctx.textAlign = "center";
+var labels = [];
+if (hasIn("rayu")) labels.push(["辛口！", "#ff6b57"]);
+if (hasIn("gijiroku")) labels.push(["議事録補強中", "#dbe7f0"]);
+if (hasIn("zangyo")) labels.push(["疲れで重い…", "#aebfd0"]);
+labels.forEach(function (L, i) {
+ctx.fillStyle = L[1];
+ctx.fillText(L[0], 0, DEPTH + 34 + i * 12);
+});
+ctx.restore();
+void now;
+}
+
+/* ================= 完成形の餃子（三日月型＋ヒダ） =================
+   c: 描画コンテキスト / cx: 中心X / baseY: 底辺のY / gw: 横幅
+   gh は gw に比例。gold=true で金色。t はキラキラ用時刻（省略可） */
+function drawGyozaShape(c, cx, baseY, gw, gold, t, style) {
+style = style || { red: 0, dull: 0, dark: 0, goldLevel: gold ? 1 : 0, flat: 0, sag: 0, fluff: 0, steamColor: "#ffffff" };
+var flat = style.flat || 0, sag = style.sag || 0, fluff = style.fluff || 0;
+var effW = gw * (1 + flat * 0.1 + sag * 0.05);
+var gh = gw * 0.46 * (1 - flat * 0.38) * (1 + sag * 0.05);
+var cols = gyozaColors(style, gold);
+var isGold = cols.goldLevel > 0.05;
+c.save();
+c.translate(cx, baseY);
+var droop = gh * 0.16 + sag * gh * 0.3;
+var sideY = -gh * 0.94 + flat * gh * 0.22;
+var topY = -gh * 1.04 + flat * gh * 0.34;
+c.beginPath();
+c.moveTo(-effW / 2, 0);
+c.quadraticCurveTo(0, droop, effW / 2, 0);
+if (flat > 0.35) {
+c.lineTo(effW / 2, sideY + gh * 0.18);
+c.quadraticCurveTo(effW / 2, sideY, effW * 0.32, sideY);
+c.quadraticCurveTo(0, topY, -effW * 0.32, sideY);
+c.quadraticCurveTo(-effW / 2, sideY, -effW / 2, sideY + gh * 0.18);
+} else {
+c.quadraticCurveTo(effW * 0.52, -gh * 0.72 + flat * gh * 0.12, effW * 0.18, sideY);
+c.quadraticCurveTo(0, topY, -effW * 0.18, sideY);
+c.quadraticCurveTo(-effW * 0.52, -gh * 0.72 + flat * gh * 0.12, -effW / 2, 0);
+}
+c.closePath();
+var grad = c.createLinearGradient(0, -gh, 0, droop);
+grad.addColorStop(0, cols.top); grad.addColorStop(0.55, cols.mid); grad.addColorStop(1, cols.bot);
+c.fillStyle = grad;
+c.fill();
+c.lineWidth = Math.max(2, gw * 0.012);
+c.strokeStyle = cols.stroke;
+c.stroke();
+if (fluff > 0) {
+c.save();
+c.clip();
+for (var fi = 0; fi < 26; fi++) {
+var fx2 = -effW * 0.46 + (fi / 25) * effW * 0.92;
+var fy2 = -gh * 0.25 - Math.sin(fi * 1.7) * gh * 0.28 - (fi % 3) * gh * 0.08;
+c.beginPath();
+c.arc(fx2, fy2, gw * 0.035 * fluff + 3, 0, Math.PI * 2);
+c.fillStyle = "rgba(255,252,244," + (0.35 * fluff) + ")";
+c.fill();
+}
+c.restore();
+c.beginPath();
+for (var fo = 0; fo < 18; fo++) {
+var ang = Math.PI + (fo / 17) * Math.PI;
+var ox = Math.cos(ang) * effW * 0.48, oy = -gh * 0.45 + Math.sin(ang) * gh * 0.5;
+c.moveTo(ox + gw * 0.028 * fluff, oy);
+c.arc(ox, oy, gw * 0.028 * fluff + 2, 0, Math.PI * 2);
+}
+c.fillStyle = "rgba(255,252,244," + (0.55 * fluff) + ")";
+c.fill();
+}
+// 底の焼き色
+c.save();
+c.clip();
+var bg = c.createLinearGradient(0, -gh * 0.3, 0, droop);
+bg.addColorStop(0, "rgba(198,120,40,0)");
+bg.addColorStop(1, isGold ? "rgba(160,95,0,.38)" : "rgba(198,120,40,.4)");
+c.fillStyle = bg;
+c.fillRect(-effW / 2, -gh * 0.32, effW, gh * 0.4 + droop);
+c.fillStyle = isGold ? "rgba(150,90,0,.28)" : "rgba(170,95,30,.25)";
+[-0.28, 0.02, 0.3].forEach(function (fx) {
+c.beginPath();
+c.ellipse(fx * effW, -gh * 0.05 + sag * gh * 0.08, effW * 0.09, gh * 0.06, 0, 0, Math.PI * 2);
+c.fill();
+});
+c.restore();
+var ridgeTop = -gh * 1.14 + flat * gh * 0.34;
+var ridgeSide = -gh * 0.86 + flat * gh * 0.2;
+function ridge(t2) {
+var mt = 1 - t2;
+return {
+x: mt * mt * (-effW * 0.36) + 2 * mt * t2 * 0 + t2 * t2 * (effW * 0.36),
+y: mt * mt * ridgeSide + 2 * mt * t2 * ridgeTop + t2 * t2 * ridgeSide
+};
+}
+c.beginPath();
+var rp0 = ridge(0), rp1 = ridge(1);
+c.moveTo(rp0.x, rp0.y);
+c.quadraticCurveTo(0, ridgeTop, rp1.x, rp1.y);
+c.lineWidth = Math.max(1.6, gw * 0.009);
+c.strokeStyle = isGold ? "rgba(150,95,0,.55)" : "rgba(170,110,45,.5)";
+c.stroke();
+var n = 7;
+for (var i = 0; i < n; i++) {
+var tt = i / (n - 1);
+var p = ridge(tt);
+var s = gw * 0.028;
+// ヒダの山（小さなアーチ）
+c.beginPath();
+c.moveTo(p.x - s, p.y + gh * 0.05);
+c.quadraticCurveTo(p.x, p.y - gh * 0.14, p.x + s, p.y + gh * 0.05);
+c.lineWidth = Math.max(1.8, gw * 0.011);
+c.strokeStyle = isGold ? "#a86e00" : cols.stroke;
+c.stroke();
+c.beginPath();
+c.moveTo(p.x, p.y + gh * 0.03);
+c.lineTo(p.x + gw * 0.018, p.y + gh * 0.24);
+c.lineWidth = Math.max(1.3, gw * 0.007);
+c.strokeStyle = isGold ? "rgba(150,95,0,.45)" : "rgba(170,110,45,.42)";
+c.stroke();
+}
+var fy = -gh * 0.34 + sag * gh * 0.1;
+c.fillStyle = style.dark > 0.3 ? "#3d2c46" : "#5a3a1c";
+c.strokeStyle = style.dark > 0.3 ? "#3d2c46" : "#5a3a1c";
+c.beginPath();
+c.arc(-gw * 0.07, fy, Math.max(1.8, gw * 0.011), 0, Math.PI * 2);
+c.arc(gw * 0.07, fy, Math.max(1.8, gw * 0.011), 0, Math.PI * 2);
+c.fill();
+c.lineWidth = Math.max(1.4, gw * 0.008);
+c.beginPath();
+if (style.dark > 0.3 || sag > 0.5) { c.arc(0, fy + gh * 0.16, gw * 0.035, Math.PI * 1.15, Math.PI * 1.85); }
+else { c.arc(0, fy + gh * 0.02, gw * 0.035, Math.PI * 0.15, Math.PI * 0.85); }
+c.stroke();
+if (cols.goldLevel > 0.15) {
+var tw = t || 0;
+var sparkN = cols.goldLevel >= 0.9 ? 4 : cols.goldLevel >= 0.5 ? 3 : 2;
+[[-0.42, -0.95, 9], [0.4, -1.05, 11], [0.52, -0.45, 7], [-0.55, -0.4, 7]].slice(0, sparkN).forEach(function (sp, idx) {
+var sx = sp[0] * gw, sy = sp[1] * gh;
+var r = sp[2] * cols.goldLevel * (0.75 + 0.25 * Math.sin(tw * 5 + idx * 1.7));
+c.beginPath();
+c.moveTo(sx, sy - r); c.lineTo(sx + r * 0.28, sy - r * 0.28); c.lineTo(sx + r, sy);
+c.lineTo(sx + r * 0.28, sy + r * 0.28); c.lineTo(sx, sy + r); c.lineTo(sx - r * 0.28, sy + r * 0.28);
+c.lineTo(sx - r, sy); c.lineTo(sx - r * 0.28, sy - r * 0.28);
+c.closePath();
+c.fillStyle = "rgba(255,244,170,.95)";
+c.fill();
+});
+}
+c.restore();
+}
+
+/* ステージ上の完成演出：皿＋餃子（大きさはパンパン度に比例、出現ポップ付き） */
+function drawFinishedGyoza(now) {
+var fill = Math.max(0, Math.min(100, state.maxFill));
+var sizeMul = 0.72 + 0.55 * (fill / 100);       // 少ないと小さく、満タンで大きく
+var pop = Math.min(1, state.phaseT / 0.32);
+var ease = 1 + 2.70158 * Math.pow(pop - 1, 3) + 1.70158 * Math.pow(pop - 1, 2); // easeOutBack
+if (pop >= 1) ease = 1;
+var gw = 215 * sizeMul * Math.max(0.2, ease);
+var gold = state.phase === "god" || (state.lottery && state.lottery.id === "gold" && state.revealed);
+var finStyle = gyozaStyleFromCounts(state.finalContents || snapshotContents(), gold);
+var bob = gold ? Math.sin(now * 3) * 2.5 : (finStyle.sag > 0 ? 0 : Math.sin(now * 2) * 0.6);
+var revealJitter = (!state.revealed && (state.phase === "wrapped" || state.phase === "god")) ? (Math.random() - 0.5) * (3 + state.phaseT * 4) : 0;
+var baseY = RIM_Y + DEPTH + 20 + bob;
+// 皿
+ctx.save();
+ctx.beginPath();
+ctx.ellipse(state.bowlX + revealJitter, baseY + 6, gw * 0.62 + 20, 15, 0, 0, Math.PI * 2);
+ctx.fillStyle = "rgba(255,250,238,.92)";
+ctx.fill();
+ctx.lineWidth = 2.5;
+ctx.strokeStyle = "rgba(120,60,30,.35)";
+ctx.stroke();
+ctx.beginPath();
+ctx.ellipse(state.bowlX + revealJitter, baseY + 6, gw * 0.44 + 8, 8, 0, 0, Math.PI * 2);
+ctx.strokeStyle = "rgba(120,60,30,.18)";
+ctx.stroke();
+ctx.restore();
+if (finStyle.goldLevel > 0.2 && state.revealed) {
+ctx.save();
+ctx.beginPath();
+ctx.ellipse(state.bowlX + revealJitter, baseY - gw * 0.2, gw * 0.62, gw * 0.34, 0, 0, Math.PI * 2);
+ctx.fillStyle = "rgba(255,205,40," + (0.14 * finStyle.goldLevel + 0.05 * Math.sin(now * 5)) + ")";
+ctx.fill();
+ctx.restore();
+}
+drawGyozaShape(ctx, state.bowlX + revealJitter, baseY, gw, gold, now, finStyle);
+}
+
+/* 包み進行中の閉じていく皮 */
+function drawWrapMorph() {
+var p = state.phase === "wrapped" || state.phase === "god"? 1: 0;
+if (p <= 0.02) return;
+var hw = bowlHW();
+var gold = state.phase === "god";
+ctx.save();
+ctx.translate(state.bowlX, RIM_Y);
+ctx.rotate(state.tilt * 0.4 * (1 - p));
+var lift = p * 34; // 縁が持ち上がる
+var pinch = hw * (1 - p * 0.45); // 横が絞られる
+ctx.beginPath();
+ctx.moveTo(-pinch - 4, -3 - lift * 0.4);
+ctx.quadraticCurveTo(-pinch, -14 - lift, 0, -16 - lift);
+ctx.quadraticCurveTo(pinch, -14 - lift, pinch + 4, -3 - lift * 0.4);
+ctx.quadraticCurveTo(pinch * 0.6, DEPTH + 16, 0, DEPTH + 19);
+ctx.quadraticCurveTo(-pinch * 0.6, DEPTH + 16, -pinch - 4, -3 - lift * 0.4);
+ctx.closePath();
+var grad = ctx.createLinearGradient(0, -16 - lift, 0, DEPTH + 19);
+if (gold) { grad.addColorStop(0, "#fff3a0"); grad.addColorStop(1, "#f5b921");}
+else { grad.addColorStop(0, "#ffedb8"); grad.addColorStop(1, "#f0c47e");}
+ctx.fillStyle = grad;
+ctx.globalAlpha = Math.min(1, p * 1.6);
+ctx.fill();
+ctx.globalAlpha = 1;
+ctx.lineWidth = 2.5;
+ctx.strokeStyle = gold? "#c07f00": "#c98d3d";
+ctx.stroke();
+if (p > 0.55) {
+// ひだ
+ctx.beginPath();
+var n = 5;
+for (var i = 0; i < n; i++) {
+var hx = -pinch * 0.6 + (i + 0.5) * (pinch * 1.2 / n);
+ctx.moveTo(hx - 4, -13 - lift);
+ctx.quadraticCurveTo(hx, -19 - lift, hx + 4, -13 - lift);
+}
+ctx.lineWidth = 2;
+ctx.strokeStyle = "rgba(160,105,40,.6)";
+ctx.stroke();
+}
+ctx.restore();
+}
+
+function rrectPath(x, y, w, h, r) {
+ctx.beginPath();
+ctx.moveTo(x + r, y);
+ctx.lineTo(x + w - r, y);
+ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+ctx.lineTo(x + w, y + h - r);
+ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+ctx.lineTo(x + r, y + h);
+ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+ctx.lineTo(x, y + r);
+ctx.quadraticCurveTo(x, y, x + r, y);
+ctx.closePath();
+}
+
+/* 具ごとのシルエット描画（当たり判定の半幅a・半高bに一致させる） */
+function drawItem(item) {
+var g = item.def;
+var a = item.a, b = item.b;
+ctx.save();
+ctx.translate(item.x, item.y);
+ctx.rotate(item.rot);
+ctx.fillStyle = g.color;
+ctx.strokeStyle = "rgba(0,0,0,.28)";
+ctx.lineWidth = 2;
+
+if (g.id === "niku") {
+// 豚ひき肉：小さな粒の塊
+var grains = [[-0.45, -0.15, 0.52], [0.42, -0.28, 0.48], [0, 0.32, 0.58], [-0.2, 0.02, 0.5], [0.52, 0.3, 0.4], [-0.55, 0.35, 0.38]];
+grains.forEach(function (gr) {
+ctx.beginPath();
+ctx.arc(gr[0] * a, gr[1] * b, gr[2] * Math.min(a, b) * 1.15, 0, Math.PI * 2);
+ctx.fill(); ctx.stroke();
+});
+} else if (g.id === "kyabetsu") {
+// キャベツ：大きめの葉っぱ（尖った葉型＋葉脈）
+ctx.beginPath();
+ctx.moveTo(-a, b * 0.55);
+ctx.quadraticCurveTo(-a * 1.05, -b * 0.7, a * 0.25, -b);
+ctx.quadraticCurveTo(a * 0.95, -b * 0.75, a, b * 0.25);
+ctx.quadraticCurveTo(a * 0.75, b, 0, b);
+ctx.quadraticCurveTo(-a * 0.6, b * 0.95, -a, b * 0.55);
+ctx.closePath();
+ctx.fill(); ctx.stroke();
+ctx.beginPath();
+ctx.moveTo(-a * 0.7, b * 0.5);
+ctx.quadraticCurveTo(0, 0, a * 0.55, -b * 0.55);
+ctx.strokeStyle = "rgba(255,255,255,.55)";
+ctx.stroke();
+} else if (g.id === "nira") {
+// ニラ：細長い帯が3本
+for (var i = -1; i <= 1; i++) {
+var yy = i * b * 0.62;
+ctx.beginPath();
+ctx.moveTo(-a, yy);
+ctx.quadraticCurveTo(0, yy - b * 0.42, a, yy);
+ctx.lineTo(a, yy + b * 0.34);
+ctx.quadraticCurveTo(0, yy + b * 0.05, -a, yy + b * 0.34);
+ctx.closePath();
+ctx.fill(); ctx.stroke();
+}
+} else if (g.id === "ninniku") {
+// にんにく：先の尖った球根
+ctx.beginPath();
+ctx.moveTo(0, -b);
+ctx.quadraticCurveTo(a * 0.55, -b * 0.45, a * 0.82, b * 0.15);
+ctx.quadraticCurveTo(a * 0.95, b * 0.75, 0, b);
+ctx.quadraticCurveTo(-a * 0.95, b * 0.75, -a * 0.82, b * 0.15);
+ctx.quadraticCurveTo(-a * 0.55, -b * 0.45, 0, -b);
+ctx.closePath();
+ctx.fill(); ctx.stroke();
+ctx.beginPath();
+ctx.moveTo(-a * 0.35, b * 0.1); ctx.quadraticCurveTo(0, b * 0.35, a * 0.35, b * 0.1);
+ctx.strokeStyle = "rgba(160,130,90,.5)";
+ctx.stroke();
+} else if (g.id === "shoga") {
+// しょうが：薄いスライス（楕円＋内側の輪）
+ctx.beginPath();
+ctx.ellipse(0, 0, a, b, 0, 0, Math.PI * 2);
+ctx.fill(); ctx.stroke();
+ctx.beginPath();
+ctx.ellipse(0, 0, a * 0.62, b * 0.55, 0, 0, Math.PI * 2);
+ctx.strokeStyle = "rgba(190,140,40,.6)";
+ctx.stroke();
+} else if (g.id === "shiitake") {
+// しいたけ：傘＋軸
+ctx.beginPath();
+ctx.moveTo(-a, b * 0.25);
+ctx.quadraticCurveTo(-a * 0.9, -b, 0, -b);
+ctx.quadraticCurveTo(a * 0.9, -b, a, b * 0.25);
+ctx.quadraticCurveTo(0, b * 0.55, -a, b * 0.25);
+ctx.closePath();
+ctx.fill(); ctx.stroke();
+ctx.fillStyle = "#e8dcc4";
+rrectPath(-a * 0.28, b * 0.3, a * 0.56, b * 0.68, 2);
+ctx.fill(); ctx.stroke();
+} else if (g.id === "rayu") {
+// ラー油：小さな瓶（胴＋首＋キャップ＋ラベル）
+rrectPath(-a * 0.78, -b * 0.05, a * 1.56, b * 0.95, 3);
+ctx.fill(); ctx.stroke();
+rrectPath(-a * 0.3, -b * 0.62, a * 0.6, b * 0.6, 2);
+ctx.fill(); ctx.stroke();
+ctx.fillStyle = "#8f1f16";
+rrectPath(-a * 0.45, -b, a * 0.9, b * 0.4, 2);
+ctx.fill(); ctx.stroke();
+ctx.fillStyle = "#fff3d6";
+rrectPath(-a * 0.5, b * 0.18, a, b * 0.42, 1);
+ctx.fill();
+} else if (g.id === "guchi" || g.id === "jiman") {
+// 課長の愚痴／部長の自慢話：吹き出し
+rrectPath(-a, -b * 0.82, a * 2, b * 1.5, b * 0.45);
+ctx.fill(); ctx.stroke();
+ctx.beginPath();
+ctx.moveTo(-a * 0.45, b * 0.62);
+ctx.lineTo(-a * 0.2, b);
+ctx.lineTo(a * 0.05, b * 0.62);
+ctx.closePath();
+ctx.fill(); ctx.stroke();
+ctx.fillStyle = "rgba(255,255,255,.85)";
+if (g.id === "guchi") {
+[-0.45, 0, 0.45].forEach(function (fx) {
+ctx.beginPath(); ctx.arc(fx * a, -b * 0.08, Math.max(2, a * 0.11), 0, Math.PI * 2); ctx.fill();
+});
+} else {
+ctx.fillRect(-a * 0.6, -b * 0.42, a * 1.2, b * 0.16);
+ctx.fillRect(-a * 0.6, -b * 0.08, a * 1.2, b * 0.16);
+ctx.fillRect(-a * 0.6, b * 0.26, a * 0.8, b * 0.16);
+}
+} else if (g.id === "zangyo") {
+// 残業の疲れ：取っ手つきの重い塊
+rrectPath(-a, -b * 0.35, a * 2, b * 1.3, 6);
+ctx.fill(); ctx.stroke();
+ctx.beginPath();
+ctx.arc(0, -b * 0.35, a * 0.42, Math.PI, Math.PI * 2);
+ctx.stroke();
+ctx.fillStyle = "rgba(255,255,255,.9)";
+ctx.font = "900 " + Math.round(b * 1.05) + "px sans-serif";
+ctx.textAlign = "center";
+ctx.fillText("重", 0, b * 0.62);
+} else if (g.id === "gijiroku") {
+// 会議の議事録：紙（罫線入り）
+rrectPath(-a, -b, a * 2, b * 2, 2);
+ctx.fill(); ctx.stroke();
+ctx.strokeStyle = "rgba(70,90,110,.65)";
+ctx.lineWidth = 1.6;
+[-0.45, 0, 0.45].forEach(function (fy) {
+ctx.beginPath(); ctx.moveTo(-a * 0.72, fy * b); ctx.lineTo(a * 0.72, fy * b); ctx.stroke();
+});
+} else if (g.id === "nekonoke") {
+// 猫の毛：ふわふわ毛玉（ギザギザの輪郭）
+ctx.beginPath();
+var spikes = 14;
+for (var s = 0; s <= spikes; s++) {
+var ang = (s / spikes) * Math.PI * 2;
+var rr = (s % 2 === 0? 1: 0.78) * Math.min(a, b) * 1.05;
+var px = Math.cos(ang) * rr * (a / Math.min(a, b));
+var py = Math.sin(ang) * rr * (b / Math.min(a, b));
+if (s === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+}
+ctx.closePath();
+ctx.fill(); ctx.stroke();
+ctx.beginPath();
+ctx.arc(-a * 0.25, -b * 0.2, Math.min(a, b) * 0.16, 0, Math.PI * 2);
+ctx.arc(a * 0.3, b * 0.15, Math.min(a, b) * 0.13, 0, Math.PI * 2);
+ctx.fillStyle = "rgba(200,180,150,.5)";
+ctx.fill();
+} else if (g.id === "hesokuri") {
+// へそくり：小判（楕円＋内枠＋中央の刻み）
+ctx.beginPath();
+ctx.ellipse(0, 0, a, b, 0, 0, Math.PI * 2);
+ctx.fill(); ctx.stroke();
+ctx.beginPath();
+ctx.ellipse(0, 0, a * 0.7, b * 0.66, 0, 0, Math.PI * 2);
+ctx.strokeStyle = "rgba(160,110,0,.7)";
+ctx.stroke();
+ctx.fillStyle = "rgba(160,110,0,.75)";
+ctx.fillRect(-a * 0.16, -b * 0.34, a * 0.32, b * 0.68);
+} else if (g.id === "kutsushita") {
+// 靴下：縦の筒＋つま先＋かかと
+ctx.beginPath();
+ctx.moveTo(-a * 0.55, -b);
+ctx.lineTo(a * 0.45, -b);
+ctx.lineTo(a * 0.45, b * 0.28);
+ctx.quadraticCurveTo(a * 0.5, b * 0.58, a * 0.95, b * 0.64);
+ctx.quadraticCurveTo(a * 1.08, b * 0.92, a * 0.6, b);
+ctx.lineTo(-a * 0.15, b);
+ctx.quadraticCurveTo(-a * 0.78, b * 0.92, -a * 0.72, b * 0.45);
+ctx.quadraticCurveTo(-a * 0.68, b * 0.05, -a * 0.55, -b);
+ctx.closePath();
+ctx.fill(); ctx.stroke();
+ctx.beginPath();
+ctx.moveTo(-a * 0.55, -b * 0.68); ctx.lineTo(a * 0.45, -b * 0.68);
+ctx.strokeStyle = "rgba(255,255,255,.6)";
+ctx.stroke();
+} else if (g.id === "kinkai") {
+// 謎の金塊：台形インゴット
+ctx.beginPath();
+ctx.moveTo(-a * 0.55, -b);
+ctx.lineTo(a * 0.55, -b);
+ctx.lineTo(a, b);
+ctx.lineTo(-a, b);
+ctx.closePath();
+ctx.fill(); ctx.stroke();
+ctx.beginPath();
+ctx.moveTo(-a * 0.55, -b); ctx.lineTo(-a * 0.3, -b * 0.25); ctx.lineTo(a * 0.3, -b * 0.25); ctx.lineTo(a * 0.55, -b);
+ctx.strokeStyle = "rgba(170,120,0,.65)";
+ctx.stroke();
+} else {
+// フォールバック：楕円
+ctx.beginPath();
+ctx.ellipse(0, 0, a, b, 0, 0, Math.PI * 2);
+ctx.fill(); ctx.stroke();
+}
+
+// レア具の金枠（形に沿った楕円）
+if (g.kind!== "normal") {
+ctx.beginPath();
+ctx.ellipse(0, 0, a + 4, b + 4, 0, 0, Math.PI * 2);
+ctx.lineWidth = 2;
+ctx.strokeStyle = "#ffc93c";
+ctx.setLineDash([4, 4]);
+ctx.stroke();
+ctx.setLineDash([]);
+}
+ctx.restore();
+// 名前ラベルは落下中のみ（中では混雑するので出さない）
+if (item.mode === "fall") {
+ctx.save();
+ctx.translate(item.x, item.y);
+ctx.font = "800 " + (g.name.length > 5? 10: 12) + "px sans-serif";
+ctx.textAlign = "center";
+ctx.lineWidth = 3;
+ctx.strokeStyle = "rgba(40,16,8,.75)";
+ctx.strokeText(g.name, 0, -item.b - 8);
+ctx.fillStyle = "#fff";
+ctx.fillText(g.name, 0, -item.b - 8);
+ctx.restore();
+}
+}
+
+function draw(now) {
+ctx.clearRect(0, 0, W, H);
+ctx.save();
+if (state.shake > 0) {
+ctx.translate((Math.random() - 0.5) * state.shake, (Math.random() - 0.5) * state.shake);
+}
+// 背景の提灯っぽい丸
+ctx.fillStyle = "rgba(255,255,255,.05)";
+for (var i = 0; i < 5; i++) {
+ctx.beginPath();
+ctx.arc(40 + i * 88, 34, 17, 0, Math.PI * 2);
+ctx.fill();
+}
+// 95%以上の警告ビネット
+var fill = calcFill();
+if (state.phase === "play" && fill >= 95) {
+ctx.strokeStyle = "rgba(255,60,40," + (0.35 + 0.3 * Math.sin(now * 10)) + ")";
+ctx.lineWidth = 10;
+ctx.strokeRect(5, 5, W - 10, H - 10);
+}
+// 床（まな板）
+ctx.fillStyle = "rgba(0,0,0,.25)";
+ctx.fillRect(0, FLOOR_Y, W, H - FLOOR_Y);
+ctx.fillStyle = "rgba(255,220,160,.16)";
+ctx.fillRect(0, FLOOR_Y, W, 3);
+
+var finished = state.phase === "wrapped" || state.phase === "god";
+if (finished) {
+// 包み確定後は器ではなく、皿の上の完成形餃子を見せる
+drawFinishedGyoza(now);
+state.items.forEach(function (it) { if (it.mode!== "in") drawItem(it);});
+} else {
+drawBowlBack();
+state.items.forEach(function (it) { if (it.mode === "in") drawItem(it);});
+drawBowlFront(now);
+state.items.forEach(function (it) { if (it.mode!== "in") drawItem(it);});
+drawWrapMorph();
+}
+
+// 靴下の臭いエフェクト
+if (hasIn("kutsushita") && state.phase === "play" && Math.random() < 0.25) {
+state.particles.push({
+x: state.bowlX + (Math.random() - 0.5) * 60, y: RIM_Y - 12,
+vx: (Math.random() - 0.5) * 20, vy: -34 - Math.random() * 26,
+life: 1.1, t: 0, color: "#9db86a", r: 3.5 + Math.random() * 3, steam: true
+});
+}
+if (state.phase === "play" && Math.random() < 0.18) {
+var playCounts = snapshotContents();
+var playStyle = gyozaStyleFromCounts(playCounts, false);
+if (playStyle.steamKind === "spicy" || playStyle.smelly >= 4) {
+state.particles.push({
+x: state.bowlX + (Math.random() - 0.5) * 64, y: RIM_Y - 14,
+vx: (Math.random() - 0.5) * 22, vy: -38 - Math.random() * 30,
+life: 1.0, t: 0, color: playStyle.steamColor, r: 3.5 + Math.random() * 3.5, steam: true
+});
+}
+}
+var finSteamStyle = (state.phase === "wrapped" || state.phase === "god" || state.phase === "over") ? gyozaStyleFromCounts(state.finalContents || {}, state.phase === "god") : null;
+if ((state.phase === "wrapped" || state.phase === "god") && Math.random() < 0.25 + state.phaseT * 0.28) {
+state.particles.push({
+x: state.bowlX + (Math.random() - 0.5) * 80, y: RIM_Y - 24,
+vx: (Math.random() - 0.5) * 26, vy: -55 - Math.random() * 55,
+life: 1.1, t: 0, color: finSteamStyle ? finSteamStyle.steamColor : "#ffffff", r: 4 + Math.random() * 5, steam: true
+});
+}
+if (state.phase === "god" && Math.random() < 0.6) {
+state.particles.push({
+x: state.bowlX + (Math.random() - 0.5) * 80, y: RIM_Y - 30,
+vx: (Math.random() - 0.5) * 26, vy: -60 - Math.random() * 50,
+life: 1.2, t: 0, color: finSteamStyle && finSteamStyle.steamKind !== "plain" ? finSteamStyle.steamColor : "#fff3a0", r: 5 + Math.random() * 5, steam: true
+});
+}
+if (state.phase === "god") {
+ctx.fillStyle = "rgba(255,215,64," + (0.1 + 0.06 * Math.sin(now * 6)) + ")";
+ctx.beginPath();
+ctx.arc(state.bowlX, RIM_Y + 6, 110, 0, Math.PI * 2);
+ctx.fill();
+}
+
+// パーティクル
+state.particles.forEach(function (p) {
+ctx.globalAlpha = Math.max(0, 1 - p.t / p.life) * (p.steam? 0.55: 1);
+ctx.beginPath();
+ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+ctx.fillStyle = p.color;
+ctx.fill();
+});
+ctx.globalAlpha = 1;
+
+// フローティングテキスト
+state.floats.forEach(function (f) {
+ctx.globalAlpha = Math.max(0, 1 - f.t / f.life);
+ctx.font = "900 16px sans-serif";
+ctx.textAlign = "center";
+ctx.lineWidth = 4;
+ctx.strokeStyle = "rgba(40,10,4,.8)";
+ctx.strokeText(f.text, f.x, f.y - f.t * 34);
+ctx.fillStyle = f.color;
+ctx.fillText(f.text, f.x, f.y - f.t * 34);
+});
+ctx.globalAlpha = 1;
+ctx.restore();
+}
+
+/* ================= メインループ ================= */
+var lastTime = 0;
+function loop(ts) {
+var now = ts / 1000;
+var rawDt = Math.min(0.05, lastTime? now - lastTime: 0.016);
+lastTime = now;
+var dt = rawDt;
+// 神包み：ヒットストップ＆スローモーション
+if (state.phase === "god") dt = state.phaseT < 0.45? rawDt * 0.06: rawDt * 0.3;
+
+if (state.phase === "play") {
+state.elapsed += dt;
+state.timeLeft -= dt;
+
+// スポーン
+var interval = Math.max(0.42, 0.82 - state.elapsed * 0.007);
+state.spawnTimer -= dt;
+if (state.spawnTimer <= 0) { spawn(); state.spawnTimer = interval;}
+
+// 破裂カウントダウン
+if (state.burstTimer > 0) {
+state.burstTimer -= dt;
+if (state.burstTimer <= 0) triggerBurst();
+}
+
+// 段階予兆：95%以上で警告音
+var fillNow = calcFill();
+if (fillNow >= 95) {
+state.warnTimer -= dt;
+if (state.warnTimer <= 0) { sndWarn(); state.warnTimer = 0.85;}
+}
+state.maxFill = Math.max(state.maxFill, fillNow);
+
+// 時間切れ → 自動包み（神包み判定・抽選・ギリギリ判定は手動包みと同じ）
+if (state.timeLeft <= 0) {
+state.timeLeft = 0;
+commitWrap(true);
+}
+renderHUD();
+}
+
+// 皮の移動（残業の疲れで鈍い）
+var heavy = hasIn("zangyo");
+var prevX = state.bowlX;
+if (state.phase === "play") {
+var follow = heavy? 4.2: 11;
+state.bowlX += (state.bowlTargetX - state.bowlX) * Math.min(1, follow * rawDt);
+var maxSpeed = heavy? 300: 720;
+var vx = (state.bowlX - prevX) / Math.max(rawDt, 0.001);
+if (Math.abs(vx) > maxSpeed) {
+state.bowlX = prevX + Math.sign(vx) * maxSpeed * rawDt;
+}
+}
+state.bowlVX = rawDt > 0? (state.bowlX - prevX) / rawDt: 0;
+var hwNow = bowlHW();
+state.bowlX = Math.max(hwNow - 14, Math.min(W - hwNow + 14, state.bowlX));
+var targetTilt = Math.max(-0.5, Math.min(0.5, state.bowlVX * 0.0011));
+state.tilt += (targetTilt - state.tilt) * Math.min(1, 10 * rawDt);
+
+// 具の物理
+if (state.phase === "play" || state.phase === "burst" || state.phase === "god" || state.phase === "wrapped") {
+stepItems(dt);
+}
+
+// 演出フェーズ進行：震え→湯気→タメ→開示
+if (state.phase === "god" || state.phase === "burst" || state.phase === "wrapped") {
+state.phaseT += rawDt;
+var limit = state.phase === "burst"? 1.8: 2.9;
+if (state.phase !== "burst" && !state.revealed && state.phaseT >= 2.15) {
+  state.revealed = true;
+  if (state.phase === "god") { el.godText.classList.add("show"); sndGod(); say("神包み、降臨…！！"); }
+  else { sndWrapDone(); say("いよいよ開示…！"); }
+}
+if (state.phaseT >= limit) {
+el.godText.classList.remove("show");
+el.burstText.classList.remove("show");
+showResult();
+}
+}
+
+if (state.shake > 0) state.shake = Math.max(0, state.shake - rawDt * 34);
+el.wrapBtn.disabled = state.phase!== "play";
+
+// パーティクル・フロート更新
+state.particles.forEach(function (p) {
+p.t += rawDt; p.x += p.vx * rawDt; p.y += p.vy * rawDt;
+if (!p.steam) p.vy += 480 * rawDt;
+});
+state.particles = state.particles.filter(function (p) { return p.t < p.life;});
+state.floats.forEach(function (f) { f.t += rawDt;});
+state.floats = state.floats.filter(function (f) { return f.t < f.life;});
+
+draw(now);
+requestAnimationFrame(loop);
+}
+
+/* ================= 入力 ================= */
+/* canvasはobject-fit: containで表示されるため、実際に描画されている矩形を基準に変換する */
+function drawnRect() {
+var rect = canvas.getBoundingClientRect();
+var scale = Math.min(rect.width / W, rect.height / H);
+var dw = W * scale, dh = H * scale;
+return { left: rect.left + (rect.width - dw) / 2, top: rect.top + (rect.height - dh) / 2, width: dw, height: dh };
+}
+function pointerToGameX(clientX) {
+var r = drawnRect();
+return (clientX - r.left) / r.width * W;
+}
+function pointerToGameY(clientY) {
+var r = drawnRect();
+return (clientY - r.top) / r.height * H;
+}
+stage.addEventListener("pointerdown", function (e) {
+if (state.phase!== "play") return;
+state.bowlTargetX = pointerToGameX(e.clientX);
+try { stage.setPointerCapture(e.pointerId);} catch (err) {}
+});
+stage.addEventListener("pointermove", function (e) {
+if (state.phase!== "play") return;
+state.bowlTargetX = pointerToGameX(e.clientX);
+});
+
+var keys = {};
+document.addEventListener("keydown", function (e) {
+keys[e.key] = true;
+});
+document.addEventListener("keyup", function (e) {
+keys[e.key] = false;
+});
+setInterval(function () {
+if (state.mode === "over" || state.phase!== "play") return;
+if (keys["ArrowLeft"]) state.bowlTargetX -= 15;
+if (keys["ArrowRight"]) state.bowlTargetX += 15;
+state.bowlTargetX = Math.max(0, Math.min(W, state.bowlTargetX));
+}, 16);
+
+document.getElementById("retryBtn").addEventListener("click", startGame);
+
+/* 「包む！」ボタン：タップ1回でその瞬間に包んで終了 */
+var wrapBtn = document.getElementById("wrapBtn");
+wrapBtn.addEventListener("click", function () {
+if (state.phase!== "play") return;
+commitWrap();
+});
+
+/* 図鑑シートの開閉 */
+var zukanSheet = document.getElementById("zukanSheet");
+var zukanBtn = document.getElementById("zukanBtn");
+function setZukan(open) {
+zukanSheet.hidden = !open;
+zukanBtn.setAttribute("aria-expanded", open? "true": "false");
+}
+zukanBtn.addEventListener("click", function () { setZukan(zukanSheet.hidden); });
+document.getElementById("zukanClose").addEventListener("click", function () { setZukan(false); });
+
+/* ================= 即開始（説明なし） ================= */
+startGame();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
