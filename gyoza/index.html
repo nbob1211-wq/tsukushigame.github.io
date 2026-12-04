@@ -1335,7 +1335,7 @@ html += '<div class="zukan-item"><span class="dot" style="background:' + g.color
 if (!html) html = '<div class="none">何も入っていない…皮だけの一粒でした。</div>';
 el.resultZukan.innerHTML = html;
 
-var shareText = "" + Math.max(0, finalScore) + "点！称号『" + title + "』" + (state.girigiri ? state.girigiri.badge + " " : "") + (state.lottery && state.lottery.id !== "none" ? state.lottery.title + " " : "") + "到達パンパン度" + Math.floor(state.maxFill) + "% #一粒入魂";
+var shareText = "" + Math.max(0, finalScore) + "点！称号『" + title + "』" + (state.girigiri ? state.girigiri.badge + " " : "") + (state.lottery && state.lottery.id !== "none" ? state.lottery.title + " " : "") + "到達パンパン度" + Math.floor(state.maxFill) + "% https://tsukushigame.com/gyoza/ #一粒入魂";
 el.shareBtn.href = "https://twitter.com/intent/tweet?text=" + encodeURIComponent(shareText);
 el.endOverlay.hidden = false;
 say(kind === "burst"? "閉店です。破裂もまた一興。おつかれさま！": "閉店です。おつかれさまでした！");

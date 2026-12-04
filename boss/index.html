@@ -2725,7 +2725,7 @@
         document.getElementById("resPresDmg").textContent = presidentDamageYen.toLocaleString("ja-JP");
         document.getElementById("resGlass").textContent = glassBrokenCount > 0 ? "粉砕！" : "無事";
         document.getElementById("resPresident").textContent = presidentBlown ? "ぶっ飛ばした！" : "無事";
-        const text = "「上司、発射します。」左遷距離" + totalDistM.toFixed(1) + "m・最大" + maxChain + "連鎖・" + destroyedCount + "個破壊・損害額" + damageYen.toLocaleString("ja-JP") + "円" + (presidentBlown ? "・社長もぶっ飛ばした！" : "") + "！称号は「" + title + "」 #上司発射します";
+        const text = "「上司、発射します。」左遷距離" + totalDistM.toFixed(1) + "m・最大" + maxChain + "連鎖・" + destroyedCount + "個破壊・損害額" + damageYen.toLocaleString("ja-JP") + "円" + (presidentBlown ? "・社長もぶっ飛ばした！" : "") + "！称号は「" + title + "」 https://tsukushigame.com/boss/ #上司発射します";
         document.getElementById("shareBtn").href = "https://twitter.com/intent/tweet?text=" + encodeURIComponent(text);
         document.getElementById("result").classList.add("show");
       }

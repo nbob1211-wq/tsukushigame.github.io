@@ -1530,8 +1530,8 @@
     if (fallen) bits.push('落ちたのは「' + nameOf(fallen.plugin.itemType) + '」でした。');
     $('resultDetail').textContent = bits.join(' ／ ');
     const text = isG()
-      ? 'デスクタワー・餃子モードで ' + cm + 'cm 積んだ！ 称号は「' + title + '」、作り直し理由は「' + failReason.title + '」（' + dropCount + '個）🥟 #デスクタワー'
-      : 'デスクタワーで ' + cm + 'cm 積んだ！ 称号は「' + title + '」、差し戻し理由は「' + failReason.title + '」（' + dropCount + '個）📄 #デスクタワー';
+      ? 'デスクタワー・餃子モードで ' + cm + 'cm 積んだ！ 称号は「' + title + '」、作り直し理由は「' + failReason.title + '」（' + dropCount + '個）🥟 https://tsukushigame.com/desk/ #デスクタワー'
+      : 'デスクタワーで ' + cm + 'cm 積んだ！ 称号は「' + title + '」、差し戻し理由は「' + failReason.title + '」（' + dropCount + '個）📄 https://tsukushigame.com/desk/ #デスクタワー';
     $('shareBtn').href = 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(text);
     setTimeout(() => { $('viewBar').hidden = true; $('resultOverlay').hidden = false; }, 650);
   }
