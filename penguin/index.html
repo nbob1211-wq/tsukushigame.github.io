@@ -233,17 +233,147 @@
         margin-top: 10px;
       }
       #share-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #000000; }
-      #portal-btn {
+
+      /* ---------- Mode select (start overlay) ---------- */
+      #mode-select { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+      .mode-row { display: flex; gap: 8px; }
+      .mode-btn, .diff-btn {
+        appearance: none; border: 2px solid rgba(23, 58, 77, 0.25); cursor: pointer;
+        font-family: inherit; font-weight: 900; color: var(--ink);
+        background: rgba(255, 255, 255, 0.75);
+        border-radius: 999px; min-height: 44px;
+        padding: 10px 20px; font-size: 16px;
+        display: flex; align-items: center; justify-content: center;
+      }
+      .mode-btn.sel, .diff-btn.sel {
+        background: var(--ink); color: #ffffff; border-color: var(--ink);
+      }
+      /* race is the primary entry: taller, wider and bolder than distance */
+      #mode-race-btn {
+        min-height: 50px;
+        padding: 12px 28px;
+        font-size: 17px;
+      }
+      /* distance mode is the secondary entry: quieter color, smaller
+         type and narrower width next to race, but keeps a 44px tap target */
+      .mode-btn.sub {
+        font-size: 13px; font-weight: 700; min-height: 44px;
+        padding: 10px 14px;
+        background: rgba(255, 255, 255, 0.45);
+        border-color: rgba(23, 58, 77, 0.15);
+        color: var(--ink-soft);
+      }
+      .mode-btn.sub.sel {
+        background: rgba(23, 58, 77, 0.75); color: #ffffff; border-color: transparent;
+      }
+      #diff-row { display: none; gap: 8px; flex-wrap: wrap; justify-content: center; }
+      #diff-row.on { display: flex; }
+      .diff-btn {
+        font-size: 16px; padding: 12px 18px; min-height: 50px;
+        box-shadow: 0 2px 8px rgba(23, 58, 77, 0.15);
+      }
+
+      /* ---------- Race HUD ---------- */
+      #race-hud { display: none; flex-direction: column; gap: 4px; }
+      #race-hud.on { display: flex; }
+      #race-bar {
+        position: relative; height: 14px;
+        background: var(--gauge-bg);
+        border: 2px solid rgba(255,255,255,0.85);
+        border-radius: 999px;
+        box-shadow: 0 1px 6px rgba(23, 58, 77, 0.2);
+      }
+      .race-marker {
+        position: absolute; top: 50%; width: 16px; height: 16px;
+        border-radius: 50%; transform: translate(-50%, -50%);
+        border: 2px solid #ffffff;
+        box-shadow: 0 1px 4px rgba(23, 58, 77, 0.35);
+      }
+      #race-marker-p { background: #2fb7d8; z-index: 2; }
+      #race-marker-c { background: #e5484d; z-index: 1; }
+      #race-goal-flag {
+        position: absolute; right: -2px; top: 50%; transform: translate(50%, -50%);
+        font-size: 15px; line-height: 1;
+      }
+      #race-info {
+        display: flex; gap: 10px; align-items: center;
+        font-size: 14px; font-weight: 900; color: #ffffff;
+        text-shadow: 0 1px 4px rgba(23, 58, 77, 0.6);
+        font-variant-numeric: tabular-nums;
+      }
+      #race-remain { color: #ffe1a8; }
+
+      #popup-comment { top: 23%; font-size: 21px; }
+
+      /* ---------- Countdown ---------- */
+      #countdown {
+        position: absolute; left: 50%; top: 34%;
+        transform: translate(-50%, -50%);
+        font-size: 84px; font-weight: 900; color: #ffffff;
+        text-shadow: 0 3px 0 var(--ink), 0 6px 22px rgba(23, 58, 77, 0.45);
+        z-index: 4; pointer-events: none;
+        display: none;
+      }
+      #countdown.on { display: block; }
+
+      /* ---------- Race result ---------- */
+      #race-result-overlay { background: rgba(23, 58, 77, 0.35); }
+      #race-result-card {
+        background: var(--panel);
+        border-radius: 22px;
+        padding: 24px 28px 22px;
+        box-shadow: 0 10px 34px rgba(23, 58, 77, 0.3);
+        display: flex; flex-direction: column; align-items: center; gap: 5px;
+        width: min(330px, 90vw);
+      }
+      #rr-title { font-size: 38px; font-weight: 900; line-height: 1.1; margin: 0; }
+      #rr-title.win { color: var(--accent-dark); }
+      #rr-diff-text { font-size: 17px; font-weight: 900; margin: 0; }
+      #rr-times {
+        font-size: 16px; font-weight: 700; color: var(--ink-soft);
+        margin: 4px 0 0; line-height: 1.55; text-align: center;
+        font-variant-numeric: tabular-nums;
+      }
+      #rr-times b { color: var(--ink); font-size: 19px; }
+      #rr-title-line {
+        display: none;
+        font-size: 14px; font-weight: 900; color: var(--ink);
+        background: rgba(47, 183, 216, 0.16);
+        border-radius: 999px; padding: 5px 14px; margin: 4px 0 0;
+        text-align: center;
+      }
+      #rr-title-line.on { display: block; }
+      #rr-title-line .unlock { color: var(--accent-dark); }
+      #rr-best-line { font-size: 14px; font-weight: 700; color: var(--ink-soft); margin: 2px 0 4px; text-align: center; }
+      #rr-retry-btn {
+        background: var(--accent); color: #ffffff;
+        box-shadow: 0 4px 0 var(--accent-dark);
+      }
+      #rr-retry-btn.big { font-size: 20px; min-height: 56px; }
+      #rr-retry-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--accent-dark); }
+      #rr-share-btn {
+        background: #14171a; color: #ffffff;
+        box-shadow: 0 4px 0 #000000;
+        margin-top: 10px;
+      }
+      #rr-share-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #000000; }
+      #rr-back-btn {
+        background: rgba(23, 58, 77, 0.1); color: var(--ink);
+        margin-top: 10px;
+      }
+      .btn:disabled { opacity: 0.45; pointer-events: none; }
+    
+      #portal-btn, #rr-portal-btn {
         background: rgba(255, 255, 255, 0.65); color: var(--ink-soft);
         box-shadow: 0 4px 0 rgba(23, 58, 77, 0.18);
         margin-top: 10px;
       }
-      #portal-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(23, 58, 77, 0.18); }
+      #portal-btn:active, #rr-portal-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(23, 58, 77, 0.18); }
     </style>
-    <meta property="og:type" content="website" />
+      <meta property="og:type" content="website" />
     <meta property="og:site_name" content="つくしゲーム" />
     <meta property="og:title" content="ペンギンすべり｜つくしゲーム" />
-    <meta property="og:description" content="氷の坂をペンギンがお腹で滑る。魚で加速、岩と穴をよけて何メートル滑れるか。" />
+    <meta property="og:description" content="ライバルペンギンと500mレース。魚で加速して、つよいCPUに勝てるか。" />
     <meta property="og:url" content="https://tsukushigame.com/penguin/" />
     <meta property="og:image" content="https://tsukushigame.com/penguin/image.jpeg" />
     <meta property="og:image:width" content="1200" />
@@ -274,13 +404,38 @@
             <span id="gauge-label">スピード</span>
             <div id="gauge"><div id="gauge-fill"></div></div>
           </div>
+          <div id="race-hud">
+            <div id="race-bar">
+              <div class="race-marker" id="race-marker-c"></div>
+              <div class="race-marker" id="race-marker-p"></div>
+              <span id="race-goal-flag">🏁</span>
+            </div>
+            <div id="race-info">
+              <span id="race-pos">2位</span>
+              <span id="race-gap"></span>
+              <span id="race-remain"></span>
+            </div>
+          </div>
         </div>
 
         <div class="pop" id="popup-mile" aria-hidden="true"></div>
         <div class="pop" id="popup-near" aria-hidden="true"></div>
+        <div class="pop" id="popup-comment" aria-hidden="true"></div>
+        <div id="countdown" aria-hidden="true"></div>
 
         <div class="overlay" id="start-overlay">
           <h1 id="start-title">ペンギンすべり</h1>
+          <div id="mode-select">
+            <div class="mode-row">
+              <button class="mode-btn sel" id="mode-race-btn" type="button">レース</button>
+              <button class="mode-btn sub" id="mode-dist-btn" type="button">距離勝負</button>
+            </div>
+            <div id="diff-row" class="on">
+              <button class="diff-btn" data-diff="easy" type="button">🐧 やさしい</button>
+              <button class="diff-btn sel" data-diff="normal" type="button">🐧🐧 ふつう</button>
+              <button class="diff-btn" data-diff="hard" type="button">🐧🐧🐧 つよい</button>
+            </div>
+          </div>
           <p id="start-hint">ドラッグで左右に動く・魚とダッシュで加速</p>
           <p id="start-tap">タップでスタート</p>
         </div>
@@ -297,6 +452,23 @@
               でシェア
             </a>
             <a class="btn" id="portal-btn" href="/">← ポータルに戻る</a>
+          </div>
+        </div>
+
+        <div class="overlay hidden" id="race-result-overlay">
+          <div id="race-result-card">
+            <p id="rr-title">WIN!</p>
+            <p id="rr-diff-text"></p>
+            <p id="rr-times"></p>
+            <p id="rr-title-line"></p>
+            <p id="rr-best-line"></p>
+            <button class="btn" id="rr-retry-btn" type="button">もう一回</button>
+            <a class="btn" id="rr-share-btn" href="#" target="_blank" rel="noopener">
+              <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.9 2.1h3.4l-7.4 8.5 8.7 11.4h-6.8l-5.3-7-6.1 7H2l7.9-9.1L1.5 2.1h7l4.8 6.4 5.6-6.4Zm-1.2 17.9h1.9L7.1 4H5.1l12.6 16Z" fill="#ffffff"/></svg>
+              でシェア
+            </a>
+            <button class="btn" id="rr-back-btn" type="button">モード選択へ戻る</button>
+            <a class="btn" id="rr-portal-btn" href="/">← ポータルに戻る</a>
           </div>
         </div>
 
@@ -330,6 +502,24 @@
       var comboEl = document.getElementById("fish-combo");
       var nearPopEl = document.getElementById("popup-near");
       var milePopEl = document.getElementById("popup-mile");
+      var commentEl = document.getElementById("popup-comment");
+      var countdownEl = document.getElementById("countdown");
+      var raceHudEl = document.getElementById("race-hud");
+      var raceMarkerP = document.getElementById("race-marker-p");
+      var raceMarkerC = document.getElementById("race-marker-c");
+      var racePosEl = document.getElementById("race-pos");
+      var raceGapEl = document.getElementById("race-gap");
+      var raceRemainEl = document.getElementById("race-remain");
+      var raceResultOverlay = document.getElementById("race-result-overlay");
+      var rrTitle = document.getElementById("rr-title");
+      var rrDiffText = document.getElementById("rr-diff-text");
+      var rrTimes = document.getElementById("rr-times");
+      var rrTitleLine = document.getElementById("rr-title-line");
+      var rrBestLine = document.getElementById("rr-best-line");
+      var rrRetryBtn = document.getElementById("rr-retry-btn");
+      var rrShareBtn = document.getElementById("rr-share-btn");
+      var rrBackBtn = document.getElementById("rr-back-btn");
+      var rrPortalBtn = document.getElementById("rr-portal-btn");
 
       function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
       function rand(a, b) { return a + Math.random() * (b - a); }
@@ -772,11 +962,15 @@
         MAT.holeDeep = new THREE.MeshStandardMaterial({ color: 0x123c52, roughness: 0.6, metalness: 0 });
         MAT.dash = new THREE.MeshStandardMaterial({ color: 0x0e9db5, roughness: 0.4, metalness: 0.05, emissive: 0x065a68, emissiveIntensity: 0.6 });
         MAT.dashChev = new THREE.MeshStandardMaterial({ color: 0xffb03a, roughness: 0.45, metalness: 0, emissive: 0xd97a12, emissiveIntensity: 0.8 });
+        MAT.scarf = new THREE.MeshStandardMaterial({ color: 0xe5484d, roughness: 0.65, metalness: 0 });
+        MAT.gate = new THREE.MeshStandardMaterial({ color: 0x2fb7d8, roughness: 0.5, metalness: 0.05 });
 
         buildChute();
         buildMountains();
         buildScenery();
         buildPenguin();
+        buildCpuPenguin();
+        buildGate();
         initParticles();
         resize();
       }
@@ -976,6 +1170,118 @@
         scene.add(pengShadow);
       }
 
+      /* The rival: the same penguin model, told apart by a red scarf. */
+      function buildCpuPenguin() {
+        cpuGroup = new THREE.Group();
+        cpuBody = new THREE.Group();
+        cpuGroup.add(cpuBody);
+
+        var body = new THREE.Mesh(new THREE.SphereGeometry(0.55, 26, 20), MAT.body);
+        body.scale.set(0.95, 0.6, 1.3);
+        body.position.y = 0.36;
+        cpuBody.add(body);
+
+        var belly = new THREE.Mesh(new THREE.SphereGeometry(0.5, 24, 18), MAT.white);
+        belly.scale.set(0.8, 0.42, 1.15);
+        belly.position.set(0, 0.25, -0.05);
+        cpuBody.add(belly);
+
+        var head = new THREE.Group();
+        head.position.set(0, 0.45, -0.68);
+        var skull = new THREE.Mesh(new THREE.SphereGeometry(0.33, 24, 18), MAT.body);
+        head.add(skull);
+        var face = new THREE.Mesh(new THREE.SphereGeometry(0.27, 22, 16), MAT.white);
+        face.scale.set(1, 0.85, 0.62);
+        face.position.set(0, -0.04, -0.13);
+        head.add(face);
+        var eyeGeo = new THREE.SphereGeometry(0.042, 10, 8);
+        var eyeL = new THREE.Mesh(eyeGeo, MAT.black);
+        eyeL.position.set(-0.115, 0.05, -0.28);
+        head.add(eyeL);
+        var eyeR = new THREE.Mesh(eyeGeo, MAT.black);
+        eyeR.position.set(0.115, 0.05, -0.28);
+        head.add(eyeR);
+        var beak = new THREE.Mesh(new THREE.ConeGeometry(0.085, 0.26, 12), MAT.orange);
+        beak.rotation.x = -Math.PI / 2;
+        beak.position.set(0, -0.07, -0.38);
+        head.add(beak);
+        var cheekGeo = new THREE.SphereGeometry(0.055, 10, 8);
+        var cheekL = new THREE.Mesh(cheekGeo, MAT.cheek);
+        cheekL.scale.set(1, 0.7, 0.5);
+        cheekL.position.set(-0.2, -0.09, -0.2);
+        head.add(cheekL);
+        var cheekR = new THREE.Mesh(cheekGeo, MAT.cheek);
+        cheekR.scale.set(1, 0.7, 0.5);
+        cheekR.position.set(0.2, -0.09, -0.2);
+        head.add(cheekR);
+        cpuBody.add(head);
+
+        // red scarf: a ring at the neck plus a short tail down the back
+        var scarf = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.1, 10, 20), MAT.scarf);
+        scarf.rotation.x = Math.PI / 2 - 0.25;
+        scarf.position.set(0, 0.42, -0.55);
+        cpuBody.add(scarf);
+        var scarfTail = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.42, 0.06), MAT.scarf);
+        scarfTail.position.set(0.18, 0.28, -0.28);
+        scarfTail.rotation.x = 0.5;
+        cpuBody.add(scarfTail);
+
+        var flipGeo = new THREE.SphereGeometry(0.3, 16, 12);
+        cpuFlipperL = new THREE.Mesh(flipGeo, MAT.bodyDark);
+        cpuFlipperL.scale.set(0.26, 0.42, 1.15);
+        cpuFlipperL.position.set(-0.56, 0.3, 0.1);
+        cpuFlipperL.rotation.z = 0.4;
+        cpuBody.add(cpuFlipperL);
+        cpuFlipperR = new THREE.Mesh(flipGeo, MAT.bodyDark);
+        cpuFlipperR.scale.set(0.26, 0.42, 1.15);
+        cpuFlipperR.position.set(0.56, 0.3, 0.1);
+        cpuFlipperR.rotation.z = -0.4;
+        cpuBody.add(cpuFlipperR);
+
+        var footGeo = new THREE.SphereGeometry(0.12, 12, 8);
+        var footL = new THREE.Mesh(footGeo, MAT.orange);
+        footL.scale.set(1, 0.45, 1.7);
+        footL.position.set(-0.2, 0.2, 0.74);
+        cpuBody.add(footL);
+        var footR = new THREE.Mesh(footGeo, MAT.orange);
+        footR.scale.set(1, 0.45, 1.7);
+        footR.position.set(0.2, 0.2, 0.74);
+        cpuBody.add(footR);
+
+        var tail = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 8), MAT.bodyDark);
+        tail.scale.set(0.55, 0.3, 0.85);
+        tail.position.set(0, 0.48, 0.66);
+        cpuBody.add(tail);
+
+        cpuGroup.scale.setScalar(1.35);
+        cpuGroup.visible = false;
+        scene.add(cpuGroup);
+        cpuShadow = blobShadow(0.92, 0.22);
+        cpuShadow.rotation.order = "YXZ";
+        cpuShadow.visible = false;
+        scene.add(cpuShadow);
+      }
+
+      /* Goal gate at the 500m line: two poles and a banner. */
+      function buildGate() {
+        gateGroup = new THREE.Group();
+        var poleGeo = new THREE.CylinderGeometry(0.14, 0.14, 3.6, 10);
+        var poleL = new THREE.Mesh(poleGeo, MAT.gate);
+        poleL.position.set(-3.9, 1.8, 0);
+        gateGroup.add(poleL);
+        var poleR = new THREE.Mesh(poleGeo, MAT.gate);
+        poleR.position.set(3.9, 1.8, 0);
+        gateGroup.add(poleR);
+        var banner = new THREE.Mesh(new THREE.BoxGeometry(7.9, 0.85, 0.12), MAT.orange);
+        banner.position.set(0, 3.35, 0);
+        gateGroup.add(banner);
+        var stripe = new THREE.Mesh(new THREE.BoxGeometry(7.9, 0.2, 0.13), MAT.white);
+        stripe.position.set(0, 3.05, 0);
+        gateGroup.add(stripe);
+        gateGroup.visible = false;
+        scene.add(gateGroup);
+      }
+
       /* ---------------- Object factories ---------------- */
       function makeFishMesh() {
         var g = new THREE.Group();
@@ -1166,8 +1472,8 @@
       function spawnFishLine(cx, s, n, air) {
         for (var i = 0; i < n; i++) spawnFish(cx, s + i * 1.8, air);
       }
-      function spawnRock(x, s) {
-        var r = rand(0.5, 0.72);
+      function spawnRock(x, s, rOpt) {
+        var r = rOpt || rand(0.5, 0.72);
         var m = makeRockMesh(r);
         scene.add(m.g);
         rocks.push({ g: m.g, rock: m.rock, x: x, s: s, r: r, hit: false, near: false, nearMin: 1e9 });
@@ -1246,6 +1552,1522 @@
         }
       }
 
+      /* ================= Race mode =================
+         The race simulation is deliberately separated from rendering:
+         stepEntity() advances one entity (player or CPU) through a pure
+         data course with a fixed timestep, using the exact same physics
+         constants and collision radii as distance mode. The visual race
+         and the headless balance tests run the identical step function —
+         opt.visual / opt.playerFx only gate sound, particles and mesh
+         removal, never physics. */
+
+      var RACE_LEN = 500;
+      var RACE_STEP = 1 / 60;
+      var gameMode = "race"; // distance | race — race is the main mode
+      var raceDiff = "normal";
+      /* Difficulty is judgement quality only — reaction delay, lookahead,
+         decision interval, lane-change gain/overshoot, and the score
+         weights (fishW / dashW / rampW) the lane scorer uses. Physics and
+         speed are never touched directly. comboAware: whether the scorer
+         pays the combo premium for fish (weaker CPUs do not chase combo
+         chains). landWobble: chance of a sloppy landing after a ramp.
+         chainK: per-follower bonus for fish that continue into another
+         fish inside the chain window — the scorer plans lines through
+         sequences, not single pickups. startDash: chance the CPU nails
+         the same start dash the player can trigger at GO (never a
+         certainty, even on hard). lockMax / rockW / moveCost: obstacle
+         lock range cap, rock penalty weight, and lane-change cost —
+         judgement knobs that trade line directness for safety/time. */
+      var DIFFS = {
+        easy:    { label: "やさしい", interval: 0.24, look: 18, reactMin: 0.5,  reactMax: 0.85, missCap: 4, missProb: 0.055, hyst: 6, overshoot: 1.35, gain: 0.26, missRand: 0.45, proxW: 0, fishW: 0.26, dashW: 0.1, rampW: 0.22, comboAware: false, landWobble: 0.42, startDash: 0.2 },
+        normal:  { label: "ふつう",   interval: 0.10, look: 30, reactMin: 0.13, reactMax: 0.28, missCap: 1, missProb: 0.04, hyst: 18, overshoot: 0.8, gain: 0.30, missRand: 0.3, proxW: 0.75, fishW: 1.0, dashW: 0.25, rampW: 0.45, comboAware: true, landWobble: 0.35, startDash: 0.55, lockMax: 20, lockMargin: 0.9, lockTime: 0.85, rockW: 1.5, moveCost: 3.2, chainK: 1.1 },
+        hard:    { label: "つよい",   interval: 0.05, look: 35, reactMin: 0.05, reactMax: 0.12, missCap: 1, missProb: 0.004, hyst: 7, overshoot: 0.06, gain: 0.6, missRand: 0, proxW: 1, fishW: 1, dashW: 1, rampW: 1, comboAware: true, landWobble: 0.08, startDash: 0.85, lockMargin: 0.4, chainK: 1.2 },
+        // headless-only proxy for a near-perfect player (win-rate estimate).
+        // Its judgement intentionally stays at the pre-chain baseline:
+        // it is the fixed measuring stick every difficulty is calibrated
+        // against, so it does not adopt the CPUs' chain planning.
+        perfect: { label: "perfect",  interval: 0.03, look: 40, reactMin: 0.02, reactMax: 0.05, missCap: 0, missProb: 0, hyst: 8, overshoot: 0, gain: 0.85, missRand: 0, proxW: 1, fishW: 1, dashW: 1, rampW: 1, comboAware: true, landWobble: 0.08, startDash: 1 }
+      };
+
+      function mulberry32(a) {
+        return function () {
+          a |= 0; a = (a + 0x6D2B79F5) | 0;
+          var t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      /* 500m race course: fixed skeleton, detail varies by pattern 0..2.
+         Pure data — meshes are built from it separately for the visual race. */
+      function genRaceCourse(seed) {
+        var rng = mulberry32(seed);
+        var pattern = ((seed % 3) + 3) % 3;
+        var fishes = [], rocks = [], holes = [], ramps = [], dashes = [];
+        function F(x, s, air) { fishes.push({ x: x, s: s, air: !!air, takenP: false, takenC: false, g: null, body: null, mats: null }); }
+        function FL(x, s, n, air) { for (var i = 0; i < n; i++) F(x, s + i * 1.8, air); }
+        function R(x, s) { rocks.push({ x: x, s: s, r: 0.55 + rng() * 0.17, hitP: false, hitC: false, nearMinP: 1e9, nearP: false, g: null, rock: null }); }
+        function H(x, s) { holes.push({ x: x, s: s, hitP: false, hitC: false, nearMinP: 1e9, nearP: false, g: null }); }
+        function RP(x, s) { ramps.push({ x: x, s: s, usedP: false, usedC: false, g: null }); }
+        function D(x, s) { dashes.push({ x: x, s: s, usedP: false, usedC: false, g: null }); }
+        var side = pattern === 1 ? 1 : -1;
+        var flip = pattern === 2 ? -1 : 1;
+        var i, sx;
+        // 0-50m start straight: no obstacles, fish mirrored across both
+        // start lanes — same count at the same distances on each side,
+        // so neither racer gets a free combo head start; the opening is
+        // decided by the start dash and line discipline, not the draw
+        FL(-1.8, 12, 4, false); FL(1.8, 12, 4, false);
+        FL(-1.8, 30, 2, false); FL(1.8, 30, 2, false);
+        // 50-150m rock slalom: each fish line sits in the safe corridor
+        // just past its rock, and the next rock flips side — collecting
+        // means crossing early, which is exactly what reaction speed and
+        // lookahead decide
+        var slalomX = [1.7, -1.9, 2.1, -1.6, 1.9];
+        for (i = 0; i < slalomX.length; i++) {
+          sx = clamp(slalomX[i] * flip + (rng() - 0.5) * 0.4, -2.8, 2.8);
+          R(sx, 60 + i * 18);
+          FL(clamp(-sx * 0.8, -2.7, 2.7), 68 + i * 18, 3, false);
+        }
+        // 150-250m branch + jumps: left is fish-rich with rocks, right is safe
+        FL(-1.9, 158, 6, false);
+        R(-1.9, 168);
+        FL(-1.9, 178, 5, false);
+        R(-2.2, 190);
+        FL(1.9, 162, 3, false);
+        FL(1.9, 182, 3, false);
+        RP(-1.9, 205); RP(1.9, 205);
+        FL(-1.9, 208.5, 3, true); FL(1.9, 208.5, 3, true);
+        D(-1.9, 219); D(1.9, 219);
+        FL(0, 232, 4, false);
+        // 250-350m hole zone: three holes, fish in between
+        var holeX = [-1.2, 1.4, -0.4];
+        H(clamp(holeX[0] * flip, -2.6, 2.6), 262); FL(0.8, 270, 3, false);
+        H(clamp(holeX[1] * flip, -2.6, 2.6), 292); FL(-0.8, 300, 3, false);
+        H(clamp(holeX[2] * flip, -2.6, 2.6), 322); FL(0, 332, 4, false);
+        // 350-450m boost zone: pads and continuous fish
+        D(-1.2, 358); FL(-1.2, 366, 3, false);
+        D(1.2, 386); FL(1.2, 394, 3, false);
+        D(0, 414); FL(0, 422, 3, false);
+        FL(-1.5, 438, 3, false);
+        // 450-500m final straight: fish in a line, one pad, last fish off to a side
+        for (i = 0; i < 9; i++) F(0, 452 + i * 3, false);
+        D(0, 482);
+        F(1.8 * side, 494, false);
+        return { fishes: fishes, rocks: rocks, holes: holes, ramps: ramps, dashes: dashes, pattern: pattern, totalFish: fishes.length };
+      }
+
+      function makeEntity(isCpu, diffKey, rng) {
+        return {
+          isCpu: !!isCpu, diff: diffKey || null, rng: rng || Math.random,
+          s: 0, x: 0, targetX: 0, speed: START_SPEED, time: 0, playTime: 0,
+          airT: 0, airDur: 1.1, jumpY: 0, stunT: 0, invulnT: 0, dipT: 0,
+          flipT: 0, flipDur: 0.55, flipDir: 1, wobble: 0, wobbleAmp: 0,
+          fish: 0, combo: 0, comboTimer: 0, fatigue: 0, maxCombo: 0,
+          falls: 0, mistakes: 0, rockHits: 0,
+          slowTimer: 0, finished: false, finishTime: 0, dnf: false, boost: 0,
+          est: false, estTime: 0,
+          decideT: 0, pendingX: null, pendingAt: 0, laneX: 0, missUsed: 0, queue: [],
+          overshoot: 0, lockReadyAt: -1, lockObjRef: null,
+          recoverT: 0, cautiousT: 0
+        };
+      }
+
+      /* Lane-score CPU decision. Scores follow the design sheet: fish +10
+         (+14 in combo), pad +25, ramp +8 when the landing is safe, rock
+         -100 inside 15m / -15 adjacent, hole -200, move cost -3 per lane.
+         The chosen lane is only applied after the reaction delay, and a
+         capped number of decisions per race are "execution" mistakes:
+         the read was right, the line taken is the second-best one. */
+      function cpuDecide(e, course, rb) {
+        var P = DIFFS[e.diff];
+        // Recovery judgement (easy / normal): while the CPU is in the
+        // stall zone it reads further ahead and weighs income (fish /
+        // pads) far above the perfect line, so it steers onto the
+        // nearest fish line and gets moving again. Slowness still comes
+        // from reaction delay, overshoot and capped mistakes — never
+        // from being left to starve. Judgement only; speed is untouched.
+        // Hard (and the perfect proxy) never arm recovery: unchanged.
+        var recovering = (e.diff === "easy" || e.diff === "normal") && e.recoverT > 0;
+        // Cautious mode (normal only): for 2s after a rock hit the
+        // obstacle penalties grow and fish greed shrinks, so one crash
+        // stops chaining into the next rock.
+        var cautious = e.diff === "normal" && e.cautiousT > 0;
+        var look = P.look + (recovering ? (e.diff === "easy" ? 14 : 8) : 0);
+        var lanes = [-3, -2, -1, 0, 1, 2, 3];
+        var curIdx = 0, bd = 1e9, i, j;
+        for (i = 0; i < lanes.length; i++) {
+          var d0 = Math.abs(lanes[i] - e.x);
+          if (d0 < bd) { bd = d0; curIdx = i; }
+        }
+        var tgtIdx = 0; bd = 1e9;
+        for (i = 0; i < lanes.length; i++) {
+          var d1 = Math.abs(lanes[i] - e.laneX);
+          if (d1 < bd) { bd = d1; tgtIdx = i; }
+        }
+        var bestScore = -1e18, bestX = e.x, secondX = e.x, secondScore = -1e18, curScore = -1e18;
+        var fishMul = rb && rb.fishMul ? rb.fishMul : 1;
+        // recovery instinct: at crawling speed the nearest income matters
+        // more than the perfect line — this is what gets a crashed CPU
+        // moving again instead of stalling out in a sparse zone
+        if (e.speed < 6) fishMul *= 1.6;
+        if (recovering) fishMul *= e.diff === "easy" ? 2.2 : 1.8;
+        if (cautious) fishMul *= 0.7;
+        var dashMul = recovering ? (e.diff === "easy" ? 2.5 : 2.0) : 1;
+        var obsMul = cautious ? 1.5 : 1;
+        for (i = 0; i < lanes.length; i++) {
+          var lx = lanes[i], sc = 0, it, ds, dx;
+          for (j = 0; j < course.fishes.length; j++) {
+            it = course.fishes[j];
+            if (it.takenC) continue;
+            ds = it.s - e.s;
+            if (ds < -1 || ds > look) continue;
+            dx = Math.abs(it.x - lx);
+            // nearer fish weigh more: a line that can actually be taken
+            // in sequence beats a richer line that cannot be reached.
+            // The discount is a function of absolute distance, the same
+            // for every CPU — normalising by lookahead would punish the
+            // longest-sighted CPU for seeing far. Weaker CPUs weigh flat
+            // (proxW 0) and chase far clusters greedily instead.
+            var prox = (P.proxW === 0) ? 1.0 : 1.15 - Math.min(Math.max(ds, 0), 40) * 0.014;
+            // reachability: a fish abeam on the far side cannot be
+            // collected — from where the CPU actually is, the lateral
+            // gap cannot close in the distance left — so the
+            // chain-aware scorer discounts fish whose lateral offset
+            // from the CPU's current position exceeds what the
+            // remaining run-up can cover. Without this, a just-passed
+            // mirror line outbids the line being run and the CPU
+            // dithers between sides, missing both.
+            var reachMul = 1;
+            if (P.chainK) {
+              var reach = Math.max(ds, 0) * 0.30 + 1.05;
+              var dxCur = Math.abs(it.x - e.x);
+              if (dxCur > reach) reachMul = Math.max(0.12, 1 - (dxCur - reach) * 0.9);
+            }
+            // alignment: the pickup radius is ~1.05m euclidean, so a
+            // fish 0.9m off the lane is a coin flip, not a sure take.
+            // Chain-aware scorers weight the fish by how squarely the
+            // lane actually runs over it — this is what makes the CPU
+            // commit to a branch line instead of straddling two.
+            var alignW = P.chainK ? clamp((1.15 - dx) / 0.55, 0.25, 1) : 1;
+            // air fish can only be taken off a ramp: with no ramp line
+            // feeding this lane the chain-aware scorer discounts them
+            // instead of planning a line through fish it cannot reach
+            var airMul = 1;
+            if (it.air && P.chainK) {
+              airMul = 0.3;
+              for (var aq = 0; aq < course.ramps.length; aq++) {
+                var arp = course.ramps[aq];
+                if (arp.s > it.s - 16 && arp.s < it.s && Math.abs(arp.x - lx) < 1.2) { airMul = 1; break; }
+              }
+            }
+            if (dx < 1.0) sc += ((P.comboAware && e.combo >= 2) ? 14 : 10) * (P.fishW || 1) * fishMul * prox * airMul * reachMul * alignW;
+            else if (dx < 1.9) sc += 3 * (P.fishW || 1) * fishMul * prox * airMul * reachMul;
+          }
+          if (P.chainK) {
+            // chain planning: a fish that continues into more fish
+            // inside the combo window is worth more than an isolated
+            // one — chains keep the combo (and the speed it feeds)
+            // alive, so the planned line runs through sequences, not
+            // single pickups. At a branch the side whose chains total
+            // more wins the lane, exclusive lines included.
+            for (j = 0; j < course.fishes.length; j++) {
+              it = course.fishes[j];
+              if (it.takenC) continue;
+              ds = it.s - e.s;
+              if (ds < -1 || ds > look) continue;
+              if (Math.abs(it.x - lx) >= 1.0) continue;
+              // an anchor fish the CPU cannot reach from where it is
+              // starts no chain, however rich its line looks
+              if (Math.abs(it.x - e.x) > Math.max(ds, 0) * 0.30 + 1.05) continue;
+              var followers = 0;
+              for (var cj = 0; cj < course.fishes.length; cj++) {
+                var cf2 = course.fishes[cj];
+                if (cf2.takenC || cf2 === it) continue;
+                var cds = cf2.s - it.s;
+                if (cds > 0 && cds <= 12 && Math.abs(cf2.x - it.x) < 1.3) followers++;
+              }
+              sc += P.chainK * Math.min(followers, 5) * clamp((1.15 - Math.abs(it.x - lx)) / 0.55, 0.25, 1);
+            }
+          }
+          for (j = 0; j < course.dashes.length; j++) {
+            it = course.dashes[j];
+            ds = it.s - e.s;
+            if (ds < -1 || ds > look) continue;
+            if (Math.abs(it.x - lx) < 1.1) {
+              sc += 25 * (P.dashW == null ? 1 : P.dashW) * dashMul;
+              if (e.diff === "hard") {
+                // pad chains: a pad that flows into a ramp (and its air
+                // fish) is worth more than a bare pad
+                for (var dq = 0; dq < course.ramps.length; dq++) {
+                  var drp = course.ramps[dq];
+                  if (drp.s > it.s && drp.s < it.s + 12 && Math.abs(drp.x - lx) < 1.0) { sc += 5; break; }
+                }
+              }
+            }
+          }
+          for (j = 0; j < course.ramps.length; j++) {
+            it = course.ramps[j];
+            ds = it.s - e.s;
+            if (ds < -1 || ds > look) continue;
+            if (Math.abs(it.x - lx) < 1.0) {
+              var landS = it.s + e.speed * e.airDur;
+              // a landing that cannot be seen cannot be trusted: with
+              // the landing zone beyond the lookahead, the ramp is worth
+              // little more than a guess, so cautious CPUs skip it while
+              // the long-sighted one commits and takes the air line
+              if (landS - e.s > P.look) { sc += 2 * (P.rampW == null ? 1 : P.rampW); continue; }
+              var safe = true, k, o;
+              for (k = 0; k < course.rocks.length; k++) {
+                o = course.rocks[k];
+                if (Math.abs(o.s - landS) < 3.5 && Math.abs(o.x - lx) < 1.4) { safe = false; break; }
+              }
+              if (safe) for (k = 0; k < course.holes.length; k++) {
+                o = course.holes[k];
+                if (Math.abs(o.s - landS) < 3.5 && Math.abs(o.x - lx) < 1.4) { safe = false; break; }
+              }
+              if (safe) {
+                sc += 8 * (P.rampW == null ? 1 : P.rampW);
+                if (e.diff === "hard") {
+                  // landing optimisation: a landing that flows into
+                  // fish or a pad is worth more than a bare safe one
+                  for (k = 0; k < course.fishes.length; k++) {
+                    o = course.fishes[k];
+                    if (!o.takenC && Math.abs(o.s - landS) < 3.5 && Math.abs(o.x - lx) < 1.4) { sc += 6; break; }
+                  }
+                  for (k = 0; k < course.dashes.length; k++) {
+                    o = course.dashes[k];
+                    if (o.s > landS && o.s < landS + 9 && Math.abs(o.x - lx) < 1.1) { sc += 4; break; }
+                  }
+                }
+              } else sc += -20;
+            }
+          }
+          for (j = 0; j < course.rocks.length; j++) {
+            it = course.rocks[j];
+            ds = it.s - e.s;
+            if (ds < -1 || ds > look) continue;
+            dx = Math.abs(it.x - lx);
+            var rockW = (P.rockW || 1) * obsMul;
+            if (ds <= 15) {
+              // chain-aware CPUs grade the hard zone by imminence: a
+              // rock 12m past a fish line must not outbid the line —
+              // the line is taken first and the dodge after, which is
+              // what the obstacle lock then executes. Inside 5m the
+              // full weight stands. (Easy keeps the flat original.)
+              var imm = 1;
+              if (P.chainK) imm = ds <= 5 ? 1 : (ds <= 9 ? 0.55 : 0.22);
+              if (dx < it.r + 0.85) sc -= 100 * rockW * imm;
+              else if (dx < it.r + 1.85) sc -= 15 * rockW;
+            } else if (dx < it.r + 0.85) {
+              sc -= 22 * rockW; // early read beyond the 15m hard zone
+            }
+          }
+          for (j = 0; j < course.holes.length; j++) {
+            it = course.holes[j];
+            ds = it.s - e.s;
+            if (ds < -1 || ds > look) continue;
+            dx = Math.abs(it.x - lx);
+            // full weight only for the hole that matters now; a second
+            // hole far down the course still steers the line, but must
+            // not over-constrain it — with a 35m lookahead the two hole
+            // penalties otherwise stack and block every good line.
+            // Chain-aware CPUs grade by imminence like rocks: a hole
+            // 15m past a fish line must not park the CPU at the course
+            // edge — the line past the hole stays contestable.
+            if (P.chainK) {
+              var himm = ds <= 6 ? 1 : (ds <= 12 ? 0.55 : 0.25);
+              if (dx < 1.05) sc -= 200 * himm * obsMul;
+              else if (dx < 2.0) sc -= 20 * himm * obsMul;
+            } else {
+              if (dx < 1.05) sc -= (ds <= 20 ? 200 : 60) * obsMul;
+              else if (dx < 2.0) sc -= (ds <= 20 ? 20 : 8) * obsMul;
+            }
+          }
+          // a whisper of centrality for chain-aware CPUs: every fish
+          // line lives within |x| <= 2, so when nothing else separates
+          // the lanes the middle is the better place to wait — it
+          // breaks the "least-bad lane parks at the edge" failure
+          if (P.chainK) sc += (3 - Math.abs(lx)) * 0.8;
+          sc -= 3 * (P.moveCost || 1) * Math.abs(i - curIdx);
+          if (lx === lanes[tgtIdx]) curScore = sc;
+          if (sc > bestScore) { secondScore = bestScore; secondX = bestX; bestScore = sc; bestX = lx; }
+          else if (sc > secondScore) { secondScore = sc; secondX = lx; }
+        }
+        // commitment: a lane already being run is kept unless another is
+        // clearly better — constant re-planning dithers mid-transit and
+        // misses the very lines it was chasing. A stalled CPU drops the
+        // commitment and re-plans at once: holding a dead line is how
+        // stalls happen.
+        var hyst = P.hyst || 0;
+        if (recovering) hyst *= e.diff === "easy" ? 0.3 : 0.4;
+        if (curScore > -1e17 && bestScore - curScore < hyst) bestX = lanes[tgtIdx];
+        var chosen = bestX;
+        var missP = P.missProb * (rb && rb.missMul ? rb.missMul : 1);
+        if (recovering) missP = 0; // no wasted mistakes while clawing back speed
+        // mistakes are rare, capped events spread over the race (with a
+        // cooldown), not a per-decision tax — the cap is the budget
+        if (e.missUsed < P.missCap && e.s < RACE_LEN - 100 && e.time - (e.lastMissAt || -99) > 6 && e.rng() < missP) {
+          e.missUsed++;
+          e.mistakes++;
+          e.lastMissAt = e.time;
+          if (e.rng() < 0.65) {
+            // greed: a dive at the nearest fish line, ignoring whatever
+            // sits next to it — the lock has to save this, and for a
+            // slow reactor it often cannot
+            var nearFish = null, nearDs = 1e9;
+            for (j = 0; j < course.fishes.length; j++) {
+              var gf = course.fishes[j];
+              if (gf.takenC) continue;
+              var gds = gf.s - e.s;
+              if (gds > 0 && gds < nearDs) { nearDs = gds; nearFish = gf; }
+            }
+            if (nearFish) {
+              var bl = lanes[0], bd2 = 1e9;
+              for (i = 0; i < lanes.length; i++) {
+                var dd = Math.abs(lanes[i] - nearFish.x);
+                if (dd < bd2) { bd2 = dd; bl = lanes[i]; }
+              }
+              chosen = bl;
+            } else {
+              chosen = secondX;
+            }
+          } else if (P.missRand && e.rng() < P.missRand) {
+            // a genuinely wrong read: some other lane entirely
+            var others = [];
+            for (i = 0; i < lanes.length; i++) if (lanes[i] !== bestX) others.push(lanes[i]);
+            chosen = others[Math.floor(e.rng() * others.length)];
+          } else {
+            chosen = secondX;
+          }
+          e.wobbleAmp = 0.55; // the wobble makes the mistake visible
+        }
+        if (recovering) {
+          // pull onto the nearest income line ahead (fish or pad): the
+          // closest food wins over the richest line, unless a rock sits
+          // right on that lane — diving onto a rock is not a recovery
+          var nearItem = null, nearDsR = 1e9, nj;
+          for (nj = 0; nj < course.fishes.length; nj++) {
+            var nf = course.fishes[nj];
+            if (nf.takenC) continue;
+            var nds = nf.s - e.s;
+            if (nds > 0 && nds < nearDsR) { nearDsR = nds; nearItem = nf; }
+          }
+          for (nj = 0; nj < course.dashes.length; nj++) {
+            var ndp = course.dashes[nj];
+            var dds = ndp.s - e.s;
+            if (dds > 0 && dds < nearDsR) { nearDsR = dds; nearItem = ndp; }
+          }
+          for (nj = 0; nj < course.ramps.length; nj++) {
+            var nrp = course.ramps[nj];
+            if (nrp.usedC) continue;
+            var rds2 = nrp.s - e.s;
+            if (rds2 > 0 && rds2 < nearDsR) { nearDsR = rds2; nearItem = nrp; }
+          }
+          if (nearItem && nearDsR <= look + 6) {
+            // only a rock met BEFORE (or right at) the food blocks the
+            // dive — a rock past the fish line is a problem for after
+            // the meal, and in the slalom almost every line has one
+            var blocked = false;
+            for (nj = 0; nj < course.rocks.length; nj++) {
+              var nrk = course.rocks[nj];
+              var rds = nrk.s - e.s;
+              if (rds > -1 && rds <= nearDsR + 2 && Math.abs(nrk.x - nearItem.x) < nrk.r + 0.85) { blocked = true; break; }
+            }
+            if (!blocked) for (nj = 0; nj < course.holes.length; nj++) {
+              var nho = course.holes[nj];
+              var hds = nho.s - e.s;
+              if (hds > -1 && hds <= nearDsR + 2 && Math.abs(nho.x - nearItem.x) < 1.05) { blocked = true; break; }
+            }
+            if (!blocked) {
+              var bl2 = lanes[0], bd3 = 1e9;
+              for (i = 0; i < lanes.length; i++) {
+                var dd3 = Math.abs(lanes[i] - nearItem.x);
+                if (dd3 < bd3) { bd3 = dd3; bl2 = lanes[i]; }
+              }
+              chosen = bl2;
+            }
+          }
+        }
+        var react = P.reactMin + e.rng() * (P.reactMax - P.reactMin) + (rb && rb.reactBonus ? rb.reactBonus : 0);
+        // a stalled easy CPU fixates: its recovery read arrives faster
+        // and replaces whatever stale reads are still in its nerves, so
+        // the steering stops oscillating between old and new lines.
+        // The delay is capped below the decision interval — otherwise
+        // each new read would flush the previous one before it ever
+        // fired, and the lane would never change at all.
+        if (recovering && e.diff === "easy") {
+          react = Math.min(react * 0.45, P.interval * 0.8);
+          e.queue.length = 0;
+        }
+        // decisions travel through a delay queue: a fresh decision must
+        // not overwrite one that is still "in the nerves", or a reaction
+        // longer than the decision interval would starve the steering
+        e.queue.push({ x: chosen, at: e.time + react });
+        if (e.queue.length > 8) e.queue.shift();
+      }
+
+      function cpuSteer(e, dt, course, rb, opp) {
+        var P = DIFFS[e.diff];
+        e.decideT -= dt;
+        if (e.decideT <= 0) {
+          e.decideT = P.interval;
+          cpuDecide(e, course, rb);
+        }
+        while (e.queue.length && e.queue[0].at <= e.time) {
+          var newLane = e.queue.shift().x;
+          if (newLane !== e.laneX) {
+            e.laneX = newLane;
+            // execution overshoot: the lane change is aimed with error,
+            // widest on the weakest CPU — it costs fish lines and time
+            // without ever touching the speed directly. While recovering
+            // from a stall the aim tightens up: the CPU still wanders on
+            // its normal lines, it just stops overshooting the one line
+            // that can get it moving again.
+            var osMul = 1;
+            if (e.recoverT > 0) osMul = e.diff === "easy" ? 0.25 : (e.diff === "normal" ? 0.6 : 1);
+            e.overshoot = (e.rng() * 2 - 1) * (P.overshoot || 0) * osMul;
+          }
+        }
+        // Obstacle lock: once a NEAR obstacle is on a collision line,
+        // the target lane is clamped to the side the CPU is already on —
+        // a late lane change across the obstacle's line is how slalom
+        // rocks were being hit mid-transit. The lock's range is capped:
+        // farther out, lane scoring does the planning, and clamping
+        // there would forbid crossings that had time to complete. What
+        // differentiates difficulties is the reaction delay below.
+        var lockRange = Math.min(P.look, P.lockMax || 16);
+        // when a difficulty sets lockTime, the lock only covers that
+        // many seconds of travel: a long fixed range shoves the CPU
+        // off fish lines that merely pass near the NEXT obstacle
+        // (the slalom's lines sit ~7m ahead of the following rock)
+        if (P.lockTime) lockRange = Math.min(lockRange, Math.max(9, e.speed * P.lockTime));
+        // while recovering, the HOLE lock only guards the last few
+        // metres: at crawling speed there is time to cross to the food
+        // side of a hole still 7m+ away, and being clamped on the wrong
+        // side of a hole from the fish line was stranding stalled CPUs.
+        // Rocks keep the full range — a shortened rock lock let diving
+        // CPUs cross rock lines too late and chained hits instead.
+        var holeLockRange = (e.diff === "easy" && e.recoverT > 0) ? Math.min(lockRange, 7) : lockRange;
+        var lockObj = null, lockDs = 1e9, lockIsHole = false, k2, o2, ds2;
+        for (k2 = 0; k2 < course.rocks.length; k2++) {
+          o2 = course.rocks[k2];
+          ds2 = o2.s - e.s;
+          if (ds2 > -1 && ds2 < lockRange && ds2 < lockDs && Math.abs(o2.x - e.x) < o2.r + 1.45) { lockObj = o2; lockDs = ds2; lockIsHole = false; }
+        }
+        for (k2 = 0; k2 < course.holes.length; k2++) {
+          o2 = course.holes[k2];
+          ds2 = o2.s - e.s;
+          if (ds2 > -1 && ds2 < holeLockRange && ds2 < lockDs && Math.abs(o2.x - e.x) < 1.9) { lockObj = o2; lockDs = ds2; lockIsHole = true; }
+        }
+        var target = e.laneX + (e.overshoot || 0);
+        var lockActive = false;
+        if (lockObj) {
+          // the lock itself is a reaction: it engages one reaction-time
+          // after the obstacle is first seen, so a slow reactor with a
+          // short lookahead often starts moving too late to fully clear.
+          // A new obstacle re-incurs the delay — the lock does not stay
+          // warm from the previous rock.
+          if (e.lockReadyAt < 0 || e.lockObjRef !== lockObj) {
+            e.lockObjRef = lockObj;
+            // the lock delay shortens while an easy CPU is recovering,
+            // and holes — big, dark, impossible to miss — engage an
+            // easy CPU's lock sooner than rocks do at any speed
+            var lockDelay = P.reactMin + e.rng() * (P.reactMax - P.reactMin);
+            // reflexive avoidance can be quicker than deliberative
+            // line planning: a difficulty may give the lock its own
+            // (faster) reaction cap, so slow cruising reactions do not
+            // also mean late dodges
+            if (P.lockReact != null) lockDelay = e.rng() * P.lockReact;
+            if (e.diff === "easy" && e.recoverT > 0) lockDelay *= 0.45;
+            if (e.diff === "easy" && lockIsHole) lockDelay *= 0.5;
+            e.lockReadyAt = e.time + lockDelay;
+          }
+          if (e.time >= e.lockReadyAt) {
+            lockActive = true;
+            var half = (lockObj.r ? lockObj.r + 0.55 : 1.0) + (P.lockMargin != null ? P.lockMargin : 0.3);
+            // recovery only (easy): the clamp fades in as the obstacle
+            // nears. Far out it only bars crossing the obstacle's centre
+            // line; the clearance band in front of it stays usable, and
+            // the fish lines tucked just ahead of the next rock are
+            // exactly the food a stalled CPU needs to reach. At crawl
+            // speed the full clamp is back well before arrival.
+            if (e.diff === "easy" && e.recoverT > 0) half *= clamp((12 - lockDs) / 7, 0, 1);
+            if (e.x <= lockObj.x) target = Math.min(target, lockObj.x - half);
+            else target = Math.max(target, lockObj.x + half);
+          }
+        } else {
+          e.lockReadyAt = -1;
+          e.lockObjRef = null;
+        }
+        // no barging: when running alongside the rival, the CPU shades
+        // away from them a little instead of through them
+        if (opp && Math.abs(opp.s - e.s) < 3 && Math.abs(opp.x - e.x) < 1.1) {
+          target += e.x <= opp.x ? -0.55 : 0.55;
+        }
+        // while recovering, an easy CPU paddles harder: the steering
+        // gain rises so the line it has chosen is actually reached in
+        // the few seconds its crawl speed leaves it
+        var effGain = P.gain || 0.55;
+        if (e.diff === "easy" && e.recoverT > 0) effGain *= 1.8;
+        // while the lock is clamping, steering is reflexive, not
+        // deliberative: a difficulty may floor the gain at lockGain so
+        // its lazy cruising arcs never soften a dodge
+        if (lockActive && P.lockGain) effGain = Math.max(effGain, P.lockGain);
+        var steer = clamp((target - e.x) * effGain, -0.85, 0.85);
+        var steerRate = 5.2 * (1.28 - 0.5 * clamp(e.speed / MAX_SPEED, 0, 1));
+        if (e.stunT <= 0) e.targetX = clamp(e.targetX + steer * steerRate * dt, -X_OFF_LIMIT, X_OFF_LIMIT);
+      }
+
+      /* One fixed step of the shared physics for a single entity.
+         Mirrors update()'s distance-mode formulas term for term. */
+      function stepEntity(e, dt, course, opt) {
+        opt = opt || {};
+        e.time += dt;
+        e.playTime += dt;
+        var downhill = gradeFactor(e.s);
+        var offAmt = offAmount(e.x);
+        if (downhill > 0 && e.speed > 0) {
+          e.speed = Math.min(e.speed + downhill * 2.2 * (1 - Math.min(offAmt, 1) * 0.5) * dt, MAX_SPEED);
+        }
+        var timeDrag = e.playTime > 60 ? Math.min((e.playTime - 60) * 0.022, 1.8) : 0;
+        var friction = 0.46 + e.speed * 0.016 + Math.min(e.s * 0.0004, 0.7) + timeDrag;
+        friction += offAmt * (0.9 + e.speed * 0.045);
+        e.speed -= friction * dt;
+        if (e.fatigue > 0) e.fatigue = Math.max(0, e.fatigue - 0.85 * dt);
+        if (e.speed < 0) e.speed = 0;
+
+        if (e.stunT > 0) e.stunT -= dt;
+        if (e.invulnT > 0) e.invulnT -= dt;
+        if (e.dipT > 0) e.dipT -= dt;
+        if (e.flipT > 0) e.flipT -= dt;
+        if (e.wobbleAmp > 0) e.wobbleAmp = Math.max(0, e.wobbleAmp - dt * 1.4);
+        if (e.comboTimer > 0) {
+          e.comboTimer -= dt;
+          if (e.comboTimer <= 0) { e.comboTimer = 0; e.combo = 0; }
+        }
+        if (e.recoverT > 0) e.recoverT = Math.max(0, e.recoverT - dt);
+        if (e.cautiousT > 0) e.cautiousT = Math.max(0, e.cautiousT - dt);
+        // stall zone: crawling speed arms the recovery judgement for a
+        // few seconds — long enough to reach the nearest fish line the
+        // recovery read has picked out. Normal arms a little earlier
+        // and shorter: its post-hit starvation starts at higher speed.
+        if (e.isCpu && !e.finished && !e.dnf && e.speed > 0) {
+          if (e.diff === "easy" && e.speed < 7) e.recoverT = 2.5;
+          else if (e.diff === "normal" && e.speed < 7.5) e.recoverT = 2.0;
+        }
+
+        if (e.isCpu && !e.finished && !e.dnf) cpuSteer(e, dt, course, opt.rb, opt.opp);
+
+        var ease = e.stunT > 0 ? 6 : 18;
+        e.x += (e.targetX - e.x) * Math.min(ease * dt, 1);
+        e.x = clamp(e.x, -X_OFF_LIMIT, X_OFF_LIMIT);
+        if (Math.abs(e.x) > 11) e.targetX -= Math.sign(e.x) * (Math.abs(e.x) - 11) * 1.4 * dt;
+
+        var airborne = e.airT > 0;
+        if (airborne) {
+          e.airT -= dt;
+          if (e.airT <= 0) {
+            e.airT = 0;
+            e.jumpY = 0;
+            if (opt.playerFx) {
+              burstAt(e.s, e.x, 20, 0xffffff);
+              burstAt(e.s, e.x, 6, 0xbfe9ff);
+              shake = Math.max(shake, 0.42);
+              sndLand();
+            }
+            if (e.isCpu) {
+              // landing wobble: an execution imperfection, more likely
+              // the weaker the CPU, never near the goal
+              var P = DIFFS[e.diff];
+              var wobP = (P && P.landWobble != null) ? P.landWobble : (e.diff === "easy" ? 0.35 : (e.diff === "normal" ? 0.2 : 0.08));
+              if (P && e.s < RACE_LEN - 100 && e.rng() < wobP) {
+                e.targetX = clamp(e.targetX + (e.rng() - 0.5) * 1.6, -X_OFF_LIMIT, X_OFF_LIMIT);
+                e.wobbleAmp = Math.max(e.wobbleAmp, 0.4);
+              }
+            }
+            e.dipT = Math.max(e.dipT, 0.16);
+          } else {
+            var prog = 1 - e.airT / e.airDur;
+            e.jumpY = Math.sin(prog * Math.PI) * 1.7;
+          }
+        } else {
+          e.jumpY = 0;
+        }
+
+        if (e.finished) {
+          // finish area past the gate: a finisher glides to a stop
+          // (and stays there celebrating) instead of sliding on
+          e.speed = Math.max(0, e.speed - (9 + e.speed * 1.1) * dt);
+        }
+        e.s += e.speed * (1 + (e.boost || 0)) * dt;
+        if (e.finished && e.s > RACE_LEN + 26) { e.s = RACE_LEN + 26; e.speed = 0; }
+        e.wobble += dt * (4 + e.speed * 0.55);
+
+        if (!e.finished && !e.dnf) {
+          var px = e.x, ps = e.s, i, it;
+          airborne = e.airT > 0;
+          for (i = 0; i < course.ramps.length; i++) {
+            it = course.ramps[i];
+            var usedR = e.isCpu ? it.usedC : it.usedP;
+            if (!usedR && !airborne && Math.abs(px - it.x) < 1.0 && Math.abs(ps - it.s) < 0.95) {
+              if (e.isCpu) it.usedC = true; else it.usedP = true;
+              e.airT = e.airDur;
+              e.speed = Math.min(e.speed + 1.2, MAX_SPEED);
+              if (opt.playerFx) {
+                fovKick = Math.max(fovKick, 6);
+                sndJump();
+                burstAt(ps, px, 10, 0xffffff);
+              }
+            }
+          }
+          airborne = e.airT > 0;
+          if (!airborne) {
+            for (i = 0; i < course.dashes.length; i++) {
+              it = course.dashes[i];
+              var usedD = e.isCpu ? it.usedC : it.usedP;
+              if (!usedD && Math.abs(px - it.x) < 1.05 && Math.abs(ps - it.s) < 1.15) {
+                if (e.isCpu) it.usedC = true; else it.usedP = true;
+                var dGain = 5.5 * clamp(1.15 - e.speed / MAX_SPEED, 0.4, 1);
+                e.speed = Math.min(e.speed + dGain, MAX_SPEED);
+                if (opt.playerFx) {
+                  fovKick = Math.max(fovKick, 7);
+                  sndDash();
+                  burstAt(ps, px, 14, 0x7fe7f2);
+                  burstAt(ps, px, 8, 0xffffff);
+                }
+              }
+            }
+          }
+          for (i = 0; i < course.fishes.length; i++) {
+            it = course.fishes[i];
+            // fish are per-racer in race mode: each penguin can take
+            // every fish once, independently — taking one never removes
+            // it from the rival's course, so there is no fish steal
+            var takenF = e.isCpu ? it.takenC : it.takenP;
+            if (takenF || it.air !== airborne) continue;
+            var fdx = px - it.x, fdz = ps - it.s;
+            if (fdx * fdx + fdz * fdz < 1.05 * 1.05) {
+              if (e.isCpu) it.takenC = true; else it.takenP = true;
+              if (opt.visual && it.g) {
+                if (it.takenP && it.takenC) {
+                  scene.remove(it.g); // both racers have it: fade out
+                } else if (it.takenP) {
+                  ghostFish(it); // player has it, CPU can still take it
+                } else if (!opt.playerFx) {
+                  // CPU-only pickup: the fish stays solid for the
+                  // player, with just a small sparkle to show the rival
+                  // ate its own copy
+                  burstAt(it.s, it.x, 5, 0xffd166);
+                }
+              }
+              e.fish++;
+              e.combo++;
+              if (e.combo > e.maxCombo) e.maxCombo = e.combo;
+              e.comboTimer = COMBO_WINDOW;
+              var fGain = (2.6 * clamp(1.05 - e.speed / MAX_SPEED, 0.15, 1) + Math.min(e.combo - 1, 10) * 0.09) / (1 + e.fatigue * 0.6);
+              e.fatigue = Math.min(e.fatigue + 1, 6);
+              e.speed = Math.min(e.speed + fGain, MAX_SPEED);
+              if (opt.playerFx) {
+                if (it.air) { sndFishAir(e.combo); burstAt(it.s, it.x, 15, 0xffd166); burstAt(it.s, it.x, 8, 0xffffff); }
+                else { sndFish(e.combo); burstAt(it.s, it.x, 7, 0xffd166); }
+              }
+            }
+          }
+          if (!airborne && e.invulnT <= 0) {
+            for (i = 0; i < course.rocks.length; i++) {
+              it = course.rocks[i];
+              var hitRk = e.isCpu ? it.hitC : it.hitP;
+              if (hitRk) continue;
+              var rdx = px - it.x, rdz = ps - it.s;
+              var rr = it.r + 0.55;
+              if (rdx * rdx + rdz * rdz < rr * rr) {
+                if (e.isCpu) it.hitC = true; else it.hitP = true;
+                if (opt.visual && it.rock) it.rock.material = MAT.rockHit;
+                e.speed = e.speed * 0.42;
+                e.flipT = 0.55; e.flipDur = 0.55; e.flipDir = 1;
+                e.stunT = 0.45; e.invulnT = 1.1;
+                e.falls++; e.mistakes++; e.rockHits++;
+                // cautious mode (normal): the next 2 seconds of decisions
+                // weigh obstacles heavier and fish lighter, breaking the
+                // post-crash chain-hit pattern
+                if (e.isCpu && e.diff === "normal") e.cautiousT = 2.0;
+                if (opt.playerFx) {
+                  shake = 1;
+                  sndCrash();
+                  burstAt(ps, px, 12, 0xcfe8f2);
+                }
+                break;
+              }
+            }
+            if (e.invulnT <= 0) {
+              for (i = 0; i < course.holes.length; i++) {
+                it = course.holes[i];
+                var hitH = e.isCpu ? it.hitC : it.hitP;
+                if (hitH) continue;
+                var hdx = (px - it.x) / 0.72, hdz = (ps - it.s) / 0.66;
+                if (hdx * hdx + hdz * hdz < 1) {
+                  if (e.isCpu) it.hitC = true; else it.hitP = true;
+                  e.speed = Math.min(e.speed * 0.18, 3.5);
+                  e.flipT = 0.4; e.flipDur = 0.4; e.flipDir = -1;
+                  e.stunT = 0.55; e.invulnT = 1.1; e.dipT = 0.5;
+                  e.falls++; e.mistakes++;
+                  if (opt.playerFx) {
+                    shake = 1.3;
+                    sndHole();
+                    burstAt(ps, px, 12, 0xffffff);
+                  }
+                  break;
+                }
+              }
+            }
+          }
+          // near misses pay out for the player only, same graze band as
+          // distance mode, tracked per course item for the player
+          if (opt.nearMiss && !airborne) {
+            for (i = 0; i < course.rocks.length; i++) {
+              it = course.rocks[i];
+              if (it.hitP || it.nearP) continue;
+              var ndx = px - it.x, ndz = ps - it.s;
+              if (ndz > -2.4 && ndz < 2.4) {
+                var nd = Math.sqrt(ndx * ndx + ndz * ndz);
+                if (nd < it.nearMinP) it.nearMinP = nd;
+              } else if (ndz >= 2.4) {
+                var nrr = it.r + 0.55;
+                if (it.nearMinP > nrr && it.nearMinP < nrr + 0.6) {
+                  e.speed = Math.min(e.speed + 0.7, MAX_SPEED);
+                  fovKick = Math.max(fovKick, 3);
+                  sndWhoosh();
+                  showPop(nearPopEl, "ニアミス！");
+                  burstAt(ps, px, 5, 0xbfe9ff);
+                }
+                it.nearP = true;
+              }
+            }
+            for (i = 0; i < course.holes.length; i++) {
+              it = course.holes[i];
+              if (it.hitP || it.nearP) continue;
+              var hdz2 = ps - it.s;
+              if (hdz2 > -2.2 && hdz2 < 2.2) {
+                var hdx2 = (px - it.x) / 0.72, hdzN = hdz2 / 0.66;
+                var nd3 = Math.sqrt(hdx2 * hdx2 + hdzN * hdzN);
+                if (nd3 < it.nearMinP) it.nearMinP = nd3;
+              } else if (hdz2 >= 2.2) {
+                if (it.nearMinP > 1 && it.nearMinP < 1.5) {
+                  e.speed = Math.min(e.speed + 0.7, MAX_SPEED);
+                  fovKick = Math.max(fovKick, 3);
+                  sndWhoosh();
+                  showPop(nearPopEl, "ニアミス！");
+                  burstAt(ps, px, 5, 0xbfe9ff);
+                }
+                it.nearP = true;
+              }
+            }
+          }
+        }
+
+        if (!e.finished && e.s >= RACE_LEN) {
+          e.finished = true;
+          e.finishTime = e.time;
+        }
+        if (!e.finished && !e.dnf) {
+          if (e.speed <= SLOW_END_SPEED) {
+            e.slowTimer += dt;
+            if (e.slowTimer >= (offAmt > 0 ? SLOW_END_TIME_OFF : SLOW_END_TIME)) e.dnf = true;
+          } else {
+            e.slowTimer = 0;
+          }
+        }
+      }
+
+      /* Rubber banding, kept weak and judgement-first: a big player lead
+         dulls the CPU's reactions and raises its mistake rate; a big CPU
+         lead (easy/normal) dulls its fish greed. Speed help goes only to
+         whoever is behind, grows smoothly with the gap, and is capped.
+         Inside the final 50m no new adjustment is started. */
+      var raceRbFrozen = null;
+      function computeRubber(p, c, diffKey, hardWeakened) {
+        var remain = Math.min(RACE_LEN - p.s, RACE_LEN - c.s);
+        if (remain < 50 && raceRbFrozen) return raceRbFrozen;
+        var gap = p.s - c.s; // + means the player leads
+        var rb = { reactBonus: 0, missMul: 1, fishMul: 1, cpuBoost: 0, playerBoost: 0 };
+        if (gap > 20 && diffKey !== "hard") {
+          rb.reactBonus = 0.1;
+          rb.missMul = 1.5;
+        } else if (gap < -20 && diffKey !== "hard") {
+          rb.fishMul = 0.9;
+        }
+        // the 3-loss softening is gentle on hard only (+15% mistakes)
+        if (hardWeakened) rb.missMul *= diffKey === "hard" ? 1.15 : 1.3;
+        var ag = Math.abs(gap);
+        if (ag > 5) {
+          var t = clamp((ag - 5) / 45, 0, 1);
+          // speed help goes only to whoever is behind, capped per
+          // difficulty: hard gets its +2.8% catch-up and NO help for
+          // the player when it leads (no holding back); normal's help
+          // is weakened (+2% CPU / +3% player); easy keeps the old cap
+          if (gap > 0) rb.cpuBoost = t * (diffKey === "hard" ? 0.028 : (diffKey === "normal" ? 0.02 : 0.05));
+          else rb.playerBoost = t * (diffKey === "hard" ? 0 : (diffKey === "normal" ? 0.03 : 0.05));
+        }
+        if (remain >= 50) raceRbFrozen = rb;
+        return rb;
+      }
+
+      /* ---------------- Race storage & titles ---------------- */
+      var raceStore = null;
+      function loadRaceStore() {
+        var st = { best: {}, prev: {}, wins: { easy: 0, normal: 0, hard: 0 }, streak: { easy: 0, normal: 0, hard: 0 }, titles: [], races: 0, maxFish: 0, maxCombo: 0, hardBigWins: 0, hardNoMissWin: false };
+        try {
+          var raw = localStorage.getItem("penginsuberi_race");
+          if (raw) {
+            var p = JSON.parse(raw);
+            if (p && typeof p === "object") {
+              for (var k in p) st[k] = p[k];
+            }
+          }
+        } catch (e) {}
+        return st;
+      }
+      function saveRaceStore() {
+        try { localStorage.setItem("penginsuberi_race", JSON.stringify(raceStore)); } catch (e) {}
+      }
+      raceStore = loadRaceStore();
+
+      var LADDER = [
+        { id: "egg",     name: "たまご級",               test: function (st) { return st.races >= 1; } },
+        { id: "hiyokko", name: "ひよっこペンギン",       test: function (st) { return st.wins.easy >= 1; } },
+        { id: "minarai", name: "すべり見習い",           test: function (st) { return st.wins.normal >= 1; } },
+        { id: "jouren",  name: "氷の常連",               test: function (st) { return st.wins.normal >= 5; } },
+        { id: "fish",    name: "魚キャッチャー",         test: function (st) { return st.maxFish >= 20; } },
+        { id: "combo",   name: "コンボ職人",             test: function (st) { return st.maxCombo >= 15; } },
+        { id: "hardwin", name: "つよいペンギン撃破",     test: function (st) { return st.wins.hard >= 1; } },
+        { id: "pro",     name: "プロ名乗らせてください", test: function (st) { return st.hardBigWins >= 3; } },
+        { id: "legend",  name: "氷上の伝説",             test: function (st) { return !!st.hardNoMissWin; } }
+      ];
+      function ladderTitleName(st) {
+        var name = null;
+        for (var i = 0; i < LADDER.length; i++) if (LADDER[i].test(st)) name = LADDER[i].name;
+        return name;
+      }
+
+      /* ---------------- Headless balance test API ----------------
+         runCpuBatch: CPU alone on fresh courses.
+         runMatchBatch: CPU vs a near-perfect proxy player (same physics,
+         best-possible judgement, no mistakes) — a simulation estimate of
+         win rates, not a measured human win rate. */
+      function runRaceSim(diffKey, seed, withProxy) {
+        var courseP = genRaceCourse(seed);
+        var courseC = genRaceCourse(seed);
+        var cpu = makeEntity(true, diffKey, mulberry32(seed * 31 + 7));
+        cpu.x = cpu.targetX = cpu.laneX = 0.9;
+        // start dash: the CPU attempts the same GO dash the player can
+        // trigger, succeeding with its difficulty's probability (the
+        // proxy, modelling a practised player, always attempts it and
+        // lands it — its startDash is 1)
+        if (cpu.rng() < (DIFFS[diffKey].startDash || 0)) cpu.speed = Math.min(cpu.speed + 1.5, MAX_SPEED);
+        var proxy = null;
+        if (withProxy) {
+          proxy = makeEntity(true, "perfect", mulberry32(seed * 17 + 3));
+          proxy.x = proxy.targetX = proxy.laneX = -0.9;
+          if (proxy.rng() < (DIFFS.perfect.startDash || 0)) proxy.speed = Math.min(proxy.speed + 1.5, MAX_SPEED);
+        }
+        var steps = 0, maxSteps = 60 * 120;
+        while (steps < maxSteps) {
+          var rb = { reactBonus: 0, missMul: 1, fishMul: 1, cpuBoost: 0, playerBoost: 0 };
+          if (proxy) {
+            rb = computeRubber(proxy, cpu, diffKey, false);
+            proxy.boost = rb.playerBoost;
+            cpu.boost = rb.cpuBoost;
+            if (!proxy.finished && !proxy.dnf) stepEntity(proxy, RACE_STEP, courseP, { rb: { reactBonus: 0, missMul: 1, fishMul: 1 } });
+          }
+          if (!cpu.finished && !cpu.dnf) stepEntity(cpu, RACE_STEP, courseC, { rb: rb, opp: proxy });
+          steps++;
+          if (cpu.finished || cpu.dnf) {
+            if (!proxy) break;
+            if (proxy.finished || proxy.dnf) break;
+          }
+        }
+        return { cpu: cpu, proxy: proxy, course: courseC };
+      }
+      window.__penguinRaceTest = {
+        runCpuBatch: function (difficulty, runs, seedBase) {
+          runs = runs || 100; seedBase = seedBase || 1000;
+          var times = [], fishTaken = 0, fishTotal = 0, rockHits = 0, rockRuns = 0, dnf = 0;
+          // Reachable-fish denominator: the course splits fish across the
+          // left and right lanes, so taking every fish is structurally
+          // impossible. "Reachable" = fish on the CPU's own side plus the
+          // centre band it can realistically drift to (course x >= -1.2;
+          // the CPU starts at x = +0.9). fishRate keeps the all-fish
+          // denominator; fishRateReachable uses this subset.
+          var reachTaken = 0, reachTotal = 0;
+          for (var i = 0; i < runs; i++) {
+            var r = runRaceSim(difficulty, seedBase + i, false);
+            if (r.cpu.finished) times.push(r.cpu.finishTime); else dnf++;
+            fishTaken += r.cpu.fish;
+            fishTotal += r.course.totalFish;
+            for (var q = 0; q < r.course.fishes.length; q++) {
+              var cf = r.course.fishes[q];
+              if (cf.x >= -1.2) { reachTotal++; if (cf.takenC) reachTaken++; }
+            }
+            rockHits += r.cpu.rockHits;
+            if (r.cpu.rockHits > 0) rockRuns++;
+          }
+          var mean = 0, sd = 0, mn = null, mx = null, k;
+          for (k = 0; k < times.length; k++) { mean += times[k]; if (mn === null || times[k] < mn) mn = times[k]; if (mx === null || times[k] > mx) mx = times[k]; }
+          if (times.length) mean /= times.length;
+          for (k = 0; k < times.length; k++) sd += (times[k] - mean) * (times[k] - mean);
+          if (times.length) sd = Math.sqrt(sd / times.length);
+          return {
+            difficulty: difficulty, runs: runs, finished: times.length, dnf: dnf,
+            mean: +mean.toFixed(2), sd: +sd.toFixed(2), min: mn, max: mx,
+            fishRate: +(fishTotal ? fishTaken / fishTotal : 0).toFixed(3),
+            fishRateReachable: +(reachTotal ? reachTaken / reachTotal : 0).toFixed(3),
+            reachableFishPerRun: +(runs ? reachTotal / runs : 0).toFixed(1),
+            rockHitRate: +(runs ? rockRuns / runs : 0).toFixed(3),
+            rockHitsPerRun: +(runs ? rockHits / runs : 0).toFixed(2)
+          };
+        },
+        runMatchBatch: function (difficulty, runs, seedBase) {
+          runs = runs || 100; seedBase = seedBase || 5000;
+          var proxyWins = 0, cpuWins = 0, draws = 0;
+          for (var i = 0; i < runs; i++) {
+            var r = runRaceSim(difficulty, seedBase + i, true);
+            var p = r.proxy, c = r.cpu;
+            var pWin = p.finished && (!c.finished || p.finishTime < c.finishTime);
+            var cWin = c.finished && (!p.finished || c.finishTime < p.finishTime);
+            if (pWin) proxyWins++; else if (cWin) cpuWins++; else draws++;
+          }
+          return {
+            difficulty: difficulty, runs: runs,
+            proxyWinRate: +(proxyWins / runs).toFixed(3),
+            cpuWinRate: +(cpuWins / runs).toFixed(3),
+            draws: draws,
+            note: "simulation estimate vs near-perfect proxy, not a measured human win rate"
+          };
+        },
+        /* Opening-decisiveness check: who leads at the 50m mark, and
+           how often that leader goes on to win. A healthy race keeps
+           the 50m leader's win rate near 55-65% — the result should be
+           decided mid-course, not by the opening fish. */
+        runMatchGapBatch: function (difficulty, runs, seedBase) {
+          runs = runs || 100; seedBase = seedBase || 5000;
+          var leaderWins = 0, decisive = 0, proxyLeads = 0, leads = 0, gapSum = 0;
+          for (var i = 0; i < runs; i++) {
+            var seed = seedBase + i;
+            var courseP = genRaceCourse(seed);
+            var courseC = genRaceCourse(seed);
+            var cpu = makeEntity(true, difficulty, mulberry32(seed * 31 + 7));
+            cpu.x = cpu.targetX = cpu.laneX = 0.9;
+            if (cpu.rng() < (DIFFS[difficulty].startDash || 0)) cpu.speed = Math.min(cpu.speed + 1.5, MAX_SPEED);
+            var proxy = makeEntity(true, "perfect", mulberry32(seed * 17 + 3));
+            proxy.x = proxy.targetX = proxy.laneX = -0.9;
+            if (proxy.rng() < (DIFFS.perfect.startDash || 0)) proxy.speed = Math.min(proxy.speed + 1.5, MAX_SPEED);
+            raceRbFrozen = null;
+            var t50c = -1, t50p = -1, gap50 = 0, prevPc = 0, prevPp = 0;
+            var steps = 0, maxSteps = 60 * 120;
+            while (steps < maxSteps) {
+              var rb = computeRubber(proxy, cpu, difficulty, false);
+              proxy.boost = rb.playerBoost;
+              cpu.boost = rb.cpuBoost;
+              if (!proxy.finished && !proxy.dnf) stepEntity(proxy, RACE_STEP, courseP, { rb: { reactBonus: 0, missMul: 1, fishMul: 1 } });
+              if (!cpu.finished && !cpu.dnf) stepEntity(cpu, RACE_STEP, courseC, { rb: rb, opp: proxy });
+              // 50m crossing times are interpolated inside the step, so
+              // a photo-finish at the mark still names a leader
+              if (t50p < 0 && proxy.s >= 50) { t50p = proxy.time - RACE_STEP + RACE_STEP * (50 - prevPp) / Math.max(proxy.s - prevPp, 0.001); if (t50c < 0) gap50 = proxy.s - cpu.s; }
+              if (t50c < 0 && cpu.s >= 50) { t50c = cpu.time - RACE_STEP + RACE_STEP * (50 - prevPc) / Math.max(cpu.s - prevPc, 0.001); if (t50p < 0) gap50 = proxy.s - cpu.s; }
+              prevPc = cpu.s; prevPp = proxy.s;
+              steps++;
+              if ((cpu.finished || cpu.dnf) && (proxy.finished || proxy.dnf)) break;
+            }
+            var pWin = proxy.finished && (!cpu.finished || proxy.finishTime < cpu.finishTime);
+            var cWin = cpu.finished && (!proxy.finished || cpu.finishTime < proxy.finishTime);
+            if (t50p > 0 && t50c > 0 && t50p !== t50c) {
+              var leaderIsProxy = t50p < t50c;
+              leads++;
+              if (leaderIsProxy) proxyLeads++;
+              gapSum += Math.abs(gap50);
+              if ((leaderIsProxy && pWin) || (!leaderIsProxy && cWin)) { leaderWins++; decisive++; }
+              else if (pWin || cWin) decisive++;
+            }
+          }
+          return {
+            difficulty: difficulty, runs: runs,
+            leaderWinRate50: +(decisive ? leaderWins / decisive : 0).toFixed(3),
+            proxyLeadRate50: +(leads ? proxyLeads / leads : 0).toFixed(3),
+            avgAbsGap50: +(leads ? gapSum / leads : 0).toFixed(2),
+            decisive: decisive,
+            note: "leader at 50m vs final result, simulation estimate vs near-perfect proxy"
+          };
+        }
+      };
+
+      /* ---------------- Race runtime (visual) ---------------- */
+      var pEnt = null, cpuEnt = null, raceCourse = null;
+      var raceAcc = 0, raceTime = 0;
+      var cdT = 0, cdDur = 3.5, cdShown = "";
+      var racePlayedOnce = false;
+      var goBoostArmed = false, goBoostUsed = false, goTextT = 0;
+      var commentFlags = { m150: false, m250: false, m400: false };
+      var photoT = 0, raceOver = false, raceLockUntil = 0;
+      // post-goal grace window: who is being waited for ("cpu" after
+      // the player finishes first, "player" after the CPU does) and
+      // how much race time it has left
+      var graceFor = null, graceT = 0;
+      var raceActiveVisual = false;
+      var cpuGroup = null, cpuBody = null, cpuShadow = null, cpuFlipperL = null, cpuFlipperR = null;
+      var gateGroup = null;
+
+      function resetRaceState() {
+        pEnt = null; cpuEnt = null; raceCourse = null;
+        raceAcc = 0; raceTime = 0;
+        cdT = 0; cdShown = "";
+        goBoostArmed = false; goBoostUsed = false; goTextT = 0;
+        commentFlags = { m150: false, m250: false, m400: false };
+        photoT = 0; raceOver = false;
+        graceFor = null; graceT = 0;
+        raceRbFrozen = null;
+        if (commentEl) commentEl.classList.remove("show");
+        if (countdownEl) { countdownEl.classList.remove("on"); countdownEl.textContent = ""; }
+      }
+
+      /* Player-taken race fish turn ghost: still visible (the CPU's own
+         copy is still out there for it), but clearly no longer the
+         player's to take. Materials are cloned per fish at build time
+         so the fade touches only this fish. */
+      function ghostFish(it) {
+        if (!it.mats) return;
+        for (var k = 0; k < it.mats.length; k++) {
+          it.mats[k].transparent = true;
+          it.mats[k].opacity = 0.32;
+          it.mats[k].depthWrite = false;
+        }
+      }
+
+      function buildRaceMeshes(course) {
+        var i, it;
+        for (i = 0; i < course.fishes.length; i++) {
+          it = course.fishes[i];
+          spawnFish(it.x, it.s, it.air);
+          var f = fishes[fishes.length - 1];
+          it.g = f.g; it.body = f.body;
+          // clone the shared fish materials so this fish can ghost on
+          // its own when the player takes it
+          it.mats = [];
+          it.body.traverse(function (m) {
+            if (m.isMesh) { m.material = m.material.clone(); it.mats.push(m.material); }
+          });
+        }
+        for (i = 0; i < course.rocks.length; i++) {
+          it = course.rocks[i];
+          spawnRock(it.x, it.s, it.r);
+          var r = rocks[rocks.length - 1];
+          it.g = r.g; it.rock = r.rock;
+        }
+        for (i = 0; i < course.holes.length; i++) {
+          it = course.holes[i];
+          spawnHole(it.x, it.s);
+          it.g = holes[holes.length - 1].g;
+        }
+        for (i = 0; i < course.ramps.length; i++) {
+          it = course.ramps[i];
+          spawnRamp(it.x, it.s);
+          it.g = ramps[ramps.length - 1].g;
+        }
+        for (i = 0; i < course.dashes.length; i++) {
+          it = course.dashes[i];
+          spawnDash(it.x, it.s);
+          it.g = dashes[dashes.length - 1].g;
+        }
+      }
+
+      function startRace() {
+        resetGame();
+        clearObjects();
+        var seed = Math.floor(Math.random() * 100000);
+        raceCourse = genRaceCourse(seed);
+        buildRaceMeshes(raceCourse);
+        pEnt = makeEntity(false, null, Math.random);
+        pEnt.x = pEnt.targetX = -0.9;
+        cpuEnt = makeEntity(true, raceDiff, mulberry32(seed * 13 + 5));
+        cpuEnt.x = cpuEnt.targetX = cpuEnt.laneX = 0.9;
+        penguin.x = -0.9;
+        penguin.targetX = -0.9;
+        distance = 0; speed = START_SPEED;
+        raceAcc = 0; raceTime = 0;
+        raceOver = false;
+        raceActiveVisual = true;
+        if (cpuGroup) cpuGroup.visible = true;
+        if (cpuShadow) cpuShadow.visible = true;
+        if (gateGroup) gateGroup.visible = true;
+        raceHudEl.classList.add("on");
+        startOverlay.classList.add("hidden");
+        resultOverlay.classList.add("hidden");
+        raceResultOverlay.classList.add("hidden");
+        cdDur = racePlayedOnce ? 2.0 : 3.5;
+        racePlayedOnce = true;
+        cdT = cdDur;
+        cdShown = "";
+        state = "countdown";
+        updateRaceHud();
+        updateHud();
+      }
+
+      function updateCountdown(dt) {
+        cdT -= dt;
+        if (cdT <= 0) {
+          state = "playing";
+          if (goBoostArmed && !goBoostUsed && pEnt) {
+            pEnt.speed = Math.min(pEnt.speed + 1.5, MAX_SPEED);
+            goBoostUsed = true;
+          }
+          // the CPU attempts the same start dash, with its difficulty's
+          // success chance — usually on easy, often on normal, almost
+          // always (but never for certain) on hard
+          if (cpuEnt && cpuEnt.rng() < (DIFFS[raceDiff].startDash || 0)) {
+            cpuEnt.speed = Math.min(cpuEnt.speed + 1.5, MAX_SPEED);
+          }
+          countdownEl.textContent = "GO!";
+          goTextT = 0.6;
+          return;
+        }
+        var n = String(Math.ceil(cdT / (cdDur / 3)));
+        if (n !== cdShown) {
+          cdShown = n;
+          countdownEl.textContent = n;
+          countdownEl.classList.add("on");
+          tone(440, 440, 0.09, "sine", 0.14, 0);
+        }
+      }
+
+      function updatePhoto(dt) {
+        photoT -= dt;
+        if (photoT <= 0) finishRace();
+      }
+
+      function fastForwardCpu() {
+        if (!cpuEnt) return;
+        var guard = 0;
+        while (!cpuEnt.finished && !cpuEnt.dnf && guard < 60 * 120) {
+          var rb = computeRubber(pEnt, cpuEnt, raceDiff, false);
+          cpuEnt.boost = rb.cpuBoost;
+          stepEntity(cpuEnt, RACE_STEP, raceCourse, { rb: rb, opp: pEnt });
+          guard++;
+        }
+      }
+
+      function raceCommentary() {
+        if (!pEnt) return;
+        var marks = [[150, "m150"], [250, "m250"], [400, "m400"]];
+        for (var i = 0; i < marks.length; i++) {
+          if (!commentFlags[marks[i][1]] && pEnt.s >= marks[i][0]) {
+            commentFlags[marks[i][1]] = true;
+            var gap = pEnt.s - cpuEnt.s;
+            var txt = gap > 5 ? "いいぞ！" : (gap < -5 ? "追いつけ！" : "並んだ！");
+            showPop(commentEl, txt);
+          }
+        }
+      }
+
+      function checkRaceEvents() {
+        if (raceOver || !pEnt || !cpuEnt) return;
+        raceCommentary();
+        var pDone = pEnt.finished || pEnt.dnf || pEnt.est;
+        var cDone = cpuEnt.finished || cpuEnt.dnf || cpuEnt.est;
+        if (pEnt.dnf && !cDone) {
+          // the rival runs on alone: settle it with the same simulation
+          fastForwardCpu();
+          cDone = cpuEnt.finished || cpuEnt.dnf || cpuEnt.est;
+        }
+        // The first finisher starts a short grace window: the race
+        // does NOT wait around any more — the trailer gets ~4s (CPU
+        // behind the player) or ~5s (player behind the CPU, still in
+        // control) to cross for real, and after that its time is
+        // estimated from the distance and speed left. The result
+        // screen follows within a second of the window closing, so a
+        // finish always resolves in about five seconds at worst.
+        if (pEnt.finished && !cDone && graceFor === null) {
+          graceFor = "cpu"; graceT = 4.0;
+          showPop(commentEl, "ゴール！");
+        } else if (cpuEnt.finished && !pDone && graceFor === null) {
+          graceFor = "player"; graceT = 5.0;
+          showPop(commentEl, "ライバルがゴール…！");
+        }
+        if (graceFor) {
+          graceT -= RACE_STEP;
+          if (graceT <= 0) {
+            var laggard = graceFor === "cpu" ? cpuEnt : pEnt;
+            if (!laggard.finished && !laggard.dnf && !laggard.est) {
+              laggard.est = true;
+              laggard.estTime = laggard.time + Math.max(0, RACE_LEN - laggard.s) / Math.max(laggard.speed, 3);
+            }
+            graceFor = null;
+            pDone = pEnt.finished || pEnt.dnf || pEnt.est;
+            cDone = cpuEnt.finished || cpuEnt.dnf || cpuEnt.est;
+          }
+        }
+        if (pDone && cDone) {
+          raceOver = true;
+          var pT = pEnt.est ? pEnt.estTime : pEnt.finishTime;
+          var cT = cpuEnt.est ? cpuEnt.estTime : cpuEnt.finishTime;
+          // photo finish only when both times are real measurements
+          if (pEnt.finished && cpuEnt.finished && Math.abs(pT - cT) < 0.3) {
+            state = "photo";
+            photoT = 0.9;
+            speed = 0;
+            showPop(commentEl, "写真判定");
+          } else {
+            finishRace();
+          }
+        } else if (cpuEnt.dnf && !pEnt.dnf && !commentFlags.cpuDnf) {
+          commentFlags.cpuDnf = true;
+          showPop(commentEl, "ライバルが脱落！");
+        }
+      }
+
+      function raceAdvance(dt) {
+        raceAcc += dt;
+        var steps = 0;
+        var hardWeak = raceDiff === "hard" && raceStore.streak.hard >= 3;
+        while (raceAcc >= RACE_STEP && steps < 6) {
+          raceAcc -= RACE_STEP;
+          steps++;
+          pEnt.targetX = penguin.targetX;
+          var rb = computeRubber(pEnt, cpuEnt, raceDiff, hardWeak);
+          pEnt.boost = rb.playerBoost;
+          cpuEnt.boost = rb.cpuBoost;
+          stepEntity(pEnt, RACE_STEP, raceCourse, { visual: true, playerFx: true, nearMiss: true });
+          // a pass close by the rival throws up a little spray and a
+          // wind sound for the player (presentation only)
+          var wasBehind = cpuEnt.s < pEnt.s;
+          stepEntity(cpuEnt, RACE_STEP, raceCourse, { visual: true, rb: rb, opp: pEnt });
+          if (opt_passFx(wasBehind)) {}
+          raceTime = pEnt.time;
+          checkRaceEvents();
+          if (raceOver || state !== "playing") break;
+        }
+        if (steps >= 6) raceAcc = 0;
+        // finishers celebrate in the finish area: little hops while
+        // they wait out the grace window
+        if (pEnt.finished && pEnt.speed < 5) pEnt.jumpY = Math.abs(Math.sin(pEnt.time * 5.5)) * 0.38;
+        if (cpuEnt.finished && cpuEnt.speed < 5) cpuEnt.jumpY = Math.abs(Math.sin(cpuEnt.time * 5.5 + 1.3)) * 0.38;
+        syncRaceGlobals();
+        updateRaceHud();
+        updateHud();
+      }
+      var passWasClose = false;
+      function opt_passFx(wasBehind) {
+        if (!pEnt || !cpuEnt) return false;
+        var close = Math.abs(cpuEnt.s - pEnt.s) < 2.5 && Math.abs(cpuEnt.x - pEnt.x) < 1.6;
+        if (close && !passWasClose && state === "playing") {
+          sndWhoosh();
+          burstAt(pEnt.s, pEnt.x, 6, 0xffffff);
+        }
+        passWasClose = close;
+        return false;
+      }
+
+      function syncRaceGlobals() {
+        if (!pEnt) return;
+        distance = pEnt.s;
+        speed = pEnt.speed;
+        fishCount = pEnt.fish;
+        fishCombo = pEnt.combo;
+        fishComboTimer = pEnt.comboTimer;
+        playTime = pEnt.playTime;
+        curDownhill = gradeFactor(distance);
+        penguin.x = pEnt.x;
+        penguin.airT = pEnt.airT;
+        penguin.stunT = pEnt.stunT;
+        penguin.invulnT = pEnt.invulnT;
+        penguin.dipT = pEnt.dipT;
+        penguin.flipT = pEnt.flipT;
+        penguin.flipDur = pEnt.flipDur;
+        penguin.flipDir = pEnt.flipDir;
+        penguin.jumpY = pEnt.jumpY;
+        if (RACE_LEN - pEnt.s < 20 && RACE_LEN - pEnt.s > 0) {
+          fovKick = Math.max(fovKick, (20 - (RACE_LEN - pEnt.s)) * 0.45);
+        }
+      }
+
+      function updateRaceHud() {
+        if (!pEnt || !cpuEnt) return;
+        raceMarkerP.style.left = clamp(pEnt.s / RACE_LEN * 100, 0, 100) + "%";
+        raceMarkerC.style.left = clamp(cpuEnt.s / RACE_LEN * 100, 0, 100) + "%";
+        var gap = pEnt.s - cpuEnt.s;
+        racePosEl.textContent = pEnt.finished && (!cpuEnt.finished || pEnt.finishTime <= cpuEnt.finishTime) ? "1位" : (gap >= 0 ? "1位" : "2位");
+        raceGapEl.textContent = Math.abs(gap) < 1 ? "接戦" : (gap > 0 ? Math.floor(gap) + "m リード" : Math.floor(-gap) + "m ビハインド");
+        var remain = RACE_LEN - pEnt.s;
+        // during the player's grace window the remaining distance is
+        // always shown — it is the countdown that matters now
+        raceRemainEl.textContent = remain > 0 && (remain <= 50 || graceFor === "player") ? "あと" + Math.ceil(remain) + "m" : "";
+      }
+
+      function fmtTime(t) { return t.toFixed(2) + "秒"; }
+
+      function finishRace() {
+        state = "over";
+        speed = 0;
+        var p = pEnt, c = cpuEnt;
+        var diffName = DIFFS[raceDiff].label;
+        // effective times: a racer who missed the grace window carries
+        // an estimate (marked est), never a measured finish
+        var pT = p.est ? p.estTime : (p.finished ? p.finishTime : null);
+        var cT = c.est ? c.estTime : (c.finished ? c.finishTime : null);
+        var anyEst = !!(p.est || c.est);
+        var win = pT !== null && (cT === null || pT <= cT);
+        var bothFinished = pT !== null && cT !== null;
+        var diffSec = bothFinished ? Math.abs(pT - cT) : 0;
+        var prevStreak = raceStore.streak[raceDiff] || 0;
+
+        // --- store update ---
+        raceStore.races++;
+        if (p.fish > raceStore.maxFish) raceStore.maxFish = p.fish;
+        if (p.maxCombo > raceStore.maxCombo) raceStore.maxCombo = p.maxCombo;
+        var prevTime = raceStore.prev[raceDiff];
+        var oldBest = raceStore.best[raceDiff];
+        var isBest = false;
+        if (p.finished) {
+          if (!oldBest || p.finishTime < oldBest) {
+            raceStore.best[raceDiff] = p.finishTime;
+            isBest = oldBest !== undefined;
+          }
+          raceStore.prev[raceDiff] = p.finishTime;
+        }
+        if (win) {
+          raceStore.wins[raceDiff]++;
+          raceStore.streak[raceDiff] = 0;
+          if (raceDiff === "hard" && diffSec >= 0.5) raceStore.hardBigWins++;
+          if (raceDiff === "hard" && p.mistakes === 0) raceStore.hardNoMissWin = true;
+        } else {
+          raceStore.streak[raceDiff] = prevStreak + 1;
+        }
+        var newTitles = [];
+        for (var i = 0; i < LADDER.length; i++) {
+          if (LADDER[i].test(raceStore) && raceStore.titles.indexOf(LADDER[i].id) < 0) {
+            raceStore.titles.push(LADDER[i].id);
+            newTitles.push(LADDER[i].name);
+          }
+        }
+        saveRaceStore();
+
+        // --- spot title (one, by priority) ---
+        var spot = null;
+        if (win && bothFinished && !anyEst && diffSec < 0.1) spot = "紙一重の覇者";
+        else if (win && p.mistakes === 0) spot = "無傷のチャンピオン";
+        else if (win && prevStreak >= 3) spot = "不屈のペンギン";
+        else if (win && p.falls >= 2) spot = "ドタバタ王";
+        else if (!win && bothFinished && !anyEst && diffSec < 0.1) spot = "あと一息の挑戦者";
+        var displayTitle = spot || (newTitles.length ? newTitles[newTitles.length - 1] : ladderTitleName(raceStore));
+        var titleUnlocked = displayTitle && newTitles.indexOf(displayTitle) >= 0;
+
+        // --- result DOM ---
+        rrTitle.textContent = win ? "WIN!" : "LOSE...";
+        rrTitle.className = win ? "win" : "";
+        if (p.dnf) rrDiffText.textContent = "ゴールまであと" + Math.max(0, Math.ceil(RACE_LEN - p.s)) + "mだった";
+        else if (c.dnf) rrDiffText.textContent = "ライバルが脱落した";
+        else if (win) rrDiffText.textContent = (anyEst ? "約" : "") + diffSec.toFixed(2) + "秒差で勝ち！";
+        else if (diffSec >= 3 && !p.est) rrDiffText.textContent = "ライバルは完璧だった…";
+        else rrDiffText.textContent = "あと" + (anyEst ? "約" : "") + diffSec.toFixed(2) + "秒…！";
+        var pTimeTxt = p.finished ? fmtTime(p.finishTime) : (p.est ? "約" + fmtTime(p.estTime) : "DNF（残り" + Math.max(0, Math.ceil(RACE_LEN - p.s)) + "m）");
+        var cTimeTxt = c.finished ? fmtTime(c.finishTime) : (c.est ? "約" + fmtTime(c.estTime) : "DNF（残り" + Math.max(0, Math.ceil(RACE_LEN - c.s)) + "m）");
+        rrTimes.innerHTML = "あなた <b>" + pTimeTxt + "</b><br>ライバル <b>" + cTimeTxt + "</b>";
+        if (displayTitle) {
+          rrTitleLine.innerHTML = "称号「" + displayTitle + "」" + (titleUnlocked ? " <span class=\"unlock\">称号解禁！</span>" : "");
+          rrTitleLine.classList.add("on");
+        } else {
+          rrTitleLine.classList.remove("on");
+        }
+        var bestBits = [];
+        if (p.finished && prevTime !== undefined) {
+          var dPrev = prevTime - p.finishTime;
+          if (dPrev > 0.005) bestBits.push(Math.abs(dPrev).toFixed(1) + "秒縮まった！");
+          else if (dPrev < -0.005) bestBits.push("前回より" + Math.abs(dPrev).toFixed(1) + "秒おそかった");
+        }
+        if (isBest) bestBits.push("自己ベスト更新！");
+        if (raceStore.best[raceDiff]) bestBits.push(diffName + "ベスト " + fmtTime(raceStore.best[raceDiff]));
+        rrBestLine.textContent = bestBits.join("　");
+        rrRetryBtn.classList.toggle("big", !win);
+
+        // --- share text ---
+        var shareText;
+        var titleBit = titleUnlocked ? "称号「" + displayTitle + "」解禁！ " : "";
+        if (p.dnf) {
+          shareText = diffName + "CPUに負けた…ゴールまであと" + Math.max(0, Math.ceil(RACE_LEN - p.s)) + "mだった🐧 " + titleBit + "https://tsukushigame.com/penguin/ #ペンギンすべり #ブラウザゲーム";
+        } else if (!win && raceStore.streak[raceDiff] >= 3) {
+          shareText = diffName + "CPUに" + raceStore.streak[raceDiff] + "連敗中。あの岩さえなければ…🐧 " + titleBit + "https://tsukushigame.com/penguin/ #ペンギンすべり #ブラウザゲーム";
+        } else if (win && c.dnf) {
+          shareText = diffName + "CPUが脱落！500mを" + p.finishTime.toFixed(2) + "秒で滑走🐧 " + titleBit + "https://tsukushigame.com/penguin/ #ペンギンすべり #ブラウザゲーム";
+        } else if (win) {
+          shareText = (anyEst ? "約" : "") + diffSec.toFixed(2) + "秒差で" + diffName + "CPUに勝った！500mを" + p.finishTime.toFixed(2) + "秒で滑走🐧 " + titleBit + "https://tsukushigame.com/penguin/ #ペンギンすべり #ブラウザゲーム";
+        } else {
+          shareText = diffName + "CPUに" + (anyEst ? "約" : "") + diffSec.toFixed(2) + "秒差で負けた…あと一歩だった🐧 " + titleBit + "https://tsukushigame.com/penguin/ #ペンギンすべり #ブラウザゲーム";
+        }
+        if (shareText.length > 120) shareText = shareText.replace(titleBit, "");
+        rrShareBtn.href = "https://twitter.com/intent/tweet?text=" + encodeURIComponent(shareText);
+
+        raceResultOverlay.classList.remove("hidden");
+        // no input for the first half second of the result screen
+        raceLockUntil = performance.now() + 500;
+        rrRetryBtn.disabled = true;
+        rrShareBtn.style.pointerEvents = "none";
+        rrBackBtn.disabled = true;
+        rrPortalBtn.style.pointerEvents = "none";
+        setTimeout(function () {
+          rrRetryBtn.disabled = false;
+          rrShareBtn.style.pointerEvents = "";
+          rrBackBtn.disabled = false;
+          rrPortalBtn.style.pointerEvents = "";
+        }, 500);
+      }
+
+      function cleanupRaceToTitle() {
+        raceActiveVisual = false;
+        if (cpuGroup) cpuGroup.visible = false;
+        if (cpuShadow) cpuShadow.visible = false;
+        if (gateGroup) gateGroup.visible = false;
+        raceHudEl.classList.remove("on");
+        raceResultOverlay.classList.add("hidden");
+        resetGame();
+        state = "ready";
+        startOverlay.classList.remove("hidden");
+      }
+
+      function updateRacePresentation(dt) {
+        if (!cpuGroup || !cpuEnt) return;
+        var hopY = 0;
+        if (cpuEnt.flipT > 0 && cpuEnt.flipDir > 0) {
+          var hopP = 1 - cpuEnt.flipT / cpuEnt.flipDur;
+          hopY = Math.sin(hopP * Math.PI) * 0.5;
+        }
+        var w = worldFromCourse(cpuEnt.s, cpuEnt.x, surfaceY(cpuEnt.x) + cpuEnt.jumpY + hopY);
+        cpuGroup.position.set(w.x, w.y, w.z);
+        cpuGroup.rotation.y = w.heading;
+        var lean = clamp((cpuEnt.targetX - cpuEnt.x) * 0.18, -0.42, 0.42);
+        if (cpuEnt.wobbleAmp > 0) lean += Math.sin(cpuEnt.wobble * 2.6) * 0.22 * cpuEnt.wobbleAmp;
+        cpuBody.rotation.z = -lean;
+        var flipRot = 0;
+        if (cpuEnt.flipT > 0) {
+          var flipP = 1 - cpuEnt.flipT / cpuEnt.flipDur;
+          flipRot = cpuEnt.flipDir * Math.sin(flipP * Math.PI) * (cpuEnt.flipDir > 0 ? 1.05 : 0.55);
+        }
+        cpuBody.rotation.x = Math.sin(cpuEnt.wobble) * 0.03 - flipRot;
+        var dipScale = cpuEnt.dipT > 0 ? 0.82 : 1;
+        cpuBody.scale.set(1, (1 + Math.sin(cpuEnt.wobble) * 0.02) * dipScale, 1);
+        var flap = cpuEnt.airT > 0 ? 0.55 : 0.4 + Math.sin(cpuEnt.wobble * 0.9) * 0.06;
+        if (cpuFlipperL && cpuFlipperR) {
+          cpuFlipperL.rotation.z = flap;
+          cpuFlipperR.rotation.z = -flap;
+        }
+        var w2 = worldFromCourse(cpuEnt.s, cpuEnt.x, surfaceY(cpuEnt.x));
+        cpuShadow.position.set(w2.x, w2.y + 0.03, w2.z);
+        cpuShadow.rotation.y = w2.heading;
+        cpuShadow.rotation.x = -Math.PI / 2 - Math.atan(TAN_A + gradeFactor(cpuEnt.s) * SLOPE_MAX);
+        var shScale = clamp(1 - cpuEnt.jumpY * 0.28, 0.45, 1);
+        cpuShadow.scale.set(shScale, shScale, shScale);
+        cpuShadow.material.opacity = 0.22 * shScale;
+        if (gateGroup) placeOnCourse(gateGroup, RACE_LEN, 0, 0);
+      }
+
       /* ---------------- Game flow ---------------- */
       function clearObjects() {
         var i;
@@ -1284,10 +3106,14 @@
         turnAcc = 0;
         if (nearPopEl) nearPopEl.classList.remove("show");
         if (milePopEl) milePopEl.classList.remove("show");
+        if (commentEl) commentEl.classList.remove("show");
+        if (countdownEl) { countdownEl.classList.remove("on"); countdownEl.textContent = ""; }
+        passWasClose = false;
       }
 
       function resetGame() {
         clearEffects();
+        resetRaceState();
         speed = START_SPEED;
         distance = 0;
         fishCount = 0;
@@ -1318,7 +3144,9 @@
       }
 
       function startGame() {
+        if (gameMode === "race" && performance.now() < raceLockUntil) return;
         ensureAudio();
+        if (gameMode === "race") { startRace(); return; }
         resetGame();
         state = "playing";
         startOverlay.classList.add("hidden");
@@ -1405,7 +3233,18 @@
         timeMs += dt * 1000;
         if (MAT.dashChev) MAT.dashChev.emissiveIntensity = 0.7 + Math.sin(timeMs * 0.008) * 0.35;
 
-        if (state === "playing") {
+        if (gameMode === "race") {
+          if (state === "countdown") updateCountdown(dt);
+          else if (state === "photo") updatePhoto(dt);
+          if (goTextT > 0) {
+            goTextT -= dt;
+            if (goTextT <= 0) countdownEl.classList.remove("on");
+          }
+        }
+
+        if (state === "playing" && gameMode === "race") {
+          raceAdvance(dt);
+        } else if (state === "playing") {
           playTime += dt;
           curDownhill = gradeFactor(distance);
           // off course (|lat| past the bed edge) is open deep snow: the
@@ -1492,13 +3331,16 @@
         penguin.targetX = clamp(penguin.targetX, -X_OFF_LIMIT, X_OFF_LIMIT);
         var ease = penguin.stunT > 0 ? 6 : 18;
         var prevPengX = penguin.x;
-        penguin.x += (penguin.targetX - penguin.x) * Math.min(ease * dt, 1);
+        // in race mode the fixed-step simulation owns penguin.x
+        if (gameMode !== "race") {
+          penguin.x += (penguin.targetX - penguin.x) * Math.min(ease * dt, 1);
+        }
         penguin.x = clamp(penguin.x, -X_OFF_LIMIT, X_OFF_LIMIT);
         // soft outer bound: far out in the field a gentle invisible push
         // walks the target back toward the course, so the penguin can
         // never get lost out there (the deep-snow drag does most of the
         // work; this only nudges, and steering always wins against it)
-        if (state === "playing" && Math.abs(penguin.x) > 11) {
+        if (state === "playing" && gameMode !== "race" && Math.abs(penguin.x) > 11) {
           penguin.targetX -= Math.sign(penguin.x) * (Math.abs(penguin.x) - 11) * 1.4 * dt;
         }
         // smoothed lateral velocity: drives the carve lean/yaw, the extra
@@ -1507,15 +3349,22 @@
         latVelSm += (rawLatVel - latVelSm) * Math.min(12 * dt, 1);
         penguin.wobble += dt * (4 + speed * 0.55);
 
-        if (penguin.stunT > 0) penguin.stunT -= dt;
-        if (penguin.flipT > 0) penguin.flipT -= dt;
+        // in race mode the entity timers live in the simulation and are
+        // synced onto the penguin each step; decaying the copies here too
+        // would run every presentation timer at double speed
+        if (gameMode !== "race") {
+          if (penguin.stunT > 0) penguin.stunT -= dt;
+          if (penguin.flipT > 0) penguin.flipT -= dt;
+          if (penguin.invulnT > 0) penguin.invulnT -= dt;
+          if (penguin.dipT > 0) penguin.dipT -= dt;
+        }
         if (fovKick > 0) fovKick *= Math.exp(-4.5 * dt);
-        if (penguin.invulnT > 0) penguin.invulnT -= dt;
-        if (penguin.dipT > 0) penguin.dipT -= dt;
         if (shake > 0) shake = Math.max(0, shake - dt * 2.4);
 
         var airborne = penguin.airT > 0;
-        if (airborne) {
+        if (airborne && gameMode === "race") {
+          // jumpY already synced from the race simulation
+        } else if (airborne) {
           penguin.airT -= dt;
           if (penguin.airT <= 0) {
             penguin.airT = 0;
@@ -1572,8 +3421,8 @@
           placeOnCourse(dashes[i].g, dashes[i].s, dashes[i].x, 0, true);
         }
 
-        // spawning
-        if (state === "playing" && speed > 0) {
+        // spawning (distance mode only; the race course is fixed)
+        if (state === "playing" && gameMode !== "race" && speed > 0) {
           spawnAcc += scroll;
           if (spawnAcc >= nextGap) {
             spawnAcc = 0;
@@ -1641,7 +3490,7 @@
         }
         updateParticles(dt);
 
-        if (state === "playing") {
+        if (state === "playing" && gameMode !== "race") {
           /* ----- collisions in course space (penguin at s = distance, depth 0) ----- */
           var px = penguin.x;
 
@@ -1849,6 +3698,8 @@
           aZ + Math.cos(aH) * 7.15
         );
         camera.lookAt(ahead.x, ahead.y + 1.32, ahead.z);
+
+        if (gameMode === "race" && raceActiveVisual) updateRacePresentation(dt);
       }
 
       /* ---------------- Speed lines (2D overlay, periphery only) ---------------- */
@@ -1925,6 +3776,14 @@
       stage.addEventListener("pointerdown", function (e) {
         ensureAudio();
         if (state === "ready") { startGame(); return; }
+        if (state === "countdown") {
+          if (cdT < 0.5) goBoostArmed = true;
+          return;
+        }
+        if (state === "playing" && gameMode === "race" && !goBoostUsed && pEnt && raceTime < 0.25) {
+          pEnt.speed = Math.min(pEnt.speed + 1.5, MAX_SPEED);
+          goBoostUsed = true;
+        }
         if (state !== "playing") return;
         dragging = true;
         dragStartX = pointerNorm(e.clientX);
@@ -1947,7 +3806,46 @@
       });
       shareBtn.addEventListener("click", function (e) { e.stopPropagation(); });
 
+      /* Mode & difficulty selection on the start screen. The buttons
+         swallow pointerdown so picking a mode never starts the game. */
+      var modeDistBtn = document.getElementById("mode-dist-btn");
+      var modeRaceBtn = document.getElementById("mode-race-btn");
+      var diffRow = document.getElementById("diff-row");
+      function setMode(m) {
+        gameMode = m;
+        modeDistBtn.classList.toggle("sel", m === "distance");
+        modeRaceBtn.classList.toggle("sel", m === "race");
+        diffRow.classList.toggle("on", m === "race");
+      }
+      function swallow(e) { e.stopPropagation(); }
+      [modeDistBtn, modeRaceBtn].forEach(function (b) { b.addEventListener("pointerdown", swallow); });
+      modeDistBtn.addEventListener("click", function (e) { e.stopPropagation(); setMode("distance"); });
+      modeRaceBtn.addEventListener("click", function (e) { e.stopPropagation(); setMode("race"); });
+      var diffBtns = diffRow.querySelectorAll(".diff-btn");
+      diffBtns.forEach(function (b) {
+        b.addEventListener("pointerdown", swallow);
+        b.addEventListener("click", function (e) {
+          e.stopPropagation();
+          raceDiff = b.getAttribute("data-diff");
+          diffBtns.forEach(function (x) { x.classList.toggle("sel", x === b); });
+        });
+      });
+      document.getElementById("mode-select").addEventListener("pointerdown", swallow);
+
+      rrRetryBtn.addEventListener("click", function (e) {
+        e.stopPropagation();
+        ensureAudio();
+        startGame();
+      });
+      rrShareBtn.addEventListener("click", function (e) { e.stopPropagation(); });
+      rrPortalBtn.addEventListener("click", function (e) { e.stopPropagation(); });
+      rrBackBtn.addEventListener("click", function (e) {
+        e.stopPropagation();
+        cleanupRaceToTitle();
+      });
+
       window.addEventListener("keydown", function (e) {
+        if (state === "countdown" && cdT < 0.5) goBoostArmed = true;
         if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") { keys.left = true; e.preventDefault(); }
         else if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") { keys.right = true; e.preventDefault(); }
         else if (e.key === " " || e.key === "Enter") {
