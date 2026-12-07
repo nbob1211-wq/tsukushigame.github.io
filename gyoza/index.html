@@ -9,9 +9,11 @@
     <meta property="og:title" content="一粒入魂！餃子キャッチ" />
     <meta property="og:description" content="皮は1枚、包むのは1回だけ。落ちてくる具を受け止めて、神包みを狙う一発勝負。" />
     <meta property="og:url" content="https://tsukushigame.com/gyoza/" />
-    <meta property="og:image" content="https://tsukushigame.com/gyoza/image.jpeg" />
+    <meta property="og:image" content="https://tsukushigame.com/gyoza/image.jpeg?v=2" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta name="twitter:image" content="https://tsukushigame.com/gyoza/image.jpeg?v=2" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="data:," />
     <title>一粒入魂！餃子キャッチ</title>
@@ -1336,8 +1338,8 @@ html += '<div class="zukan-item"><span class="dot" style="background:' + g.color
 if (!html) html = '<div class="none">何も入っていない…皮だけの一粒でした。</div>';
 el.resultZukan.innerHTML = html;
 
-var shareText = "餃子キャッチで" + Math.max(0, finalScore) + "点とった！パンパン度" + Math.floor(state.maxFill) + "%の餃子を包んだよ🥟 https://tsukushigame.com/gyoza/ #一粒入魂 #餃子キャッチ";
-el.shareBtn.href = "https://twitter.com/intent/tweet?text=" + encodeURIComponent(shareText);
+var shareText = "餃子キャッチで" + Math.max(0, finalScore) + "点とった！パンパン度" + Math.floor(state.maxFill) + "%の餃子を包んだよ🥟 #一粒入魂 #餃子キャッチ";
+el.shareBtn.href = "https://x.com/intent/post?text=" + encodeURIComponent(shareText) + '&url=' + encodeURIComponent('https://tsukushigame.com/gyoza/');
 el.endOverlay.hidden = false;
 say(kind === "burst"? "閉店です。破裂もまた一興。おつかれさま！": "閉店です。おつかれさまでした！");
 }

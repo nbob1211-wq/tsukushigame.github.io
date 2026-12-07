@@ -375,9 +375,11 @@
     <meta property="og:title" content="ペンギンすべり｜つくしゲーム" />
     <meta property="og:description" content="ライバルペンギンと500mレース。魚で加速して、つよいCPUに勝てるか。" />
     <meta property="og:url" content="https://tsukushigame.com/penguin/" />
-    <meta property="og:image" content="https://tsukushigame.com/penguin/image.jpeg" />
+    <meta property="og:image" content="https://tsukushigame.com/penguin/image.jpeg?v=2" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta name="twitter:image" content="https://tsukushigame.com/penguin/image.jpeg?v=2" />
     <meta name="twitter:card" content="summary_large_image" />
     <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4277262427491860" crossorigin="anonymous"></script>
   </head>
@@ -2992,18 +2994,18 @@
         var shareText;
         var titleBit = titleUnlocked ? "称号「" + displayTitle + "」解禁！ " : "";
         if (p.dnf) {
-          shareText = diffName + "CPUに負けた…ゴールまであと" + Math.max(0, Math.ceil(RACE_LEN - p.s)) + "mだった🐧 " + titleBit + "https://tsukushigame.com/penguin/ #ペンギンすべり #ブラウザゲーム";
+          shareText = diffName + "CPUに負けた…ゴールまであと" + Math.max(0, Math.ceil(RACE_LEN - p.s)) + "mだった🐧 " + titleBit + " #ペンギンすべり #ブラウザゲーム";
         } else if (!win && raceStore.streak[raceDiff] >= 3) {
-          shareText = diffName + "CPUに" + raceStore.streak[raceDiff] + "連敗中。あの岩さえなければ…🐧 " + titleBit + "https://tsukushigame.com/penguin/ #ペンギンすべり #ブラウザゲーム";
+          shareText = diffName + "CPUに" + raceStore.streak[raceDiff] + "連敗中。あの岩さえなければ…🐧 " + titleBit + " #ペンギンすべり #ブラウザゲーム";
         } else if (win && c.dnf) {
-          shareText = diffName + "CPUが脱落！500mを" + p.finishTime.toFixed(2) + "秒で滑走🐧 " + titleBit + "https://tsukushigame.com/penguin/ #ペンギンすべり #ブラウザゲーム";
+          shareText = diffName + "CPUが脱落！500mを" + p.finishTime.toFixed(2) + "秒で滑走🐧 " + titleBit + " #ペンギンすべり #ブラウザゲーム";
         } else if (win) {
-          shareText = (anyEst ? "約" : "") + diffSec.toFixed(2) + "秒差で" + diffName + "CPUに勝った！500mを" + p.finishTime.toFixed(2) + "秒で滑走🐧 " + titleBit + "https://tsukushigame.com/penguin/ #ペンギンすべり #ブラウザゲーム";
+          shareText = (anyEst ? "約" : "") + diffSec.toFixed(2) + "秒差で" + diffName + "CPUに勝った！500mを" + p.finishTime.toFixed(2) + "秒で滑走🐧 " + titleBit + " #ペンギンすべり #ブラウザゲーム";
         } else {
-          shareText = diffName + "CPUに" + (anyEst ? "約" : "") + diffSec.toFixed(2) + "秒差で負けた…あと一歩だった🐧 " + titleBit + "https://tsukushigame.com/penguin/ #ペンギンすべり #ブラウザゲーム";
+          shareText = diffName + "CPUに" + (anyEst ? "約" : "") + diffSec.toFixed(2) + "秒差で負けた…あと一歩だった🐧 " + titleBit + " #ペンギンすべり #ブラウザゲーム";
         }
         if (shareText.length > 120) shareText = shareText.replace(titleBit, "");
-        rrShareBtn.href = "https://twitter.com/intent/tweet?text=" + encodeURIComponent(shareText);
+        rrShareBtn.href = "https://x.com/intent/post?text=" + encodeURIComponent(shareText) + '&url=' + encodeURIComponent('https://tsukushigame.com/penguin/');
 
         raceResultOverlay.classList.remove("hidden");
         // no input for the first half second of the result screen
@@ -3165,8 +3167,8 @@
         resultDist.innerHTML = d + "<small> m</small>";
         resultBest.textContent = "ベスト " + best + "m";
         resultNew.style.display = isNew ? "inline-block" : "none";
-        var text = "ペンギンが氷の坂を" + d + "m滑った！ https://tsukushigame.com/penguin/ #ペンギンすべり #ブラウザゲーム";
-        shareBtn.href = "https://twitter.com/intent/tweet?text=" + encodeURIComponent(text);
+        var text = "ペンギンが氷の坂を" + d + "m滑った！ #ペンギンすべり #ブラウザゲーム";
+        shareBtn.href = "https://x.com/intent/post?text=" + encodeURIComponent(text) + '&url=' + encodeURIComponent('https://tsukushigame.com/penguin/');
         resultOverlay.classList.remove("hidden");
       }
 

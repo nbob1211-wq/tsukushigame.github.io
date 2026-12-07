@@ -9,9 +9,11 @@
     <meta property="og:title" content="合体社畜ライフ" />
     <meta property="og:description" content="同じ社畜同士をくっつけて合体・進化させるマージパズル。どこまで大きく育てられる？" />
     <meta property="og:url" content="https://tsukushigame.com/shachiku/" />
-    <meta property="og:image" content="https://tsukushigame.com/shachiku/image.jpeg" />
+    <meta property="og:image" content="https://tsukushigame.com/shachiku/image.jpeg?v=2" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta name="twitter:image" content="https://tsukushigame.com/shachiku/image.jpeg?v=2" />
     <meta name="twitter:card" content="summary_large_image" />
 <title>合体餃子ライフ</title>
 <link rel="icon" href="data:,">
@@ -1278,14 +1280,14 @@ canvas#game{display:block;width:100%;height:100%;touch-action:none;cursor:pointe
       text = isGyoza()
         ? (isEn()
           ? '🥟 I grilled up ' + fmtNum(score) + ' kcal in "Merge Gyoza Life"! Title: "' + title + '", Top gyoza: ' + maxName + ', ' + mergeCount + ' merges' + (fireCount ? ', Clean Plate achieved!' : '!') + spText + ' #MergeGyoza #MergeGame'
-          : '🥟合体餃子で熱量' + fmtNum(score) + 'kcalを食べ尽くした！' + (fireCount ? '完食達成！' : '') + ' https://tsukushigame.com/shachiku/ #合体餃子 #合体ゲーム')
+          : '🥟合体餃子で熱量' + fmtNum(score) + 'kcalを食べ尽くした！' + (fireCount ? '完食達成！' : '') + ' #合体餃子 #合体ゲーム')
         : (isEn()
           ? '💼 I earned ¥' + fmtNum(score * 10000) + ' in "Merge Salaryman Life"! Title: "' + title + '", Top rank: ' + maxName + ', ' + mergeCount + ' merges' + (fireCount ? ', FIRE achieved!' : '!') + spText + ' #MergeSalaryman #MergeGame'
-          : '💼合体社畜で年収' + fmtNum(score) + '万円まで上り詰めた！' + (fireCount ? 'FIRE達成！' : '') + ' https://tsukushigame.com/shachiku/ #合体社畜 #合体ゲーム');
+          : '💼合体社畜で年収' + fmtNum(score) + '万円まで上り詰めた！' + (fireCount ? 'FIRE達成！' : '') + ' #合体社畜 #合体ゲーム');
     }
     resultBox.hidden = false;
     mainBtn.textContent = isEn() ? '↻ Play Again' : '↻ もう一度あそぶ';
-    shareBtn.href = 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(text);
+    shareBtn.href = 'https://x.com/intent/post?text=' + encodeURIComponent(text) + '&url=' + encodeURIComponent('https://tsukushigame.com/shachiku/');
     shareBtn.hidden = false;
     overlay.hidden = false;
   }
@@ -1363,11 +1365,11 @@ canvas#game{display:block;width:100%;height:100%;touch-action:none;cursor:pointe
     const text = isGyoza()
       ? (isEn()
         ? '🥟 I grilled up ' + fmtNum(score) + ' kcal in "Merge Gyoza Life"! Title: "' + title + '", Top gyoza: ' + maxName + ', ' + mergeCount + ' merges' + (fireCount ? ', Clean Plate achieved!' : '!') + spText + ' #MergeGyoza #MergeGame'
-        : '🥟合体餃子で熱量' + fmtNum(score) + 'kcalを食べ尽くした！' + (fireCount ? '完食達成！' : '') + ' https://tsukushigame.com/shachiku/ #合体餃子 #合体ゲーム')
+        : '🥟合体餃子で熱量' + fmtNum(score) + 'kcalを食べ尽くした！' + (fireCount ? '完食達成！' : '') + ' #合体餃子 #合体ゲーム')
       : (isEn()
         ? '💼 I earned ¥' + fmtNum(score * 10000) + ' in "Merge Salaryman Life"! Title: "' + title + '", Top rank: ' + maxName + ', ' + mergeCount + ' merges' + (fireCount ? ', FIRE achieved!' : '!') + spText + ' #MergeSalaryman #MergeGame'
-        : '💼合体社畜で年収' + fmtNum(score) + '万円まで上り詰めた！' + (fireCount ? 'FIRE達成！' : '') + ' https://tsukushigame.com/shachiku/ #合体社畜 #合体ゲーム');
-    shareBtn.href = 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(text);
+        : '💼合体社畜で年収' + fmtNum(score) + '万円まで上り詰めた！' + (fireCount ? 'FIRE達成！' : '') + ' #合体社畜 #合体ゲーム');
+    shareBtn.href = 'https://x.com/intent/post?text=' + encodeURIComponent(text) + '&url=' + encodeURIComponent('https://tsukushigame.com/shachiku/');
     mainBtn.textContent = isEn() ? '↻ Play Again' : '↻ もう一度あそぶ';
   }
   function applyLanguage(){
