@@ -1231,7 +1231,7 @@ async function shareResult(){
   }
   // 1) 画像ファイルごと共有シートへ
   if(file && navigator.canShare && navigator.share){
-    var data = {files:[file], text:text};
+    var data = {files:[file], text:text, url:"https://tsukushigame.com/domino/"};
     if(navigator.canShare(data)){
       try{ await navigator.share(data); return; }
       catch(e){ if(e && e.name === "AbortError") return; }
@@ -1239,7 +1239,7 @@ async function shareResult(){
   }
   // 2) テキストだけ共有シートへ
   if(navigator.share){
-    try{ await navigator.share({text:text}); if(blob) downloadBlob(blob, "domino-art-" + lastScore + ".png"); return; }
+    try{ await navigator.share({text:text, url:"https://tsukushigame.com/domino/"}); if(blob) downloadBlob(blob, "domino-art-" + lastScore + ".png"); return; }
     catch(e){ if(e && e.name === "AbortError") return; }
   }
   // 3) フォールバック：画像を保存してXの投稿画面を開く
