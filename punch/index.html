@@ -1,0 +1,2205 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>ぶち抜けパンチ | tsukushigame.com</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        --veil: rgba(46, 29, 13, 0.8);
+        --veil-ink: #fff6e3;
+        --card: #fff8ea;
+        --card-ink: #33220f;
+        --card-line: #d8c39a;
+        --accent: #d9481f;
+        --focus: #ffb020;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --card: #2e2013;
+          --card-ink: #fdf3dd;
+          --card-line: #5d4630;
+        }
+      }
+      * { box-sizing: border-box; }
+      html, body { height: 100%; }
+      body {
+        margin: 0;
+        overflow: hidden;
+        background: #1d1108;
+        font-family: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+        -webkit-tap-highlight-color: transparent;
+      }
+      #app {
+        position: fixed;
+        inset: 0;
+        height: 100svh;
+        overflow: hidden;
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-touch-callout: none;
+      }
+      #game {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      /* ---------- HUD ---------- */
+      #hud {
+        position: absolute;
+        top: 0; left: 0; right: 0;
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 8px;
+        padding: calc(env(safe-area-inset-top, 0px) + 10px) 12px 0;
+        pointer-events: none;
+      }
+      #lives {
+        display: flex;
+        gap: 2px;
+        align-items: center;
+        min-height: 40px;
+        padding: 6px 10px;
+        border-radius: 999px;
+        background: var(--veil);
+      }
+      .life { display: inline-flex; line-height: 0; }
+      .life.lost svg { filter: grayscale(1); opacity: 0.3; }
+      #score-box {
+        background: var(--veil);
+        color: var(--veil-ink);
+        border-radius: 16px;
+        padding: 4px 18px 8px;
+        text-align: center;
+        min-width: 132px;
+      }
+      #score-line { line-height: 1.1; white-space: nowrap; }
+      #score-num {
+        font-size: 30px;
+        font-weight: 800;
+        font-variant-numeric: tabular-nums;
+      }
+      #score-unit { font-size: 15px; font-weight: 700; margin-left: 2px; }
+      #combo-line {
+        min-height: 17px;
+        font-size: 14px;
+        font-weight: 800;
+        color: #ffb35c;
+        font-variant-numeric: tabular-nums;
+      }
+      #next-line {
+        font-size: 11px;
+        font-weight: 500;
+        color: #ffe9c4;
+        white-space: nowrap;
+      }
+      #mute-btn {
+        pointer-events: auto;
+        width: 48px;
+        height: 48px;
+        flex: 0 0 48px;
+        border: none;
+        border-radius: 50%;
+        background: var(--veil);
+        color: var(--veil-ink);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        padding: 0;
+      }
+      #mute-btn:active { transform: scale(0.94); }
+
+      /* ---------- Gauge ---------- */
+      #gauge-wrap {
+        position: absolute;
+        left: 14px;
+        right: 14px;
+        bottom: 0;
+        padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
+        pointer-events: none;
+      }
+      #gauge-top {
+        position: relative;
+        height: 22px;
+        margin-bottom: 3px;
+      }
+      .chip {
+        position: absolute;
+        top: 0;
+        font-size: 12px;
+        font-weight: 700;
+        line-height: 20px;
+        padding: 0 8px;
+        border-radius: 999px;
+        background: var(--veil);
+        color: var(--veil-ink);
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+      #charge-num { right: 0; min-width: 40px; text-align: center; font-size: 14px; font-weight: 800; }
+      #just-label {
+        position: absolute;
+        top: 0;
+        transform: translateX(-50%);
+        font-size: 12px;
+        font-weight: 800;
+        line-height: 20px;
+        padding: 0 7px;
+        border-radius: 999px;
+        color: #0d5c2c;
+        background: #d9f5e1;
+        border: 1.5px solid #1c7a3f;
+        white-space: nowrap;
+      }
+      #gauge {
+        position: relative;
+        height: 26px;
+        border-radius: 13px;
+        background: rgba(30, 18, 8, 0.6);
+        box-shadow: inset 0 0 0 2px rgba(255, 246, 227, 0.4);
+      }
+      #gauge-band {
+        position: absolute;
+        top: 0; bottom: 0;
+        background: rgba(46, 204, 113, 0.35);
+        border-left: 3px solid #27ae60;
+        border-right: 3px solid #27ae60;
+      }
+      #gauge-band.inband {
+        background: rgba(46, 204, 113, 0.6);
+        box-shadow: 0 0 14px 3px rgba(46, 204, 113, 0.75);
+      }
+      #gauge-band.flash { animation: bandflash 0.32s ease-out; }
+      @keyframes bandflash {
+        0% { background: rgba(170, 255, 200, 0.95); box-shadow: 0 0 22px 8px rgba(80, 255, 150, 0.9); }
+        100% { background: rgba(46, 204, 113, 0.6); box-shadow: 0 0 14px 3px rgba(46, 204, 113, 0.75); }
+      }
+      #gauge-fill {
+        position: absolute;
+        left: 0; top: 0; bottom: 0;
+        width: 0%;
+        border-radius: 13px;
+        background: #2e7cd6;
+      }
+      #gauge-fill[data-state="just"] { background: #22a355; }
+      #gauge-fill[data-state="over"] { background: #e07b24; }
+      #gauge.just-flash { animation: gaugeJust 0.38s ease-out; }
+      @keyframes gaugeJust {
+        0% { filter: brightness(2.4); transform: scale(1); }
+        35% { filter: brightness(1.7); transform: scale(1.04); }
+        100% { filter: brightness(1); transform: scale(1); }
+      }
+      .tick5 {
+        position: absolute;
+        top: 3px; bottom: 3px;
+        width: 1px;
+        margin-left: -0.5px;
+        background: rgba(255, 246, 227, 0.3);
+        pointer-events: none;
+      }
+      .tick5.major { width: 2px; margin-left: -1px; background: rgba(255, 246, 227, 0.55); }
+      #now-label {
+        position: absolute;
+        top: -4px;
+        left: 50%;
+        transform: translateX(-50%) scale(0.7);
+        font-size: 14px;
+        font-weight: 800;
+        line-height: 22px;
+        padding: 0 12px;
+        border-radius: 999px;
+        color: #ffffff;
+        background: #1c9e4b;
+        border: 2px solid #d9f5e1;
+        box-shadow: 0 2px 10px rgba(20, 90, 40, 0.45);
+        white-space: nowrap;
+        opacity: 0;
+        transition: opacity 0.12s ease-out, transform 0.12s ease-out;
+        pointer-events: none;
+      }
+      #now-label.show { opacity: 1; transform: translateX(-50%) scale(1); }
+      .tick {
+        position: absolute;
+        top: -5px; bottom: -5px;
+        width: 3px;
+        margin-left: -1.5px;
+        border-radius: 2px;
+        background: #fff6e3;
+        box-shadow: 0 0 0 1px rgba(30, 18, 8, 0.55);
+      }
+      #gauge-scale {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 4px;
+        padding: 0 3px;
+        font-size: 10px;
+        font-weight: 700;
+        color: #ffe9c4;
+        text-shadow: 0 1px 3px rgba(30, 15, 0, 0.8);
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* ---------- Result ---------- */
+      #result {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 12px;
+        padding: 14px;
+        background: rgba(24, 14, 5, 0.55);
+        overflow-y: auto;
+        touch-action: pan-y;
+      }
+      /* Auto margins center the card + buttons when there is room, and
+         collapse to 0 when the screen is short so the top is never clipped
+         and the buttons stay reachable by scrolling. */
+      #result-card { margin-top: auto; }
+      #result-btns { margin-bottom: auto; }
+      #result[hidden] { display: none; }
+      #result-card {
+        width: 100%;
+        max-width: 330px;
+        background: var(--card);
+        color: var(--card-ink);
+        border: 2px solid var(--card-line);
+        border-radius: 20px;
+        padding: 16px 18px 18px;
+        text-align: center;
+        box-shadow: inset 0 0 0 4px var(--card), inset 0 0 0 6px var(--card-line), 0 18px 50px rgba(0, 0, 0, 0.45);
+      }
+      #result-heading {
+        margin: 0;
+        font-size: 13px;
+        font-weight: 800;
+        letter-spacing: 0.14em;
+        text-indent: 0.14em;
+        opacity: 0.8;
+      }
+      #final-cert {
+        margin: 4px 0 0;
+        font-size: 12px;
+        font-weight: 700;
+        opacity: 0.7;
+        font-variant-numeric: tabular-nums;
+      }
+      #final-score { line-height: 1.05; margin-top: 2px; text-align: center; }
+      #final-stats {
+        margin: 7px 0 0;
+        font-size: 14px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+      }
+      #final-num {
+        font-size: 88px;
+        font-weight: 800;
+        font-variant-numeric: tabular-nums;
+      }
+      #final-unit { font-size: 26px; font-weight: 800; margin-left: 2px; }
+      #hardest-icon { display: inline-flex; vertical-align: -4px; margin-right: 6px; line-height: 0; }
+      #title-progress {
+        margin: 10px auto 2px;
+        width: 100%;
+        max-width: 240px;
+        height: 10px;
+        border-radius: 5px;
+        background: rgba(120, 90, 50, 0.22);
+        box-shadow: inset 0 0 0 1.5px var(--card-line);
+        overflow: hidden;
+      }
+      #title-progress-fill {
+        height: 100%;
+        width: 0%;
+        border-radius: 5px;
+        background: var(--accent);
+        transition: width 0.7s ease-out;
+      }
+      #stamp.stamp-pop { animation: stampPop 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+      #stamp.pre-stamp { opacity: 0; }
+      #result-card.card-shake { animation: cardShake 0.22s ease-out; }
+      @keyframes cardShake {
+        0% { transform: translateY(0); }
+        35% { transform: translateY(3px); }
+        70% { transform: translateY(-1px); }
+        100% { transform: translateY(0); }
+      }
+      @keyframes stampPop {
+        0% { transform: rotate(-8deg) scale(2.4); opacity: 0; }
+        55% { transform: rotate(-8deg) scale(0.92); opacity: 1; }
+        100% { transform: rotate(-8deg) scale(1); opacity: 1; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #stamp.stamp-pop { animation: none; }
+        #title-progress-fill { transition: none; }
+        #now-label { transition: none; }
+        #gauge.just-flash { animation: none; }
+        #result-card.card-shake { animation: none; }
+      }
+      #final-title-row {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        margin-top: 4px;
+      }
+      #final-title { font-size: 19px; font-weight: 800; }
+      #stamp {
+        flex: 0 0 auto;
+        width: 62px;
+        height: 62px;
+        border: 3px solid #c22e1f;
+        border-radius: 7px;
+        color: #c22e1f;
+        background: rgba(194, 46, 31, 0.05);
+        transform: rotate(-8deg);
+        display: grid;
+        place-items: center;
+      }
+      #stamp-text {
+        writing-mode: vertical-rl;
+        height: 52px;
+        font-size: 13px;
+        font-weight: 800;
+        line-height: 1.05;
+        letter-spacing: 0.03em;
+      }
+      @media (prefers-color-scheme: dark) {
+        #stamp { border-color: #e0574a; color: #e0574a; }
+      }
+      #new-best {
+        display: inline-block;
+        margin: 8px 0 0;
+        padding: 2px 12px;
+        border-radius: 999px;
+        background: var(--accent);
+        color: #fff;
+        font-size: 14px;
+        font-weight: 800;
+      }
+      #final-next, #final-best {
+        margin: 7px 0 0;
+        font-size: 14px;
+        font-weight: 500;
+      }
+      #final-hardest {
+        margin: 7px 0 0;
+        font-size: 14px;
+        font-weight: 700;
+      }
+      #result-btns {
+        display: flex;
+        flex-direction: column;
+        gap: 9px;
+        width: 100%;
+        max-width: 330px;
+      }
+      #result-btns .btn {
+        color: var(--veil-ink);
+        border-color: rgba(255, 246, 227, 0.55);
+        background: rgba(46, 29, 13, 0.6);
+      }
+      #result-btns .btn.primary {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #fff;
+      }
+      .btn-row { display: flex; gap: 9px; }
+      .btn-row .btn { flex: 1; }
+      .btn {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        min-height: 52px;
+        padding: 10px 14px;
+        border-radius: 14px;
+        border: 2px solid var(--card-line);
+        background: transparent;
+        color: var(--card-ink);
+        font: inherit;
+        font-size: 16px;
+        font-weight: 700;
+        text-decoration: none;
+        cursor: pointer;
+      }
+      .btn.primary {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #fff;
+        font-size: 18px;
+        font-weight: 800;
+      }
+      .btn:active { transform: translateY(1px); }
+      button, a { -webkit-tap-highlight-color: transparent; }
+      :focus-visible {
+        outline: 3px solid var(--focus);
+        outline-offset: 2px;
+      }
+      .sr-only {
+        position: absolute;
+        width: 1px; height: 1px;
+        padding: 0; margin: -1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+        border: 0;
+      }
+      @media (max-width: 360px) {
+        /* Narrow phones: shrink the HUD chrome so the score box (including
+           the next-title line) never crowds the lives / mute pills. The
+           mute button keeps its full 48px tap target. */
+        #hud { gap: 6px; padding-left: 8px; padding-right: 8px; }
+        #lives { padding: 6px 7px; min-height: 36px; }
+        #score-box {
+          flex: 0 1 auto;
+          min-width: 0;
+          padding: 4px 8px 6px;
+        }
+        #score-num { font-size: 26px; }
+        #combo-line { font-size: 13px; }
+        #next-line {
+          font-size: 10px;
+          line-height: 1.3;
+          white-space: normal;
+        }
+        /* Result card: the longest title ('月まで届く拳') plus the hanko
+           stamp must fit the card's inner width on one line even at 320px
+           (card 292px - padding 36px - stamp 62px - gap 12px = 182px for
+           the title; 10 chars at 17px ≈ 170px fits, at 19px it wraps). */
+        #final-title { font-size: 17px; }
+      }
+      @media (max-height: 520px) {
+        #final-num { font-size: 62px; }
+        #result-card { padding: 12px 16px 14px; }
+        #stamp { width: 50px; height: 50px; }
+        #stamp-text { height: 42px; font-size: 11px; }
+        .btn { min-height: 48px; }
+        #result { gap: 8px; }
+        #result-btns { gap: 7px; }
+      }
+    </style>
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="つくしゲーム" />
+    <meta property="og:title" content="ぶち抜けパンチ｜つくしゲーム" />
+    <meta property="og:description" content="長押しで溜めて、壁をぶち抜け。何枚いける？認定証で競える無料ゲーム。" />
+    <meta name="description" content="長押しで力を溜めて壁をぶち抜く無料のアクションゲーム。紙・木・レンガ・鉄・岩と硬くなる壁を何枚抜けるか。コンボで音が上がるドパ感と、認定証のシェア付き。" />
+    <meta property="og:url" content="https://tsukushigame.com/punch/" />
+    <meta property="og:image" content="https://tsukushigame.com/punch/image.jpeg?v=1" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta name="twitter:image" content="https://tsukushigame.com/punch/image.jpeg?v=1" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4277262427491860" crossorigin="anonymous"></script>
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="game"></canvas>
+
+      <div id="hud">
+        <div id="lives" role="img" aria-label="ライフ 3"></div>
+        <div id="score-box">
+          <div id="score-line"><span id="score-num">0</span><span id="score-unit">枚</span></div>
+          <div id="combo-line"></div>
+          <div id="next-line"></div>
+        </div>
+        <button id="mute-btn" type="button" aria-label="音を消す" aria-pressed="false">
+          <svg id="icon-sound-on" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"></path>
+            <path d="M15.5 8.5a5 5 0 0 1 0 7"></path>
+            <path d="M18.4 5.6a9 9 0 0 1 0 12.8"></path>
+          </svg>
+          <svg id="icon-sound-off" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:none">
+            <path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"></path>
+            <line x1="16" y1="9" x2="22" y2="15"></line>
+            <line x1="22" y1="9" x2="16" y2="15"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div id="gauge-wrap" aria-hidden="true">
+        <div id="gauge-top">
+          <span id="just-label">JUST 22〜42</span>
+          <span id="now-label">今だ！</span>
+          <span class="chip" id="charge-num">0</span>
+        </div>
+        <div id="gauge">
+          <div id="gauge-band"></div>
+          <div id="gauge-fill" data-state="low"></div>
+          <div class="tick" id="tick-lo"></div>
+          <div class="tick" id="tick-hi"></div>
+        </div>
+        <div id="gauge-scale"><span>0</span><span>50</span><span>100</span></div>
+      </div>
+
+      <div id="result" hidden>
+        <div id="result-card" role="dialog" aria-modal="false" aria-labelledby="result-heading">
+          <p id="result-heading">ぶち抜けパンチ 認定証</p>
+          <p id="final-cert"></p>
+          <div id="final-score"><span id="final-num">0</span><span id="final-unit">枚</span></div>
+          <div id="final-title-row">
+            <div id="final-title">称号『かけだし拳』</div>
+            <div id="stamp" aria-hidden="true"><span id="stamp-text">かけだし拳</span></div>
+          </div>
+          <p id="new-best">ベスト更新！</p>
+          <p id="final-hardest"><span id="hardest-icon" aria-hidden="true"></span><span id="hardest-text"></span></p>
+          <p id="final-stats"></p>
+          <p id="final-next"></p>
+          <div id="title-progress" aria-hidden="true"><div id="title-progress-fill"></div></div>
+          <p id="final-best">ベスト 0枚</p>
+        </div>
+        <div id="result-btns">
+          <button class="btn primary" id="retry-btn" type="button">もう一度あそぶ</button>
+          <div class="btn-row">
+            <button class="btn" id="share-btn" type="button">シェアする</button>
+            <button class="btn" id="copy-btn" type="button">LINE文コピー</button>
+          </div>
+          <div class="btn-row">
+            <a class="btn" href="https://tsukushigame.com/" target="_blank" rel="noopener">ゲーム一覧へ</a>
+            <a class="btn" href="https://x.com/tsukushi_game_" target="_blank" rel="noopener">Xでフォロー</a>
+          </div>
+        </div>
+      </div>
+
+      <p id="live" class="sr-only" role="status" aria-live="polite"></p>
+    </div>
+    <script>
+      'use strict';
+
+      var REDUCED = false;
+      try { REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { REDUCED = false; }
+
+      var app = document.getElementById('app');
+      var canvas = document.getElementById('game');
+      var ctx = canvas.getContext('2d');
+
+      var livesEl = document.getElementById('lives');
+      var scoreNumEl = document.getElementById('score-num');
+      var comboEl = document.getElementById('combo-line');
+      var nextEl = document.getElementById('next-line');
+      var muteBtn = document.getElementById('mute-btn');
+      var iconOn = document.getElementById('icon-sound-on');
+      var iconOff = document.getElementById('icon-sound-off');
+      var bandEl = document.getElementById('gauge-band');
+      var fillEl = document.getElementById('gauge-fill');
+      var tickLo = document.getElementById('tick-lo');
+      var tickHi = document.getElementById('tick-hi');
+      var justLabel = document.getElementById('just-label');
+      var chargeNumEl = document.getElementById('charge-num');
+      var resultEl = document.getElementById('result');
+      var finalNumEl = document.getElementById('final-num');
+      var finalTitleEl = document.getElementById('final-title');
+      var stampTextEl = document.getElementById('stamp-text');
+      var finalHardestEl = document.getElementById('final-hardest');
+      var hardestIconEl = document.getElementById('hardest-icon');
+      var hardestTextEl = document.getElementById('hardest-text');
+      var progressFillEl = document.getElementById('title-progress-fill');
+      var progressWrapEl = document.getElementById('title-progress');
+      var stampEl = document.getElementById('stamp');
+      var nowLabelEl = document.getElementById('now-label');
+      var gaugeEl = document.getElementById('gauge');
+      var finalNextEl = document.getElementById('final-next');
+      var finalBestEl = document.getElementById('final-best');
+      var newBestEl = document.getElementById('new-best');
+      var retryBtn = document.getElementById('retry-btn');
+      var shareBtn = document.getElementById('share-btn');
+      var copyBtn = document.getElementById('copy-btn');
+      var finalCertEl = document.getElementById('final-cert');
+      var finalStatsEl = document.getElementById('final-stats');
+      var resultCardEl = document.getElementById('result-card');
+      var liveEl = document.getElementById('live');
+
+      var FIST_SVG = '<svg viewBox="0 0 48 48" width="22" height="22" aria-hidden="true"><g fill="#f2a56b" stroke="#7a4a21" stroke-width="2"><rect x="9" y="15" width="30" height="21" rx="8"/><rect x="10.5" y="5" width="6" height="15" rx="3"/><rect x="17.5" y="3" width="6" height="17" rx="3"/><rect x="24.5" y="4" width="6" height="16" rx="3"/><rect x="31.5" y="7" width="6" height="13" rx="3"/><rect x="33" y="19" width="10" height="13" rx="5" transform="rotate(18 38 25)"/><rect x="15" y="33" width="18" height="9" rx="3.5"/></g></svg>';
+
+      // Fine scale on the charge gauge: a tick every 5 points (major at 25s).
+      (function buildGaugeTicks() {
+        for (var v = 5; v < 100; v += 5) {
+          var t = document.createElement('div');
+          t.className = 'tick5' + (v % 25 === 0 ? ' major' : '');
+          t.style.left = v + '%';
+          gaugeEl.appendChild(t);
+        }
+      })();
+
+      // Small material illustrations for the result certificate.
+      function matIconSVG(mat) {
+        var s = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">';
+        if (mat === 'paper') s += '<rect x="5" y="3" width="14" height="18" rx="1.5" fill="#f8f3e3" stroke="#a08d5f" stroke-width="1.6"/><path d="M5 3 L19 21 M19 3 L5 21" stroke="rgba(160,145,110,0.65)" stroke-width="1.2"/>';
+        else if (mat === 'wood') s += '<rect x="3" y="4" width="18" height="16" rx="1.5" fill="#9e6836" stroke="#5d3a14" stroke-width="1.6"/><path d="M3 9.3 H21 M3 14.6 H21" stroke="rgba(70,42,16,0.8)" stroke-width="1.6"/>';
+        else if (mat === 'brick') s += '<rect x="3" y="4" width="18" height="16" rx="1.5" fill="#cbb39d" stroke="#7c5b40" stroke-width="1.4"/><path d="M4 9.3 H20 M4 14.6 H20 M12 4 V9.3 M7.5 9.3 V14.6 M16.5 9.3 V14.6 M12 14.6 V20" stroke="#a44a34" stroke-width="2.4"/>';
+        else if (mat === 'iron') s += '<rect x="3" y="4" width="18" height="16" rx="2" fill="#5a6a84" stroke="#232c3d" stroke-width="1.6"/><circle cx="7" cy="8" r="1.4" fill="#232c3d"/><circle cx="17" cy="8" r="1.4" fill="#232c3d"/><circle cx="7" cy="16" r="1.4" fill="#232c3d"/><circle cx="17" cy="16" r="1.4" fill="#232c3d"/>';
+        else s += '<path d="M4 20 L5 8 L11 4 L18 6 L20 20 Z" fill="#8d8d89" stroke="#55554f" stroke-width="1.6"/><path d="M11 4 L10 12 L14 20 M10 12 L5 10" stroke="rgba(40,40,38,0.6)" stroke-width="1.2" fill="none"/>';
+        return s + '</svg>';
+      }
+
+      /* ================= Game state ================= */
+      var BEST_KEY = 'buchinuke-panchi-best';
+      var PLAY_KEY = 'buchinuke-panchi-plays';
+      var plays = 0;
+      try { plays = parseInt(window.localStorage.getItem(PLAY_KEY), 10) || 0; } catch (e) { plays = 0; }
+      // Friend challenge: a valid ?score=N in the URL is shown on the start
+      // sign; anything invalid or missing keeps the normal sign.
+      var friendScore = null;
+      try {
+        var scoreParam = new URLSearchParams(window.location.search).get('score');
+        if (scoreParam !== null && /^\d{1,4}$/.test(scoreParam)) {
+          var fsVal = parseInt(scoreParam, 10);
+          if (fsVal > 0) friendScore = fsVal;
+        }
+      } catch (e) { friendScore = null; }
+      function shareUrlFor(s) {
+        var base = '';
+        try { base = window.location.href.split(/[?#]/)[0]; } catch (e) { base = ''; }
+        return base + '?score=' + s;
+      }
+      function fmtDate(d) {
+        function p2(n) { return (n < 10 ? '0' : '') + n; }
+        return d.getFullYear() + '.' + p2(d.getMonth() + 1) + '.' + p2(d.getDate());
+      }
+      function stampColors(title) {
+        if (title === '月まで届く拳') return { border: '#c9a227', color: '#a07d10', bg: 'rgba(201,162,39,0.08)' };
+        if (title === '鉄壁破り') return { border: '#9aa0a8', color: '#767c85', bg: 'rgba(154,160,168,0.10)' };
+        return null;
+      }
+      var state = 'wait'; // 'wait' | 'play' | 'over'
+      var score = 0;
+      var lives = 3;
+      var combo = 0;
+      var best = 0;
+      try { best = parseInt(window.localStorage.getItem(BEST_KEY), 10) || 0; } catch (e) { best = 0; }
+
+      var wall = null;
+      var penaltyNext = false;
+      var chargeVal = 0;
+      var charging = false;
+      var activePointer = null;
+      var punch = { active: false, t: 0, ext: 0, recoil: 0 };
+      var particles = [];
+      var popups = [];
+      var rings = [];
+      var shake = 0;
+      var hitstop = 0;
+      var redFlash = 0;
+      var whiteFlashT = 0; // one-shot 40ms white flash on JUST (no strobing)
+      var pierceGhosts = []; // broken wall remnant the fist punches through
+      var entryRings = []; // ring around the fist when charge enters the JUST band
+      var ghostFists = []; // fist afterimages at combo >= 5
+      var fistTrail = false;
+      var screenWave = null; // full-screen shockwave at combo >= 10
+      var crashKnock = 0; // fist knockback when a wall slams into it
+      var lastNewBest = false;
+      var maxCombo = 0;
+      var justCount = 0;
+      var brakeT = 0;
+      var fistFall = 0;
+      var nowLabelTimer = 0;
+      var edgeGlow = 0;
+      var bounceHint = 0;
+      var hardestMat = null;
+      var stampLayoutPending = false;
+      var floorScroll = 0;
+      var timeSec = 0;
+      var lastTs = 0;
+      var gaugeState = 'low';
+
+      /* ================= Layout ================= */
+      var W = 0, H = 0, floorY = 0, fistX = 0, fistY = 0;
+      var FIST_FRONT = 42;
+
+      function computeLayout() {
+        floorY = Math.min(H * 0.8, H - 148);
+        if (floorY < H * 0.45) floorY = H * 0.68;
+        fistX = Math.max(52, Math.min(150, W * 0.16));
+        fistY = floorY - 54;
+      }
+      function resize() {
+        var dpr = Math.min(window.devicePixelRatio || 1, 2);
+        W = app.clientWidth;
+        H = app.clientHeight;
+        canvas.width = Math.round(W * dpr);
+        canvas.height = Math.round(H * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        computeLayout();
+        // Recompute the JUST chip placement for the new gauge width so it
+        // keeps tracking the band after rotation / resize.
+        layoutBand();
+      }
+      window.addEventListener('resize', resize);
+
+      /* ================= Rules ================= */
+      var TITLES = [
+        { at: 0, name: 'かけだし拳' },
+        { at: 10, name: '見習い拳' },
+        { at: 30, name: '壁割り職人' },
+        { at: 50, name: '鉄壁破り' },
+        { at: 100, name: '月まで届く拳' }
+      ];
+      function titleFor(s) {
+        var name = TITLES[0].name;
+        for (var i = 0; i < TITLES.length; i++) if (s >= TITLES[i].at) name = TITLES[i].name;
+        return name;
+      }
+      function nextTitle(s) {
+        for (var i = 0; i < TITLES.length; i++) if (s < TITLES[i].at) return TITLES[i];
+        return null;
+      }
+      function bandFor(num) {
+        var mat, c, w;
+        if (num <= 9) { mat = 'paper'; c = 32; w = 25; }
+        else if (num <= 19) { mat = 'wood'; c = 45; w = 16; }
+        else if (num <= 29) { mat = 'brick'; c = 55; w = 13; }
+        else if (num <= 39) { mat = 'iron'; c = 66; w = 11; }
+        else if (num <= 49) { mat = 'rock'; c = 76; w = 9; }
+        else { mat = 'rock'; c = 80; w = Math.max(7, 9 - Math.floor((num - 50) / 25)); }
+        // The first two walls get a wider JUST band so new players can land
+        // an early success; from the third wall on the normal widths apply.
+        if (num <= 2) w = 30;
+        c += Math.random() * 14 - 7;
+        c = Math.max(12, Math.min(92, c));
+        var low = Math.max(0, c - w / 2);
+        var high = Math.min(100, c + w / 2);
+        return { mat: mat, center: c, width: w, low: low, high: high };
+      }
+      function approachFor(num) {
+        // Tier shrink is 0.86 per 10 walls up to wall 40, then softens to
+        // 0.92 so the late-game cliff is gentler; floor is 1.4s and the
+        // first four walls run at tutorial pace (x1.6).
+        var tier = Math.floor((num - 1) / 10);
+        var base = 3.0 * Math.pow(0.86, Math.min(tier, 3)) * Math.pow(0.92, Math.max(0, tier - 3));
+        base = Math.max(1.4, base);
+        if (num <= 4) base *= 1.6;
+        return base;
+      }
+      var MAT_RANK = { paper: 0, wood: 1, brick: 2, iron: 3, rock: 4 };
+      var MAT_JA = { paper: '紙の壁', wood: '木の壁', brick: 'レンガの壁', iron: '鉄の壁', rock: '岩の壁' };
+      function noteBroken() {
+        if (wall && (!hardestMat || MAT_RANK[wall.mat] > MAT_RANK[hardestMat])) hardestMat = wall.mat;
+      }
+      var MAT_COLORS = {
+        paper: ['#f8f3e3', '#e6dcc2', '#d9cba6'],
+        wood: ['#b07a3e', '#9e6836', '#7d5227'],
+        brick: ['#b3563e', '#a44a34', '#8c3d2b'],
+        iron: ['#5a6a84', '#46536b', '#39445a'],
+        rock: ['#9a9a94', '#8d8d89', '#6f6f6a']
+      };
+      function wallThick(w) { return 26 + (w.center - 12) * (38 / 80); }
+      function wallHeight() { return Math.max(140, Math.min(320, (floorY - 60) * 0.78)); }
+      function wallSpeed() { return (W + 60 - (fistX + FIST_FRONT)) / wall.approach; }
+      function wallX() { return fistX + FIST_FRONT + wallSpeed() * wall.tRemain + (wall.xOff || 0); }
+
+      function spawnWall() {
+        // A new wall means any "もう一撃！" hint from the previous wall is
+        // stale; clear it here so every wall change (spawn / JUST / over /
+        // crash) drops the hint instead of leaking it onto the next wall.
+        bounceHint = 0;
+        var num = score + 1;
+        var b = bandFor(num);
+        var ap = approachFor(num);
+        if (penaltyNext) { ap = Math.max(0.7, ap - 0.35); penaltyNext = false; }
+        wall = {
+          num: num, mat: b.mat, center: b.center, width: b.width,
+          low: b.low, high: b.high,
+          approach: ap, tRemain: ap,
+          seed: Math.random() * 10000, shakeT: 0, xOff: 0
+        };
+        layoutBand();
+      }
+
+      /* ================= HUD / gauge DOM ================= */
+      function updateHUD() {
+        scoreNumEl.textContent = String(score);
+        var html = '';
+        for (var i = 0; i < 3; i++) html += '<span class="life' + (i < lives ? '' : ' lost') + '">' + FIST_SVG + '</span>';
+        livesEl.innerHTML = html;
+        livesEl.setAttribute('aria-label', 'ライフ ' + lives);
+        comboEl.textContent = combo >= 3 ? combo + 'コンボ' : '';
+        var nt = nextTitle(score);
+        nextEl.textContent = nt ? 'あと' + (nt.at - score) + '枚で称号『' + nt.name + '』' : '';
+      }
+      function layoutBand() {
+        if (!wall) return;
+        bandEl.style.left = wall.low + '%';
+        bandEl.style.width = (wall.high - wall.low) + '%';
+        tickLo.style.left = wall.low + '%';
+        tickHi.style.left = wall.high + '%';
+        // One merged chip: label + range together, centered on the band but
+        // clamped so it never leaves the gauge or collides with the charge number.
+        justLabel.textContent = 'JUST ' + Math.round(wall.low) + '〜' + Math.round(wall.high);
+        var wrapW = justLabel.parentElement ? justLabel.parentElement.clientWidth : 0;
+        var cxPct = wall.center;
+        if (wrapW > 0) {
+          var halfPct = (justLabel.offsetWidth / 2) / wrapW * 100;
+          // Reserve room on the right for the charge readout at its widest
+          // value ("100"), measured from the text itself so the reserve is
+          // the same no matter what number is currently displayed.
+          ctx.font = '800 14px "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif';
+          var chargeW = Math.max(40, ctx.measureText('100').width + 16);
+          var rightReserve = (chargeW + 8) / wrapW * 100;
+          cxPct = Math.max(halfPct, Math.min(wall.center, 100 - halfPct - rightReserve));
+        }
+        justLabel.style.left = cxPct + '%';
+        updateGauge();
+      }
+      function updateGauge() {
+        fillEl.style.width = chargeVal + '%';
+        var st = 'low';
+        if (wall) {
+          if (chargeVal > wall.high) st = 'over';
+          else if (chargeVal >= wall.low && charging) st = 'just';
+          else if (chargeVal >= wall.low && chargeVal > 0) st = 'just';
+        }
+        if (st !== gaugeState) { gaugeState = st; fillEl.setAttribute('data-state', st); }
+        var n = String(Math.round(chargeVal));
+        if (chargeNumEl.textContent !== n) chargeNumEl.textContent = n;
+        var inBand = wall && chargeVal >= wall.low && chargeVal <= wall.high && chargeVal > 0;
+        bandEl.classList.toggle('inband', !!inBand);
+      }
+
+      /* ================= Audio (WebAudio synth) ================= */
+      var AC = null, master = null, noiseBuf = null;
+      var chargeOsc = null, chargeFilter = null;
+      var muted = false;
+
+      function ensureAudio() {
+        try {
+          if (!AC) {
+            var Ctor = window.AudioContext || window.webkitAudioContext;
+            if (!Ctor) return;
+            AC = new Ctor();
+            master = AC.createGain();
+            master.gain.value = muted ? 0 : 0.55;
+            master.connect(AC.destination);
+          }
+          if (AC.state === 'suspended') AC.resume();
+        } catch (err) { console.error(err); }
+      }
+      function envGain(g, t0, peak, dur) {
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.exponentialRampToValueAtTime(peak, t0 + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      }
+      function tone(f0, f1, dur, type, vol, delay) {
+        if (!AC || muted) return;
+        var t0 = AC.currentTime + (delay || 0);
+        var o = AC.createOscillator(), g = AC.createGain();
+        o.type = type;
+        o.frequency.setValueAtTime(Math.max(f0, 1), t0);
+        if (f1 && f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(f1, 1), t0 + dur);
+        envGain(g, t0, vol, dur);
+        o.connect(g); g.connect(master);
+        o.start(t0); o.stop(t0 + dur + 0.05);
+      }
+      function noiseHit(dur, vol, fFrom, fTo, type, delay) {
+        if (!AC || muted) return;
+        if (!noiseBuf) {
+          noiseBuf = AC.createBuffer(1, Math.floor(AC.sampleRate * 0.5), AC.sampleRate);
+          var d = noiseBuf.getChannelData(0);
+          for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+        }
+        var t0 = AC.currentTime + (delay || 0);
+        var src = AC.createBufferSource();
+        src.buffer = noiseBuf; src.loop = true;
+        var fl = AC.createBiquadFilter();
+        fl.type = type || 'lowpass';
+        fl.frequency.setValueAtTime(fFrom, t0);
+        if (fTo) fl.frequency.exponentialRampToValueAtTime(Math.max(fTo, 10), t0 + dur);
+        var g = AC.createGain();
+        envGain(g, t0, vol, dur);
+        src.connect(fl); fl.connect(g); g.connect(master);
+        src.start(t0); src.stop(t0 + dur + 0.05);
+      }
+      function startChargeSound() {
+        if (!AC || muted) return;
+        stopChargeSound();
+        chargeOsc = AC.createOscillator();
+        chargeFilter = AC.createBiquadFilter();
+        var g = AC.createGain();
+        chargeOsc.type = 'sawtooth';
+        chargeOsc.frequency.value = 90;
+        chargeFilter.type = 'lowpass';
+        chargeFilter.frequency.value = 850;
+        g.gain.value = 0.045;
+        chargeOsc.connect(chargeFilter); chargeFilter.connect(g); g.connect(master);
+        chargeOsc._gain = g;
+        chargeOsc.start();
+      }
+      function stopChargeSound() {
+        if (chargeOsc) {
+          try { chargeOsc.stop(); } catch (e) { /* already stopped */ }
+          try { chargeOsc.disconnect(); } catch (e) { /* noop */ }
+          chargeOsc = null; chargeFilter = null;
+        }
+      }
+      function sfxBlip() { tone(880, 1320, 0.09, 'sine', 0.16); tone(1760, 1760, 0.06, 'sine', 0.06); }
+      function sfxWhoosh() { noiseHit(0.09, 0.12, 1800, 500, 'bandpass'); }
+      function pitchMul(cmb) {
+        // JUST pitch climbs one semitone per combo, capped at +7 semitones;
+        // from there up the pitch simply holds (never resets mid-combo).
+        return Math.pow(2, Math.min(Math.max(cmb - 1, 0), 7) / 12);
+      }
+      function sfxJust(cmb) {
+        var m = pitchMul(cmb);
+        noiseHit(0.28, 0.5, 3200, 300);
+        tone(150 * m, 42 * m, 0.32, 'triangle', 0.55);
+        tone(320 * m, 90 * m, 0.12, 'square', 0.1);
+        // Combo layers, kept quiet so the stack thickens without turning
+        // harsh: at 5 combo an octave-up voice joins, at 10 a fifth above
+        // that one.
+        if (cmb >= 5) tone(300 * m, 84 * m, 0.3, 'triangle', 0.16);
+        if (cmb >= 10) tone(450 * m, 126 * m, 0.3, 'sine', 0.12);
+      }
+      function sfxDon() {
+        tone(88, 36, 0.28, 'sine', 0.6);
+        noiseHit(0.1, 0.25, 500, 150);
+      }
+      function sfxBreak() { noiseHit(0.18, 0.4, 2400, 300); tone(130, 50, 0.2, 'triangle', 0.35); }
+      function sfxBounce() { tone(100, 52, 0.2, 'sine', 0.5); noiseHit(0.08, 0.15, 500, 200); }
+      function sfxCrash() { noiseHit(0.4, 0.55, 900, 120); tone(72, 30, 0.45, 'sine', 0.6); }
+      function sfxFanfare() {
+        tone(523.25, 523.25, 0.16, 'triangle', 0.22, 0);
+        tone(659.25, 659.25, 0.16, 'triangle', 0.22, 0.09);
+        tone(783.99, 783.99, 0.26, 'triangle', 0.24, 0.18);
+      }
+      function sfxBigCombo() {
+        // Dedicated combo >= 10 blast: deep boom + rising sweep + shimmer.
+        // It rides the climbed JUST pitch instead of resetting to base.
+        var m = pitchMul(10);
+        noiseHit(0.5, 0.55, 3600, 200);
+        tone(90 * m, 34 * m, 0.5, 'sine', 0.6);
+        tone(220 * m, 880 * m, 0.34, 'sawtooth', 0.1);
+        tone(1046 * m, 1568 * m, 0.22, 'sine', 0.12, 0.05);
+      }
+      function sfxResult() {
+        tone(392, 392, 0.14, 'triangle', 0.2, 0);
+        tone(329.63, 329.63, 0.24, 'triangle', 0.2, 0.13);
+      }
+
+      muteBtn.addEventListener('click', function () {
+        muted = !muted;
+        if (master) master.gain.value = muted ? 0 : 0.55;
+        if (muted) stopChargeSound();
+        iconOn.style.display = muted ? 'none' : '';
+        iconOff.style.display = muted ? '' : 'none';
+        muteBtn.setAttribute('aria-pressed', String(muted));
+        muteBtn.setAttribute('aria-label', muted ? '音を出す' : '音を消す');
+      });
+
+      /* ================= Effects ================= */
+      function rng(seed) {
+        var a = (seed * 1000) | 0;
+        return function () {
+          a |= 0; a = (a + 0x6D2B79F5) | 0;
+          var t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+      function spawnParticles(x, y, mat, count, sizeMul) {
+        if (REDUCED) count = Math.max(3, Math.round(count * 0.4));
+        var sm = sizeMul || 1;
+        var colors = MAT_COLORS[mat];
+        for (var i = 0; i < count; i++) {
+          if (particles.length >= 120) break;
+          particles.push({
+            x: x + (Math.random() - 0.5) * 10,
+            y: y + (Math.random() - 0.5) * wallHeight() * 0.7,
+            vx: (60 + Math.random() * 340) * (sm > 1 ? 1.25 : 1),
+            vy: -320 + Math.random() * 300,
+            rot: Math.random() * 6.28,
+            vr: (Math.random() - 0.5) * 14,
+            w: (4 + Math.random() * 8) * sm,
+            h: (3 + Math.random() * 6) * sm,
+            color: colors[(Math.random() * colors.length) | 0],
+            life: 0.55 + Math.random() * 0.4,
+            t: 0
+          });
+        }
+      }
+      function popup(text, x, y, fill, stroke, size, life) {
+        // Give each popup its own vertical lane so simultaneous judgement
+        // popups stack upward instead of overlapping at the same height.
+        var used = {}, lane = 0;
+        for (var i = 0; i < popups.length; i++) used[popups[i].lane || 0] = true;
+        while (used[lane]) lane++;
+        popups.push({ text: text, x: x, y: y, fill: fill, stroke: stroke, size: size || 30, t: 0, life: life || 1.1, lane: lane });
+      }
+      function showNowLabel() {
+        nowLabelEl.classList.add('show');
+        if (nowLabelTimer) clearTimeout(nowLabelTimer);
+        nowLabelTimer = setTimeout(function () { nowLabelEl.classList.remove('show'); }, 550);
+      }
+
+      /* ================= Judgement ================= */
+      function addScoreWithTitleCheck() {
+        var before = titleFor(score);
+        score++;
+        if (titleFor(score) !== before) {
+          sfxFanfare();
+          popup('称号『' + titleFor(score) + '』', W / 2, H * 0.3, '#ffb35c', '#5b2d05', 24);
+        }
+      }
+      var MAT_SHORT = { paper: '紙', wood: '木', brick: 'レンガ', iron: '鉄', rock: '岩' };
+      function milestoneCheck(brokenMat) {
+        // Material milestones at 10 / 20 / 30 / 40 / 50 walls: a quick banner
+        // that never pauses the game.
+        if (score === 10 || score === 20 || score === 30 || score === 40 || score === 50) {
+          popup(MAT_SHORT[brokenMat] + '壁突破！', W / 2, H * 0.34, '#ffd34d', '#5b2d05', 30, 0.8);
+        }
+      }
+      function doJust() {
+        var wx = wallX(), th = wallThick(wall), wh = wallHeight();
+        var brokenMat = wall.mat, brokenSeed = wall.seed;
+        combo++;
+        justCount++;
+        if (combo > maxCombo) maxCombo = combo;
+        spawnParticles(wx + 4, floorY - wh / 2, wall.mat, 26 + ((Math.random() * 9) | 0) + Math.min(8, combo));
+        // Combo tiers: 3-4 a bigger shockwave ring, 5-9 fist afterimages,
+        // 10+ a full-screen shockwave with its own sound.
+        var bigRing = combo >= 3 && combo <= 4;
+        rings.push({ x: wx + 6, y: fistY, r: 12, t: 0, big: bigRing });
+        if (combo >= 10) {
+          screenWave = { x: wx + 6, y: fistY, t: 0 };
+          sfxBigCombo();
+        }
+        fistTrail = combo >= 5 && combo <= 9;
+        // Pierce-through: keep the broken wall on screen briefly with cracks
+        // racing outward from the impact point while the fist passes through
+        // it, plus a single short white flash (40ms, fires once per JUST).
+        pierceGhosts.push({ x: wx, th: th, wh: wh, mat: brokenMat, seed: brokenSeed, t: 0, life: 0.14 });
+        whiteFlashT = 0.04;
+        // Hand-level reward: the whole gauge flashes white and bounces.
+        if (!REDUCED) {
+          gaugeEl.classList.remove('just-flash');
+          void gaugeEl.offsetWidth;
+          gaugeEl.classList.add('just-flash');
+        }
+        if (!REDUCED) { hitstop = combo >= 10 ? 0.08 + Math.random() * 0.02 : 0.06; shake = Math.max(shake, 6); }
+        popup('JUST！', wx + th / 2, floorY - wh - 26, '#2ecc71', '#0b3d20', 32);
+        sfxJust(combo);
+        noteBroken();
+        addScoreWithTitleCheck();
+        milestoneCheck(brokenMat);
+        updateHUD();
+        spawnWall();
+      }
+      function doOver() {
+        var wx = wallX(), th = wallThick(wall), wh = wallHeight();
+        combo = 0;
+        penaltyNext = true;
+        // A solid show — shards, a short warm glow at the screen edges, and
+        // a hard fist recoil — but capped at 36-40 shards x1.4 size so a
+        // clean JUST (burst + rings + gauge flash + hitstop) stays the
+        // flashiest outcome. The combo break and the next wall's shorter
+        // approach stay as penalties.
+        spawnParticles(wx + 4, floorY - wh / 2, wall.mat, 36 + ((Math.random() * 5) | 0), 1.4);
+        rings.push({ x: wx + 6, y: fistY, r: 10, t: 0 });
+        edgeGlow = 1;
+        punch.recoil = 1.3;
+        popup('力みすぎ！', wx + th / 2, floorY - wh - 26, '#f39c3c', '#5b2d05', 28);
+        sfxBreak();
+        var overMat = wall.mat;
+        noteBroken();
+        addScoreWithTitleCheck();
+        milestoneCheck(overMat);
+        updateHUD();
+        spawnWall();
+      }
+      function doBounce() {
+        var wx = wallX(), wh = wallHeight();
+        lives--;
+        combo = 0;
+        // Too weak: the fist lands, the wall holds, and the fist is pushed
+        // back. Ease the wall back instead of teleporting: keep the current
+        // visual position as a negative offset that decays to 0 in update().
+        // The retry window is 1.4s before the wall arrives again.
+        wall.tRemain = 1.4;
+        wall.crashHold = 0;
+        wall.xOff = wx - (fistX + FIST_FRONT + wallSpeed() * wall.tRemain);
+        wall.shakeT = 0.35;
+        punch.recoil = 1.5;
+        bounceHint = 1.4;
+        spawnParticles(wx + 2, fistY, wall.mat, 6);
+        popup('はね返された！', wx + wallThick(wall) / 2, floorY - wh - 26, '#ff7b6b', '#5b0d0d', 26);
+        sfxBounce();
+        updateHUD();
+        if (lives <= 0) startBrake();
+      }
+      function doCrash() {
+        // The wall arrived before any punch: it slams into the fist and
+        // knocks it back. Any charge in progress is lost. The wall stays
+        // pressed against the fist for a beat (crashHold) so the cause reads
+        // clearly, then the next wall comes.
+        if (charging) { charging = false; stopChargeSound(); chargeVal = 0; updateGauge(); }
+        lives--;
+        combo = 0;
+        fistTrail = false;
+        redFlash = 1;
+        crashKnock = 1;
+        if (!REDUCED) shake = Math.max(shake, 10);
+        spawnParticles(fistX + FIST_FRONT, fistY, wall.mat, 14);
+        popup('壁にぶつかった！', W / 2, floorY - wallHeight() - 30, '#ff7b6b', '#5b0d0d', 26);
+        sfxCrash();
+        updateHUD();
+        if (lives <= 0) { startBrake(); return; }
+        wall.tRemain = 0;
+        wall.xOff = 0;
+        wall.crashHold = 0.45;
+      }
+
+      /* ================= Flow ================= */
+      function startBrake() {
+        // Brake beat before the result screen: the last fist drops over
+        // ~0.7s, then the certificate appears — no hard cut.
+        state = 'brake';
+        charging = false;
+        stopChargeSound();
+        chargeVal = 0;
+        updateGauge();
+        brakeT = 0.7;
+        fistFall = 0;
+      }
+      function gameOver() {
+        state = 'over';
+        charging = false;
+        stopChargeSound();
+        chargeVal = 0;
+        updateGauge();
+        var isNewBest = score > best;
+        lastNewBest = isNewBest;
+        if (isNewBest) {
+          best = score;
+          try { window.localStorage.setItem(BEST_KEY, String(best)); } catch (e) { /* storage unavailable */ }
+        }
+        // Count the final number up first; the hanko stamp follows after.
+        var countDur = (REDUCED || score === 0) ? 0 : 750;
+        if (REDUCED || score === 0) {
+          finalNumEl.textContent = String(score);
+        } else {
+          finalNumEl.textContent = '0';
+          var countStart = performance.now(), countTarget = score;
+          (function countStep(now) {
+            if (state !== 'over') return;
+            var p = Math.min(1, (now - countStart) / countDur);
+            var eased = 1 - Math.pow(1 - p, 3);
+            finalNumEl.textContent = String(Math.round(countTarget * eased));
+            if (p < 1) requestAnimationFrame(countStep);
+          })(countStart);
+        }
+        // Sequence: number counts up -> 0.3s pause -> the hanko stamp drops
+        // with a light card shake and a low "don" thud.
+        stampEl.classList.remove('stamp-pop');
+        stampEl.classList.add('pre-stamp');
+        resultCardEl.classList.remove('card-shake');
+        setTimeout(function () {
+          if (state !== 'over') return;
+          stampEl.classList.remove('pre-stamp');
+          void stampEl.offsetWidth;
+          stampEl.classList.add('stamp-pop');
+          sfxDon();
+          if (!REDUCED) {
+            void resultCardEl.offsetWidth;
+            resultCardEl.classList.add('card-shake');
+          }
+        }, countDur + 300);
+        // Certificate serial: this run's play number + today's date.
+        plays++;
+        try { window.localStorage.setItem(PLAY_KEY, String(plays)); } catch (e) { /* storage unavailable */ }
+        finalCertEl.textContent = '第' + plays + '回認定　' + fmtDate(new Date());
+        finalTitleEl.textContent = '称号『' + titleFor(score) + '』';
+        stampTextEl.textContent = titleFor(score);
+        // Title stamp colors: gold for the moon title, silver for the
+        // iron-wall breaker, the usual red family otherwise.
+        var sc = stampColors(titleFor(score));
+        if (sc) {
+          stampEl.style.borderColor = sc.border;
+          stampEl.style.color = sc.color;
+          stampEl.style.background = sc.bg;
+        } else {
+          stampEl.style.borderColor = '';
+          stampEl.style.color = '';
+          stampEl.style.background = '';
+        }
+        finalStatsEl.textContent = '最大コンボ ' + maxCombo + ' ／ JUST ' + justCount + '回';
+        stampLayoutPending = true;
+        // Keep the stat line in every result, including a 0-wall run, with a
+        // small illustration of the hardest material broken.
+        hardestTextEl.textContent = hardestMat
+          ? 'いちばん硬い壁：' + MAT_JA[hardestMat]
+          : 'いちばん硬い壁：まだ割れていない';
+        hardestIconEl.innerHTML = hardestMat ? matIconSVG(hardestMat) : '';
+        hardestIconEl.style.display = hardestMat ? '' : 'none';
+        finalHardestEl.style.display = '';
+        var nt = nextTitle(score);
+        finalNextEl.textContent = nt ? 'あと' + (nt.at - score) + '枚で次の称号『' + nt.name + '』' : '最高の称号に到達！';
+        finalNextEl.style.display = '';
+        // Progress toward the next title, measured from the current title's
+        // threshold. Set after a frame so the bar animates from 0.
+        var prevAt = 0;
+        for (var ti = 0; ti < TITLES.length; ti++) if (score >= TITLES[ti].at) prevAt = TITLES[ti].at;
+        var progPct = nt ? Math.round((score - prevAt) / (nt.at - prevAt) * 100) : 100;
+        progressFillEl.style.width = '0%';
+        progressWrapEl.style.display = '';
+        requestAnimationFrame(function () {
+          requestAnimationFrame(function () { progressFillEl.style.width = progPct + '%'; });
+        });
+        finalBestEl.textContent = 'ベスト ' + best + '枚';
+        newBestEl.style.display = isNewBest ? '' : 'none';
+        sfxResult();
+        resultEl.hidden = false;
+        if (stampLayoutPending) {
+          stampLayoutPending = false;
+          // Hanko stamp: fit the vertical title into even columns. Shrink
+          // the text box height so exactly perCol characters fit per column
+          // (a 4-char title wraps 2+2, never 3+1), and shrink the font only
+          // if those columns still would not fit the stamp's inner height.
+          var tname = titleFor(score);
+          var perCol = tname.length <= 3 ? tname.length : Math.ceil(tname.length / 2);
+          stampTextEl.style.height = '';
+          stampTextEl.style.fontSize = '';
+          var availH = stampTextEl.clientHeight || 52;
+          var fs = parseFloat(window.getComputedStyle(stampTextEl).fontSize) || 13;
+          fs = Math.min(fs, Math.floor(availH / (perCol * 1.08)));
+          if (fs >= 6) stampTextEl.style.fontSize = fs + 'px';
+          stampTextEl.style.height = Math.ceil(perCol * fs * 1.08) + 'px';
+        }
+        liveEl.textContent = '結果。壁を' + score + '枚ぶち抜きました。称号は' + titleFor(score) + 'です。' + (isNewBest ? 'ベスト更新です。' : '');
+        // Delay focus so a stray key release at the moment of game over cannot activate the button.
+        setTimeout(function () {
+          if (state !== 'over') return;
+          try { retryBtn.focus({ preventScroll: true }); } catch (e) { retryBtn.focus(); }
+        }, 800);
+      }
+      function resetGame() {
+        score = 0; lives = 3; combo = 0;
+        maxCombo = 0; justCount = 0;
+        brakeT = 0; fistFall = 0;
+        particles = []; popups = []; rings = [];
+        penaltyNext = false;
+        chargeVal = 0; charging = false;
+        punch.active = false; punch.t = 0; punch.recoil = 0;
+        shake = 0; hitstop = 0; redFlash = 0;
+        whiteFlashT = 0; pierceGhosts = []; entryRings = []; ghostFists = [];
+        fistTrail = false; screenWave = null; crashKnock = 0; lastNewBest = false;
+        edgeGlow = 0; bounceHint = 0; hardestMat = null;
+        resultEl.hidden = true;
+        spawnWall();
+        updateHUD();
+        updateGauge();
+        // Back to the start-waiting state (sign shown, wall parked at the right
+        // edge); the first press transitions to 'play' and starts charging.
+        state = 'wait';
+      }
+      retryBtn.addEventListener('click', function () { ensureAudio(); resetGame(); });
+      function buildCertCanvas() {
+        // The result certificate as a shareable image: game name, walls
+        // broken, title, hardest wall, and whether the best was updated.
+        var c = document.createElement('canvas');
+        c.width = 960; c.height = 1080;
+        var g = c.getContext('2d');
+        var dark = false;
+        try { dark = window.matchMedia('(prefers-color-scheme: dark)').matches; } catch (e) { dark = false; }
+        var paper = dark ? '#2e2013' : '#fff8ea';
+        var ink = dark ? '#fdf3dd' : '#33220f';
+        var line = dark ? '#5d4630' : '#d8c39a';
+        g.fillStyle = paper; g.fillRect(0, 0, 960, 1080);
+        g.strokeStyle = line; g.lineWidth = 6; g.strokeRect(28, 28, 904, 1024);
+        g.lineWidth = 2; g.strokeRect(48, 48, 864, 984);
+        var F = '"M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", "Yu Gothic", sans-serif';
+        g.fillStyle = ink; g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.globalAlpha = 0.8;
+        g.font = '800 40px ' + F;
+        g.fillText('ぶち抜けパンチ 認定証', 480, 140);
+        g.globalAlpha = 0.7;
+        g.font = '700 34px ' + F;
+        g.fillText('第' + plays + '回認定　' + fmtDate(new Date()), 480, 202);
+        g.globalAlpha = 1;
+        g.font = '800 300px ' + F;
+        g.fillText(String(score), 480, 430);
+        g.font = '800 72px ' + F;
+        g.fillText('枚', 480, 640);
+        g.font = '800 64px ' + F;
+        var titleName = titleFor(score);
+        g.fillStyle = titleName === '月まで届く拳' ? '#a07d10' : (titleName === '鉄壁破り' ? '#6f757d' : ink);
+        g.fillText('称号『' + titleName + '』', 480, 770);
+        g.fillStyle = ink;
+        g.font = '700 40px ' + F;
+        g.fillText(hardestMat ? 'いちばん硬い壁：' + MAT_JA[hardestMat] : 'いちばん硬い壁：まだ割れていない', 480, 880);
+        if (lastNewBest) {
+          g.save();
+          g.translate(770, 950); g.rotate(-0.14);
+          g.strokeStyle = '#c22e1f'; g.lineWidth = 6; g.strokeRect(-120, -52, 240, 104);
+          g.fillStyle = '#c22e1f';
+          g.font = '800 44px ' + F;
+          g.fillText('ベスト更新', 0, 2);
+          g.restore();
+        }
+        g.globalAlpha = 0.65;
+        g.font = '700 34px ' + F;
+        g.fillText('#ぶち抜けパンチ', 480, 972);
+        g.globalAlpha = 0.55;
+        g.font = '700 26px ' + F;
+        g.fillText('tsukushigame.com', 480, 1014);
+        g.globalAlpha = 1;
+        return c;
+      }
+      shareBtn.addEventListener('click', function () {
+        var reach = '';
+        if (score >= 40) reach = '岩の壁まで到達！';
+        else if (score >= 30) reach = '鉄の壁まで到達！';
+        var text = '壁を' + score + '枚ぶち抜いた！' + reach + '称号は' + titleFor(score) + '。あなたは何枚いける？ #ぶち抜けパンチ';
+        var shareUrl = shareUrlFor(score);
+        function openX() {
+          window.open('https://x.com/intent/post?text=' + encodeURIComponent(text) + '&url=' + encodeURIComponent(shareUrl), '_blank');
+        }
+        function fallbackShare() {
+          if (navigator.share) {
+            navigator.share({ text: text + '\n' + shareUrl }).catch(function (err) {
+              if (!err || err.name !== 'AbortError') openX();
+            });
+          } else {
+            openX();
+          }
+        }
+        // Prefer sharing the certificate as an image when the browser can
+        // share files; otherwise fall back to the text share above.
+        try {
+          if (navigator.canShare && typeof navigator.share === 'function') {
+            buildCertCanvas().toBlob(function (blob) {
+              if (!blob) { fallbackShare(); return; }
+              var file = null;
+              try { file = new File([blob], 'buchinuke-panchi-ninteisho.png', { type: 'image/png' }); } catch (e) { file = null; }
+              if (file && navigator.canShare({ files: [file] })) {
+                navigator.share({ files: [file], text: text + '\n' + shareUrl }).catch(function (err) {
+                  if (!err || err.name !== 'AbortError') fallbackShare();
+                });
+              } else {
+                fallbackShare();
+              }
+            }, 'image/png');
+          } else {
+            fallbackShare();
+          }
+        } catch (e) {
+          fallbackShare();
+        }
+      });
+
+      copyBtn.addEventListener('click', function () {
+        // Short LINE-friendly line + the challenge URL carrying this score.
+        var lineText = '壁を' + score + '枚ぶち抜いた！抜ける？ ' + shareUrlFor(score);
+        function copied() {
+          copyBtn.textContent = 'コピーしました！';
+          setTimeout(function () { copyBtn.textContent = 'LINE文コピー'; }, 1600);
+        }
+        function legacyCopy() {
+          var ta = document.createElement('textarea');
+          ta.value = lineText;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          try { if (document.execCommand('copy')) copied(); } catch (e) { /* clipboard unavailable */ }
+          document.body.removeChild(ta);
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(lineText).then(copied).catch(legacyCopy);
+        } else {
+          legacyCopy();
+        }
+      });
+
+      /* ================= Input ================= */
+      function startCharge() {
+        if (charging || punch.active || state !== 'play') return;
+        charging = true;
+        chargeVal = 0;
+        startChargeSound();
+        updateGauge();
+      }
+      function releasePunch() {
+        if (!charging) return;
+        charging = false;
+        stopChargeSound();
+        nowLabelEl.classList.remove('show');
+        if (nowLabelTimer) { clearTimeout(nowLabelTimer); nowLabelTimer = 0; }
+        var v = chargeVal;
+        punch.active = true;
+        punch.t = 0;
+        var wx = wallX();
+        // Reach toward the wall, but never let the fist leave the screen
+        // (fist body extends ~34px past its center; keep a small margin).
+        var reach = Math.max(36, wx - (fistX + FIST_FRONT));
+        var screenCap = Math.max(36, W - fistX - 38);
+        punch.ext = Math.min(reach, screenCap);
+        // Judgement carries a hidden ±2 grace window (touch-release latency
+        // compensation); the displayed band and its label stay as they are.
+        var inJust = v >= wall.low - 2 && v <= wall.high + 2;
+        // JUST: the fist punches clean through, ending up past the wall's
+        // far side for the pierce-through animation.
+        if (inJust) {
+          punch.ext = Math.min(reach + wallThick(wall) + 26, screenCap);
+        }
+        sfxWhoosh();
+        // While a crashed wall is still pressed against the fist, a punch
+        // just whiffs — it is not judged against that wall.
+        if (wall.crashHold > 0) { chargeVal = 0; updateGauge(); return; }
+        if (inJust) doJust();
+        else if (v > wall.high + 2) doOver();
+        else doBounce();
+        chargeVal = 0;
+        updateGauge();
+      }
+      function cancelCharge() {
+        if (!charging) return;
+        charging = false;
+        stopChargeSound();
+        chargeVal = 0;
+        updateGauge();
+      }
+
+      app.addEventListener('pointerdown', function (e) {
+        if (e.target.closest('button, a')) return;
+        if (state === 'over') return;
+        if (activePointer !== null) return;
+        activePointer = e.pointerId;
+        try { app.setPointerCapture(e.pointerId); } catch (err) { /* capture unsupported */ }
+        ensureAudio();
+        if (state === 'wait') state = 'play';
+        startCharge();
+      });
+      window.addEventListener('pointerup', function (e) {
+        if (activePointer !== null && e.pointerId === activePointer) {
+          activePointer = null;
+          releasePunch();
+        }
+      });
+      window.addEventListener('pointercancel', function (e) {
+        if (activePointer !== null && e.pointerId === activePointer) {
+          activePointer = null;
+          cancelCharge();
+        }
+      });
+      app.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+      document.addEventListener('keydown', function (e) {
+        if (e.code !== 'Space' || e.repeat) return;
+        var tag = document.activeElement && document.activeElement.tagName;
+        if (tag === 'BUTTON' || tag === 'A') return;
+        if (state === 'over') return;
+        e.preventDefault();
+        ensureAudio();
+        if (state === 'wait') state = 'play';
+        startCharge();
+      });
+      document.addEventListener('keyup', function (e) {
+        if (e.code !== 'Space') return;
+        var tag = document.activeElement && document.activeElement.tagName;
+        if (tag === 'BUTTON' || tag === 'A') return;
+        releasePunch();
+      });
+      document.addEventListener('visibilitychange', function () {
+        if (document.hidden) {
+          lastTs = 0;
+          cancelCharge();
+        }
+      });
+
+      /* ================= Update ================= */
+      function update(dt) {
+        var speed = state === 'play' && wall ? wallSpeed() : 14;
+        floorScroll += speed * dt;
+
+        if (state === 'brake') {
+          brakeT -= dt;
+          fistFall = Math.min(1, fistFall + dt / 0.55);
+          if (punch.active) {
+            punch.t += dt / 0.24;
+            if (punch.t >= 1) { punch.t = 1; punch.active = false; fistTrail = false; }
+          }
+          if (brakeT <= 0) gameOver();
+        }
+
+        if (state === 'play' && wall) {
+          if (charging) {
+            var prev = chargeVal;
+            chargeVal = Math.min(100, chargeVal + dt * 100);
+            if (prev < wall.low && chargeVal >= wall.low && chargeVal <= wall.high) {
+              sfxBlip();
+              bandEl.classList.remove('flash');
+              void bandEl.offsetWidth;
+              bandEl.classList.add('flash');
+              // Entering the JUST band: a ring bursts around the fist and a
+              // short "今だ！" cue pops by the gauge.
+              entryRings.push({ t: 0 });
+              showNowLabel();
+            }
+            if (prev <= wall.high && chargeVal > wall.high) {
+              // Leaving the band: the "今だ！" cue disappears right away.
+              nowLabelEl.classList.remove('show');
+              if (nowLabelTimer) { clearTimeout(nowLabelTimer); nowLabelTimer = 0; }
+            }
+            if (chargeOsc) chargeOsc.frequency.setTargetAtTime(90 + chargeVal * 2.9, AC.currentTime, 0.03);
+            updateGauge();
+          }
+          if (wall.crashHold > 0) {
+            wall.crashHold -= dt;
+            if (wall.crashHold <= 0 && state === 'play') spawnWall();
+          } else {
+            wall.tRemain -= dt;
+          }
+          if (wall.xOff) {
+            wall.xOff *= Math.exp(-dt * 7);
+            if (Math.abs(wall.xOff) < 0.5) wall.xOff = 0;
+          }
+          if (wall.shakeT > 0) wall.shakeT = Math.max(0, wall.shakeT - dt);
+          if (wall.tRemain <= 0 && !(wall.crashHold > 0) && state === 'play') doCrash();
+          if (punch.active) {
+            punch.t += dt / 0.24;
+            if (fistTrail) {
+              var gx = fistX + punchCurve(Math.min(1, punch.t)) * punch.ext;
+              ghostFists.push({ x: gx, y: fistY, t: 0, life: 0.22 });
+              if (ghostFists.length > 14) ghostFists.shift();
+            }
+            if (punch.t >= 1) { punch.t = 1; punch.active = false; fistTrail = false; }
+          }
+          if (punch.recoil > 0) punch.recoil = Math.max(0, punch.recoil - dt * 3.2);
+        }
+
+        var i, p;
+        for (i = particles.length - 1; i >= 0; i--) {
+          p = particles[i];
+          p.t += dt;
+          if (p.t >= p.life) { particles.splice(i, 1); continue; }
+          p.vy += 1600 * dt;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.rot += p.vr * dt;
+          if (p.y > floorY - 4) { p.y = floorY - 4; p.vy *= -0.3; p.vx *= 0.7; }
+        }
+        for (i = popups.length - 1; i >= 0; i--) {
+          popups[i].t += dt;
+          if (popups[i].t >= popups[i].life) popups.splice(i, 1);
+        }
+        for (i = rings.length - 1; i >= 0; i--) {
+          rings[i].t += dt * 3.2;
+          rings[i].r = 12 + rings[i].t * 58 * (rings[i].big ? 2 : 1);
+          if (rings[i].t >= 1) rings.splice(i, 1);
+        }
+        for (i = pierceGhosts.length - 1; i >= 0; i--) {
+          pierceGhosts[i].t += dt;
+          if (pierceGhosts[i].t >= pierceGhosts[i].life) pierceGhosts.splice(i, 1);
+        }
+        for (i = entryRings.length - 1; i >= 0; i--) {
+          entryRings[i].t += dt * 2.8;
+          if (entryRings[i].t >= 1) entryRings.splice(i, 1);
+        }
+        for (i = ghostFists.length - 1; i >= 0; i--) {
+          ghostFists[i].t += dt;
+          if (ghostFists[i].t >= ghostFists[i].life) ghostFists.splice(i, 1);
+        }
+        if (screenWave) {
+          screenWave.t += dt * 1.5;
+          if (screenWave.t >= 1) screenWave = null;
+        }
+        if (whiteFlashT > 0) whiteFlashT = Math.max(0, whiteFlashT - dt);
+        if (crashKnock > 0) crashKnock = Math.max(0, crashKnock - dt * 2.6);
+        if (shake > 0) shake = Math.max(0, shake - dt * 30);
+        if (redFlash > 0) redFlash = Math.max(0, redFlash - dt * 1.8);
+        if (edgeGlow > 0) edgeGlow = Math.max(0, edgeGlow - dt * 2.4);
+        if (bounceHint > 0) bounceHint = Math.max(0, bounceHint - dt);
+      }
+
+      /* ================= Render ================= */
+      function roundRectPath(x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + w, y, x + w, y + h, r);
+        ctx.arcTo(x + w, y + h, x, y + h, r);
+        ctx.arcTo(x, y + h, x, y, r);
+        ctx.arcTo(x, y, x + w, y, r);
+        ctx.closePath();
+      }
+      function drawBackground() {
+        var g = ctx.createLinearGradient(0, 0, 0, H);
+        g.addColorStop(0, '#ffe7ba');
+        g.addColorStop(0.55, '#f7bd76');
+        g.addColorStop(0.78, '#e59a52');
+        g.addColorStop(1, '#c97e3d');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, W, H);
+        // window light
+        ctx.fillStyle = 'rgba(255,246,214,0.5)';
+        ctx.beginPath();
+        ctx.arc(W * 0.72, H * 0.2, Math.min(W, H) * 0.17, 0, 6.29);
+        ctx.fill();
+        // beams
+        ctx.fillStyle = 'rgba(122,72,32,0.35)';
+        ctx.fillRect(0, H * 0.1, W, 7);
+        ctx.fillRect(0, H * 0.34, W, 5);
+        ctx.fillStyle = 'rgba(122,72,32,0.5)';
+        ctx.fillRect(W * 0.3, 0, 8, floorY);
+        ctx.fillRect(W * 0.82, 0, 8, floorY);
+      }
+      function drawFloor() {
+        var g = ctx.createLinearGradient(0, floorY, 0, H);
+        g.addColorStop(0, '#b5713f');
+        g.addColorStop(1, '#8a5427');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, floorY, W, H - floorY);
+        ctx.fillStyle = 'rgba(60,32,10,0.55)';
+        ctx.fillRect(0, floorY, W, 3);
+        ctx.strokeStyle = 'rgba(70,40,14,0.4)';
+        ctx.lineWidth = 2;
+        var spacing = 52;
+        var off = -(floorScroll % spacing);
+        ctx.beginPath();
+        for (var x = off; x < W + spacing; x += spacing) {
+          ctx.moveTo(x, floorY + 4);
+          ctx.lineTo(x - 14, H);
+        }
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(70,40,14,0.25)';
+        ctx.beginPath();
+        ctx.moveTo(0, floorY + (H - floorY) * 0.45);
+        ctx.lineTo(W, floorY + (H - floorY) * 0.45);
+        ctx.stroke();
+      }
+      function drawWallBody(w, x) {
+        var th = wallThick(w);
+        var wh = wallHeight();
+        var top = floorY - wh;
+        if (w.shakeT > 0) x += Math.sin(timeSec * 50) * 6 * (w.shakeT / 0.35);
+        // ground shadow
+        ctx.fillStyle = 'rgba(60,30,5,0.3)';
+        ctx.beginPath();
+        ctx.ellipse(x + th / 2, floorY + 7, th * 0.85, 6, 0, 0, 6.29);
+        ctx.fill();
+
+        ctx.save();
+        if (w.mat === 'paper') {
+          ctx.translate(x + th / 2, floorY);
+          ctx.rotate(Math.sin(timeSec * 2 + w.seed) * 0.012);
+          ctx.translate(-th / 2, -wh);
+        } else {
+          ctx.translate(x, top);
+        }
+        ctx.beginPath();
+        ctx.rect(0, 0, th, wh);
+        ctx.clip();
+        var r = rng(w.seed);
+        if (w.mat === 'paper') {
+          ctx.fillStyle = '#f8f3e3'; ctx.fillRect(0, 0, th, wh);
+          ctx.strokeStyle = 'rgba(160,145,110,0.6)'; ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(th / 2, 0); ctx.lineTo(th / 2, wh);
+          ctx.moveTo(0, 0); ctx.lineTo(th, wh);
+          ctx.moveTo(th, 0); ctx.lineTo(0, wh);
+          ctx.stroke();
+          ctx.fillStyle = 'rgba(0,0,0,0.06)'; ctx.fillRect(th - 5, 0, 5, wh);
+        } else if (w.mat === 'wood') {
+          ctx.fillStyle = '#9e6836'; ctx.fillRect(0, 0, th, wh);
+          var rows = 4, rh = wh / rows, i, j;
+          ctx.strokeStyle = 'rgba(70,42,16,0.75)'; ctx.lineWidth = 2;
+          ctx.beginPath();
+          for (i = 1; i < rows; i++) { ctx.moveTo(0, rh * i); ctx.lineTo(th, rh * i); }
+          ctx.stroke();
+          ctx.strokeStyle = 'rgba(80,50,20,0.35)'; ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          for (i = 0; i < 6; i++) {
+            var gy = r() * wh;
+            ctx.moveTo(0, gy);
+            for (j = 1; j <= 4; j++) ctx.quadraticCurveTo(th * (j - 0.5) / 4, gy + (r() - 0.5) * 5, th * j / 4, gy);
+          }
+          ctx.stroke();
+          ctx.fillStyle = 'rgba(70,42,16,0.5)';
+          for (i = 0; i < 2; i++) {
+            ctx.beginPath();
+            ctx.ellipse(r() * th, r() * wh, 3, 4.5, 0, 0, 6.29);
+            ctx.fill();
+          }
+        } else if (w.mat === 'brick') {
+          ctx.fillStyle = '#cbb39d'; ctx.fillRect(0, 0, th, wh);
+          var bh = wh / 7, bw = th / 2, row, col;
+          for (row = 0; row < 7; row++) {
+            var offx = row % 2 === 0 ? 0 : -bw / 2;
+            for (col = 0; col < 3; col++) {
+              var bx = offx + col * bw;
+              var shade = 0.92 + r() * 0.16;
+              ctx.fillStyle = 'rgb(' + Math.round(164 * shade) + ',' + Math.round(74 * shade) + ',' + Math.round(52 * shade) + ')';
+              ctx.fillRect(bx + 1.5, row * bh + 1.5, bw - 3, bh - 3);
+            }
+          }
+        } else if (w.mat === 'iron') {
+          var ig = ctx.createLinearGradient(0, 0, th, 0);
+          ig.addColorStop(0, '#5a6a84'); ig.addColorStop(0.5, '#46536b'); ig.addColorStop(1, '#39445a');
+          ctx.fillStyle = ig; ctx.fillRect(0, 0, th, wh);
+          ctx.save();
+          ctx.translate(th / 2, 0); ctx.rotate(0.5);
+          ctx.fillStyle = 'rgba(255,255,255,0.1)';
+          ctx.fillRect(-th * 0.2, -wh * 0.2, th * 0.24, wh * 1.4);
+          ctx.restore();
+          ctx.fillStyle = '#232c3d';
+          var n = Math.max(3, Math.round(wh / 52)), k;
+          for (k = 0; k < n; k++) {
+            var ry = (k + 0.5) * wh / n;
+            ctx.beginPath(); ctx.arc(5.5, ry, 2.6, 0, 6.29); ctx.fill();
+            ctx.beginPath(); ctx.arc(th - 5.5, ry, 2.6, 0, 6.29); ctx.fill();
+          }
+          ctx.fillStyle = 'rgba(255,255,255,0.35)';
+          ctx.beginPath(); ctx.arc(4.8, (0.5) * wh / n, 1, 0, 6.29); ctx.fill();
+        } else { // rock
+          var rg = ctx.createLinearGradient(0, 0, th, wh);
+          rg.addColorStop(0, '#9a9a94'); rg.addColorStop(1, '#74746e');
+          ctx.fillStyle = rg; ctx.fillRect(0, 0, th, wh);
+          ctx.fillStyle = 'rgba(255,255,255,0.1)';
+          ctx.beginPath();
+          ctx.moveTo(0, 0); ctx.lineTo(th, 0); ctx.lineTo(0, wh * (0.3 + r() * 0.2));
+          ctx.closePath(); ctx.fill();
+          ctx.strokeStyle = 'rgba(40,40,38,0.65)'; ctx.lineWidth = 1.8;
+          for (var c = 0; c < 3; c++) {
+            ctx.beginPath();
+            var cx0 = r() * th, cy0 = r() * wh * 0.4;
+            ctx.moveTo(cx0, cy0);
+            var segs = 3 + (r() * 3 | 0);
+            for (var s2 = 0; s2 < segs; s2++) {
+              cx0 += (r() - 0.5) * th * 0.5;
+              cy0 += wh * 0.12 * r() + 4;
+              ctx.lineTo(cx0, cy0);
+            }
+            ctx.stroke();
+          }
+        }
+        ctx.restore();
+
+        ctx.strokeStyle = 'rgba(40,22,8,0.4)';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(x + 1, top + 1, th - 2, wh - 2);
+
+        // strength chip (kept fully on screen; hidden while the wall itself
+        // is still off the right edge)
+        if (x < W - 2) {
+          var label = 'つよさ ' + Math.round(w.center);
+          ctx.font = '700 11px "M PLUS Rounded 1c", sans-serif';
+          var tw = ctx.measureText(label).width;
+          var cw = tw + 12, chh = 18;
+          var cxp = x + th / 2 - cw / 2, cyp = top + 8;
+          if (cxp < 4) cxp = 4;
+          if (cxp + cw > W - 4) cxp = W - 4 - cw;
+          ctx.fillStyle = 'rgba(255,250,238,0.94)';
+          roundRectPath(cxp, cyp, cw, chh, 9);
+          ctx.fill();
+          ctx.fillStyle = '#33241a';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(label, cxp + cw / 2, cyp + chh / 2 + 0.5);
+        }
+      }
+      function punchCurve(t) {
+        if (t < 0.35) { var u = t / 0.35; return 1 - Math.pow(1 - u, 3); }
+        if (t < 0.6) return 1;
+        var v = (t - 0.6) / 0.4;
+        return 1 - (v * v * (3 - 2 * v));
+      }
+      function drawFistShape(cx, cy, alpha) {
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.translate(cx, cy);
+        ctx.fillStyle = '#f2a56b';
+        ctx.strokeStyle = '#6b3d1c';
+        ctx.lineWidth = 3;
+        roundRectPath(-36, -30, 68, 62, 22);
+        ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = 'rgba(107,61,28,0.55)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(10, -25); ctx.quadraticCurveTo(15, 0, 10, 27);
+        ctx.moveTo(21, -22); ctx.quadraticCurveTo(25, 0, 21, 24);
+        ctx.stroke();
+        ctx.fillStyle = '#f2a56b';
+        ctx.strokeStyle = '#6b3d1c';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.ellipse(0, 25, 15, 9, -0.45, 0, 6.29);
+        ctx.fill(); ctx.stroke();
+        ctx.restore();
+      }
+      function drawFist() {
+        // Afterimages trail the fist at combo 5-9.
+        for (var gi = 0; gi < ghostFists.length; gi++) {
+          var gf = ghostFists[gi];
+          drawFistShape(gf.x, gf.y, 0.3 * (1 - gf.t / gf.life));
+        }
+        var ext = punch.active ? punchCurve(punch.t) * punch.ext : 0;
+        var recoilOff = -18 * punch.recoil;
+        var knockOff = -30 * crashKnock;
+        var cx = fistX + ext + recoilOff + knockOff;
+        var cy = fistY;
+        var glow = charging ? chargeVal / 100 : 0;
+        // Fist edge / glow track the gauge state, so the band position reads
+        // from the fist alone: blue below the band, green inside, orange over.
+        var edgeCol = '#6b3d1c';
+        var glowRGB = '255,205,90';
+        if (charging && wall) {
+          if (chargeVal > wall.high) { edgeCol = '#c2610f'; glowRGB = '224,123,36'; }
+          else if (chargeVal >= wall.low) { edgeCol = '#157347'; glowRGB = '34,180,90'; }
+          else { edgeCol = '#1f5fa8'; glowRGB = '46,124,214'; }
+        }
+
+        if (glow > 0 || state === 'wait') {
+          var ga = state === 'wait' ? 0.22 + 0.08 * Math.sin(timeSec * 3.2) : 0.18 + glow * 0.4;
+          var gr = ctx.createRadialGradient(cx, cy, 6, cx, cy, 58 + glow * 34);
+          gr.addColorStop(0, 'rgba(' + glowRGB + ',' + ga + ')');
+          gr.addColorStop(1, 'rgba(' + glowRGB + ',0)');
+          ctx.fillStyle = gr;
+          ctx.beginPath(); ctx.arc(cx, cy, 58 + glow * 34, 0, 6.29); ctx.fill();
+        }
+        // sleeve / arm
+        ctx.fillStyle = '#33415e';
+        ctx.fillRect(-24, cy - 17, cx - 8 + 24, 34);
+        ctx.fillStyle = '#f3e9d2';
+        ctx.fillRect(cx - 22, cy - 17, 7, 34);
+        ctx.fillStyle = '#f2a56b';
+        ctx.fillRect(cx - 15, cy - 13, 12, 26);
+
+        var pulse = state === 'wait' ? 1 + 0.05 * Math.sin(timeSec * 3.2) : 1;
+        // Tremble: ramps up while charging, peaks inside the band, and turns
+        // big and unstable the moment the charge passes the band.
+        var shAmp = 0;
+        if (charging) {
+          if (wall && chargeVal > wall.high) shAmp = 7.5 + Math.random() * 3.5;
+          else if (wall && chargeVal >= wall.low) shAmp = 5.2;
+          else shAmp = 0.6 + chargeVal * 0.04;
+        }
+        var ox = (Math.random() * 2 - 1) * shAmp;
+        var oy = (Math.random() * 2 - 1) * shAmp;
+        var fallY = fistFall * fistFall * 54;
+        ctx.save();
+        ctx.translate(cx + ox, cy + oy + fallY);
+        ctx.rotate(fistFall * 1.15);
+        ctx.globalAlpha = 1 - fistFall * 0.2;
+        ctx.scale(pulse, pulse);
+        // fist body
+        ctx.fillStyle = '#f2a56b';
+        ctx.strokeStyle = edgeCol;
+        ctx.lineWidth = 3;
+        roundRectPath(-36, -30, 68, 62, 22);
+        ctx.fill(); ctx.stroke();
+        // finger grooves
+        ctx.strokeStyle = 'rgba(107,61,28,0.55)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(10, -25); ctx.quadraticCurveTo(15, 0, 10, 27);
+        ctx.moveTo(21, -22); ctx.quadraticCurveTo(25, 0, 21, 24);
+        ctx.stroke();
+        // thumb
+        ctx.fillStyle = '#f2a56b';
+        ctx.strokeStyle = edgeCol;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.ellipse(0, 25, 15, 9, -0.45, 0, 6.29);
+        ctx.fill(); ctx.stroke();
+        // knuckle highlight
+        ctx.strokeStyle = 'rgba(255,225,190,0.8)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(-8, -14, 16, 3.4, 4.6);
+        ctx.stroke();
+        ctx.restore();
+      }
+      function drawSign() {
+        var bw = Math.min(W * 0.82, 330);
+        var bh = friendScore !== null ? 94 : 64;
+        var bx = (W - bw) / 2;
+        var by = H * 0.16;
+        ctx.strokeStyle = 'rgba(90,55,20,0.8)';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(bx + 26, 0); ctx.lineTo(bx + 26, by);
+        ctx.moveTo(bx + bw - 26, 0); ctx.lineTo(bx + bw - 26, by);
+        ctx.stroke();
+        ctx.fillStyle = '#8a5a28';
+        roundRectPath(bx, by, bw, bh, 10);
+        ctx.fill();
+        ctx.strokeStyle = '#5d3a14';
+        ctx.lineWidth = 3;
+        roundRectPath(bx, by, bw, bh, 10);
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,235,190,0.25)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(bx + 12, by + bh / 2); ctx.lineTo(bx + bw - 12, by + bh / 2);
+        ctx.stroke();
+        ctx.fillStyle = '#fff3d6';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = '800 19px "M PLUS Rounded 1c", sans-serif';
+        ctx.fillText('長押しでためて、', W / 2, by + 20);
+        ctx.fillText('はなしてパンチ！', W / 2, by + 45);
+        if (friendScore !== null) {
+          ctx.fillStyle = '#ffd34d';
+          ctx.font = '800 17px "M PLUS Rounded 1c", sans-serif';
+          ctx.fillText('友達は' + friendScore + '枚！超えられる？', W / 2, by + 72);
+        }
+      }
+      function drawBounceHint() {
+        // After a bounce the wall is pushed back and can be retried: show a
+        // speech bubble next to it with an arrow pointing at the wall.
+        var wx = wallX();
+        var top = floorY - wallHeight();
+        var alpha = Math.min(1, bounceHint / 0.3);
+        var bob = Math.sin(timeSec * 6) * 3;
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, alpha);
+        ctx.font = '800 15px "M PLUS Rounded 1c", sans-serif';
+        var label = 'もう一撃！';
+        var tw = ctx.measureText(label).width;
+        var bw = tw + 22, bh = 30;
+        var bx = wx - bw - 30 + bob;
+        if (bx < 6) bx = 6;
+        // Sit beside the wall's upper body, NOT above its top edge: judgement
+        // popups spawn just above the wall and rise through that band, so the
+        // bubble stays vertically clear of them.
+        var by = top + wallHeight() * 0.28;
+        if (by + bh > floorY - 10) by = floorY - 10 - bh;
+        if (by < 58) by = 58;
+        // bubble body
+        ctx.fillStyle = 'rgba(255,250,238,0.97)';
+        roundRectPath(bx, by, bw, bh, 12);
+        ctx.fill();
+        ctx.strokeStyle = '#b3541e';
+        ctx.lineWidth = 2;
+        roundRectPath(bx, by, bw, bh, 12);
+        ctx.stroke();
+        // tail pointing right, toward the wall
+        ctx.fillStyle = 'rgba(255,250,238,0.97)';
+        ctx.beginPath();
+        ctx.moveTo(bx + bw - 3, by + bh / 2 - 6);
+        ctx.lineTo(bx + bw + 10, by + bh / 2 + 3);
+        ctx.lineTo(bx + bw - 3, by + bh / 2 + 9);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#7a2d08';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, bx + bw / 2, by + bh / 2 + 1);
+        // arrow from the bubble across to the wall face at bubble height
+        var ax0 = bx + bw + 13, ay0 = by + bh / 2 + 3;
+        var ax1 = wx - 5, ay1 = by + bh / 2 + 3;
+        var ang = Math.atan2(ay1 - ay0, ax1 - ax0);
+        ctx.strokeStyle = '#d9481f';
+        ctx.lineWidth = 4;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(ax0, ay0);
+        ctx.lineTo(ax1, ay1);
+        ctx.stroke();
+        ctx.fillStyle = '#d9481f';
+        ctx.beginPath();
+        ctx.moveTo(ax1, ay1);
+        ctx.lineTo(ax1 - 12 * Math.cos(ang - 0.42), ay1 - 12 * Math.sin(ang - 0.42));
+        ctx.lineTo(ax1 - 12 * Math.cos(ang + 0.42), ay1 - 12 * Math.sin(ang + 0.42));
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+      function drawPopups() {
+        for (var i = 0; i < popups.length; i++) {
+          var p = popups[i];
+          var t = p.t / p.life;
+          var scaleIn = Math.min(1, p.t * 5);
+          var sc = 1 + 2.2 * Math.pow(1 - scaleIn, 3) * 0.4 + (scaleIn < 1 ? (1 - scaleIn) * 0.6 : 0);
+          var alpha = t > 0.65 ? 1 - (t - 0.65) / 0.35 : 1;
+          ctx.save();
+          ctx.font = '800 ' + p.size + 'px "M PLUS Rounded 1c", sans-serif';
+          var textW = ctx.measureText(p.text).width;
+          // Cap the pop-in scale by the screen width: text width x scale
+          // (plus an 8px margin on each side) must never exceed W, or the
+          // widest labels clip at the right edge during the first frames.
+          var maxSc = textW > 0 ? (W - 16) / textW : sc;
+          if (sc > maxSc) sc = Math.max(0.2, maxSc);
+          // Clamp the popup center so the whole text stays on screen even
+          // when the wall is at (or beyond) the right edge.
+          var halfW = textW / 2 * sc + 8;
+          var px = Math.max(halfW, Math.min(p.x, W - halfW));
+          ctx.translate(px, p.y - t * 42 - (p.lane || 0) * 46);
+          ctx.scale(sc, sc);
+          ctx.globalAlpha = Math.max(0, alpha);
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.lineWidth = 6;
+          ctx.strokeStyle = p.stroke;
+          ctx.strokeText(p.text, 0, 0);
+          ctx.fillStyle = p.fill;
+          ctx.fillText(p.text, 0, 0);
+          ctx.restore();
+        }
+      }
+      function drawPierceGhost(g) {
+        // The just-broken wall, held for ~140ms: the fist has passed through
+        // and cracks race from the impact point out to the edges.
+        var prog = Math.min(1, g.t / g.life);
+        var top = floorY - g.wh;
+        var cxp = g.x + g.th / 2, cyp = fistY;
+        ctx.save();
+        ctx.globalAlpha = 1 - prog * 0.55;
+        ctx.fillStyle = MAT_COLORS[g.mat][1];
+        ctx.fillRect(g.x, top, g.th, g.wh);
+        ctx.strokeStyle = 'rgba(30,16,4,0.9)';
+        ctx.lineWidth = 2.2;
+        ctx.lineCap = 'round';
+        var r = rng(g.seed + 77);
+        var maxLen = Math.max(g.th, g.wh) * 0.62;
+        for (var k = 0; k < 7; k++) {
+          var ang = (k / 7) * 6.283 + r() * 0.5;
+          var len = maxLen * prog * (0.55 + r() * 0.6);
+          var mx = cxp + Math.cos(ang) * len * 0.55, my = cyp + Math.sin(ang) * len * 0.55;
+          ctx.beginPath();
+          ctx.moveTo(cxp, cyp);
+          ctx.lineTo(mx, my);
+          ctx.lineTo(cxp + Math.cos(ang) * len, cyp + Math.sin(ang) * len);
+          ctx.stroke();
+        }
+        // the hole the fist made
+        ctx.fillStyle = 'rgba(30,16,4,0.55)';
+        ctx.beginPath();
+        ctx.ellipse(cxp, cyp, 7 + prog * 7, 10 + prog * 9, 0, 0, 6.29);
+        ctx.fill();
+        ctx.restore();
+      }
+      function render() {
+        ctx.save();
+        if (shake > 0) ctx.translate((Math.random() * 2 - 1) * shake, (Math.random() * 2 - 1) * shake * 0.7);
+        drawBackground();
+        drawFloor();
+        if (wall) {
+          var wx = state === 'wait' ? W - wallThick(wall) - 14 : wallX();
+          drawWallBody(wall, wx);
+        }
+        for (var pi = 0; pi < pierceGhosts.length; pi++) drawPierceGhost(pierceGhosts[pi]);
+        // shockwave rings
+        for (var i = 0; i < rings.length; i++) {
+          var rg2 = rings[i];
+          ctx.strokeStyle = 'rgba(255,240,200,' + (1 - rg2.t) * 0.85 + ')';
+          ctx.lineWidth = (rg2.big ? 8 : 4) - rg2.t * 3;
+          ctx.beginPath(); ctx.arc(rg2.x, rg2.y, rg2.r, 0, 6.29); ctx.stroke();
+        }
+        // full-screen shockwave at combo >= 10
+        if (screenWave) {
+          var swR = screenWave.t * Math.max(W, H) * 1.05;
+          ctx.strokeStyle = 'rgba(255,215,120,' + (1 - screenWave.t) * 0.8 + ')';
+          ctx.lineWidth = 10 * (1 - screenWave.t) + 2;
+          ctx.beginPath(); ctx.arc(screenWave.x, screenWave.y, swR, 0, 6.29); ctx.stroke();
+          ctx.strokeStyle = 'rgba(255,240,200,' + (1 - screenWave.t) * 0.5 + ')';
+          ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.arc(screenWave.x, screenWave.y, swR * 0.82, 0, 6.29); ctx.stroke();
+        }
+        // particles
+        for (var j = 0; j < particles.length; j++) {
+          var p = particles[j];
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.globalAlpha = Math.max(0, 1 - p.t / p.life);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          ctx.restore();
+        }
+        drawFist();
+        // ring burst around the fist when the charge enters the JUST band
+        for (var ei = 0; ei < entryRings.length; ei++) {
+          var er = entryRings[ei];
+          ctx.strokeStyle = 'rgba(46,204,113,' + (1 - er.t) * 0.9 + ')';
+          ctx.lineWidth = 3.5 - er.t * 2;
+          ctx.beginPath(); ctx.arc(fistX, fistY, 26 + er.t * 42, 0, 6.29); ctx.stroke();
+        }
+        if (bounceHint > 0 && wall && state === 'play') drawBounceHint();
+        if (state === 'wait') drawSign();
+        drawPopups();
+        ctx.restore();
+        if (edgeGlow > 0) {
+          var eg = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.34, W / 2, H / 2, Math.max(W, H) * 0.7);
+          eg.addColorStop(0, 'rgba(255,138,42,0)');
+          eg.addColorStop(1, 'rgba(255,120,30,' + edgeGlow * 0.5 + ')');
+          ctx.fillStyle = eg;
+          ctx.fillRect(0, 0, W, H);
+        }
+        if (redFlash > 0) {
+          var vg = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.32, W / 2, H / 2, Math.max(W, H) * 0.72);
+          vg.addColorStop(0, 'rgba(220,40,30,0)');
+          vg.addColorStop(1, 'rgba(220,40,30,' + redFlash * 0.5 + ')');
+          ctx.fillStyle = vg;
+          ctx.fillRect(0, 0, W, H);
+        }
+        if (whiteFlashT > 0) {
+          // Single 40ms flash per JUST — brief and never repeated, so it
+          // stays well clear of photosensitivity strobing thresholds.
+          ctx.fillStyle = 'rgba(255,255,255,' + (whiteFlashT / 0.04) * 0.5 + ')';
+          ctx.fillRect(0, 0, W, H);
+        }
+      }
+
+      /* ================= Main loop ================= */
+      function frame(ts) {
+        requestAnimationFrame(frame);
+        if (!lastTs) { lastTs = ts; render(); return; }
+        var dt = (ts - lastTs) / 1000;
+        lastTs = ts;
+        if (dt < 0) dt = 0;
+        if (dt > 0.05) dt = 0.05;
+        timeSec += dt;
+        if (hitstop > 0) {
+          hitstop -= dt;
+          render();
+          return;
+        }
+        update(dt);
+        render();
+      }
+
+      resize();
+      spawnWall();
+      updateHUD();
+      updateGauge();
+      requestAnimationFrame(frame);
+    </script>
+  <style>
+html{overflow-y:auto !important;overflow-x:hidden !important}body{overflow-y:visible !important;overflow-x:hidden !important}#app{position:relative !important;height:100dvh !important}html,body{touch-action:auto !important}#app{touch-action:none}
+.seo-desc{max-width:720px;margin:0 auto;padding:30px 20px 56px;background:#ffffff;color:#333333;font-size:15px;line-height:1.85;border-top:2px solid #eeeeee;text-align:left}
+.seo-desc h2{font-size:20px;margin:0 0 12px;color:#222222}
+.seo-desc h3{font-size:16px;margin:22px 0 8px;color:#222222}
+.seo-desc p{margin:0 0 10px}
+.seo-desc ul{margin:0 0 10px;padding-left:1.3em}
+.seo-desc a{color:#2563eb}
+</style>
+<section class="seo-desc" aria-label="ゲーム紹介">
+<h2>ぶち抜けパンチについて</h2>
+<p>長押しで力を溜め、離した瞬間の強さで壁をぶち抜く、1ボタンアクションです。壁は紙→木→レンガ→鉄→岩と硬くなり、抜くたびに次の壁が迫ります。ライフは3つ。JUSTを連続で決めるとコンボで音が上がっていき、結果は認定証として画像でシェアできます。</p>
+<h3>遊び方</h3>
+<p>画面を長押しするとゲージが溜まります。ゲージがJUST帯に入った瞬間に指を離すと、壁をきれいにぶち抜けます。弱すぎるとはね返され、力みすぎてもライフが減ります。10枚で「見習い拳」、30枚で「壁割り職人」、50枚で「鉄壁破り」、100枚で「月まで届く拳」の称号が付きます。</p>
+<h3>スコアとコツ</h3>
+<p>最初の紙の壁はJUST帯が広いので、まず「今だ！」の合図とゲージの動きを覚えるのが近道です。コンボが伸びるほど破壊演出と音が派手になりますが、帯は少しずつ狭くなります。シェアURLには自分の枚数が入るので、友達に送ると相手の画面に「友達は○枚！超えられる？」と表示されます。</p>
+<h3>ほかのゲーム</h3>
+<ul>
+<li><a href="/shachiku/">合体社畜ライフ</a></li>
+<li><a href="/desk/">デスクタワー</a></li>
+<li><a href="/gyoza/">一粒入魂！餃子キャッチ</a></li>
+<li><a href="/boss/">上司、発射します。</a></li>
+<li><a href="/domino/">ドミノアート</a></li>
+<li><a href="/penguin/">ペンギンすべり</a></li>
+</ul>
+<p><a href="/">← つくしゲーム トップへ戻る</a></p>
+</section>
+  </body>
+</html>
