@@ -1,0 +1,1483 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="data:," />
+    <title>ガラス粉砕ローリング | tsukushigame.com</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@500;700;900&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        --bg: #070b14;
+        --bg2: #0d1526;
+        --panel: rgba(10, 18, 34, 0.72);
+        --veil: rgba(4, 8, 16, 0.62);
+        --ink: #eef4fb;
+        --ink-dim: #9db2c8;
+        --glass: #7fd4ff;
+        --glass-deep: #2e7fb8;
+        --gold: #ffd34d;
+        --gold-deep: #d99a16;
+        --danger: #ff5a5a;
+        --accent: #39c2ff;
+        --radius: 14px;
+      }
+      * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+      html, body { height: 100%; }
+      body {
+        margin: 0;
+        background: radial-gradient(120% 90% at 50% 0%, var(--bg2) 0%, var(--bg) 62%);
+        color: var(--ink);
+        font-family: "Noto Sans JP", "Hiragino Kaku Gothic ProN", system-ui, sans-serif;
+        overflow: hidden;
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      #app {
+        height: 100dvh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: max(env(safe-area-inset-top, 0px), 10px) 12px max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+        max-width: 430px;
+        margin: 0 auto;
+        width: 100%;
+      }
+      .screen { display: flex; flex-direction: column; width: 100%; flex: 1; min-height: 0; }
+      [hidden] { display: none !important; }
+      .num { font-variant-numeric: tabular-nums; }
+
+      /* ---------- global mute ---------- */
+      #btnMuteGlobal {
+        position: fixed;
+        top: max(env(safe-area-inset-top, 0px), 10px);
+        right: max(env(safe-area-inset-right, 0px), 12px);
+        z-index: 40;
+      }
+      .icon-btn {
+        width: 44px; height: 44px; min-width: 44px; min-height: 44px;
+        border-radius: 50%;
+        border: 1px solid rgba(127, 212, 255, 0.35);
+        background: var(--veil);
+        color: var(--ink);
+        display: inline-flex; align-items: center; justify-content: center;
+        cursor: pointer; padding: 0;
+      }
+      .icon-btn:active { transform: scale(0.94); }
+      .icon-btn svg { width: 22px; height: 22px; }
+
+      /* ---------- start screen ---------- */
+      #screen-start { align-items: center; justify-content: center; text-align: center; gap: 14px; padding-bottom: 24px; }
+      .game-title {
+        font-size: 40px; font-weight: 900; line-height: 1.18; margin: 0;
+        letter-spacing: 0.02em;
+        background: linear-gradient(180deg, #dff4ff 20%, var(--glass) 55%, var(--glass-deep) 100%);
+        -webkit-background-clip: text; background-clip: text; color: transparent;
+        text-shadow: none;
+        filter: drop-shadow(0 4px 14px rgba(57, 194, 255, 0.25));
+      }
+      .challenge-line {
+        margin: 0; font-size: 17px; font-weight: 700; color: var(--gold);
+        background: rgba(255, 211, 77, 0.1); border: 1px solid rgba(255, 211, 77, 0.4);
+        padding: 8px 16px; border-radius: 999px;
+      }
+      .tagline { font-size: 19px; font-weight: 700; margin: 0; line-height: 1.5; }
+      .subline { font-size: 14px; color: var(--ink-dim); margin: 0; }
+      .guide { width: 150px; height: 118px; margin: 2px auto; }
+      .guide .phone { transform-origin: 75px 62px; animation: tiltPhone 2.6s ease-in-out infinite; }
+      .guide .balldot { animation: rollBall 2.6s ease-in-out infinite; }
+      .guide .arrow { animation: arrowPulse 2.6s ease-in-out infinite; }
+      .guide .arrow.r { animation-delay: 1.3s; }
+      @keyframes tiltPhone {
+        0%, 100% { transform: rotate(-11deg); }
+        50% { transform: rotate(11deg); }
+      }
+      @keyframes rollBall {
+        0%, 100% { transform: translateX(-17px); }
+        50% { transform: translateX(17px); }
+      }
+      @keyframes arrowPulse {
+        0%, 45%, 100% { opacity: 0.25; }
+        10%, 35% { opacity: 1; }
+      }
+      .btn {
+        display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+        min-height: 52px; padding: 12px 26px;
+        border-radius: 999px; border: none; cursor: pointer;
+        font-family: inherit; font-size: 18px; font-weight: 900;
+        text-decoration: none; color: var(--ink);
+      }
+      .btn:active { transform: scale(0.97); }
+      .btn-primary {
+        background: linear-gradient(180deg, #5fd0ff, #1d8fd0);
+        color: #04121f;
+        box-shadow: 0 8px 22px rgba(57, 194, 255, 0.35), inset 0 1px 0 rgba(255,255,255,0.55);
+        width: min(320px, 88%);
+      }
+      .btn-secondary {
+        background: rgba(127, 212, 255, 0.08);
+        border: 1.5px solid rgba(127, 212, 255, 0.5);
+        color: var(--ink);
+        width: min(320px, 88%);
+      }
+      .btn-gold {
+        background: linear-gradient(180deg, #ffe27a, var(--gold-deep));
+        color: #241a02;
+        box-shadow: 0 8px 22px rgba(255, 211, 77, 0.3), inset 0 1px 0 rgba(255,255,255,0.6);
+        width: min(320px, 88%);
+      }
+      .start-buttons { display: flex; flex-direction: column; gap: 12px; align-items: center; width: 100%; margin-top: 4px; }
+
+      /* ---------- game screen ---------- */
+      #screen-game { gap: 8px; }
+      .hud {
+        background: var(--veil);
+        border: 1px solid rgba(127, 212, 255, 0.18);
+        border-radius: var(--radius);
+        padding: 8px 60px 8px 12px;
+        display: flex; align-items: center; gap: 10px;
+      }
+      .hud-block { display: flex; flex-direction: column; line-height: 1.1; }
+      .hud-block .lbl { font-size: 11px; font-weight: 700; color: var(--ink-dim); letter-spacing: 0.08em; }
+      .hud-block .val { font-size: 26px; font-weight: 900; }
+      .hud-time { margin-left: auto; text-align: right; }
+      .hud-time .val { font-size: 28px; }
+      .hud-time.danger .val { color: var(--danger); }
+      .hud-combo { text-align: right; min-width: 86px; }
+      .hud-combo .val { font-size: 22px; color: var(--glass); }
+      .hud-combo .mult { font-size: 13px; font-weight: 900; color: var(--gold); margin-left: 4px; }
+      .hud.fever .hud-combo .val { color: var(--gold); }
+      .gauge-wrap { display: flex; flex-direction: column; gap: 4px; }
+      .gauge {
+        height: 6px; border-radius: 999px; background: rgba(255,255,255,0.12); overflow: hidden;
+      }
+      .gauge > div { height: 100%; width: 0%; border-radius: 999px; }
+      #graceBar { background: linear-gradient(90deg, var(--glass-deep), var(--glass)); transition: width 60ms linear; }
+      #feverBar { background: linear-gradient(90deg, var(--gold-deep), var(--gold)); }
+      .gauge.fever-gauge { height: 4px; }
+      .notice {
+        margin: 0; min-height: 20px; font-size: 13px; font-weight: 700; color: var(--gold);
+        text-align: center; line-height: 20px;
+      }
+      .stage-wrap {
+        position: relative; flex: 1; min-height: 0;
+        display: flex; align-items: center; justify-content: center;
+      }
+      canvas#game {
+        display: block; border-radius: var(--radius);
+        box-shadow: 0 14px 34px rgba(0,0,0,0.55), inset 0 0 0 1px rgba(127,212,255,0.14);
+        touch-action: none;
+      }
+      .overlay-center {
+        position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+        pointer-events: none; text-align: center;
+      }
+      #countNum {
+        font-size: 92px; font-weight: 900; color: #fff;
+        text-shadow: 0 6px 30px rgba(57,194,255,0.65), 0 2px 0 rgba(0,0,0,0.4);
+      }
+      #goText {
+        font-size: 56px; font-weight: 900; color: var(--gold);
+        text-shadow: 0 6px 30px rgba(255,211,77,0.6);
+        opacity: 0; transition: opacity 120ms ease;
+      }
+      #landscapeOverlay {
+        position: absolute; inset: 0; z-index: 5;
+        background: rgba(4, 8, 16, 0.86); border-radius: var(--radius);
+        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+        font-size: 18px; font-weight: 900; padding: 20px; text-align: center;
+      }
+      #landscapeOverlay svg { animation: tiltPhone 2.2s ease-in-out infinite; transform-origin: center; }
+      #feverBanner {
+        position: absolute; top: 12px; left: 50%; transform: translateX(-50%);
+        background: linear-gradient(180deg, #ffe27a, var(--gold-deep)); color: #241a02;
+        font-weight: 900; font-size: 16px; padding: 6px 18px; border-radius: 999px;
+        box-shadow: 0 6px 18px rgba(255, 211, 77, 0.45); pointer-events: none; z-index: 4;
+      }
+
+      /* ---------- result screen ---------- */
+      #screen-result { align-items: center; justify-content: center; text-align: center; gap: 12px; padding-bottom: 20px; overflow-y: auto; }
+      .result-score-lbl { font-size: 13px; font-weight: 700; color: var(--ink-dim); letter-spacing: 0.14em; margin: 0; }
+      .result-score { font-size: 64px; font-weight: 900; line-height: 1; margin: 0; }
+      .result-title {
+        font-size: 24px; font-weight: 900; color: var(--glass); margin: 0;
+      }
+      .result-next { font-size: 14px; color: var(--ink-dim); margin: 0; }
+      .stat-grid {
+        display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+        width: min(340px, 92%);
+      }
+      .stat-cell {
+        background: var(--panel); border: 1px solid rgba(127,212,255,0.16);
+        border-radius: 12px; padding: 10px 6px;
+      }
+      .stat-cell .sv { font-size: 24px; font-weight: 900; display: block; line-height: 1.15; }
+      .stat-cell .sl { font-size: 12px; font-weight: 700; color: var(--ink-dim); }
+      .share-row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; width: min(340px, 94%); }
+      .btn-share {
+        flex: 1 1 30%; min-height: 48px; padding: 10px 4px; font-size: 14px;
+        background: rgba(127,212,255,0.08); border: 1.5px solid rgba(127,212,255,0.4);
+        border-radius: 12px; white-space: nowrap;
+      }
+      .copy-feedback { font-size: 13px; font-weight: 700; color: var(--gold); min-height: 18px; margin: 0; }
+      .text-btn {
+        background: none; border: none; color: var(--ink-dim); font-family: inherit;
+        font-size: 14px; font-weight: 700; min-height: 44px; padding: 10px 16px; cursor: pointer;
+        text-decoration: underline; text-underline-offset: 3px;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .guide .phone, .guide .balldot, .guide .arrow, #landscapeOverlay svg { animation: none; }
+      }
+    
+      /* ---------- サイト公開用レイアウト ---------- */
+      html { overflow-y: auto !important; overflow-x: hidden !important; }
+      body { overflow-y: visible !important; overflow-x: hidden !important; height: auto !important; display: block !important; touch-action: auto !important; }
+      #app { position: relative; }
+      #btnMuteGlobal { position: absolute; }
+      .stage-wrap, canvas#game { touch-action: none; }
+      .seo-desc{max-width:720px;margin:0 auto;padding:30px 20px 56px;background:#ffffff;color:#333333;font-size:15px;line-height:1.85;border-top:2px solid #eeeeee;text-align:left}
+      .seo-desc h2{font-size:20px;margin:0 0 12px;color:#222222}
+      .seo-desc h3{font-size:16px;margin:22px 0 8px;color:#222222}
+      .seo-desc p{margin:0 0 10px}
+      .seo-desc ul{margin:0 0 10px;padding-left:1.3em}
+      .seo-desc a{color:#2563eb}
+    </style>
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="つくしゲーム" />
+    <meta property="og:title" content="ガラス粉砕ローリング｜つくしゲーム" />
+    <meta property="og:description" content="スマホを傾けると重力が変わり、鉄球が転がってガラスの塔を粉々に壊す45秒ゲーム。コンボで音が高く澄み、金塔を壊すとフィーバー。センサーでもタッチでも遊べる無料ゲームです。" />
+    <meta name="description" content="傾けて鉄球を転がし、ガラスの塔を粉砕する無料アクションゲーム。45秒で何個壊せるか競い、コンボで「キン」と音が上がり、金塔でフィーバー。称号とシェア付き。" />
+    <meta property="og:url" content="https://tsukushigame.com/glass/" />
+    <meta property="og:image" content="https://tsukushigame.com/glass/image.jpeg?v=1" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta name="twitter:image" content="https://tsukushigame.com/glass/image.jpeg?v=1" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="canonical" href="https://tsukushigame.com/glass/" />
+
+  </head>
+  <body>
+    <button id="btnMuteGlobal" class="icon-btn" type="button" aria-label="音声のオンとオフを切り替える"></button>
+
+    <div id="app">
+      <!-- ======= START ======= -->
+      <section id="screen-start" class="screen">
+        <h1 class="game-title">ガラス粉砕<br />ローリング</h1>
+        <p class="challenge-line num" id="challengeLine" hidden></p>
+
+        <svg class="guide" viewBox="0 0 150 118" aria-hidden="true">
+          <path class="arrow" d="M18 30 A 46 46 0 0 1 44 8" fill="none" stroke="#7fd4ff" stroke-width="4" stroke-linecap="round"/>
+          <path class="arrow" d="M44 8 l-11 1 l6 10 z" fill="#7fd4ff"/>
+          <path class="arrow r" d="M132 30 A 46 46 0 0 0 106 8" fill="none" stroke="#7fd4ff" stroke-width="4" stroke-linecap="round"/>
+          <path class="arrow r" d="M106 8 l11 1 l-6 10 z" fill="#7fd4ff"/>
+          <g class="phone">
+            <rect x="52" y="14" width="46" height="88" rx="9" fill="rgba(127,212,255,0.08)" stroke="#7fd4ff" stroke-width="3"/>
+            <rect x="59" y="26" width="32" height="52" rx="4" fill="rgba(127,212,255,0.13)"/>
+            <g class="balldot">
+              <circle cx="75" cy="52" r="8" fill="#2b2f36"/>
+              <circle cx="72" cy="49" r="2.6" fill="#cfd8e3"/>
+            </g>
+            <rect x="66" y="86" width="18" height="5" rx="2.5" fill="#7fd4ff" opacity="0.6"/>
+          </g>
+        </svg>
+
+        <p class="tagline">傾けて転がし、ガラスの塔を粉々に壊せ</p>
+        <p class="subline">45秒で何個壊せるか勝負。コンボを繋ぐと金の塔が現れる</p>
+
+        <div class="start-buttons">
+          <button id="btnSensor" class="btn btn-primary" type="button">センサーで遊ぶ</button>
+          <button id="btnTouch" class="btn btn-secondary" type="button">タッチで遊ぶ</button>
+        </div>
+      </section>
+
+      <!-- ======= GAME ======= -->
+      <section id="screen-game" class="screen" hidden>
+        <div class="hud" id="hud">
+          <div class="hud-block">
+            <span class="lbl">スコア</span>
+            <span class="val num" id="hudScore">0</span>
+          </div>
+          <div class="hud-block hud-combo">
+            <span class="lbl">コンボ</span>
+            <span><span class="val num" id="hudCombo">0</span><span class="mult num" id="hudMult"></span></span>
+          </div>
+          <div class="hud-block hud-time" id="hudTimeBlock">
+            <span class="lbl">残り時間</span>
+            <span class="val num" id="hudTime">45</span>
+          </div>
+          <button id="btnRecal" class="icon-btn" type="button" aria-label="傾きの基準を取り直す" hidden>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+          </button>
+        </div>
+        <div class="gauge-wrap">
+          <div class="gauge"><div id="graceBar"></div></div>
+          <div class="gauge fever-gauge"><div id="feverBar"></div></div>
+        </div>
+        <p class="notice" id="notice"></p>
+        <div class="stage-wrap" id="stageWrap">
+          <canvas id="game" width="390" height="560"></canvas>
+          <div class="overlay-center"><span id="countNum" class="num"></span></div>
+          <div class="overlay-center"><span id="goText">GO!</span></div>
+          <div id="feverBanner" hidden>フィーバー！</div>
+          <div id="landscapeOverlay" hidden>
+            <svg width="54" height="80" viewBox="0 0 54 80"><rect x="4" y="4" width="46" height="72" rx="8" fill="none" stroke="#7fd4ff" stroke-width="3"/><circle cx="27" cy="66" r="3.5" fill="#7fd4ff"/></svg>
+            <span>縦向きに戻すと再開します</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ======= RESULT ======= -->
+      <section id="screen-result" class="screen" hidden>
+        <p class="result-score-lbl">スコア</p>
+        <p class="result-score num" id="resScore">0</p>
+        <p class="result-title" id="resTitle">称号『見習い破壊工』</p>
+        <p class="result-next num" id="resNext">次の称号『ガラス割り職人』まであと 70 点</p>
+        <div class="stat-grid">
+          <div class="stat-cell"><span class="sv num" id="resBroken">0</span><span class="sl">粉砕した塔</span></div>
+          <div class="stat-cell"><span class="sv num" id="resCombo">0</span><span class="sl">最大コンボ</span></div>
+          <div class="stat-cell"><span class="sv num" id="resGold">0</span><span class="sl">金塔破壊</span></div>
+          <div class="stat-cell"><span class="sv num" id="resChain">0</span><span class="sl">連鎖破壊</span></div>
+        </div>
+        <button id="btnRetry" class="btn btn-gold" type="button">もう一度遊ぶ</button>
+        <div class="share-row">
+          <a id="shareX" class="btn btn-share" href="#" target="_blank" rel="noopener">Xでシェア</a>
+          <a id="shareLine" class="btn btn-share" href="#" target="_blank" rel="noopener">LINEでシェア</a>
+          <button id="btnCopy" class="btn btn-share" type="button">コピー</button>
+          <button id="btnNativeShare" class="btn btn-share" type="button" hidden>共有する</button>
+        </div>
+        <p class="copy-feedback" id="copyFeedback"></p>
+        <button id="btnBackStart" class="text-btn" type="button">タイトルに戻る</button>
+        <a class="text-btn" href="/" style="display:inline-flex;align-items:center;text-decoration:underline;">ポータルに戻る</a>
+      </section>
+    </div>
+
+    <script>
+      "use strict";
+      /* ================= constants (spec) ================= */
+      var W = 390, H = 560;
+      var DT = 1 / 120;
+      var GAME_TIME = 45;
+      var GRAV_MAX = 1500;
+      var FRICTION_FRAME = 0.985;           // per 60fps frame
+      var MAX_SPEED = 620, MAX_SPEED_FEVER = 800;
+      var WALL_REST = 0.6;
+      var BREAK_SLOW = 0.85;
+      var BALL_R = 14, BALL_R_FEVER = 20;
+      var HARD_MIN_SPEED = 340;
+      var HARD_BOUNCE_KEEP = 0.55, HARD_MIN_EXIT = 140;
+      var CHAIN_RADIUS = 95;
+      var RESPAWN_MIN_BALL = 180, RESPAWN_MIN_WALL = 55;
+      var GOLD_MIN_DIST = 150, GOLD_MAX_DIST = 260;
+      var FEVER_TIME = 5;
+      var GOLD_FIRST = 10, GOLD_EVERY = 12;
+      var REDUCED = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      var TITLES = [
+        { min: 0,   name: "見習い破壊工" },
+        { min: 70,  name: "ガラス割り職人" },
+        { min: 160, name: "粉砕ローラー" },
+        { min: 240, name: "破壊の鉄球使い" },
+        { min: 320, name: "摩天楼クラッシャー" },
+        { min: 410, name: "砕界の覇者" }
+      ];
+      var DIMS = {
+        normal: { w: 28, h: 42 },
+        tall:   { w: 22, h: 84 },
+        hard:   { w: 28, h: 48 },
+        gold:   { w: 28, h: 48 }
+      };
+
+      /* ================= dom ================= */
+      function $(id) { return document.getElementById(id); }
+      var scrStart = $("screen-start"), scrGame = $("screen-game"), scrResult = $("screen-result");
+      var canvas = $("game"), ctx = canvas.getContext("2d");
+      var stageWrap = $("stageWrap");
+      var hudScore = $("hudScore"), hudCombo = $("hudCombo"), hudMult = $("hudMult"),
+          hudTime = $("hudTime"), hudTimeBlock = $("hudTimeBlock"), hud = $("hud");
+      var graceBar = $("graceBar"), feverBar = $("feverBar"), noticeEl = $("notice");
+      var countNum = $("countNum"), goText = $("goText"), feverBanner = $("feverBanner");
+      var landscapeOverlay = $("landscapeOverlay");
+      var btnRecal = $("btnRecal"), btnMute = $("btnMuteGlobal");
+
+      /* ================= audio ================= */
+      var actx = null, masterGain = null, noiseBuf = null, muted = false;
+      var ICON_SND_ON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.4 5.6a9 9 0 0 1 0 12.8"/></svg>';
+      var ICON_SND_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"/><line x1="16" y1="9" x2="22" y2="15"/><line x1="22" y1="9" x2="16" y2="15"/></svg>';
+      function drawMuteIcon() { btnMute.innerHTML = muted ? ICON_SND_OFF : ICON_SND_ON; }
+      drawMuteIcon();
+      btnMute.addEventListener("click", function () {
+        muted = !muted;
+        if (masterGain) masterGain.gain.value = muted ? 0 : 0.9;
+        drawMuteIcon();
+      });
+      function unlockAudio() {
+        if (!actx) {
+          try {
+            var AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return;
+            actx = new AC();
+            masterGain = actx.createGain();
+            masterGain.gain.value = muted ? 0 : 0.9;
+            masterGain.connect(actx.destination);
+            var len = Math.floor(actx.sampleRate * 0.3);
+            noiseBuf = actx.createBuffer(1, len, actx.sampleRate);
+            var d = noiseBuf.getChannelData(0);
+            for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+          } catch (e) { actx = null; }
+        }
+        if (actx && actx.state === "suspended") actx.resume();
+      }
+      function tone(freq, t0, dur, type, vol, slideTo) {
+        if (!actx || muted) return;
+        var o = actx.createOscillator(), g = actx.createGain();
+        o.type = type; o.frequency.setValueAtTime(freq, t0);
+        if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
+        g.gain.setValueAtTime(vol, t0);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+        o.connect(g); g.connect(masterGain);
+        o.start(t0); o.stop(t0 + dur + 0.02);
+      }
+      function noiseHit(t0, dur, freq, vol) {
+        if (!actx || muted || !noiseBuf) return;
+        var src = actx.createBufferSource(); src.buffer = noiseBuf;
+        src.playbackRate.value = 0.9 + Math.random() * 0.3;
+        var f = actx.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = freq; f.Q.value = 0.9;
+        var g = actx.createGain();
+        g.gain.setValueAtTime(vol, t0);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+        src.connect(f); f.connect(g); g.connect(masterGain);
+        src.start(t0); src.stop(t0 + dur + 0.02);
+      }
+      var PENTA = [1, 9 / 8, 5 / 4, 3 / 2, 5 / 3];
+      // "Kin" bell: FM synthesis with inharmonic partials, like struck glass/crystal.
+      // Sharp 3ms attack, metallic shimmer from the non-integer-ratio modulator,
+      // then a clear ringing tail. bright = modulation depth (metallic bite),
+      // ring = tail length in seconds. Volumes are kept modest so it never pierces.
+      function bell(freq, t0, vol, ring, bright) {
+        if (!actx || muted) return;
+        var car = actx.createOscillator(); car.type = "sine";
+        car.frequency.setValueAtTime(freq, t0);
+        var mod = actx.createOscillator(); mod.type = "sine";
+        mod.frequency.setValueAtTime(freq * 2.76, t0); // inharmonic ratio -> metallic
+        var mg = actx.createGain();
+        mg.gain.setValueAtTime(freq * bright, t0);
+        mg.gain.exponentialRampToValueAtTime(freq * 0.08, t0 + 0.09);
+        mod.connect(mg); mg.connect(car.frequency);
+        var g = actx.createGain();
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.exponentialRampToValueAtTime(vol, t0 + 0.003);
+        g.gain.exponentialRampToValueAtTime(vol * 0.32, t0 + 0.07);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + ring);
+        car.connect(g); g.connect(masterGain);
+        car.start(t0); mod.start(t0);
+        car.stop(t0 + ring + 0.05); mod.stop(t0 + ring + 0.05);
+        // faint high inharmonic partial (5.4x) for the glassy glint, gone in ~120ms
+        var p = actx.createOscillator(); p.type = "sine";
+        var pf = Math.min(freq * 5.4, 12500);
+        p.frequency.setValueAtTime(pf, t0);
+        var pg = actx.createGain();
+        pg.gain.setValueAtTime(vol * 0.28, t0);
+        pg.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.12);
+        p.connect(pg); pg.connect(masterGain);
+        p.start(t0); p.stop(t0 + 0.16);
+      }
+      function sndBreak(combo) {
+        if (!actx || muted) return;
+        var t = actx.currentTime;
+        var inFever = fever();
+        // shatter noise gets brighter as the combo grows (kept under the bell)
+        var noiseFreq = 1700 + Math.min(combo, 60) * 42 + Math.random() * 1200;
+        noiseHit(t, 0.12, noiseFreq, 0.24);
+        // pitch keeps climbing across the whole combo range (cap raised from 24 to 36 steps)
+        var step = Math.min(Math.round(combo * 0.7), 36);
+        var f = 523.25 * PENTA[step % 5] * Math.pow(2, Math.floor(step / 5));
+        if (inFever) f *= 1.19; // fever: a minor third brighter
+        f = Math.min(f, 5600); // ringing ceiling, below the piercing zone
+        // the "kin" itself: brighter bite and a slightly longer ring as the combo stretches
+        var bright = 2.1 + Math.min(combo, 40) * 0.03 + (inFever ? 0.9 : 0);
+        bell(f, t, inFever ? 0.15 : 0.13, inFever ? 0.75 : 0.6, bright);
+        // a quiet octave bell joins once the combo is rolling
+        if (combo >= 12) bell(Math.min(f * 2, 8800), t + 0.012, 0.05, 0.4, 2.4);
+        if (combo >= 25) bell(Math.min(f * 3, 11000), t + 0.024, 0.035, 0.32, 2.8);
+        // milestone (10, 20, 30...): layered bells (root / octave / fifth) ring out
+        if (combo > 0 && combo % 10 === 0) {
+          bell(f, t, 0.10, 1.05, bright + 0.5);
+          bell(Math.min(f * 2, 8800), t + 0.015, 0.085, 0.9, 2.9);
+          bell(Math.min(f * 3, 11000), t + 0.035, 0.055, 0.75, 3.2);
+          noiseHit(t, 0.15, 4600, 0.08);
+        }
+      }
+      function sndGold() {
+        if (!actx || muted) return;
+        var t = actx.currentTime;
+        var notes = [1318.51, 1567.98, 2093.00, 2637.02];
+        for (var i = 0; i < notes.length; i++) bell(notes[i], t + i * 0.055, 0.11, 0.55, 2.2);
+        bell(4186.01, t + notes.length * 0.055, 0.05, 0.7, 2.6);
+        noiseHit(t, 0.1, 4300, 0.09);
+      }
+      function sndBounce() {
+        if (!actx || muted) return;
+        var t = actx.currentTime;
+        tone(170, t, 0.13, "sine", 0.3, 65);
+        noiseHit(t, 0.07, 500, 0.16);
+      }
+      var lastWallSnd = 0;
+      function sndWall() {
+        if (!actx || muted) return;
+        var now = performance.now();
+        if (now - lastWallSnd < 90) return;
+        lastWallSnd = now;
+        noiseHit(actx.currentTime, 0.05, 900, 0.08);
+      }
+      function sndBeep(final) {
+        if (!actx || muted) return;
+        tone(final ? 880 : 440, actx.currentTime, final ? 0.3 : 0.12, "sine", 0.18);
+      }
+
+      /* ================= state ================= */
+      var state = "start"; // start | countdown | playing | result
+      var mode = "touch";  // sensor | touch
+      var ball = { x: W / 2, y: H / 2, vx: 0, vy: 0, r: BALL_R };
+      var towers = [];
+      var gold = null;
+      var particles = [], popups = [], falls = [], chainQueue = [];
+      var score = 0, broken = 0, goldBroken = 0, chainCount = 0;
+      var combo = 0, maxCombo = 0, graceLeft = 0, nextGoldAt = GOLD_FIRST;
+      var elapsed = 0, feverLeft = 0, hitstop = 0, shake = 0;
+      var wave2Done = false, acc = 0, cdTime = 0, cdStage = -1, goFlash = 0;
+      var noticeTimer = 0, pendingNotice = "";
+      var pausedLandscape = false;
+
+      function fever() { return feverLeft > 0; }
+      function graceWindow() {
+        if (fever()) return 1.6;
+        return Math.max(0.55, 1.25 - 0.014 * combo);
+      }
+      function multiplier() {
+        return Math.min(3.0, 1 + 0.5 * Math.floor(combo / 10));
+      }
+      function fmtPts(v) { return (v % 1 === 0) ? String(v) : v.toFixed(1); }
+      function showNotice(msg, hold) {
+        noticeEl.textContent = msg;
+        noticeTimer = hold || 4;
+      }
+
+      /* ================= towers ================= */
+      function randomType() {
+        var r = Math.random();
+        if (r < 0.55) return "normal";
+        if (r < 0.80) return "tall";
+        return "hard";
+      }
+      function makeTower() {
+        return { alive: false, cx: 0, cy: 0, w: 0, h: 0, type: "normal", cracked: false, respawnAt: -1, isGold: false, seed: Math.random() * 1000 };
+      }
+      function setTower(t, cx, cy, type) {
+        t.type = type; t.cx = cx; t.cy = cy;
+        t.w = DIMS[type].w; t.h = DIMS[type].h;
+        t.alive = true; t.cracked = false; t.respawnAt = -1;
+      }
+      function clusterCenters(count) {
+        var spots = [
+          { x: 82, y: 105 }, { x: 308, y: 105 }, { x: 195, y: 150 },
+          { x: 82, y: 300 }, { x: 308, y: 300 }, { x: 195, y: 300 },
+          { x: 82, y: 470 }, { x: 308, y: 470 }, { x: 195, y: 430 }
+        ];
+        var chosen = [];
+        var guard = 0;
+        while (chosen.length < count && guard++ < 300) {
+          var s = spots[Math.floor(Math.random() * spots.length)];
+          var ok = true;
+          for (var i = 0; i < chosen.length; i++) {
+            var dx = chosen[i].x - s.x, dy = chosen[i].y - s.y;
+            if (dx * dx + dy * dy < 165 * 165) { ok = false; break; }
+          }
+          if (ok) chosen.push({ x: s.x + (Math.random() * 24 - 12), y: s.y + (Math.random() * 24 - 12) });
+        }
+        while (chosen.length < count) chosen.push({ x: 70 + Math.random() * 250, y: 70 + Math.random() * 420 });
+        return chosen;
+      }
+      function clusterOffsets() {
+        var base = [[0, -36], [-31, 27], [31, 27]];
+        var rot = Math.random() * Math.PI * 2;
+        return base.map(function (o) {
+          var c = Math.cos(rot), s = Math.sin(rot);
+          return [o[0] * c - o[1] * s, o[0] * s + o[1] * c];
+        });
+      }
+      function clampToStage(t) {
+        var mx = t.w / 2 + 14, my = t.h / 2 + 14;
+        t.cx = Math.max(mx, Math.min(W - mx, t.cx));
+        t.cy = Math.max(my, Math.min(H - my, t.cy));
+      }
+      function pushAwayFromBall(t, minDist) {
+        var dx = t.cx - ball.x, dy = t.cy - ball.y;
+        var d = Math.hypot(dx, dy);
+        if (d < minDist) {
+          if (d < 1) { dx = 1; dy = 0; d = 1; }
+          t.cx = ball.x + dx / d * minDist;
+          t.cy = ball.y + dy / d * minDist;
+          clampToStage(t);
+        }
+      }
+      function buildInitialTowers() {
+        towers = [];
+        for (var i = 0; i < 12; i++) towers.push(makeTower());
+        var centers = clusterCenters(4);
+        var idx = 0;
+        for (var c = 0; c < centers.length; c++) {
+          var offs = clusterOffsets();
+          for (var k = 0; k < 3 && idx < 12; k++, idx++) {
+            var t = towers[idx];
+            setTower(t, centers[c].x + offs[k][0], centers[c].y + offs[k][1], randomType());
+            clampToStage(t);
+            pushAwayFromBall(t, 84);
+          }
+        }
+      }
+      function doWave2() {
+        var aliveList = towers.filter(function (t) { return t.alive; });
+        if (aliveList.length === 0) return;
+        aliveList.sort(function () { return Math.random() - 0.5; });
+        var move = aliveList.slice(0, Math.min(6, aliveList.length));
+        var centers = clusterCenters(2);
+        for (var i = 0; i < move.length; i++) {
+          var c = centers[i % centers.length];
+          var offs = clusterOffsets();
+          var o = offs[i % 3];
+          setTower(move[i], c.x + o[0], c.y + o[1], randomType());
+          clampToStage(move[i]);
+          pushAwayFromBall(move[i], 64);
+          spawnSparkle(move[i].cx, move[i].cy, "#7fd4ff", 8);
+        }
+        showNotice("第2波が来た", 2);
+      }
+      function findRespawnPos() {
+        for (var tries = 0; tries < 60; tries++) {
+          var x = RESPAWN_MIN_WALL + Math.random() * (W - RESPAWN_MIN_WALL * 2);
+          var y = RESPAWN_MIN_WALL + Math.random() * (H - RESPAWN_MIN_WALL * 2);
+          var dx = x - ball.x, dy = y - ball.y;
+          var minBall = tries < 40 ? RESPAWN_MIN_BALL : 130;
+          if (dx * dx + dy * dy < minBall * minBall) continue;
+          var ok = true;
+          for (var i = 0; i < towers.length; i++) {
+            var t = towers[i];
+            if (!t.alive) continue;
+            var ddx = x - t.cx, ddy = y - t.cy;
+            if (ddx * ddx + ddy * ddy < 52 * 52) { ok = false; break; }
+          }
+          if (ok) return { x: x, y: y };
+        }
+        return { x: RESPAWN_MIN_WALL + Math.random() * (W - RESPAWN_MIN_WALL * 2),
+                 y: RESPAWN_MIN_WALL + Math.random() * (H - RESPAWN_MIN_WALL * 2) };
+      }
+      function spawnGold() {
+        if (!gold) { gold = makeTower(); gold.isGold = true; }
+        for (var tries = 0; tries < 60; tries++) {
+          var ang = Math.random() * Math.PI * 2;
+          var dist = GOLD_MIN_DIST + Math.random() * (GOLD_MAX_DIST - GOLD_MIN_DIST);
+          var x = ball.x + Math.cos(ang) * dist;
+          var y = ball.y + Math.sin(ang) * dist;
+          if (x < 55 || x > W - 55 || y < 55 || y > H - 55) continue;
+          setTower(gold, x, y, "gold");
+          spawnSparkle(x, y, "#ffd34d", 16);
+          return;
+        }
+        setTower(gold, W / 2, 90, "gold");
+      }
+
+      /* ================= effects ================= */
+      function spawnParticles(x, y, color, n, power) {
+        var count = REDUCED ? Math.max(2, Math.round(n * 0.35)) : n;
+        for (var i = 0; i < count; i++) {
+          var a = Math.random() * Math.PI * 2;
+          var sp = (60 + Math.random() * 240) * (power || 1);
+          particles.push({
+            x: x, y: y,
+            vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 40,
+            life: 0.45 + Math.random() * 0.4, maxLife: 0.85,
+            size: 2 + Math.random() * 4.5, rot: Math.random() * Math.PI,
+            vr: (Math.random() - 0.5) * 14, color: color
+          });
+        }
+        if (particles.length > 340) particles.splice(0, particles.length - 340);
+      }
+      function spawnSparkle(x, y, color, n) {
+        for (var i = 0; i < n; i++) {
+          var a = (i / n) * Math.PI * 2;
+          particles.push({
+            x: x, y: y, vx: Math.cos(a) * 70, vy: Math.sin(a) * 70,
+            life: 0.35, maxLife: 0.35, size: 2.5, rot: a, vr: 0, color: color
+          });
+        }
+      }
+      function addPopup(x, y, text, color, big) {
+        popups.push({ x: x, y: y, text: text, color: color, life: 0.75, big: !!big });
+      }
+
+      /* ================= breaking ================= */
+      function breakTower(t, isChain) {
+        if (!t.alive) return;
+        t.alive = false;
+        broken++;
+        if (isChain) chainCount++;
+        combo++;
+        if (combo > maxCombo) maxCombo = combo;
+        graceLeft = graceWindow();
+        var mult = multiplier();
+        var pts = mult;
+        var isG = t.isGold;
+        if (isG) { pts += 5; goldBroken++; }
+        score += pts;
+
+        var col = isG ? "#ffd34d" : (fever() ? "#ffd34d" : "#aee6ff");
+        spawnParticles(t.cx, t.cy, col, isG ? 26 : 15, isG ? 1.35 : 1);
+        spawnParticles(t.cx, t.cy, "#ffffff", isG ? 6 : 4, 0.7);
+        addPopup(t.cx, t.cy - t.h / 2 - 6, "+" + fmtPts(pts), isG ? "#ffd34d" : "#ffffff", isG);
+
+        hitstop = Math.max(hitstop, isG ? 0.08 : 0.03 + Math.random() * 0.02);
+        shake = Math.max(shake, REDUCED ? 1.2 : (isG ? 5 : 3));
+
+        if (!fever()) { ball.vx *= BREAK_SLOW; ball.vy *= BREAK_SLOW; }
+
+        if (isG) {
+          sndGold();
+          feverLeft = FEVER_TIME;
+          feverBanner.hidden = false;
+          addPopup(W / 2, 130, "フィーバー！", "#ffd34d", true);
+        } else {
+          sndBreak(combo);
+        }
+
+        if (t.type === "tall") {
+          var sp = Math.hypot(ball.vx, ball.vy);
+          var dx = sp > 20 ? ball.vx / sp : (t.cx - ball.x), dy = sp > 20 ? ball.vy / sp : (t.cy - ball.y);
+          var dl = Math.hypot(dx, dy) || 1;
+          falls.push({ cx: t.cx, cy: t.cy, w: t.w, h: t.h, dirx: dx / dl, diry: dy / dl, t: 0, dur: 0.45 });
+          var victims = [];
+          var all = towers.slice();
+          if (gold && gold.alive) all.push(gold);
+          for (var i = 0; i < all.length; i++) {
+            var o = all[i];
+            if (o === t || !o.alive) continue;
+            var ddx = o.cx - t.cx, ddy = o.cy - t.cy;
+            var d2 = ddx * ddx + ddy * ddy;
+            if (d2 <= CHAIN_RADIUS * CHAIN_RADIUS) victims.push({ t: o, d: Math.sqrt(d2) });
+          }
+          victims.sort(function (a, b) { return a.d - b.d; });
+          for (var v = 0; v < victims.length; v++) {
+            chainQueue.push({ at: elapsed + 0.07 * (v + 1), t: victims[v].t });
+          }
+        }
+
+        if (!isG) {
+          t.respawnAt = elapsed + (fever() ? 0.8 + Math.random() * 0.8 : 2 + Math.random() * 2);
+        }
+
+        if (!gold || !gold.alive) {
+          if (combo >= nextGoldAt) {
+            nextGoldAt += GOLD_EVERY;
+            spawnGold();
+          }
+        }
+      }
+
+      /* ================= input: sensor ================= */
+      var rawBeta = null, rawGamma = null;
+      var smBeta = 0, smGamma = 0, zeroBeta = 0, zeroGamma = 0;
+      var sensorSeen = false;
+      window.addEventListener("deviceorientation", function (e) {
+        if (e.beta === null || e.gamma === null) return;
+        rawBeta = e.beta; rawGamma = e.gamma;
+        sensorSeen = true;
+      });
+      function shapeAxis(deg) {
+        var a = Math.abs(deg);
+        if (a <= 3) return 0;
+        var t = Math.min(1, (a - 3) / 22);
+        t = Math.pow(t, 1.35);
+        return Math.sign(deg) * t * GRAV_MAX;
+      }
+      function sensorAccel() {
+        if (rawBeta === null) return { x: 0, y: 0 };
+        smBeta += (rawBeta - smBeta) * 0.3;
+        smGamma += (rawGamma - smGamma) * 0.3;
+        var gx = shapeAxis(smGamma - zeroGamma);
+        var gy = shapeAxis(smBeta - zeroBeta);
+        return { x: gx, y: gy };
+      }
+
+      /* ================= input: touch / mouse drag ================= */
+      var dragging = false, dragOX = 0, dragOY = 0, dragCX = 0, dragCY = 0;
+      function toLogical(e) {
+        var r = canvas.getBoundingClientRect();
+        return {
+          x: (e.clientX - r.left) / r.width * W,
+          y: (e.clientY - r.top) / r.height * H
+        };
+      }
+      canvas.addEventListener("pointerdown", function (e) {
+        if (state !== "playing" && state !== "countdown") return;
+        var p = toLogical(e);
+        dragging = true; dragOX = p.x; dragOY = p.y; dragCX = p.x; dragCY = p.y;
+        try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+        e.preventDefault();
+      });
+      canvas.addEventListener("pointermove", function (e) {
+        if (!dragging) return;
+        var p = toLogical(e);
+        dragCX = p.x; dragCY = p.y;
+      });
+      function endDrag() { dragging = false; }
+      canvas.addEventListener("pointerup", endDrag);
+      canvas.addEventListener("pointercancel", endDrag);
+      function touchAccel() {
+        if (!dragging) return { x: 0, y: 0 };
+        var dx = dragCX - dragOX, dy = dragCY - dragOY;
+        var len = Math.hypot(dx, dy);
+        var maxDrag = 90;
+        if (len > maxDrag) { dx = dx / len * maxDrag; dy = dy / len * maxDrag; }
+        return { x: dx / maxDrag * GRAV_MAX, y: dy / maxDrag * GRAV_MAX };
+      }
+
+      /* ================= physics ================= */
+      function collideTower(t) {
+        var hw = t.w / 2, hh = t.h / 2;
+        var cpx = Math.max(t.cx - hw, Math.min(t.cx + hw, ball.x));
+        var cpy = Math.max(t.cy - hh, Math.min(t.cy + hh, ball.y));
+        var dx = ball.x - cpx, dy = ball.y - cpy;
+        var d2 = dx * dx + dy * dy;
+        var r = ball.r;
+        if (d2 >= r * r) return;
+        var nx, ny, pen;
+        if (d2 > 0.0001) {
+          var d = Math.sqrt(d2);
+          nx = dx / d; ny = dy / d; pen = r - d;
+        } else {
+          var ox = hw - Math.abs(ball.x - t.cx), oy = hh - Math.abs(ball.y - t.cy);
+          if (ox < oy) { nx = ball.x < t.cx ? -1 : 1; ny = 0; pen = ox + r; }
+          else { nx = 0; ny = ball.y < t.cy ? -1 : 1; pen = oy + r; }
+        }
+        var speed = Math.hypot(ball.vx, ball.vy);
+        if (t.type === "hard" && !fever() && speed < HARD_MIN_SPEED) {
+          // bounce off: push fully out, reflect, keep 55%, guarantee exit speed
+          ball.x += nx * pen; ball.y += ny * pen;
+          var vn = ball.vx * nx + ball.vy * ny;
+          ball.vx -= 2 * vn * nx; ball.vy -= 2 * vn * ny;
+          ball.vx *= HARD_BOUNCE_KEEP; ball.vy *= HARD_BOUNCE_KEEP;
+          var vn2 = ball.vx * nx + ball.vy * ny;
+          if (vn2 < HARD_MIN_EXIT) {
+            ball.vx += (HARD_MIN_EXIT - vn2) * nx;
+            ball.vy += (HARD_MIN_EXIT - vn2) * ny;
+          }
+          if (!t.cracked) {
+            t.cracked = true;
+            spawnParticles(ball.x, ball.y, "#cfe9ff", 5, 0.6);
+          }
+          sndBounce();
+          shake = Math.max(shake, REDUCED ? 0.8 : 2);
+          return;
+        }
+        breakTower(t, false);
+      }
+
+      function step() {
+        elapsed += DT;
+        var a = (mode === "sensor") ? sensorAccel() : touchAccel();
+        var amag = Math.hypot(a.x, a.y);
+        if (amag > GRAV_MAX) { a.x = a.x / amag * GRAV_MAX; a.y = a.y / amag * GRAV_MAX; }
+        ball.vx += a.x * DT;
+        ball.vy += a.y * DT;
+        var fr = Math.pow(FRICTION_FRAME, DT * 60);
+        ball.vx *= fr; ball.vy *= fr;
+        var maxSp = fever() ? MAX_SPEED_FEVER : MAX_SPEED;
+        var sp = Math.hypot(ball.vx, ball.vy);
+        if (sp > maxSp) { ball.vx = ball.vx / sp * maxSp; ball.vy = ball.vy / sp * maxSp; }
+        ball.x += ball.vx * DT;
+        ball.y += ball.vy * DT;
+
+        // walls
+        if (ball.x < ball.r) { ball.x = ball.r; if (ball.vx < 0) { if (ball.vx < -160) sndWall(); ball.vx = -ball.vx * WALL_REST; } }
+        if (ball.x > W - ball.r) { ball.x = W - ball.r; if (ball.vx > 0) { if (ball.vx > 160) sndWall(); ball.vx = -ball.vx * WALL_REST; } }
+        if (ball.y < ball.r) { ball.y = ball.r; if (ball.vy < 0) { if (ball.vy < -160) sndWall(); ball.vy = -ball.vy * WALL_REST; } }
+        if (ball.y > H - ball.r) { ball.y = H - ball.r; if (ball.vy > 0) { if (ball.vy > 160) sndWall(); ball.vy = -ball.vy * WALL_REST; } }
+
+        // ball radius easing for fever
+        var targetR = fever() ? BALL_R_FEVER : BALL_R;
+        ball.r += (targetR - ball.r) * Math.min(1, DT * 10);
+
+        // towers
+        for (var i = 0; i < towers.length; i++) {
+          var t = towers[i];
+          if (t.alive) collideTower(t);
+          else if (t.respawnAt >= 0 && elapsed >= t.respawnAt) {
+            var p = findRespawnPos();
+            setTower(t, p.x, p.y, randomType());
+            spawnSparkle(p.x, p.y, "#7fd4ff", 6);
+          }
+        }
+        if (gold && gold.alive) collideTower(gold);
+
+        // chain queue
+        for (var q = chainQueue.length - 1; q >= 0; q--) {
+          if (elapsed >= chainQueue[q].at) {
+            var ct = chainQueue[q].t;
+            chainQueue.splice(q, 1);
+            if (ct.alive) breakTower(ct, true);
+          }
+        }
+
+        // combo grace
+        if (combo > 0) {
+          graceLeft -= DT;
+          if (graceLeft <= 0) { combo = 0; graceLeft = 0; }
+        }
+        // fever
+        if (feverLeft > 0) {
+          feverLeft -= DT;
+          if (feverLeft <= 0) { feverLeft = 0; feverBanner.hidden = true; }
+        }
+        // wave 2 at half time (22.5s elapsed)
+        if (!wave2Done && elapsed >= GAME_TIME / 2) { wave2Done = true; doWave2(); }
+        // time up
+        if (elapsed >= GAME_TIME) finishGame();
+      }
+
+      /* ================= render ================= */
+      function drawTowerBody(t) {
+        var x = t.cx - t.w / 2, y = t.cy - t.h / 2;
+        ctx.save();
+        var grad = ctx.createLinearGradient(x, y, x + t.w, y + t.h);
+        if (t.isGold) {
+          grad.addColorStop(0, "rgba(255,236,160,0.85)");
+          grad.addColorStop(0.5, "rgba(255,205,64,0.55)");
+          grad.addColorStop(1, "rgba(217,154,22,0.65)");
+        } else if (t.type === "hard") {
+          grad.addColorStop(0, "rgba(148,180,205,0.88)");
+          grad.addColorStop(0.5, "rgba(96,128,158,0.82)");
+          grad.addColorStop(1, "rgba(58,84,112,0.9)");
+        } else {
+          grad.addColorStop(0, "rgba(196,238,255,0.62)");
+          grad.addColorStop(0.5, "rgba(127,212,255,0.34)");
+          grad.addColorStop(1, "rgba(46,127,184,0.45)");
+        }
+        ctx.fillStyle = grad;
+        ctx.strokeStyle = t.isGold ? "#ffe98a" : (t.type === "hard" ? "#b9d4ea" : "rgba(210,244,255,0.9)");
+        ctx.lineWidth = t.type === "hard" ? 2.4 : 1.6;
+        roundRect(x, y, t.w, t.h, 3);
+        ctx.fill(); ctx.stroke();
+        // glass shine
+        ctx.strokeStyle = "rgba(255,255,255,0.5)";
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(x + t.w * 0.22, y + t.h - 4);
+        ctx.lineTo(x + t.w * 0.55, y + 4);
+        ctx.stroke();
+        // floor segments for tall
+        if (t.type === "tall") {
+          ctx.strokeStyle = "rgba(220,246,255,0.45)";
+          ctx.lineWidth = 1;
+          for (var s = 1; s <= 3; s++) {
+            var yy = y + (t.h / 4) * s;
+            ctx.beginPath(); ctx.moveTo(x + 2, yy); ctx.lineTo(x + t.w - 2, yy); ctx.stroke();
+          }
+        }
+        // hard tower bolts
+        if (t.type === "hard") {
+          ctx.fillStyle = "rgba(10,20,32,0.55)";
+          var bx = [x + 5, x + t.w - 5], by = [y + 5, y + t.h - 5];
+          for (var i = 0; i < 2; i++) for (var j = 0; j < 2; j++) {
+            ctx.beginPath(); ctx.arc(bx[i], by[j], 1.8, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+        // cracks
+        if (t.cracked) {
+          ctx.strokeStyle = "rgba(240,250,255,0.95)";
+          ctx.lineWidth = 1.3;
+          var seed = t.seed;
+          ctx.beginPath();
+          var cxp = t.cx, cyp = t.cy;
+          ctx.moveTo(cxp, cyp);
+          ctx.lineTo(cxp + Math.sin(seed) * t.w * 0.42, cyp - t.h * 0.3);
+          ctx.moveTo(cxp, cyp);
+          ctx.lineTo(cxp - Math.cos(seed * 1.7) * t.w * 0.4, cyp + t.h * 0.26);
+          ctx.moveTo(cxp, cyp);
+          ctx.lineTo(cxp + Math.sin(seed * 2.3) * t.w * 0.3, cyp + t.h * 0.42);
+          ctx.stroke();
+        }
+        if (t.isGold) {
+          var tw = 0.6 + 0.4 * Math.sin(performance.now() / 160 + t.seed);
+          ctx.fillStyle = "rgba(255,255,255," + (0.85 * tw) + ")";
+          drawStar(t.cx + t.w * 0.28, t.cy - t.h * 0.28, 5, 4.6, 2);
+          ctx.fillStyle = "rgba(255,255,255," + (0.7 * (1 - tw + 0.4)) + ")";
+          drawStar(t.cx - t.w * 0.3, t.cy + t.h * 0.22, 5, 3.4, 1.5);
+        }
+        ctx.restore();
+      }
+      function drawStar(cx, cy, spikes, outer, inner) {
+        ctx.beginPath();
+        for (var i = 0; i < spikes * 2; i++) {
+          var r = i % 2 === 0 ? outer : inner;
+          var a = (Math.PI / spikes) * i - Math.PI / 2;
+          var px = cx + Math.cos(a) * r, py = cy + Math.sin(a) * r;
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.closePath(); ctx.fill();
+      }
+      function roundRect(x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + w, y, x + w, y + h, r);
+        ctx.arcTo(x + w, y + h, x, y + h, r);
+        ctx.arcTo(x, y + h, x, y, r);
+        ctx.arcTo(x, y, x + w, y, r);
+        ctx.closePath();
+      }
+
+      function render() {
+        ctx.save();
+        ctx.clearRect(0, 0, W, H);
+        // background
+        var bg = ctx.createLinearGradient(0, 0, 0, H);
+        bg.addColorStop(0, "#0d1626");
+        bg.addColorStop(1, "#060a12");
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, W, H);
+        ctx.strokeStyle = "rgba(127,212,255,0.05)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (var gx = 39; gx < W; gx += 39) { ctx.moveTo(gx, 0); ctx.lineTo(gx, H); }
+        for (var gy = 40; gy < H; gy += 40) { ctx.moveTo(0, gy); ctx.lineTo(W, gy); }
+        ctx.stroke();
+        ctx.strokeStyle = "rgba(127,212,255,0.28)";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(1, 1, W - 2, H - 2);
+
+        if (shake > 0.1) {
+          ctx.translate((Math.random() - 0.5) * 2 * shake, (Math.random() - 0.5) * 2 * shake);
+        }
+
+        // towers (gold under others? draw gold last for pop)
+        for (var i = 0; i < towers.length; i++) if (towers[i].alive) drawTowerBody(towers[i]);
+        if (gold && gold.alive) drawTowerBody(gold);
+
+        // falling tall towers + chain ring
+        for (var f = 0; f < falls.length; f++) {
+          var fl = falls[f];
+          var k = fl.t / fl.dur;
+          ctx.save();
+          ctx.globalAlpha = 1 - k * 0.8;
+          ctx.strokeStyle = "rgba(174,230,255,0.7)";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(fl.cx, fl.cy, CHAIN_RADIUS * (0.25 + 0.75 * k), 0, Math.PI * 2);
+          ctx.stroke();
+          // direction arrow
+          ctx.strokeStyle = "#ffffff";
+          ctx.fillStyle = "#ffffff";
+          ctx.lineWidth = 3;
+          var ax2 = fl.cx + fl.dirx * 58, ay2 = fl.cy + fl.diry * 58;
+          ctx.beginPath(); ctx.moveTo(fl.cx, fl.cy); ctx.lineTo(ax2, ay2); ctx.stroke();
+          var ha = Math.atan2(fl.diry, fl.dirx);
+          ctx.beginPath();
+          ctx.moveTo(ax2, ay2);
+          ctx.lineTo(ax2 - Math.cos(ha - 0.45) * 13, ay2 - Math.sin(ha - 0.45) * 13);
+          ctx.lineTo(ax2 - Math.cos(ha + 0.45) * 13, ay2 - Math.sin(ha + 0.45) * 13);
+          ctx.closePath(); ctx.fill();
+          // toppling body
+          ctx.translate(fl.cx, fl.cy);
+          ctx.rotate((fl.dirx >= 0 ? 1 : -1) * k * 1.35);
+          ctx.translate(fl.dirx * k * 22, fl.diry * k * 22);
+          ctx.fillStyle = "rgba(160,225,255,0.4)";
+          ctx.strokeStyle = "rgba(220,246,255,0.8)";
+          ctx.lineWidth = 1.5;
+          roundRect(-fl.w / 2, -fl.h / 2, fl.w, fl.h, 3);
+          ctx.fill(); ctx.stroke();
+          ctx.restore();
+        }
+
+        // particles
+        for (var p = 0; p < particles.length; p++) {
+          var pt = particles[p];
+          var al = Math.max(0, pt.life / pt.maxLife);
+          ctx.save();
+          ctx.globalAlpha = al;
+          ctx.translate(pt.x, pt.y);
+          ctx.rotate(pt.rot);
+          ctx.fillStyle = pt.color;
+          ctx.fillRect(-pt.size / 2, -pt.size / 4, pt.size, pt.size / 2);
+          ctx.restore();
+        }
+
+        // drag guide
+        if (dragging && mode === "touch") {
+          var dx = dragCX - dragOX, dy = dragCY - dragOY;
+          var len = Math.hypot(dx, dy);
+          if (len > 90) { dx = dx / len * 90; dy = dy / len * 90; }
+          ctx.save();
+          ctx.strokeStyle = "rgba(127,212,255,0.55)";
+          ctx.fillStyle = "rgba(127,212,255,0.16)";
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(dragOX, dragOY, 26, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(dragOX, dragOY); ctx.lineTo(dragOX + dx, dragOY + dy); ctx.stroke();
+          ctx.fillStyle = "rgba(210,244,255,0.9)";
+          ctx.beginPath(); ctx.arc(dragOX + dx, dragOY + dy, 9, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        }
+
+        // ball shadow + body
+        ctx.save();
+        ctx.fillStyle = "rgba(0,0,0,0.45)";
+        ctx.beginPath();
+        ctx.ellipse(ball.x + 3, ball.y + ball.r * 0.82, ball.r * 0.92, ball.r * 0.34, 0, 0, Math.PI * 2);
+        ctx.fill();
+        if (fever()) {
+          var glow = ctx.createRadialGradient(ball.x, ball.y, ball.r * 0.4, ball.x, ball.y, ball.r * 2.1);
+          glow.addColorStop(0, "rgba(255,211,77,0.4)");
+          glow.addColorStop(1, "rgba(255,211,77,0)");
+          ctx.fillStyle = glow;
+          ctx.beginPath(); ctx.arc(ball.x, ball.y, ball.r * 2.1, 0, Math.PI * 2); ctx.fill();
+        }
+        var bg2 = ctx.createRadialGradient(ball.x - ball.r * 0.38, ball.y - ball.r * 0.42, ball.r * 0.15, ball.x, ball.y, ball.r * 1.15);
+        bg2.addColorStop(0, "#8d97a5");
+        bg2.addColorStop(0.35, "#454c56");
+        bg2.addColorStop(0.8, "#1b1f26");
+        bg2.addColorStop(1, "#0c0e12");
+        ctx.fillStyle = bg2;
+        ctx.beginPath(); ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2); ctx.fill();
+        if (fever()) {
+          ctx.strokeStyle = "#ffd34d"; ctx.lineWidth = 2.4;
+          ctx.beginPath(); ctx.arc(ball.x, ball.y, ball.r - 1, 0, Math.PI * 2); ctx.stroke();
+        }
+        ctx.fillStyle = "rgba(255,255,255,0.75)";
+        ctx.beginPath(); ctx.arc(ball.x - ball.r * 0.36, ball.y - ball.r * 0.4, ball.r * 0.16, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+
+        // popups
+        for (var u = 0; u < popups.length; u++) {
+          var pp = popups[u];
+          var pr = 1 - pp.life / 0.75;
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, pp.life / 0.75);
+          ctx.font = "900 " + (pp.big ? 30 : 17) + "px 'Noto Sans JP', sans-serif";
+          ctx.textAlign = "center";
+          ctx.lineWidth = 4; ctx.strokeStyle = "rgba(3,8,16,0.75)";
+          var py = pp.y - pr * 42;
+          ctx.strokeText(pp.text, pp.x, py);
+          ctx.fillStyle = pp.color;
+          ctx.fillText(pp.text, pp.x, py);
+          ctx.restore();
+        }
+        ctx.restore();
+      }
+
+      /* ================= HUD ================= */
+      var lastHudScore = -1, lastHudTime = -1, lastHudCombo = -1;
+      function updateHUD() {
+        var s = Math.round(score);
+        if (s !== lastHudScore) { hudScore.textContent = s; lastHudScore = s; }
+        var t = Math.max(0, Math.ceil(GAME_TIME - elapsed));
+        if (t !== lastHudTime) {
+          hudTime.textContent = t; lastHudTime = t;
+          hudTimeBlock.classList.toggle("danger", t <= 10 && state === "playing");
+        }
+        if (combo !== lastHudCombo) {
+          hudCombo.textContent = combo;
+          var m = multiplier();
+          hudMult.textContent = combo >= 10 ? "×" + fmtPts(m) : "";
+          lastHudCombo = combo;
+        }
+        var gw = combo > 0 ? Math.max(0, graceLeft / graceWindow()) : 0;
+        graceBar.style.width = (gw * 100).toFixed(1) + "%";
+        feverBar.style.width = fever() ? (feverLeft / FEVER_TIME * 100).toFixed(1) + "%" : "0%";
+        hud.classList.toggle("fever", fever());
+      }
+
+      /* ================= flow ================= */
+      function showScreen(which) {
+        scrStart.hidden = which !== "start";
+        scrGame.hidden = which !== "game";
+        scrResult.hidden = which !== "result";
+      }
+      function resetGame() {
+        ball.x = W / 2; ball.y = H / 2; ball.vx = 0; ball.vy = 0; ball.r = BALL_R;
+        particles = []; popups = []; falls = []; chainQueue = [];
+        score = 0; broken = 0; goldBroken = 0; chainCount = 0;
+        combo = 0; maxCombo = 0; graceLeft = 0; nextGoldAt = GOLD_FIRST;
+        elapsed = 0; feverLeft = 0; hitstop = 0; shake = 0;
+        wave2Done = false; acc = 0; goFlash = 0;
+        gold = null;
+        feverBanner.hidden = true;
+        dragging = false;
+        buildInitialTowers();
+        lastHudScore = -1; lastHudTime = -1; lastHudCombo = -1;
+        updateHUD();
+      }
+      function startGame() {
+        resetGame();
+        showScreen("game");
+        fitCanvas();
+        btnRecal.hidden = mode !== "sensor";
+        state = "countdown";
+        cdTime = 0; cdStage = -1;
+        countNum.textContent = "";
+        if (pendingNotice) { showNotice(pendingNotice, 4); pendingNotice = ""; }
+        else noticeEl.textContent = "";
+        if (mode === "sensor") {
+          sensorSeen = false;
+          smBeta = rawBeta || 0; smGamma = rawGamma || 0;
+          setTimeout(function () {
+            if (mode === "sensor" && !sensorSeen && (state === "countdown" || state === "playing")) {
+              mode = "touch";
+              btnRecal.hidden = true;
+              showNotice("センサーの信号が届かないのでタッチ操作に切り替えたよ", 4);
+            }
+          }, 1100);
+        }
+      }
+      function finishGame() {
+        state = "result";
+        var s = Math.round(score);
+        var ti = 0;
+        for (var i = 0; i < TITLES.length; i++) if (s >= TITLES[i].min) ti = i;
+        var titleName = TITLES[ti].name;
+        $("resScore").textContent = s;
+        $("resTitle").textContent = "称号『" + titleName + "』";
+        if (ti < TITLES.length - 1) {
+          var nxt = TITLES[ti + 1];
+          $("resNext").textContent = "次の称号『" + nxt.name + "』まであと " + (nxt.min - s) + " 点";
+        } else {
+          $("resNext").textContent = "最高称号に到達しました";
+        }
+        $("resBroken").textContent = broken;
+        $("resCombo").textContent = maxCombo;
+        $("resGold").textContent = goldBroken;
+        $("resChain").textContent = chainCount;
+        $("copyFeedback").textContent = "";
+
+        var shareText = "ガラスを" + broken + "個粉砕！称号は『" + titleName + "』 #ガラス粉砕ローリング";
+        var shareUrl = "https://tsukushigame.com/glass/?score=" + s;
+        var shareTextWithUrl = shareText + "\n" + shareUrl;
+        $("shareX").href = "https://x.com/intent/post?text=" + encodeURIComponent(shareText) + "&url=" + encodeURIComponent(shareUrl);
+        $("shareLine").href = "https://line.me/R/msg/text/?" + encodeURIComponent(shareTextWithUrl);
+        $("btnNativeShare").hidden = !navigator.share;
+        $("btnNativeShare").onclick = function () {
+          if (navigator.share) {
+            navigator.share({ title: "ガラス粉砕ローリング", text: shareTextWithUrl }).catch(function () {});
+          }
+        };
+        $("btnCopy").onclick = function () {
+          var txt = shareTextWithUrl;
+          function done() { $("copyFeedback").textContent = "コピーしました"; }
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(txt).then(done).catch(function () { fallbackCopy(txt); done(); });
+          } else { fallbackCopy(txt); done(); }
+        };
+        showScreen("result");
+        sndBeep(true);
+      }
+      function fallbackCopy(txt) {
+        var ta = document.createElement("textarea");
+        ta.value = txt;
+        ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand("copy"); } catch (e) {}
+        document.body.removeChild(ta);
+      }
+
+      /* ================= buttons ================= */
+      $("btnTouch").addEventListener("click", function () {
+        unlockAudio();
+        mode = "touch";
+        pendingNotice = "";
+        startGame();
+      });
+      $("btnSensor").addEventListener("click", function () {
+        unlockAudio();
+        pendingNotice = "";
+        if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") {
+          // iOS: must be called directly inside the tap handler
+          DeviceOrientationEvent.requestPermission().then(function (res) {
+            if (res === "granted") {
+              mode = "sensor";
+            } else {
+              mode = "touch";
+              pendingNotice = "センサーが許可されなかったのでタッチ操作に切り替えたよ";
+            }
+            startGame();
+          }).catch(function () {
+            mode = "touch";
+            pendingNotice = "センサーが使えなかったのでタッチ操作に切り替えたよ";
+            startGame();
+          });
+        } else if (typeof DeviceOrientationEvent !== "undefined") {
+          mode = "sensor";
+          startGame();
+        } else {
+          mode = "touch";
+          pendingNotice = "この端末ではセンサーが使えないのでタッチ操作だよ";
+          startGame();
+        }
+      });
+      $("btnRetry").addEventListener("click", function () {
+        unlockAudio();
+        startGame();
+      });
+      $("btnBackStart").addEventListener("click", function () {
+        state = "start";
+        showScreen("start");
+      });
+      btnRecal.addEventListener("click", function () {
+        if (mode !== "sensor") return;
+        zeroBeta = smBeta; zeroGamma = smGamma;
+        showNotice("傾きの基準を取り直したよ", 2.5);
+        sndBeep(false);
+      });
+
+      /* challenge line from ?score= */
+      (function () {
+        try {
+          var q = new URLSearchParams(location.search);
+          var sc = parseInt(q.get("score"), 10);
+          if (!isNaN(sc) && sc > 0) {
+            var el = $("challengeLine");
+            el.textContent = sc + "点に挑戦中";
+            el.hidden = false;
+          }
+        } catch (e) {}
+      })();
+
+      /* ================= layout / canvas fit ================= */
+      function fitCanvas() {
+        var wrap = stageWrap;
+        var aw = wrap.clientWidth, ah = wrap.clientHeight;
+        if (aw <= 0 || ah <= 0) return;
+        var scale = Math.min(aw / W, ah / H);
+        var cssW = Math.floor(W * scale), cssH = Math.floor(H * scale);
+        var dpr = Math.min(2.5, window.devicePixelRatio || 1);
+        canvas.style.width = cssW + "px";
+        canvas.style.height = cssH + "px";
+        canvas.width = Math.round(W * scale * dpr);
+        canvas.height = Math.round(H * scale * dpr);
+        ctx.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0);
+      }
+      window.addEventListener("resize", fitCanvas);
+
+      function checkOrientation() {
+        var coarse = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
+        var landscape = window.innerWidth > window.innerHeight;
+        pausedLandscape = !!(coarse && landscape && (state === "playing" || state === "countdown"));
+        landscapeOverlay.hidden = !pausedLandscape;
+      }
+      window.addEventListener("orientationchange", function () { setTimeout(checkOrientation, 60); });
+
+      /* ================= main loop ================= */
+      var lastNow = performance.now();
+      function frame(now) {
+        requestAnimationFrame(frame);
+        var dtReal = Math.min(0.1, (now - lastNow) / 1000);
+        lastNow = now;
+        checkOrientation();
+
+        if (noticeTimer > 0) {
+          noticeTimer -= dtReal;
+          if (noticeTimer <= 0) noticeEl.textContent = "";
+        }
+
+        if (!pausedLandscape) {
+          if (state === "countdown") {
+            // calibrate zero point from the posture held during countdown
+            if (mode === "sensor" && rawBeta !== null) {
+              smBeta += (rawBeta - smBeta) * 0.35;
+              smGamma += (rawGamma - smGamma) * 0.35;
+              zeroBeta = smBeta; zeroGamma = smGamma;
+            }
+            cdTime += dtReal;
+            var st = Math.floor(cdTime / 0.7);
+            if (st !== cdStage && st < 3) {
+              cdStage = st;
+              countNum.textContent = String(3 - st);
+              sndBeep(false);
+            }
+            if (cdTime >= 2.1) {
+              state = "playing";
+              countNum.textContent = "";
+              goText.style.opacity = "1";
+              goFlash = 0.55;
+              sndBeep(true);
+            }
+          } else if (state === "playing") {
+            if (hitstop > 0) {
+              hitstop -= dtReal;
+            } else {
+              acc += dtReal;
+              var guard = 0;
+              while (acc >= DT && guard++ < 40) {
+                step();
+                acc -= DT;
+                if (state !== "playing") { acc = 0; break; }
+              }
+            }
+          }
+          if (goFlash > 0) {
+            goFlash -= dtReal;
+            if (goFlash <= 0) goText.style.opacity = "0";
+          }
+          if (state === "playing" || state === "countdown") {
+            if (hitstop <= 0) {
+              // particles & popups & falls advance in real time
+              for (var i = particles.length - 1; i >= 0; i--) {
+                var pt = particles[i];
+                pt.life -= dtReal;
+                if (pt.life <= 0) { particles.splice(i, 1); continue; }
+                pt.vy += 300 * dtReal;
+                pt.x += pt.vx * dtReal; pt.y += pt.vy * dtReal;
+                pt.rot += pt.vr * dtReal;
+              }
+              for (var u = popups.length - 1; u >= 0; u--) {
+                popups[u].life -= dtReal;
+                if (popups[u].life <= 0) popups.splice(u, 1);
+              }
+              for (var f = falls.length - 1; f >= 0; f--) {
+                falls[f].t += dtReal;
+                if (falls[f].t >= falls[f].dur) falls.splice(f, 1);
+              }
+            }
+            if (shake > 0) shake = Math.max(0, shake - dtReal * 14);
+            updateHUD();
+          }
+        }
+        if (state === "playing" || state === "countdown" || state === "result") render();
+      }
+      fitCanvas();
+      requestAnimationFrame(frame);
+    </script>
+  
+<section class="seo-desc" aria-label="ゲーム紹介">
+<h2>ガラス粉砕ローリングについて</h2>
+<p>スマホを傾けると重力の方向が変わり、鉄球が転がってガラスの塔を粉々に壊していきます。制限時間45秒で何個の塔を粉砕できるかを競う、爽快感重視のミニゲームです。塔は壊れるたびに新しい場所に現れるので、勢いを保ちながら狙った塔へ連続で当てるルート取りがスコアを伸ばします。</p>
+<h3>遊び方</h3>
+<p>スタート画面で「センサーで遊ぶ」を選ぶと傾き操作になり、「タッチで遊ぶ」を選ぶとドラッグで重力を変えられます。センサー操作では開始時の姿勢が基準になるので、楽な持ち方で始めてください。塔を連続で壊すとコンボが伸びて音が高く澄み、加点の倍率も上がります。高塔は倒れて隣の塔を巻き込む連鎖を起こし、硬塔は勢いが足りないと弾かれてしまいます。10コンボで金の塔が現れ、壊すとフィーバーが始まって鉄球が巨大化し、塔を貫通して壊せるようになります。称号は70点「ガラス割り職人」、160点「粉砕ローラー」、240点「破壊の鉄球使い」、320点「摩天楼クラッシャー」、410点「砕界の覇者」です。</p>
+<h3>スコアとコツ</h3>
+<p>塔に当たるたびに鉄球は少し減速するので、壊した直後に傾けて再加速するのがコンボ継続の鍵です。金の塔は少し離れた場所に現れるため、コンボを切らさずに向かう判断が求められます。硬塔には速度を乗せて当てるか、無理せず次の塔へ回るのが安全です。シェアURLには自分のスコアが入るので、友達に送ると相手の画面に挑戦表示が出ます。</p>
+<h3>ほかのゲーム</h3>
+<ul>
+<li><a href="/shachiku/">合体社畜ライフ</a></li>
+<li><a href="/desk/">デスクタワー</a></li>
+<li><a href="/gyoza/">一粒入魂！餃子キャッチ</a></li>
+<li><a href="/boss/">上司、発射します。</a></li>
+<li><a href="/domino/">ドミノアート</a></li>
+<li><a href="/penguin/">ペンギンすべり</a></li>
+<li><a href="/punch/">ぶち抜けパンチ</a></li>
+<li><a href="/suika/">スイカ割りチェーン</a></li>
+</ul>
+<p><a href="/">← つくしゲーム トップへ戻る</a></p>
+</section>
+  </body>
+</html>
