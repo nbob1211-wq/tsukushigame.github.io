@@ -1,0 +1,1759 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="data:," />
+    <title>キュイン・ピンボールフィーバー | tsukushigame.com</title>
+    <style>
+      :root{
+        --bg-base:#06040f;
+        --bg-surface:#100b26;
+        --bg-panel:#171233;
+        --text-primary:#f5f2ff;
+        --text-muted:#c3bde6;
+        --accent-primary:#e0115f;
+        --accent-cyan:#2dd4ee;
+        --accent-gold:#ffd23f;
+        --border-subtle:#3a2f6e;
+        --status-positive:#3ddc84;
+        --bottom-pad:max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+      }
+      *{box-sizing:border-box;}
+      html,body{height:100%;}
+      body{
+        margin:0;
+        background:var(--bg-base);
+        color:var(--text-primary);
+        font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP",system-ui,-apple-system,sans-serif;
+        -webkit-tap-highlight-color:transparent;
+        overflow:hidden;
+      }
+      #app{
+        height:100dvh;
+        display:flex;
+        flex-direction:column;
+        padding-top:env(safe-area-inset-top, 0px);
+        padding-bottom:var(--bottom-pad);
+        max-width:520px;
+        margin:0 auto;
+      }
+      /* ---------- HUD ---------- */
+      #hud{
+        display:flex;align-items:flex-end;gap:12px;
+        padding:8px 14px 4px;
+      }
+      .hud-block{min-width:0;}
+      .hud-label{font-size:11px;letter-spacing:.08em;color:var(--text-muted);line-height:1.2;}
+      .hud-num{
+        font-size:26px;font-weight:800;line-height:1.15;
+        font-variant-numeric:tabular-nums;white-space:nowrap;
+      }
+      #hud .spacer{flex:1;}
+      #timeVal.low{color:#ff5d7a;}
+      #muteBtn{
+        width:44px;height:44px;min-height:44px;flex:0 0 auto;
+        border-radius:12px;border:1px solid var(--border-subtle);
+        background:var(--bg-surface);color:var(--text-primary);
+        display:flex;align-items:center;justify-content:center;cursor:pointer;
+      }
+      #muteBtn:active{transform:scale(.96);}
+      #muteBtn svg{width:24px;height:24px;}
+      #muteBtn .wave{transition:opacity .15s;}
+      #muteBtn.muted .wave{opacity:.15;}
+      #muteBtn.muted .slash{opacity:1;}
+      #muteBtn .slash{opacity:0;transition:opacity .15s;}
+      #subhud{
+        display:flex;align-items:center;gap:10px;
+        padding:2px 14px 8px;font-size:13px;color:var(--text-muted);
+      }
+      #comboBox{display:flex;align-items:center;gap:6px;font-variant-numeric:tabular-nums;white-space:nowrap;}
+      #comboVal{color:var(--text-primary);font-weight:700;font-size:16px;}
+      #multVal{color:var(--accent-gold);font-weight:800;font-size:18px;}
+      .comboBar{width:52px;height:6px;border-radius:3px;background:#2a2154;overflow:hidden;}
+      .comboBar i{display:block;height:100%;width:0%;background:var(--accent-cyan);border-radius:3px;}
+      #nudgeBox{display:flex;align-items:center;gap:6px;margin-left:auto;white-space:nowrap;}
+      .gauge{width:64px;height:8px;border-radius:4px;background:#2a2154;overflow:hidden;}
+      .gauge i{display:block;height:100%;width:100%;background:var(--accent-cyan);border-radius:4px;}
+      .gauge i.low{background:#ff5d7a;}
+      .pill{
+        font-size:12px;font-weight:800;letter-spacing:.06em;
+        padding:5px 10px;border-radius:999px;white-space:nowrap;
+      }
+      #savePill{background:#0d3b26;color:var(--status-positive);border:1px solid var(--status-positive);}
+      #feverPill{background:#3d0a24;color:#ff7ab0;border:1px solid #ff2e88;}
+      /* ---------- Stage ---------- */
+      #stage{
+        position:relative;flex:1;min-height:0;
+        display:flex;align-items:flex-start;justify-content:center;
+      }
+      #game{
+        display:block;
+        width:min(100vw, calc((100dvh - 148px) * 0.69643));
+        max-width:520px;
+        aspect-ratio:390/560;
+        border-radius:16px;
+        touch-action:none;
+        user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
+        background:#0a0620;
+      }
+      @media (max-height:640px){
+        #game{width:min(100vw, calc((100dvh - 132px) * 0.69643));}
+        .hud-num{font-size:22px;}
+      }
+      /* ---------- Overlays ---------- */
+      .overlay{
+        position:absolute;inset:0;z-index:5;
+        display:flex;flex-direction:column;align-items:center;justify-content:center;
+        gap:14px;padding:22px 20px;text-align:center;
+        background:rgba(7,4,20,.93);
+        border-radius:16px;
+        margin:0 auto;
+        width:min(100vw, calc((100dvh - 148px) * 0.69643));
+        max-width:520px;aspect-ratio:390/560;max-height:100%;
+        overflow-y:auto;overscroll-behavior:contain;
+      }
+      .overlay[hidden]{display:none;}
+      .game-title{
+        font-size:clamp(1.7rem, 8.5vw, 2.6rem);font-weight:900;line-height:1.15;margin:0;
+        color:var(--text-primary);text-wrap:balance;
+        text-shadow:0 0 18px rgba(255,46,136,.55),0 0 42px rgba(45,212,238,.35);
+      }
+      .game-title .accent{color:#ff5c9e;}
+      .tagline{margin:0;font-size:15px;line-height:1.5;color:var(--text-muted);}
+      .challenge-badge{
+        font-size:14px;font-weight:800;color:#1a1000;background:var(--accent-gold);
+        padding:7px 14px;border-radius:999px;
+      }
+      .best-line{font-size:14px;color:var(--text-muted);font-variant-numeric:tabular-nums;}
+      .best-line strong{color:var(--text-primary);font-size:18px;}
+      .btn{
+        min-height:48px;padding:10px 26px;border-radius:999px;
+        font-size:17px;font-weight:800;font-family:inherit;cursor:pointer;
+        border:1px solid var(--border-subtle);background:var(--bg-surface);color:var(--text-primary);
+      }
+      .btn:active{transform:scale(.96);}
+      .btn.primary{
+        background:var(--accent-primary);border-color:var(--accent-primary);color:#fff;
+        box-shadow:0 0 22px rgba(224,17,95,.45);font-size:19px;padding:12px 42px;
+      }
+      .btn.small{min-height:44px;font-size:14px;padding:8px 16px;}
+      .howto{
+        display:flex;gap:10px;justify-content:center;width:100%;max-width:340px;
+      }
+      .howto-item{
+        flex:1;background:var(--bg-surface);border:1px solid var(--border-subtle);
+        border-radius:12px;padding:10px 6px 8px;
+        display:flex;flex-direction:column;align-items:center;gap:6px;
+      }
+      .howto-item svg{width:52px;height:36px;}
+      .howto-item span{font-size:12px;line-height:1.35;color:var(--text-primary);}
+      /* ---------- Result ---------- */
+      .result-score{font-size:44px;font-weight:900;line-height:1.1;font-variant-numeric:tabular-nums;}
+      .rank-name{font-size:24px;font-weight:900;color:var(--accent-gold);}
+      .rank-next{font-size:13px;color:var(--text-muted);}
+      .newbest{
+        font-size:13px;font-weight:800;color:#1a1000;background:var(--accent-gold);
+        padding:5px 12px;border-radius:999px;
+      }
+      .stats{
+        display:grid;grid-template-columns:1fr 1fr;gap:8px 18px;
+        background:var(--bg-surface);border:1px solid var(--border-subtle);
+        border-radius:12px;padding:12px 16px;width:100%;max-width:320px;
+      }
+      .stats div{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--text-muted);}
+      .stats b{color:var(--text-primary);font-variant-numeric:tabular-nums;}
+      .share-row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;}
+      .result-btns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;}
+      .copy-msg{font-size:13px;color:var(--status-positive);min-height:18px;}
+      h2.screen-head{font-size:20px;margin:0;font-weight:900;}
+    </style>
+  
+    <meta name="description" content="フリッパーで玉を弾き続ける60秒の無料ピンボール。バンパーを叩くたびに「キュイン」と音が上がり、ターゲットを全て倒すとマルチボール＋全得点3倍のフィーバー。称号「キュイン神」を目指してスコアで競える。" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="つくしゲーム" />
+    <meta property="og:title" content="キュイン・ピンボールフィーバー｜つくしゲーム" />
+    <meta property="og:description" content="キュインキュインと音が上がる60秒ピンボール。フィーバーで一気に稼げ。あなたは何点いける？" />
+    <meta property="og:url" content="https://tsukushigame.com/pinball/" />
+    <meta property="og:image" content="https://tsukushigame.com/pinball/image.jpeg?v=1" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://tsukushigame.com/pinball/image.jpeg?v=1" />
+    <link rel="canonical" href="https://tsukushigame.com/pinball/" />
+    <style>
+      html { overflow-y: auto !important; overflow-x: hidden !important; }
+      body { overflow-y: visible !important; overflow-x: hidden !important; height: auto !important; }
+      #app { height: 100dvh; position: relative; }
+      .seo-desc{max-width:720px;margin:0 auto;padding:30px 20px 56px;background:#ffffff;color:#333333;font-size:15px;line-height:1.85;border-top:2px solid #eeeeee;text-align:left}
+      .seo-desc h2{font-size:20px;margin:0 0 12px;color:#222222}
+      .seo-desc h3{font-size:16px;margin:22px 0 8px;color:#222222}
+      .seo-desc p{margin:0 0 10px}
+      .seo-desc ul{margin:0 0 10px;padding-left:1.3em}
+      .seo-desc a{color:#2563eb}
+      .portal-link{display:inline-block;margin-top:10px;color:#9db2c8;text-decoration:underline;font-size:14px}
+    </style>
+  </head>
+  <body>
+    <div id="app">
+      <header id="hud">
+        <div class="hud-block">
+          <div class="hud-label">SCORE</div>
+          <div class="hud-num" id="scoreVal">0</div>
+        </div>
+        <div class="spacer"></div>
+        <div class="hud-block" style="text-align:right">
+          <div class="hud-label">TIME</div>
+          <div class="hud-num" id="timeVal">1:00</div>
+        </div>
+        <button id="muteBtn" type="button" aria-label="音のオン・オフを切り替える">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/>
+            <path class="wave" d="M16 9c1.2 1 1.2 5 0 6M18.5 6.5c2.4 2.4 2.4 8.6 0 11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            <path class="slash" d="M4 4l16 16" stroke="#ff5d7a" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </header>
+      <div id="subhud">
+        <div id="comboBox">コンボ <span id="comboVal">0</span><span id="multVal">×1</span>
+          <span class="comboBar"><i id="comboBarFill"></i></span>
+        </div>
+        <div id="savePill" class="pill" hidden>SAVE!</div>
+        <div id="feverPill" class="pill" hidden>FEVER <span id="feverVal">10.0</span></div>
+        <div id="nudgeBox">ナッジ
+          <span class="gauge"><i id="nudgeFill"></i></span>
+        </div>
+      </div>
+      <main id="stage">
+        <canvas id="game" width="390" height="560" aria-label="ピンボール盤面"></canvas>
+
+        <div id="titleScreen" class="overlay">
+          <h1 class="game-title">キュイン・<br />ピンボール<span class="accent">フィーバー</span></h1>
+          <p class="tagline">60秒、玉を弾き続けてキュインを駆け上がらせろ。</p>
+          <div id="challengeBadge" class="challenge-badge" hidden></div>
+          <div class="best-line">ベストスコア <strong id="bestVal">0</strong></div>
+          <button id="startBtn" class="btn primary" type="button">スタート</button>
+          <div class="howto" aria-label="遊び方">
+            <div class="howto-item">
+              <svg viewBox="0 0 52 36" aria-hidden="true">
+                <rect x="4" y="24" width="20" height="6" rx="3" fill="#2dd4ee" transform="rotate(24 14 27)"/>
+                <rect x="28" y="24" width="20" height="6" rx="3" fill="#2dd4ee" transform="rotate(-24 38 27)"/>
+                <circle cx="26" cy="8" r="5" fill="#e8e6ff"/>
+                <path d="M8 34l-3 0M44 34l3 0" stroke="#ffd23f" stroke-width="2"/>
+              </svg>
+              <span>上部以外をタップで<br />左右フリッパー</span>
+            </div>
+            <div class="howto-item">
+              <svg viewBox="0 0 52 36" aria-hidden="true">
+                <rect x="14" y="6" width="24" height="24" rx="5" fill="none" stroke="#3a2f6e" stroke-width="2"/>
+                <path d="M10 18h14M18 12l-6 6 6 6" fill="none" stroke="#ffd23f" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M42 18H28M34 12l6 6-6 6" fill="none" stroke="#ffd23f" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" opacity=".45"/>
+              </svg>
+              <span>画面上部を横スワイプで<br />ナッジ</span>
+            </div>
+            <div class="howto-item">
+              <svg viewBox="0 0 52 36" aria-hidden="true">
+                <rect x="6" y="12" width="11" height="6" rx="2" fill="#ff2e88"/>
+                <rect x="20" y="8" width="11" height="6" rx="2" fill="#ff2e88"/>
+                <rect x="35" y="12" width="11" height="6" rx="2" fill="#ff2e88"/>
+                <path d="M10 28c6-4 10 3 16-1s10 3 16-1" fill="none" stroke="#ffd23f" stroke-width="2.2" stroke-linecap="round"/>
+              </svg>
+              <span>ターゲット3枚全倒しで<br />フィーバー</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="resultScreen" class="overlay" hidden>
+          <h2 class="screen-head">結果</h2>
+          <div class="result-score" id="finalScore">0</div>
+          <div class="rank-name" id="rankName">玉拾い</div>
+          <div class="rank-next" id="rankNext"></div>
+          <div id="newBest" class="newbest" hidden>ベスト更新！</div>
+          <div class="stats">
+            <div><span>最大コンボ</span><b id="stCombo">0</b></div>
+            <div><span>フィーバー</span><b id="stFever">0回</b></div>
+            <div><span>ジャックポット</span><b id="stJackpot">0回</b></div>
+            <div><span>バンパーヒット</span><b id="stBumper">0回</b></div>
+            <div><span>落下</span><b id="stDrain">0回</b></div>
+            <div><span>ベスト</span><b id="stBest">0</b></div>
+          </div>
+          <div class="share-row">
+            <button id="shareX" class="btn small" type="button">Xでシェア</button>
+            <button id="shareLine" class="btn small" type="button">LINE</button>
+            <button id="shareNative" class="btn small" type="button">共有</button>
+            <button id="shareCopy" class="btn small" type="button">コピー</button>
+          </div>
+          <div class="copy-msg" id="copyMsg" role="status"></div>
+          <div class="result-btns">
+            <button id="retryBtn" class="btn primary" type="button">もう一度</button>
+            <button id="toTitleBtn" class="btn" type="button">タイトルへ戻る</button>
+          <div><a class="portal-link" href="/">ポータルに戻る</a></div>
+          </div>
+        </div>
+      </main>
+    </div>
+<script>
+'use strict';
+/* ================= 定数：設計書の確定値 ================= */
+var W=390, H=560;
+var BALL_R=9, GRAV=900, MAXV=950, WALL_E=0.55, DRAG=0.02;
+var STEP=1/240, FRAME_CAP=0.05;
+var DEG=Math.PI/180;
+var BUMPERS=[
+  {x:120,y:140},{x:240,y:140},{x:180,y:205}
+];
+var TARGET_DEFS=[{x:95,y:300},{x:180,y:282},{x:265,y:300}];
+var SLING_COOL=0.08, BUMPER_COOL=0.07;
+var FLIP_LEN=66, FLIP_RANGE=58*DEG, FLIP_UP_T=0.07, FLIP_DOWN_T=0.11;
+var FLIP_OMEGA_MAX=FLIP_RANGE/FLIP_UP_T;
+var MULT_STAGES=[{m:1,c:0},{m:2,c:4},{m:3,c:9},{m:4,c:15},{m:5,c:24}];
+var RANKS=[
+  {min:0,name:'玉拾い'},{min:80000,name:'キュイン見習い'},{min:180000,name:'バンパー使い'},
+  {min:320000,name:'フィーバー師'},{min:480000,name:'ドパ名人'},{min:700000,name:'キュイン神'}
+];
+var SEGS=[
+  {x1:120,y1:12,x2:270,y2:12,t:'wall'},
+  {x1:10,y1:122,x2:10,y2:560,t:'wall'},
+  {x1:380,y1:122,x2:380,y2:548,t:'wall'},
+  {x1:352,y1:548,x2:380,y2:548,t:'wall'},
+  {x1:352,y1:110,x2:352,y2:548,t:'wall'},
+  {x1:14,y1:372,x2:14,y2:452,t:'wall'},
+  {x1:14,y1:452,x2:74,y2:452,t:'wall'},
+  {x1:14,y1:372,x2:74,y2:452,t:'sling'},
+  {x1:348,y1:372,x2:348,y2:452,t:'wall'},
+  {x1:348,y1:452,x2:288,y2:452,t:'wall'},
+  {x1:348,y1:372,x2:288,y2:452,t:'sling'},
+  {x1:74,y1:452,x2:97,y2:500,t:'wall'},
+  {x1:288,y1:452,x2:263,y2:500,t:'wall'},
+  {x1:10,y1:536,x2:142,y2:556,t:'wall'},
+  {x1:218,y1:556,x2:352,y2:556,t:'wall'}
+];
+var ARCS=[{x:120,y:122,r:110},{x:270,y:122,r:110}];
+var GATE_L={x1:10,x2:38,y1:300,y2:360}, GATE_R={x1:322,x2:350,y1:300,y2:360};
+
+function clamp(v,a,b){return v<a?a:(v>b?b:v);}
+function lerp(a,b,t){return a+(b-a)*t;}
+function fmt(n){return Math.floor(n).toLocaleString('ja-JP');}
+var reducedMotion=false;
+try{ reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(e){}
+
+/* ================= 状態 ================= */
+var state='title'; // title | playing | result
+var T=0, acc=0, lastTs=0, hitstopT=0, zoomT=0, flashA=0, shakeT=0, shakeMag=0;
+var balls=[], particles=[], popups=[], rings=[];
+var bumpers=[], targets=[];
+var flippers={};
+var score=0, displayScore=0;
+var combo=0, mult=1, lastHitT=-99, lastHitType=null, pitchSemi=0;
+var bumperStreak=0, slingStreak=0, totalBumperHits=0;
+var nudgeGauge=100, nudgeCoolUntil=0;
+var fever=false, feverEnd=0, feverCount=0, targetLockUntil=0;
+var jp={mode:'idle', spawnAt:0, activeAt:0, x:180, hits:0};
+var goldBumperIdx=-1, goldUntil=0;
+var timerStarted=false, gameEndT=0;
+var ballNumber=1, saveEnd=0, saveUsed=true, saveBonus=0, drainTimes=[], saveSpent=false;
+var nextBallAt=-1, nextBallAuto=false;
+var charging=null; // {pointerId, startT}
+var stats=null;
+var best=0, muted=false;
+var challengeScore=0;
+try{
+  best=parseInt(localStorage.getItem('kyuinPinballBest')||'0',10)||0;
+  muted=localStorage.getItem('kyuinPinballMute')==='1';
+}catch(e){}
+try{
+  var qs=new URLSearchParams(location.search);
+  var sv=parseInt(qs.get('score')||'',10);
+  if(!isNaN(sv)&&sv>0) challengeScore=sv;
+}catch(e){}
+
+function resetStats(){ stats={maxCombo:0,fever:0,jackpot:0,bumper:0,drain:0}; }
+resetStats();
+
+function makeFlipper(side){
+  var left=side==='L';
+  return {
+    side:side, left:left,
+    px:left?97:263, py:500,
+    rest:(left?28:152)*DEG, up:(left?-30:210)*DEG,
+    angle:(left?28:152)*DEG, prevAngle:(left?28:152)*DEG, omega:0,
+    mode:'rest', pressed:false, pressT:0, power:1, lockUntil:0, swingId:0
+  };
+}
+function resetField(){
+  bumpers=BUMPERS.map(function(b){return {x:b.x,y:b.y,r:22,gold:false,cool:0,flash:0};});
+  targets=TARGET_DEFS.map(function(t){return {x1:t.x-20,y1:t.y-6,x2:t.x+20,y2:t.y+6,cx:t.x,cy:t.y,down:false,cool:0,flash:0};});
+  flippers={L:makeFlipper('L'), R:makeFlipper('R')};
+}
+resetField();
+
+function newBall(x,y,gold){
+  return {x:x,y:y,vx:0,vy:0,mode:'play',gold:!!gold,firstDouble:false,
+    stuckT:0,onFlipper:false,rampT:0,exitX:0,exitY:0,drained:false,perfectSwing:-1};
+}
+function readyBall(){
+  balls=[newBall(366,539,false)];
+  balls[0].mode='wait';
+}
+function saveDurationFor(num){ return (num===1?10:6)+saveBonus; }
+
+function resetGame(){
+  T=0; acc=0; hitstopT=0; zoomT=0; flashA=0; shakeT=0;
+  score=0; displayScore=0;
+  combo=0; mult=1; lastHitT=-99; lastHitType=null; pitchSemi=0;
+  bumperStreak=0; slingStreak=0; totalBumperHits=0;
+  nudgeGauge=100; nudgeCoolUntil=0;
+  fever=false; feverEnd=0; feverCount=0; targetLockUntil=0;
+  jp={mode:'idle',spawnAt:0,activeAt:0,x:180,hits:0};
+  goldBumperIdx=-1; goldUntil=0;
+  timerStarted=false; gameEndT=0;
+  ballNumber=1; saveEnd=0; saveUsed=true; saveBonus=0; drainTimes=[]; saveSpent=false;
+  nextBallAt=-1; nextBallAuto=false; charging=null;
+  particles=[]; popups=[]; rings=[];
+  resetStats(); resetField();
+  readyBall();
+  autoLaunchAt=T+1.2;
+}
+var autoLaunchAt=0;
+
+/* ================= 音：FM合成キュイン ================= */
+var actx=null, masterGain=null, noiseBuf=null, voices=0, lastSound={};
+var bgmNext=0, bgmStep=0;
+function initAudio(){
+  if(actx) { if(actx.state==='suspended') actx.resume(); return; }
+  try{
+    var AC=window.AudioContext||window.webkitAudioContext;
+    if(!AC) return;
+    actx=new AC();
+    masterGain=actx.createGain();
+    masterGain.gain.value=muted?0:0.88;
+    // キンを主役級に派手に重ねても割れないよう、最後に強めのコンプレッサーで抑える
+    var comp=actx.createDynamicsCompressor();
+    comp.threshold.value=-22; comp.knee.value=24; comp.ratio.value=16;
+    comp.attack.value=0.001; comp.release.value=0.18;
+    masterGain.connect(comp); comp.connect(actx.destination);
+    var len=actx.sampleRate*0.5, buf=actx.createBuffer(1,len,actx.sampleRate), d=buf.getChannelData(0);
+    for(var i=0;i<len;i++) d[i]=Math.random()*2-1;
+    noiseBuf=buf;
+  }catch(e){ actx=null; }
+}
+function voiceOk(type,prio){
+  if(!actx||muted) return false;
+  var now=performance.now();
+  if(lastSound[type] && now-lastSound[type]<16) return false;
+  if(voices>=140 && !prio) return false; // キンの長い余韻が重なっても途切れないよう上限を広げる
+  lastSound[type]=now; return true;
+}
+function fmTone(freq,ratio,dur,vol,detuneCent,delay,modIndex,glideSemi,glideTime){
+  if(!actx) return;
+  var t=actx.currentTime+(delay||0);
+  var car=actx.createOscillator(); car.type='sine';
+  var mod=actx.createOscillator(); mod.type='sine';
+  if(glideSemi){
+    // 「キュイン」の上昇グライド: 下から一気に駆け上がって少し行き過ぎ、高音で鳴り残る
+    var gt=glideTime||0.04;
+    var lo=Math.pow(2,-glideSemi/12), hi=Math.pow(2,glideSemi*0.3/12);
+    car.frequency.setValueAtTime(freq*lo,t);
+    car.frequency.exponentialRampToValueAtTime(freq*hi,t+gt);
+    car.frequency.exponentialRampToValueAtTime(freq,t+gt+0.07);
+    mod.frequency.setValueAtTime(freq*ratio*lo,t);
+    mod.frequency.exponentialRampToValueAtTime(freq*ratio*hi,t+gt);
+    mod.frequency.exponentialRampToValueAtTime(freq*ratio,t+gt+0.07);
+  }else{
+    car.frequency.value=freq;
+    mod.frequency.value=freq*ratio;
+  }
+  if(detuneCent) car.detune.value=detuneCent;
+  var mg=actx.createGain();
+  mg.gain.setValueAtTime(freq*(modIndex||2.4),t);
+  mg.gain.exponentialRampToValueAtTime(freq*0.05,t+dur);
+  var g=actx.createGain();
+  g.gain.setValueAtTime(0.0001,t);
+  g.gain.exponentialRampToValueAtTime(vol,t+0.003);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  mod.connect(mg); mg.connect(car.frequency);
+  car.connect(g); g.connect(masterGain);
+  voices++;
+  car.onended=function(){ voices=Math.max(0,voices-1); };
+  car.start(t); mod.start(t); car.stop(t+dur+0.05); mod.stop(t+dur+0.05);
+}
+function simpleTone(freq,dur,vol,type,slideTo,delay,detuneCent){
+  if(!actx) return;
+  var t=actx.currentTime+(delay||0);
+  var o=actx.createOscillator(); o.type=type||'sine'; o.frequency.setValueAtTime(freq,t);
+  if(detuneCent) o.detune.value=detuneCent;
+  if(slideTo) o.frequency.exponentialRampToValueAtTime(slideTo,t+dur);
+  var g=actx.createGain();
+  g.gain.setValueAtTime(0.0001,t);
+  g.gain.exponentialRampToValueAtTime(vol,t+0.004);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  o.connect(g); g.connect(masterGain);
+  voices++;
+  o.onended=function(){ voices=Math.max(0,voices-1); };
+  o.start(t); o.stop(t+dur+0.05);
+}
+function noiseHit(dur,vol,freq,delay){
+  if(!actx||!noiseBuf) return;
+  var t=actx.currentTime+(delay||0);
+  var src=actx.createBufferSource(); src.buffer=noiseBuf;
+  var f=actx.createBiquadFilter(); f.type='bandpass'; f.frequency.value=freq; f.Q.value=1.2;
+  var g=actx.createGain();
+  g.gain.setValueAtTime(vol,t);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  src.connect(f); f.connect(g); g.connect(masterGain);
+  voices++;
+  src.onended=function(){ voices=Math.max(0,voices-1); };
+  src.start(t); src.stop(t+dur+0.02);
+}
+/* 金属ベル「キン〜ディーン」: 非整数倍音(2.76・5.4・8.9・12.1倍)のFMベル+高次部分音。
+   主役級に明るく、高次倍音の割合を増やして発音直後のキラキラを強調しつつ、
+   余韻を長くしてトライアングルや鐘のように「ディーン」と震えながら減衰させる。
+   freqは打撃音の基音。部分音は上限15.6kHzで頭打ちにし、頭打ち分は音量を絞って
+   高音域に部分音が積み重なって刺さらないようにする */
+function metalBell(freq,dur,vol,delay,detuneCent,glideSemi){
+  if(!actx) return;
+  var d=delay||0, dt=detuneCent||0, gl=glideSemi||2;
+  function part(ratio,durK,volK,det,off){
+    var raw=freq*ratio;
+    var f=Math.min(raw,15600);
+    var v=vol*volK*Math.min(1,15000/raw); // 頭打ちした部分音は絞る
+    simpleTone(f,dur*durK,v,'sine',null,d+off,dt+det);
+  }
+  // 主部分音2.76倍: 変調比3.91・深い変調でカンッと金属らしく、長い余韻で鳴り残る
+  var mainRaw=freq*2.76, mainF=Math.min(mainRaw,14500);
+  var mainV=vol*Math.min(1,15000/mainRaw);
+  fmTone(mainF,3.91,dur,mainV,dt,d,6.5,gl,0.025);
+  // わずかにデチューンした相方を重ね、うなりで「ディーン」と震える響きにする
+  fmTone(mainF,3.91,dur*0.92,mainV*0.55,dt+11,d+0.004,5.5,gl,0.025);
+  // 高次部分音5.4倍・8.9倍・12.1倍: 割合を増やし、余韻も長めに残してキラキラを持続させる
+  part(5.4,0.85,0.62,5,0.002);
+  part(8.9,0.68,0.55,-6,0.004);
+  part(12.1,0.48,0.40,8,0.006);
+}
+/* キンの上昇カスケード: 金属ベルをオクターブ上へ駆け上がらせる連打。
+   倍率アップ時とコンボの節目(10・20・30…)に鳴らす */
+function sKinCascade(big){
+  if(!actx||muted) return;
+  var base=659*Math.pow(2,Math.min(pitchSemi,18)/12);
+  var ratios=big?[1,1.26,1.5,1.89,2.24,2.67,3.17,3.78]:[1,1.26,1.5,1.89,2.38,3.0];
+  ratios.forEach(function(r,i){
+    metalBell(base*r,0.9,(big?0.08:0.065)+i*0.007,i*0.055,i%2?7:-7,3);
+    noiseHit(0.025,0.04,10500,i*0.055);
+  });
+  // 頂点で高音のきらめきを上へ滑らせる
+  simpleTone(5200,0.5,0.035,'sine',11800,(ratios.length-1)*0.055);
+}
+/* リングモジュレーション: 金属同士がぶつかるような非調和な響きを薄く重ねる。
+   搬送波と変調波(√2倍)の積で、和・差の非整数倍音だけが残る */
+function ringTone(freq,dur,vol,delay){
+  if(!actx) return;
+  var t=actx.currentTime+(delay||0);
+  var car=actx.createOscillator(); car.type='sine'; car.frequency.value=freq;
+  var mod=actx.createOscillator(); mod.type='sine'; mod.frequency.value=freq*1.4142;
+  var ring=actx.createGain(); ring.gain.value=0;
+  var depth=actx.createGain(); depth.gain.value=1;
+  var g=actx.createGain();
+  g.gain.setValueAtTime(0.0001,t);
+  g.gain.exponentialRampToValueAtTime(vol,t+0.002);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  mod.connect(depth); depth.connect(ring.gain);
+  car.connect(ring); ring.connect(g); g.connect(masterGain);
+  voices++;
+  car.onended=function(){ voices=Math.max(0,voices-1); };
+  car.start(t); mod.start(t); car.stop(t+dur+0.05); mod.stop(t+dur+0.05);
+}
+function sKyuin(){
+  if(!voiceOk('kyuin')) return;
+  // 基本1568Hz(G6)から36半音(3オクターブ)まで駆け上がる。メイン上限は約12.5kHz
+  // 1ヒット+2半音なので、少ないヒット数で一気に高音域へ届く
+  var semi=Math.min(pitchSemi,36);
+  var f=1568*Math.pow(2,semi/12);
+  var climb=semi/36; // 0..1
+  // 上限付近は耳に刺さる帯域なので、24半音を超えたら音量を少し絞る
+  var taper=semi<=24?1:1-0.38*((semi-24)/12);
+  // 上昇グライド: 最初から3半音、コンボが伸びるほど最大8半音を35〜50msで駆け上がる
+  var glide=3+5*Math.max(climb,Math.min(1,combo/18));
+  var glideT=0.035+0.015*climb;
+  // メイン: FM変調指数を深くして明るく金属的に。駆け上がるほどさらに深くする
+  fmTone(f,4.02,0.32,0.17*taper,0,0,3.8+2.0*climb,glide,glideT);
+  // 高音倍音層: 5.4倍の高次倍音「キン」を最初から大きめに重ねる(上限14kHzで頭打ち)
+  // コンボが伸びるほど・駆け上がるほど音量アップ、フィーバー中はさらに厚く
+  var hf=Math.min(f*5.4,14000);
+  var highVol=(0.075+0.09*Math.min(1,combo/14)+0.05*climb)*taper;
+  if(fever) highVol*=1.4;
+  fmTone(hf,1.51,0.24,Math.min(highVol,0.24),0,0,1.7,glide,glideT);
+  // さらに高い8倍倍音層も最初からしっかり足して、派手な高音のきらめきを出す(上限15kHz)
+  var hf2=Math.min(f*8,15000);
+  var high2Vol=(0.035+0.045*Math.min(1,combo/14)+0.03*climb)*taper;
+  if(fever) high2Vol*=1.4;
+  fmTone(hf2,1.51,0.18,Math.min(high2Vol,0.13),5,0,1.4,glide,glideT);
+  // 金属層「キン〜ディーン」が主役: 打撃アタック+金属ベル+リングモジュレーション
+  // 基音をメインの0.72倍に上げ、高次倍音が8〜12kHzに集まってキラキラするようにする。
+  // コンボが伸びるほど音量・層数・余韻が増え、ディーンの余韻が重なって響きが厚くなる。
+  // コンボ3以上で2枚、8以上で3枚、15以上で4枚+リング追加
+  var comboK=Math.min(1,combo/15);
+  var metalVol=Math.min((0.085+0.075*comboK+0.04*climb)*taper*(fever?1.35:1),0.21);
+  var ringDur=0.55+0.45*Math.min(1,combo/20)+0.2*climb; // 余韻0.55〜1.2秒
+  noiseHit(0.03,0.07+0.035*climb,10200); // 金属的な打撃アタック(高めでキラッと)
+  metalBell(f*0.72,ringDur,metalVol,0,0);
+  ringTone(Math.min(f*1.19,9000),0.2,(0.024+0.022*comboK)*taper,0.005);
+  if(combo>=3){
+    // 2枚目: 完全4度上の金属ベルを少し遅らせて重ねる
+    metalBell(f*0.72*1.335,ringDur*0.9,metalVol*0.85,0.014,8);
+    noiseHit(0.025,0.045,10800,0.014);
+  }
+  if(combo>=8){
+    // 3枚目: 完全5度上をさらに重ね、余韻の重なりを厚くする
+    metalBell(f*0.72*1.498,ringDur*0.85,metalVol*0.75,0.028,-9);
+    noiseHit(0.025,0.04,11400,0.028);
+  }
+  if(combo>=15){
+    // 4枚目+デチューン重ね+リングモジュレーション追加で最大限厚くする
+    metalBell(f*0.72,ringDur,metalVol*0.65,0.02,15);
+    ringTone(Math.min(f*1.78,11000),0.18,0.03*taper,0.02);
+  }
+  if(fever){
+    // デチューン層を45ms・90msずらして三重に重ね、キュインキュインキュインと鳴らす
+    fmTone(Math.min(hf*1.335,14000),1.51,0.22,0.11*taper,7,0.045,1.7,glide,glideT);
+    fmTone(Math.min(f*2,12500),4.02,0.26,0.12*taper,-6,0.045,2.6,glide,glideT);
+    fmTone(Math.min(hf*1.498,14500),1.51,0.20,0.09*taper,12,0.09,1.7,glide,glideT);
+    fmTone(Math.min(f*2.52,13500),4.02,0.22,0.08*taper,-11,0.09,2.2,glide,glideT);
+    // フィーバー中は金属ベルもずらして重ね、キュインの合間にキンキンとディーンを重ねる
+    metalBell(f*0.72*1.335,ringDur*0.85,metalVol*0.8,0.045,10);
+    metalBell(f*0.72*1.498,ringDur*0.8,metalVol*0.7,0.09,-12);
+    ringTone(Math.min(f*1.5,10000),0.15,0.03*taper,0.045);
+  }
+  if(mult>=2) fmTone(f/2,2.0,0.22,0.05,0,0,2.8,glide*0.7,glideT);
+  if(mult>=3) fmTone(f,4.02,0.28,0.09*taper,9,0,4.2+1.4*climb,glide,glideT);
+  if(pitchSemi>36) fmTone(f,4.02,0.26,0.08*taper,16,0.03,5.2,glide,glideT); // 頭打ち後は音色の重ねで盛る
+  if(mult>=4) noiseHit(0.06,0.06,9200);
+  if(mult>=5) simpleTone(190,0.05,0.10,'square');
+}
+function sGold(){ if(!voiceOk('gold',true))return; fmTone(2093,4.02,0.42,0.18,0,0,3.8,7,0.045); fmTone(2794,2.0,0.36,0.11,0,0,2.4,7,0.045); fmTone(9419,1.51,0.3,0.09,0,0,1.4,7,0.045); fmTone(12544,1.51,0.24,0.05,6,0.04,1.2,7,0.045); noiseHit(0.1,0.06,9800); metalBell(1046,1.0,0.11,0,0,4); metalBell(1397,0.9,0.09,0.05,8,4); metalBell(1865,0.85,0.075,0.1,-8,4); ringTone(2490,0.35,0.035,0.01); }
+function sTarget(){ if(!voiceOk('target'))return; var b=[990,1320,1760]; for(var i=0;i<3;i++){ (function(i){ setTimeout(function(){ simpleTone(b[i],0.14,0.13,'triangle'); metalBell(b[i]*0.72,0.75,0.085,0,i*4,3); noiseHit(0.03,0.055,10200); ringTone(b[i]*1.19,0.2,0.02,0.005); },i*55); })(i); } }
+function sRamp(){ if(!voiceOk('ramp'))return; simpleTone(420,0.32,0.14,'sawtooth',1680); metalBell(660,0.7,0.08,0,0,3); metalBell(990,0.65,0.075,0.09,6,3); metalBell(1320,0.6,0.07,0.18,-6,3); metalBell(1760,0.6,0.06,0.27,9,3); ringTone(1570,0.28,0.025,0.04); noiseHit(0.12,0.04,8600); }
+function sSling(){ if(!voiceOk('sling'))return; noiseHit(0.05,0.12,900); simpleTone(210,0.06,0.10,'sine',120); }
+function sFlipper(){ if(!voiceOk('flip'))return; noiseHit(0.025,0.08,2400); simpleTone(1150,0.03,0.05,'square'); }
+function sDrain(){ if(!voiceOk('drain',true))return; simpleTone(420,0.42,0.13,'sawtooth',72); }
+function sStab(){ if(!voiceOk('stab',true))return; fmTone(660,2.0,0.22,0.13); fmTone(990,2.0,0.22,0.13); }
+function sFever(){
+  if(!actx||muted) return;
+  var seq=[784,988,1175,1568,1175,1568,2093,1568,2093,2637];
+  seq.forEach(function(f,i){ setTimeout(function(){ fmTone(f,2.0,0.32,0.16,0,0,3.2,6,0.04); fmTone(Math.min(f*5.4,12500),1.51,0.24,0.08,0,0,1.5,6,0.04); fmTone(Math.min(f*8,14000),1.51,0.18,0.04,5,0.03,1.3,6,0.04); metalBell(f*0.72,0.7,0.09,0,i%2?8:-8,4); noiseHit(0.03,0.05,10400); },i*65); });
+  // 締めにキンの上昇カスケードを重ねて、ディーンの余韻を長く残す
+  var ratios=[1,1.26,1.5,1.89,2.24,2.67,3.17,3.78];
+  ratios.forEach(function(r,i){ metalBell(784*r,1.0,0.08+i*0.007,0.65+i*0.055,i%2?7:-7,4); noiseHit(0.025,0.04,10800,0.65+i*0.055); });
+  simpleTone(5200,0.6,0.04,'sine',12200,1.0);
+}
+function sJackpot(){
+  if(!actx||muted) return;
+  simpleTone(98,0.5,0.22,'sine');
+  fmTone(523,2.0,0.4,0.13); fmTone(659,2.0,0.4,0.13); fmTone(784,2.0,0.4,0.13);
+  metalBell(523,0.9,0.1,0,0,4); ringTone(1245,0.45,0.03,0.01);
+  // キンの大連打+上昇グライド+キュインの重ね: 高音ベルを速く駆け上がらせ、余韻を重ねて最大限派手に
+  var bells=[2093,2637,3136,3951,3136,3951,4699,5274,3951,4699,5274,6272,4699,5274,6272,7902];
+  for(var i=0;i<bells.length;i++){ (function(i){ setTimeout(function(){
+    var bf=bells[i];
+    metalBell(bf*0.72,0.85,0.105,0,i%2?7:-7,5);
+    fmTone(Math.min(bf,6272),4.02,0.28,0.09,0,0,4.5,7,0.04);
+    noiseHit(0.03,0.055,11000);
+    if(i%3===0) ringTone(bf*0.75,0.26,0.025,0.01);
+  },i*50); })(i); }
+  // 連打の頂点で一番大きなディーンと上昇グライドを長く響かせる
+  metalBell(1568,1.6,0.13,0.82,0,7);
+  metalBell(2093,1.4,0.1,0.88,9,7);
+  simpleTone(6000,0.7,0.05,'sine',12600,0.8);
+  noiseHit(0.05,0.06,11600,0.82);
+}
+function bgmTick(){
+  if(!actx||muted||state!=='playing') return;
+  if(bgmNext<actx.currentTime) bgmNext=actx.currentTime+0.05;
+  var scale=[440,523.25,587.33,659.25,783.99,880];
+  var pat=[0,2,4,3,5,4,2,1];
+  while(bgmNext<actx.currentTime+0.18){
+    var f=scale[pat[bgmStep%pat.length]]*(fever?Math.pow(2,2/12):1);
+    var t=bgmNext;
+    var o=actx.createOscillator(); o.type='triangle'; o.frequency.value=f;
+    var g=actx.createGain();
+    g.gain.setValueAtTime(0.0001,t);
+    g.gain.exponentialRampToValueAtTime(fever?0.045:0.03,t+0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+0.22);
+    o.connect(g); g.connect(masterGain);
+    o.start(t); o.stop(t+0.26);
+    if(fever){
+      // フィーバー中はBGMにも高音のきらめき層を薄く重ねる(上限7.9kHz)
+      var o2=actx.createOscillator(); o2.type='sine'; o2.frequency.value=Math.min(f*6,7900);
+      var g2=actx.createGain();
+      g2.gain.setValueAtTime(0.0001,t);
+      g2.gain.exponentialRampToValueAtTime(0.016,t+0.015);
+      g2.gain.exponentialRampToValueAtTime(0.0001,t+0.18);
+      o2.connect(g2); g2.connect(masterGain);
+      o2.start(t); o2.stop(t+0.22);
+      // キンのアルペジオ: 毎ステップ+半ステップずらしで速く派手に、余韻を重ねてキラキラさせる
+      var arp=[2637,3136,3951,4699,5274,6272,5274,3951];
+      var mf=arp[bgmStep%arp.length];
+      var mf2=arp[(bgmStep+2)%arp.length];
+      var off=Math.max(0,t-actx.currentTime);
+      metalBell(mf*0.72,0.5,0.042,off,bgmStep%4?6:-6,3);
+      metalBell(mf2*0.72,0.45,0.032,off+0.12,bgmStep%4?-6:6,3);
+    }
+    bgmNext+=0.24; bgmStep++;
+  }
+}
+</script>
+<script>
+'use strict';
+/* ================= コンボ・スコア ================= */
+function multForCombo(c){
+  var m=1;
+  for(var i=0;i<MULT_STAGES.length;i++) if(c>=MULT_STAGES[i].c) m=MULT_STAGES[i].m;
+  return m;
+}
+function popup(x,y,text,color,big){
+  popups.push({x:x,y:y,text:text,life:0.9,max:0.9,color:color||'#fff',big:!!big});
+  if(popups.length>14) popups.shift();
+}
+function burst(x,y,n,color,speed){
+  if(reducedMotion) n=Math.ceil(n/3);
+  for(var i=0;i<n;i++){
+    var a=Math.random()*Math.PI*2, s=(0.3+Math.random()*0.7)*(speed||160);
+    particles.push({x:x,y:y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-40,life:0.5+Math.random()*0.3,max:0.8,color:color,size:2+Math.random()*2.5});
+  }
+  if(particles.length>240) particles.splice(0,particles.length-240);
+}
+function addScore(base,x,y,fixedPts){
+  var pts;
+  if(fixedPts!=null){ pts=fixedPts; }
+  else{
+    pts=base*mult*(fever?3:1);
+  }
+  score+=pts;
+  popup(x,y,'+'+fmt(pts),'#ffd23f',pts>=5000);
+  return pts;
+}
+function registerHit(type,base,x,y){
+  // コンボ継続判定
+  var prevCombo=combo;
+  if(T-lastHitT<=3.0 && lastHitType!==null){
+    combo += (type!==lastHitType)?2:1;
+  }else{
+    combo=1;
+  }
+  lastHitT=T; lastHitType=type;
+  var oldMult=mult;
+  mult=multForCombo(combo);
+  if(combo>stats.maxCombo) stats.maxCombo=combo;
+  // スイートスポット: 最初の得点ヒット2倍
+  var dbl=false;
+  for(var i=0;i<balls.length;i++){ if(balls[i].firstDouble){ balls[i].firstDouble=false; dbl=true; break; } }
+  var pts=base*mult*(fever?3:1)*(dbl?2:1);
+  score+=pts;
+  popup(x,y,'+'+fmt(pts),dbl?'#7CFC98':'#ffd23f',pts>=5000);
+  var milestone=Math.floor(combo/10)>Math.floor(prevCombo/10); // コンボ10・20・30…の節目
+  if(mult>oldMult){ sStab(); popup(195,120,'倍率 ×'+mult,'#ff7ab0',true); sKinCascade(milestone); }
+  else if(milestone){ sKinCascade(false); }
+  // 金バンパー出現: コンボが15の倍数を跨いだら
+  if(Math.floor(combo/15)>Math.floor(prevCombo/15) && goldBumperIdx<0){
+    goldBumperIdx=Math.floor(Math.random()*3);
+    bumpers[goldBumperIdx].gold=true;
+    goldUntil=T+6;
+    popup(bumpers[goldBumperIdx].x,bumpers[goldBumperIdx].y-34,'GOLD','#ffd23f',true);
+  }
+  return pts;
+}
+function pitchReset(){ pitchSemi=0; }
+function drainPenalty(){
+  pitchReset();
+  var stage=0;
+  for(var i=0;i<MULT_STAGES.length;i++) if(mult>=MULT_STAGES[i].m) stage=i;
+  stage=Math.max(0,stage-2);
+  combo=MULT_STAGES[stage].c;
+  mult=MULT_STAGES[stage].m;
+  lastHitType=null; lastHitT=-99;
+}
+
+/* ================= フィーバー / ジャックポット ================= */
+function standingTargets(){ return targets.filter(function(t){return !t.down;}); }
+function autoDownOne(){
+  if(fever) return;
+  if(T<targetLockUntil) return;
+  var st=standingTargets();
+  if(!st.length) return;
+  st[0].down=true; st[0].flash=1;
+  burst(st[0].cx,st[0].cy,8,'#ff2e88',120);
+  checkFeverStart();
+}
+function checkFeverStart(){
+  if(fever) return;
+  if(standingTargets().length===0) startFever();
+}
+function startFever(){
+  fever=true; feverCount++; stats.fever++;
+  feverEnd=T+10;
+  jp={mode:'wait',spawnAt:T+3,activeAt:0,x:180,hits:jp.hits};
+  popup(195,240,'FEVER!','#ff7ab0',true);
+  burst(195,200,36,'#ff2e88',260);
+  sFever();
+  if(!reducedMotion){ shakeT=0.25; shakeMag=4; }
+  // マルチボール: 2個目は上部アーチから
+  var inPlay=balls.filter(function(b){return b.mode==='play'||b.mode==='ramp';});
+  if(inPlay.length<2){
+    var nb=newBall(180,34,true);
+    nb.vy=300;
+    balls.push(nb);
+  }
+  // 玉の色分け: 既存は銀、追加は金
+  balls.forEach(function(b,i){ if(b.mode==='play'&&i>0) b.gold=true; });
+}
+function endFever(){
+  fever=false;
+  jp.mode='idle';
+  targets.forEach(function(t){ t.down=false; });
+  targetLockUntil=T+3;
+  // マルチボール終了: 2個目を回収
+  var play=balls.filter(function(b){return b.mode==='play'||b.mode==='ramp';});
+  if(play.length>1){
+    var keep=play[0];
+    balls=balls.filter(function(b){ return b===keep || b.mode==='wait'; });
+    balls.forEach(function(b){ b.gold=false; });
+  }
+  if(T>=gameEndT && timerStarted) gameOver();
+}
+function jackpotValue(){ return jp.hits===0?30000:(jp.hits===1?50000:80000); }
+function jackpotHit(ball){
+  var v=jackpotValue();
+  jp.hits++; stats.jackpot++;
+  score+=v;
+  popup(jp.x,70,'JACKPOT +'+fmt(v),'#ffd23f',true);
+  jp.mode='wait'; jp.spawnAt=T+2.5;
+  hitstopT=Math.max(hitstopT,0.08);
+  zoomT=0.22; flashA=0.55;
+  if(!reducedMotion){ shakeT=0.3; shakeMag=5; }
+  sJackpot();
+  // コイン雨
+  var n=reducedMotion?14:46;
+  for(var i=0;i<n;i++){
+    particles.push({x:20+Math.random()*330,y:-10-Math.random()*60,vx:(Math.random()-0.5)*30,vy:120+Math.random()*160,life:1.1,max:1.1,color:'#ffd23f',size:2.5+Math.random()*2,coin:true});
+  }
+  burst(ball.x,ball.y,16,'#ffd23f',220);
+}
+
+/* ================= 発射・ドレイン ================= */
+function waitingBall(){ for(var i=0;i<balls.length;i++) if(balls[i].mode==='wait') return balls[i]; return null; }
+function launchBall(power){
+  var b=waitingBall(); if(!b) return;
+  b.mode='play';
+  var v=1150*(0.62+0.38*power);
+  b.vx=0; b.vy=-v;
+  b.firstDouble=(power>=0.85);
+  b.stuckT=0;
+  charging=null;
+  if(!timerStarted){ timerStarted=true; gameEndT=T+60; }
+  saveEnd=T+saveDurationFor(ballNumber);
+  saveBonus=0;
+  saveUsed=saveSpent;
+  if(actx&&actx.state==='suspended') actx.resume();
+}
+function handleDrain(ball){
+  if(fever){
+    // フィーバー中は上部アーチから即復活
+    ball.x=180; ball.y=34; ball.vx=0; ball.vy=300; ball.drained=false; ball.stuckT=0;
+    burst(180,40,10,'#ffd23f',140);
+    return;
+  }
+  stats.drain++;
+  drainTimes.push(T);
+  balls.splice(balls.indexOf(ball),1);
+  var saved = !saveUsed && timerStarted && T<=saveEnd;
+  if(saved){
+    saveUsed=true; saveSpent=true;
+    popup(180,520,'SAVE!','#3ddc84',true);
+    rings.push({x:180,y:545,r:10,life:0.5,max:0.5,color:'#3ddc84'});
+    nextBallAt=T+0.4; nextBallAuto=true;
+  }else{
+    sDrain();
+    drainPenalty();
+    // 15秒以内に2回ドレインで次球+4秒
+    var n=drainTimes.length;
+    if(n>=2 && drainTimes[n-1]-drainTimes[n-2]<=15) saveBonus=4;
+    ballNumber++; saveSpent=false;
+    nextBallAt=T+0.5; nextBallAuto=false;
+  }
+  burst(180,548,10,'#8f86c9',120);
+}
+function stepReadyBalls(dt){
+  if(nextBallAt>=0 && T>=nextBallAt && state==='playing'){
+    nextBallAt=-1;
+    readyBall();
+    if(nextBallAuto){ nextBallAuto=false; launchBall(0.8); }
+    else autoLaunchAt=T+1.2;
+  }
+  var wb=waitingBall();
+  if(wb && !charging && timerStarted!==null && state==='playing'){
+    if(T>=autoLaunchAt && nextBallAt<0) launchBall(0.8);
+  }
+}
+
+/* ================= フリッパー ================= */
+function startRise(f,power){
+  f.mode='rise'; f.power=power; f.pressT=T; f.swingId++;
+  sFlipper();
+}
+function setFlipperPressed(side,down){
+  var f=flippers[side]; if(!f) return;
+  f.pressed=down;
+  if(down){
+    if(f.mode==='rest' && T>=f.lockUntil) startRise(f,1);
+    else if(f.mode==='fall') startRise(f,0.55);
+  }
+}
+function updateFlipper(f,dt){
+  f.prevAngle=f.angle;
+  var dir=f.left?-1:1;
+  if(f.mode==='rest'){
+    if(f.pressed && T>=f.lockUntil) startRise(f,1);
+  }else if(f.mode==='rise'){
+    var rate=(FLIP_RANGE/FLIP_UP_T)*f.power;
+    f.angle+=dir*rate*dt;
+    if((dir<0&&f.angle<=f.up)||(dir>0&&f.angle>=f.up)){
+      f.angle=f.up; f.mode='hold';
+    }
+  }else if(f.mode==='hold'){
+    var held=T-f.pressT;
+    if((!f.pressed&&held>=0.09)||held>=0.22) f.mode='fall';
+  }else if(f.mode==='fall'){
+    var rate2=FLIP_RANGE/FLIP_DOWN_T;
+    f.angle-=dir*rate2*dt;
+    if((dir<0&&f.angle>=f.rest)||(dir>0&&f.angle<=f.rest)){
+      f.angle=f.rest; f.mode='rest'; f.lockUntil=T+0.12;
+    }
+  }
+  f.omega=(f.angle-f.prevAngle)/dt;
+}
+function flipperTip(f){
+  return {x:f.px+Math.cos(f.angle)*FLIP_LEN, y:f.py+Math.sin(f.angle)*FLIP_LEN};
+}
+
+/* ================= 物理ステップ ================= */
+function collideSegment(ball,seg){
+  var dx=seg.x2-seg.x1, dy=seg.y2-seg.y1;
+  var len2=dx*dx+dy*dy;
+  var s=len2?((ball.x-seg.x1)*dx+(ball.y-seg.y1)*dy)/len2:0;
+  s=clamp(s,0,1);
+  var cx=seg.x1+dx*s, cy=seg.y1+dy*s;
+  var nx=ball.x-cx, ny=ball.y-cy;
+  var d=Math.sqrt(nx*nx+ny*ny);
+  if(d>=BALL_R||d===0) return;
+  nx/=d; ny/=d;
+  ball.x=cx+nx*BALL_R; ball.y=cy+ny*BALL_R;
+  var vn=ball.vx*nx+ball.vy*ny;
+  if(seg.t==='sling'){
+    if(T>=seg.coolUntil && vn<0){
+      seg.coolUntil=T+SLING_COOL;
+      var spd=Math.sqrt(ball.vx*ball.vx+ball.vy*ball.vy);
+      var out=clamp(spd*0.55+190,300,460);
+      var jit=(Math.random()*2-1)*6*DEG;
+      var cs=Math.cos(jit), sn=Math.sin(jit);
+      var kx=nx*cs-ny*sn, ky=nx*sn+ny*cs;
+      var tx=-ny, ty=nx;
+      var vt=ball.vx*tx+ball.vy*ty;
+      ball.vx=kx*out+tx*vt*0.25;
+      ball.vy=ky*out+ty*vt*0.25;
+      slingStreak++;
+      if(slingStreak>=3){ ball.vy+=220; slingStreak=0; }
+      bumperStreak=0;
+      registerHit('sling',30,ball.x,ball.y-14);
+      sSling();
+      burst(ball.x,ball.y,5,'#2dd4ee',110);
+      return;
+    }
+    if(vn<0){ ball.vx-=(1+WALL_E)*vn*nx; ball.vy-=(1+WALL_E)*vn*ny; }
+    return;
+  }
+  if(vn<0){ ball.vx-=(1+WALL_E)*vn*nx; ball.vy-=(1+WALL_E)*vn*ny; }
+}
+function collideArc(ball,arc){
+  if(!((arc.x<180&&ball.x<arc.x&&ball.y<arc.y)||(arc.x>180&&ball.x>arc.x&&ball.y<arc.y))) return;
+  var dx=ball.x-arc.x, dy=ball.y-arc.y;
+  var d=Math.sqrt(dx*dx+dy*dy);
+  var maxD=arc.r-BALL_R;
+  if(d>maxD&&d>0){
+    var nx=dx/d, ny=dy/d;
+    ball.x=arc.x+nx*maxD; ball.y=arc.y+ny*maxD;
+    var vn=ball.vx*nx+ball.vy*ny;
+    if(vn>0){ ball.vx-=(1+WALL_E)*vn*nx; ball.vy-=(1+WALL_E)*vn*ny; }
+  }
+}
+function collideBumper(ball,b){
+  var r=b.gold?26:b.r;
+  var dx=ball.x-b.x, dy=ball.y-b.y;
+  var d=Math.sqrt(dx*dx+dy*dy), minD=r+BALL_R;
+  if(d>=minD||d===0) return;
+  var nx=dx/d, ny=dy/d;
+  ball.x=b.x+nx*minD; ball.y=b.y+ny*minD;
+  var vn=ball.vx*nx+ball.vy*ny;
+  if(T<b.cool){
+    if(vn<0){ ball.vx-=(1+WALL_E)*vn*nx; ball.vy-=(1+WALL_E)*vn*ny; }
+    return;
+  }
+  if(vn>=0) return;
+  b.cool=T+BUMPER_COOL;
+  b.flash=1;
+  var spd=Math.sqrt(ball.vx*ball.vx+ball.vy*ball.vy);
+  var out=clamp(spd*0.8+260,420,820);
+  var jit=(Math.random()*2-1)*4*DEG;
+  var cs=Math.cos(jit), sn=Math.sin(jit);
+  var kx=nx*cs-ny*sn, ky=nx*sn+ny*cs;
+  var tx=-ny, ty=nx;
+  var vt=ball.vx*tx+ball.vy*ty;
+  ball.vx=kx*out+tx*vt*0.2;
+  ball.vy=ky*out+ty*vt*0.2;
+  pitchSemi=Math.min(pitchSemi+2,99); // 1ヒット+2半音: 早い段階から一気に高音域へ
+  nudgeGauge=clamp(nudgeGauge+3,0,100);
+  if(b.gold){
+    b.gold=false; goldBumperIdx=-1;
+    registerHit('gold',5000,b.x,b.y-30);
+    nudgeGauge=100;
+    sGold();
+    burst(ball.x,ball.y,18,'#ffd23f',220);
+    hitstopT=Math.max(hitstopT,0.05);
+  }else{
+    stats.bumper++; totalBumperHits++;
+    bumperStreak++; slingStreak=0;
+    if(bumperStreak>=4){ ball.vy+=280; bumperStreak=0; }
+    registerHit('bumper',100,ball.x,ball.y-16);
+    sKyuin();
+    burst(ball.x,ball.y,7,'#2dd4ee',140);
+    if(totalBumperHits%55===0) autoDownOne();
+  }
+}
+function collideTarget(ball,t){
+  if(t.down) return;
+  var cx=clamp(ball.x,t.x1,t.x2), cy=clamp(ball.y,t.y1,t.y2);
+  var dx=ball.x-cx, dy=ball.y-cy;
+  var d=Math.sqrt(dx*dx+dy*dy);
+  if(d>=BALL_R) return;
+  var nx,ny;
+  if(d>0.001){ nx=dx/d; ny=dy/d; }
+  else{ nx=0; ny=ball.y<t.cy?-1:1; }
+  ball.x=cx+nx*BALL_R; ball.y=cy+ny*BALL_R;
+  var vn=ball.vx*nx+ball.vy*ny;
+  if(vn<0){ ball.vx-=(1+WALL_E)*vn*nx; ball.vy-=(1+WALL_E)*vn*ny; }
+  if(T<t.cool) return;
+  t.cool=T+0.1;
+  if(T<targetLockUntil) return; // ロック中は倒れない・得点なし
+  t.down=true; t.flash=1;
+  bumperStreak=0; slingStreak=0;
+  registerHit('target',500,t.cx,t.cy-16);
+  sTarget();
+  burst(ball.x,ball.y,10,'#ff2e88',150);
+  hitstopT=Math.max(hitstopT,0.03);
+  checkFeverStart();
+}
+function collideJackpot(ball){
+  if(jp.mode!=='active') return;
+  var dx=ball.x-jp.x, dy=ball.y-95;
+  var d=Math.sqrt(dx*dx+dy*dy);
+  if(d<BALL_R+16 && d>0){
+    var nx=dx/d, ny=dy/d;
+    ball.x=jp.x+nx*(BALL_R+16); ball.y=95+ny*(BALL_R+16);
+    var vn=ball.vx*nx+ball.vy*ny;
+    if(vn<0){ ball.vx-=(1+0.7)*vn*nx; ball.vy-=(1+0.7)*vn*ny; }
+    jackpotHit(ball);
+  }
+}
+function collideFlipper(ball,f){
+  var tip=flipperTip(f);
+  var dx=tip.x-f.px, dy=tip.y-f.py;
+  var s=((ball.x-f.px)*dx+(ball.y-f.py)*dy)/(FLIP_LEN*FLIP_LEN);
+  s=clamp(s,0,1);
+  var cx=f.px+dx*s, cy=f.py+dy*s;
+  var segR=lerp(9,5,s)+((f.mode==='rise'&&s>0.6)?3:0);
+  var nx=ball.x-cx, ny=ball.y-cy;
+  var d=Math.sqrt(nx*nx+ny*ny), minD=segR+BALL_R;
+  if(d>=minD) return;
+  if(d<0.001){ nx=-Math.sin(f.angle); ny=Math.cos(f.angle); if(f.left) ny=-Math.abs(ny); d=1; }
+  else{ nx/=d; ny/=d; }
+  ball.x=cx+nx*minD; ball.y=cy+ny*minD;
+  ball.onFlipper=true;
+  bumperStreak=0; slingStreak=0;
+  // 表面速度 v = ω × r
+  var rx=cx-f.px, ry=cy-f.py;
+  var svx=-f.omega*ry, svy=f.omega*rx;
+  var rvx=ball.vx-svx, rvy=ball.vy-svy;
+  var vn=rvx*nx+rvy*ny;
+  if(vn<0){
+    var e=lerp(0.25,0.6,Math.min(1,Math.abs(f.omega)/FLIP_OMEGA_MAX));
+    ball.vx-=(1+e)*vn*nx; ball.vy-=(1+e)*vn*ny;
+    if(f.mode==='rise'){
+      // 出射角アシスト: ターゲット群中心(180,290)方向へ最大6°
+      var spd=Math.sqrt(ball.vx*ball.vx+ball.vy*ball.vy);
+      if(spd>10 && ball.vy<0){
+        var cur=Math.atan2(ball.vy,ball.vx);
+        var want=Math.atan2(290-ball.y,180-ball.x);
+        var diff=want-cur;
+        while(diff>Math.PI)diff-=Math.PI*2;
+        while(diff<-Math.PI)diff+=Math.PI*2;
+        var rot=clamp(diff,-6*DEG,6*DEG);
+        var cs=Math.cos(rot), sn=Math.sin(rot);
+        var nvx=ball.vx*cs-ball.vy*sn, nvy=ball.vx*sn+ball.vy*cs;
+        ball.vx=nvx; ball.vy=nvy;
+      }
+      // パーフェクト判定
+      if(Math.abs(f.omega)>=0.7*FLIP_OMEGA_MAX && s>=0.6 && ball.perfectSwing!==f.swingId){
+        ball.perfectSwing=f.swingId;
+        ball.vx*=1.15; ball.vy*=1.15;
+        combo+=1; if(combo>stats.maxCombo)stats.maxCombo=combo;
+        var om=mult; mult=multForCombo(combo); if(mult>om) sStab();
+        rings.push({x:ball.x,y:ball.y,r:12,life:0.35,max:0.35,color:'#2dd4ee'});
+        popup(ball.x,ball.y-20,'PERFECT','#2dd4ee');
+      }
+    }
+  }
+}
+function checkRamp(ball){
+  var gate=null, exit=null;
+  if(ball.x>=GATE_L.x1&&ball.x<=GATE_L.x2&&ball.y>=GATE_L.y1&&ball.y<=GATE_L.y2){ gate='L'; exit={x:330,y:110}; }
+  else if(ball.x>=GATE_R.x1&&ball.x<=GATE_R.x2&&ball.y>=GATE_R.y1&&ball.y<=GATE_R.y2){ gate='R'; exit={x:32,y:110}; }
+  if(gate && ball.vy<-300){
+    ball.mode='ramp'; ball.rampT=0; ball.exitX=exit.x; ball.exitY=exit.y;
+    bumperStreak=0; slingStreak=0;
+    registerHit('ramp',800,exit.x,exit.y+24);
+    sRamp();
+    autoDownOne();
+  }
+}
+function stepPhysics(dt){
+  updateFlipper(flippers.L,dt);
+  updateFlipper(flippers.R,dt);
+  var i,j,ball;
+  for(i=0;i<balls.length;i++){
+    ball=balls[i];
+    if(ball.mode!=='play') continue;
+    ball.onFlipper=false;
+    ball.vy+=GRAV*dt;
+    var dragF=1-DRAG*dt;
+    ball.vx*=dragF; ball.vy*=dragF;
+    var spd=Math.sqrt(ball.vx*ball.vx+ball.vy*ball.vy);
+    if(spd>MAXV){ ball.vx*=MAXV/spd; ball.vy*=MAXV/spd; }
+    ball.x+=ball.vx*dt; ball.y+=ball.vy*dt;
+    // 壁・要素との衝突（2パスで安定化）
+    for(var p=0;p<2;p++){
+      for(j=0;j<ARCS.length;j++) collideArc(ball,ARCS[j]);
+      for(j=0;j<SEGS.length;j++) collideSegment(ball,SEGS[j]);
+      for(j=0;j<bumpers.length;j++) collideBumper(ball,bumpers[j]);
+      for(j=0;j<targets.length;j++) collideTarget(ball,targets[j]);
+      collideJackpot(ball);
+      collideFlipper(ball,flippers.L);
+      collideFlipper(ball,flippers.R);
+    }
+    checkRamp(ball);
+    // ドレイン判定: センターのみ、レーン内は除く
+    if(ball.mode==='play' && ball.x<352 && ball.y>550) ball.drained=true;
+    // レーンに落ち戻った玉はプランジャーへ
+    if(ball.mode==='play' && ball.x>353 && ball.y>470){
+      var sp2=Math.sqrt(ball.vx*ball.vx+ball.vy*ball.vy);
+      if(sp2<60 && ball.y>520){
+        ball.mode='wait'; ball.x=366; ball.y=539; ball.vx=0; ball.vy=0;
+        autoLaunchAt=T+1.2;
+      }
+    }
+  }
+  // 玉同士の弾性衝突
+  for(i=0;i<balls.length;i++) for(j=i+1;j<balls.length;j++){
+    var a=balls[i], b=balls[j];
+    if(a.mode!=='play'||b.mode!=='play') continue;
+    var dx=b.x-a.x, dy=b.y-a.y, d=Math.sqrt(dx*dx+dy*dy), minD=BALL_R*2;
+    if(d<minD&&d>0.001){
+      var nx=dx/d, ny=dy/d, push=(minD-d)/2;
+      a.x-=nx*push; a.y-=ny*push; b.x+=nx*push; b.y+=ny*push;
+      var rvn=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny;
+      if(rvn<0){
+        a.vx+=rvn*nx; a.vy+=rvn*ny;
+        b.vx-=rvn*nx; b.vy-=rvn*ny;
+      }
+    }
+  }
+}
+SEGS.forEach(function(s){ s.coolUntil=0; });
+</script>
+<script>
+'use strict';
+/* ================= ゲーム進行 ================= */
+function updateGame(dt){
+  // 長押し上限: 1.6秒で自動発射
+  if(charging && T-charging.startT>1.6){
+    var held=T-charging.startT;
+    charging=null;
+    launchBall(clamp(0.4+0.6*(held/0.7),0.4,1));
+  }
+  // ドレイン処理
+  for(var i=balls.length-1;i>=0;i--) if(balls[i].drained) handleDrain(balls[i]);
+  stepReadyBalls(dt);
+  // ランプ搬送
+  balls.forEach(function(b){
+    if(b.mode==='ramp'){
+      b.rampT+=dt;
+      if(b.rampT>=0.55){
+        b.mode='play'; b.x=b.exitX; b.y=b.exitY; b.vx=0; b.vy=500;
+        burst(b.x,b.y,8,'#b388ff',130);
+      }
+    }
+  });
+  // コンボタイマー切れ
+  if(combo>0 && T-lastHitT>3.0){
+    combo=0; mult=1; lastHitType=null; pitchReset();
+  }
+  // ナッジ自然回復
+  nudgeGauge=clamp(nudgeGauge+6*dt,0,100);
+  // 金バンパー消滅
+  if(goldBumperIdx>=0 && T>=goldUntil){
+    bumpers[goldBumperIdx].gold=false; goldBumperIdx=-1;
+  }
+  bumpers.forEach(function(b){ if(b.flash>0)b.flash=Math.max(0,b.flash-dt*5); });
+  targets.forEach(function(t){ if(t.flash>0)t.flash=Math.max(0,t.flash-dt*5); });
+  // フィーバー
+  if(fever){
+    if(jp.mode==='wait' && T>=jp.spawnAt){ jp.mode='active'; jp.activeAt=T; }
+    if(jp.mode==='active' && T-jp.activeAt>4){ jp.mode='wait'; jp.spawnAt=T+7; }
+    if(jp.mode==='active') jp.x=180+60*Math.sin(2*Math.PI*0.5*(T-jp.activeAt));
+    if(T>=feverEnd) endFever();
+  }
+  // 停滞検出
+  balls.forEach(function(b){
+    if(b.mode!=='play'||b.onFlipper||b.x>352){ b.stuckT=0; return; }
+    var sp=Math.sqrt(b.vx*b.vx+b.vy*b.vy);
+    if(sp<30){
+      b.stuckT+=dt;
+      if(b.stuckT>=1){
+        b.vx=(b.x<180?140:-140); b.vy=-280; b.stuckT=0;
+      }
+    }else b.stuckT=0;
+  });
+  // タイマー終了（フィーバー中は終了まで継続）
+  if(timerStarted && !fever && T>=gameEndT) gameOver();
+  // スコア表示のカウントアップ
+  if(displayScore<score){
+    var diff=score-displayScore;
+    displayScore+=Math.max(diff*dt*5, 3000*dt);
+    if(displayScore>score) displayScore=score;
+  }else displayScore=score;
+  bgmTick();
+}
+function rankFor(s){
+  var r=RANKS[0], next=null;
+  for(var i=0;i<RANKS.length;i++){ if(s>=RANKS[i].min){ r=RANKS[i]; next=RANKS[i+1]||null; } }
+  return {rank:r,next:next};
+}
+function gameOver(){
+  if(state!=='playing') return;
+  state='result';
+  var info=rankFor(score);
+  var isBest=score>best;
+  if(isBest){ best=score; try{ localStorage.setItem('kyuinPinballBest',String(best)); }catch(e){} }
+  document.getElementById('finalScore').textContent=fmt(score);
+  document.getElementById('rankName').textContent=info.rank.name;
+  document.getElementById('rankNext').textContent= info.next?
+    ('次の称号「'+info.next.name+'」まで あと '+fmt(info.next.min-score)+'点') : '最高称号に到達！';
+  document.getElementById('newBest').hidden=!isBest;
+  document.getElementById('stCombo').textContent=stats.maxCombo;
+  document.getElementById('stFever').textContent=stats.fever+'回';
+  document.getElementById('stJackpot').textContent=stats.jackpot+'回';
+  document.getElementById('stBumper').textContent=stats.bumper+'回';
+  document.getElementById('stDrain').textContent=stats.drain+'回';
+  document.getElementById('stBest').textContent=fmt(best);
+  document.getElementById('resultScreen').hidden=false;
+  document.getElementById('copyMsg').textContent='';
+  if(challengeScore>0){
+    document.getElementById('rankNext').textContent += (score>challengeScore?' ／ 挑戦スコア '+fmt(challengeScore)+'点 超え！':' ／ 挑戦スコア '+fmt(challengeScore)+'点');
+  }
+}
+function startGame(){
+  initAudio();
+  resetGame();
+  document.getElementById('titleScreen').hidden=true;
+  document.getElementById('resultScreen').hidden=true;
+  state='playing';
+  bgmNext=0; bgmStep=0;
+}
+
+/* ================= 入力 ================= */
+var canvas=document.getElementById('game');
+var ctx=canvas.getContext('2d');
+var pointers={}; // pointerId -> {side|swipe|plunger, x,y,t0}
+function toLogical(e){
+  var r=canvas.getBoundingClientRect();
+  return {x:(e.clientX-r.left)/r.width*W, y:(e.clientY-r.top)/r.height*H};
+}
+function sidePointers(side){
+  var n=0;
+  for(var k in pointers) if(pointers[k].side===side) n++;
+  return n;
+}
+canvas.addEventListener('pointerdown',function(e){
+  e.preventDefault();
+  initAudio();
+  try{ canvas.setPointerCapture(e.pointerId); }catch(err){}
+  if(state!=='playing') return;
+  var p=toLogical(e);
+  if(waitingBall()){
+    charging={pointerId:e.pointerId,startT:T};
+    pointers[e.pointerId]={plunger:true,x:p.x,y:p.y,t0:T};
+    return;
+  }
+  // ナッジは画面上部35%（y<=196）の横スワイプだけ。
+  // フリッパーはそのすぐ下（y>196）まで広げ、中立帯はなくす。
+  // タップは即時フリッパー、横スワイプはナッジとして区別する
+  if(p.y>196){
+    var side=p.x<195?'L':'R';
+    pointers[e.pointerId]={side:side,x:p.x,y:p.y,t0:T};
+    setFlipperPressed(side,true);
+  }else{
+    pointers[e.pointerId]={swipe:true,x:p.x,y:p.y,t0:performance.now(),lx:p.x,ly:p.y};
+  }
+});
+canvas.addEventListener('pointermove',function(e){
+  var rec=pointers[e.pointerId];
+  if(rec&&rec.swipe){ var p=toLogical(e); rec.lx=p.x; rec.ly=p.y; }
+});
+function endPointer(e){
+  var rec=pointers[e.pointerId];
+  if(!rec) return;
+  delete pointers[e.pointerId];
+  if(state!=='playing') return;
+  if(rec.plunger&&charging&&charging.pointerId===e.pointerId){
+    var held=T-charging.startT;
+    var power=held<0.15?0.8:clamp(0.4+0.6*(held/0.7),0.4,1);
+    charging=null;
+    launchBall(power);
+    return;
+  }
+  if(rec.side){
+    if(sidePointers(rec.side)===0) setFlipperPressed(rec.side,false);
+    return;
+  }
+  if(rec.swipe){
+    var p=toLogical(e);
+    var dtms=performance.now()-rec.t0;
+    var dx=p.x-rec.x, dy=p.y-rec.y;
+    if(dtms<=180 && Math.abs(dx)>=48 && Math.abs(dy)<=Math.abs(dx)*Math.tan(30*DEG)){
+      doNudge(dx>0?1:-1);
+    }
+  }
+}
+canvas.addEventListener('pointerup',endPointer);
+canvas.addEventListener('pointercancel',endPointer);
+canvas.addEventListener('contextmenu',function(e){ e.preventDefault(); });
+function doNudge(dir){
+  if(T<nudgeCoolUntil) return;
+  if(nudgeGauge<34) { popup(195,300,'ナッジ不足','#ff5d7a'); return; }
+  nudgeGauge-=34; nudgeCoolUntil=T+0.5;
+  balls.forEach(function(b){
+    if(b.mode==='play'){ b.vx+=dir*200; b.vy-=60; }
+  });
+  if(!reducedMotion){ shakeT=Math.max(shakeT,0.08); shakeMag=Math.max(shakeMag,2); }
+}
+var keyChargeStart=0;
+window.addEventListener('keydown',function(e){
+  if(state!=='playing') return;
+  if(e.repeat) return;
+  if(e.code==='ArrowLeft'||e.code==='KeyZ') setFlipperPressed('L',true);
+  if(e.code==='ArrowRight'||e.code==='Slash'||e.code==='KeyM') setFlipperPressed('R',true);
+  if(e.code==='KeyA') doNudge(-1);
+  if(e.code==='KeyD') doNudge(1);
+  if(e.code==='Space'){ e.preventDefault(); if(waitingBall()&&!charging){ charging={pointerId:'key',startT:T}; keyChargeStart=T; } }
+});
+window.addEventListener('keyup',function(e){
+  if(e.code==='ArrowLeft'||e.code==='KeyZ') setFlipperPressed('L',false);
+  if(e.code==='ArrowRight'||e.code==='Slash'||e.code==='KeyM') setFlipperPressed('R',false);
+  if(e.code==='Space'&&charging&&charging.pointerId==='key'){
+    var held=T-charging.startT;
+    var power=held<0.15?0.8:clamp(0.4+0.6*(held/0.7),0.4,1);
+    charging=null; launchBall(power);
+  }
+});
+
+/* ================= 描画 ================= */
+function fitCanvas(){
+  var r=canvas.getBoundingClientRect();
+  var dpr=Math.min(window.devicePixelRatio||1,2.5);
+  var w=Math.max(2,Math.round(r.width*dpr)), h=Math.max(2,Math.round(r.height*dpr));
+  if(canvas.width!==w||canvas.height!==h){ canvas.width=w; canvas.height=h; }
+  ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);
+}
+function drawFlipperShape(f){
+  var tip=flipperTip(f);
+  var ang=f.angle, nx=-Math.sin(ang), ny=Math.cos(ang);
+  ctx.beginPath();
+  ctx.moveTo(f.px+nx*9, f.py+ny*9);
+  ctx.lineTo(tip.x+nx*5, tip.y+ny*5);
+  ctx.arc(tip.x,tip.y,5,ang+Math.PI/2,ang-Math.PI/2,true);
+  ctx.lineTo(f.px-nx*9, f.py-ny*9);
+  ctx.arc(f.px,f.py,9,ang-Math.PI/2,ang+Math.PI/2,true);
+  ctx.closePath();
+  var g=ctx.createLinearGradient(f.px,f.py,tip.x,tip.y);
+  g.addColorStop(0,'#39406e'); g.addColorStop(1,'#6ee7ff');
+  ctx.fillStyle=g; ctx.fill();
+  ctx.strokeStyle='rgba(160,240,255,.8)'; ctx.lineWidth=1; ctx.stroke();
+  ctx.beginPath(); ctx.arc(f.px,f.py,3.4,0,Math.PI*2);
+  ctx.fillStyle='#0b0820'; ctx.fill();
+}
+function render(dt){
+  fitCanvas();
+  ctx.save();
+  // ズーム（ジャックポット）
+  if(zoomT>0){
+    var zs=reducedMotion?1.02:1.08;
+    var z=1+(zs-1)*(zoomT/0.22);
+    ctx.translate(W/2,H/2); ctx.scale(z,z); ctx.translate(-W/2,-H/2);
+  }
+  if(shakeT>0&&!reducedMotion){
+    ctx.translate((Math.random()-0.5)*2*shakeMag,(Math.random()-0.5)*2*shakeMag);
+  }
+  // 盤面背景
+  var bg=ctx.createRadialGradient(190,240,60,190,300,430);
+  bg.addColorStop(0,'#171038'); bg.addColorStop(1,'#070418');
+  ctx.fillStyle=bg; ctx.fillRect(-10,-10,W+20,H+20);
+  if(fever){
+    var hue=(T*90)%360;
+    ctx.fillStyle='hsla('+hue+',90%,60%,0.10)';
+    ctx.fillRect(0,0,W,H);
+  }
+  // 外周・レーン
+  ctx.strokeStyle='#3d2f7a'; ctx.lineWidth=3;
+  ctx.beginPath();
+  ctx.moveTo(10,560); ctx.lineTo(10,122);
+  ctx.arc(120,122,110,Math.PI,Math.PI*1.5);
+  ctx.lineTo(270,12);
+  ctx.arc(270,122,110,Math.PI*1.5,0);
+  ctx.lineTo(380,548); ctx.lineTo(352,548); ctx.lineTo(352,110);
+  ctx.stroke();
+  // インレーン誘導壁とフロア
+  ctx.strokeStyle='#574a9e'; ctx.lineWidth=3;
+  ctx.beginPath();
+  ctx.moveTo(10,536); ctx.lineTo(142,556);
+  ctx.moveTo(218,556); ctx.lineTo(352,556);
+  ctx.moveTo(74,452); ctx.lineTo(97,500);
+  ctx.moveTo(288,452); ctx.lineTo(263,500);
+  ctx.stroke();
+  // レーンラベルとプランジャー
+  ctx.fillStyle='#574a9e';
+  ctx.fillRect(358,520,16,28);
+  ctx.fillStyle='#8f86c9'; ctx.font='700 9px sans-serif'; ctx.textAlign='center';
+  ctx.fillText('SHOT',366,514);
+  // ランプゲート
+  drawGate(GATE_L,'L'); drawGate(GATE_R,'R');
+  // スリング
+  drawSling([[14,372],[14,452],[74,452]]);
+  drawSling([[348,372],[348,452],[288,452]]);
+  // ターゲット
+  targets.forEach(function(t){ drawTarget(t); });
+  // ジャックポットターゲット
+  if(fever&&jp.mode==='active') drawJackpot();
+  // バンパー
+  bumpers.forEach(function(b){ drawBumper(b); });
+  // フリッパー
+  drawFlipperShape(flippers.L); drawFlipperShape(flippers.R);
+  // SAVEリング
+  var saveActive=timerStarted&&!saveUsed&&T<=saveEnd&&state==='playing';
+  if(saveActive){
+    var pulse=1+0.25*Math.sin(T*7);
+    ctx.beginPath(); ctx.arc(180,545,26*pulse,0,Math.PI*2);
+    ctx.strokeStyle='rgba(61,220,132,.75)'; ctx.lineWidth=2.5; ctx.stroke();
+    ctx.fillStyle='#3ddc84'; ctx.font='800 13px sans-serif'; ctx.textAlign='center';
+    ctx.fillText('SAVE!',180,532);
+  }
+  // 玉
+  var closest=null, maxY=-1;
+  balls.forEach(function(b){ if(b.mode==='play'&&b.y>maxY){ maxY=b.y; closest=b; } });
+  balls.forEach(function(b){ drawBall(b,b===closest&&fever); });
+  // ランプ搬送中の軌跡
+  balls.forEach(function(b){
+    if(b.mode==='ramp'){
+      var pr=b.rampT/0.55;
+      var sx=b.x<180?24:336, sy=330;
+      var mx=lerp(sx,b.exitX,pr<0.5?pr*2:(pr-0.5)*2), my=pr<0.5?lerp(sy,120,pr*2):b.exitY;
+      if(pr>=0.5){ mx=b.exitX; my=b.exitY; }
+      ctx.beginPath(); ctx.arc(mx,my,6,0,Math.PI*2);
+      ctx.fillStyle='rgba(179,136,255,.85)'; ctx.fill();
+    }
+  });
+  // リング演出
+  rings=rings.filter(function(r){ return r.life>0; });
+  rings.forEach(function(r){
+    ctx.beginPath(); ctx.arc(r.x,r.y,r.r+(1-r.life/r.max)*26,0,Math.PI*2);
+    ctx.strokeStyle=r.color; ctx.globalAlpha=Math.max(0,r.life/r.max); ctx.lineWidth=2; ctx.stroke();
+    ctx.globalAlpha=1;
+  });
+  // パーティクル
+  particles=particles.filter(function(p){ return p.life>0; });
+  particles.forEach(function(p){
+    ctx.globalAlpha=Math.max(0,p.life/p.max);
+    ctx.fillStyle=p.color;
+    if(p.coin){ ctx.fillRect(p.x-p.size/2,p.y-p.size/2,p.size,p.size*0.7); }
+    else{ ctx.beginPath(); ctx.arc(p.x,p.y,p.size,0,Math.PI*2); ctx.fill(); }
+  });
+  ctx.globalAlpha=1;
+  // 数値ポップ
+  popups=popups.filter(function(p){ return p.life>0; });
+  popups.forEach(function(p){
+    ctx.globalAlpha=Math.max(0,Math.min(1,p.life/p.max*1.6));
+    ctx.fillStyle=p.color;
+    ctx.font=(p.big?'900 21px':'800 14px')+' sans-serif';
+    ctx.textAlign='center';
+    ctx.fillText(p.text,p.x,p.y-(1-p.life/p.max)*26);
+  });
+  ctx.globalAlpha=1;
+  // プランジャーゲージ
+  var wb=waitingBall();
+  if(wb&&state==='playing'){
+    var power=charging?clamp(0.4+0.6*((T-charging.startT)/0.7),0.4,1):0;
+    ctx.fillStyle='rgba(20,14,48,.9)';
+    ctx.fillRect(356,300,20,180);
+    ctx.strokeStyle='#574a9e'; ctx.lineWidth=1; ctx.strokeRect(356,300,20,180);
+    // スイートスポット帯 85〜100%
+    ctx.fillStyle='rgba(255,210,63,.35)';
+    var ssY=300+180*(1-1.0), ssH=180*0.15;
+    ctx.fillRect(356,ssY,20,ssH);
+    if(power>0){
+      var ph=180*power;
+      ctx.fillStyle=power>=0.85?'#ffd23f':'#2dd4ee';
+      ctx.fillRect(357,300+180-ph,18,ph);
+    }
+    ctx.fillStyle='#c3bde6'; ctx.font='700 10px sans-serif'; ctx.textAlign='center';
+    ctx.fillText(charging?'ためる…':'タップ発射',366,292);
+  }
+  ctx.restore();
+  // 全画面フラッシュ
+  if(flashA>0){
+    ctx.fillStyle='rgba(255,240,180,'+flashA.toFixed(3)+')';
+    ctx.fillRect(0,0,W,H);
+  }
+}
+function drawGate(g,side){
+  ctx.save();
+  ctx.strokeStyle='rgba(179,136,255,.85)'; ctx.lineWidth=2.5;
+  ctx.setLineDash([5,4]);
+  ctx.strokeRect(g.x1,g.y1,g.x2-g.x1,g.y2-g.y1);
+  ctx.setLineDash([]);
+  ctx.fillStyle='#b388ff'; ctx.font='900 13px sans-serif'; ctx.textAlign='center';
+  ctx.fillText('RAMP',(g.x1+g.x2)/2,(g.y1+g.y2)/2+4);
+  ctx.restore();
+}
+function drawSling(pts){
+  ctx.beginPath();
+  ctx.moveTo(pts[0][0],pts[0][1]); ctx.lineTo(pts[1][0],pts[1][1]); ctx.lineTo(pts[2][0],pts[2][1]);
+  ctx.closePath();
+  ctx.fillStyle='#241a52'; ctx.fill();
+  ctx.strokeStyle='#2dd4ee'; ctx.lineWidth=2; ctx.stroke();
+}
+function drawTarget(t){
+  var locked=T<targetLockUntil;
+  ctx.save();
+  if(t.down){ ctx.globalAlpha=0.25; }
+  else if(locked){ ctx.globalAlpha=0.45; }
+  var g=ctx.createLinearGradient(t.x1,t.y1,t.x1,t.y2);
+  g.addColorStop(0,'#ff5c9e'); g.addColorStop(1,'#c2185b');
+  ctx.fillStyle=t.flash>0?'#fff':g;
+  ctx.beginPath();
+  if(ctx.roundRect) ctx.roundRect(t.x1,t.y1,t.x2-t.x1,t.y2-t.y1,3); else ctx.rect(t.x1,t.y1,t.x2-t.x1,t.y2-t.y1);
+  ctx.fill();
+  ctx.strokeStyle='rgba(255,180,215,.9)'; ctx.lineWidth=1; ctx.stroke();
+  ctx.restore();
+  if(t.flash>0){
+    ctx.beginPath(); ctx.arc(t.cx,t.cy,20*(1.4-t.flash),0,Math.PI*2);
+    ctx.strokeStyle='rgba(255,92,158,'+(t.flash*0.7)+')'; ctx.lineWidth=2; ctx.stroke();
+  }
+}
+function drawJackpot(){
+  var pulse=1+0.12*Math.sin(T*10);
+  ctx.save();
+  ctx.shadowColor='#ffd23f'; ctx.shadowBlur=22;
+  ctx.beginPath(); ctx.arc(jp.x,95,16*pulse,0,Math.PI*2);
+  var g=ctx.createRadialGradient(jp.x-5,88,3,jp.x,95,17);
+  g.addColorStop(0,'#fff3b0'); g.addColorStop(1,'#f5a623');
+  ctx.fillStyle=g; ctx.fill();
+  ctx.shadowBlur=0;
+  ctx.fillStyle='#7a4d00'; ctx.font='900 15px sans-serif'; ctx.textAlign='center';
+  ctx.fillText('¥',jp.x,101);
+  ctx.restore();
+}
+function drawBumper(b){
+  var r=b.gold?26:b.r;
+  ctx.save();
+  var glow=b.gold?'#ffd23f':(fever?'hsl('+((T*90+b.x)%360)+',95%,65%)':'#2dd4ee');
+  ctx.shadowColor=glow; ctx.shadowBlur=b.flash>0?30:16;
+  ctx.beginPath(); ctx.arc(b.x,b.y,r,0,Math.PI*2);
+  var g=ctx.createRadialGradient(b.x-7,b.y-8,4,b.x,b.y,r);
+  if(b.gold){ g.addColorStop(0,'#fff3b0'); g.addColorStop(1,'#e8a10c'); }
+  else if(b.flash>0){ g.addColorStop(0,'#ffffff'); g.addColorStop(1,'#1fb6d4'); }
+  else{ g.addColorStop(0,'#a5f3ff'); g.addColorStop(0.55,'#1899b8'); g.addColorStop(1,'#0d5a75'); }
+  ctx.fillStyle=g; ctx.fill();
+  ctx.shadowBlur=0;
+  ctx.strokeStyle=b.gold?'#fff3b0':'rgba(190,245,255,.9)'; ctx.lineWidth=2; ctx.stroke();
+  ctx.beginPath(); ctx.arc(b.x,b.y,r*0.45,0,Math.PI*2);
+  ctx.fillStyle='rgba(255,255,255,.28)'; ctx.fill();
+  ctx.restore();
+}
+function drawBall(b,ring){
+  if(b.mode==='wait'){
+    ctx.beginPath(); ctx.arc(b.x,b.y,BALL_R,0,Math.PI*2);
+    var g0=ctx.createRadialGradient(b.x-3,b.y-3,1,b.x,b.y,BALL_R);
+    g0.addColorStop(0,'#ffffff'); g0.addColorStop(1,'#9aa0b5');
+    ctx.fillStyle=g0; ctx.fill();
+    return;
+  }
+  if(b.mode!=='play') return;
+  if(ring){
+    ctx.beginPath(); ctx.arc(b.x,b.y,BALL_R+5+1.5*Math.sin(T*8),0,Math.PI*2);
+    ctx.strokeStyle='rgba(255,210,63,.9)'; ctx.lineWidth=2; ctx.stroke();
+  }
+  ctx.save();
+  ctx.shadowColor=b.gold?'#ffd23f':'rgba(220,225,255,.8)'; ctx.shadowBlur=10;
+  ctx.beginPath(); ctx.arc(b.x,b.y,BALL_R,0,Math.PI*2);
+  var g=ctx.createRadialGradient(b.x-3,b.y-3,1,b.x,b.y,BALL_R);
+  if(b.gold){ g.addColorStop(0,'#fff6c9'); g.addColorStop(0.6,'#ffd23f'); g.addColorStop(1,'#c78f06'); }
+  else{ g.addColorStop(0,'#ffffff'); g.addColorStop(0.6,'#cfd4e6'); g.addColorStop(1,'#848ca3'); }
+  ctx.fillStyle=g; ctx.fill();
+  ctx.restore();
+}
+
+/* ================= メインループ ================= */
+function frame(ts){
+  requestAnimationFrame(frame);
+  if(!lastTs) lastTs=ts;
+  var dt=Math.min((ts-lastTs)/1000,FRAME_CAP);
+  lastTs=ts;
+  if(state==='playing'){
+    if(hitstopT>0){ hitstopT-=dt; }
+    else{
+      T+=dt; acc+=dt;
+      var guard=0;
+      while(acc>=STEP&&guard<40){ stepPhysics(STEP); acc-=STEP; guard++; }
+      if(guard>=40) acc=0;
+      updateGame(dt);
+    }
+  }
+  // 演出タイマー
+  if(zoomT>0) zoomT=Math.max(0,zoomT-dt);
+  if(flashA>0) flashA=Math.max(0,flashA-dt*2.4);
+  if(shakeT>0) shakeT=Math.max(0,shakeT-dt);
+  particles.forEach(function(p){ p.life-=dt; p.x+=p.vx*dt; p.y+=p.vy*dt; if(!p.coin)p.vy+=500*dt; else p.vy+=60*dt; });
+  popups.forEach(function(p){ p.life-=dt; });
+  rings.forEach(function(r){ r.life-=dt; });
+  render(dt);
+  updateHUD();
+}
+var lastHud={};
+function setText(id,v){ if(lastHud[id]!==v){ lastHud[id]=v; document.getElementById(id).textContent=v; } }
+function updateHUD(){
+  setText('scoreVal',fmt(displayScore));
+  var tl=timerStarted?Math.max(0,gameEndT-T):60;
+  var tstr=Math.floor(tl/60)+':'+String(Math.ceil(tl%60===0&&tl>0?0:tl%60)).padStart(2,'0');
+  if(!timerStarted) tstr='1:00';
+  else { var s=Math.max(0,Math.ceil(tl)); tstr=Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); }
+  setText('timeVal',tstr);
+  document.getElementById('timeVal').classList.toggle('low',timerStarted&&tl<=10&&!fever);
+  setText('comboVal',String(combo));
+  setText('multVal','×'+mult+(fever?' ×3':''));
+  var cf=(combo>0)?clamp(1-(T-lastHitT)/3,0,1)*100:0;
+  document.getElementById('comboBarFill').style.width=cf+'%';
+  var nf=document.getElementById('nudgeFill');
+  nf.style.width=nudgeGauge+'%';
+  nf.classList.toggle('low',nudgeGauge<34);
+  var saveActive=timerStarted&&!saveUsed&&T<=saveEnd&&state==='playing';
+  document.getElementById('savePill').hidden=!saveActive;
+  document.getElementById('feverPill').hidden=!fever;
+  if(fever) setText('feverVal',Math.max(0,feverEnd-T).toFixed(1));
+}
+
+/* ================= 画面・シェア ================= */
+document.getElementById('bestVal').textContent=fmt(best);
+if(challengeScore>0){
+  var cb=document.getElementById('challengeBadge');
+  cb.textContent=fmt(challengeScore)+'点に挑戦中';
+  cb.hidden=false;
+}
+var muteBtn=document.getElementById('muteBtn');
+function applyMute(){
+  muteBtn.classList.toggle('muted',muted);
+  if(masterGain) masterGain.gain.value=muted?0:0.9;
+  try{ localStorage.setItem('kyuinPinballMute',muted?'1':'0'); }catch(e){}
+}
+muteBtn.addEventListener('click',function(){ muted=!muted; initAudio(); applyMute(); });
+applyMute();
+document.getElementById('startBtn').addEventListener('click',startGame);
+document.getElementById('retryBtn').addEventListener('click',startGame);
+document.getElementById('toTitleBtn').addEventListener('click',function(){
+  state='title';
+  document.getElementById('resultScreen').hidden=true;
+  document.getElementById('titleScreen').hidden=false;
+  document.getElementById('bestVal').textContent=fmt(best);
+  resetGame(); state='title';
+});
+function shareText(){
+  var info=rankFor(score);
+  return 'ピンボールで'+fmt(score)+'点！称号は『'+info.rank.name+'』 #キュインピンボールフィーバー';
+}
+function shareUrl(){
+  var base='https://tsukushigame.com/pinball/';
+  return base+'?score='+Math.floor(score);
+}
+document.getElementById('shareX').addEventListener('click',function(){
+  var u='https://twitter.com/intent/tweet?text='+encodeURIComponent(shareText())+'&url='+encodeURIComponent(shareUrl());
+  window.open(u,'_blank');
+});
+document.getElementById('shareLine').addEventListener('click',function(){
+  var u='https://line.me/R/msg/text/?'+encodeURIComponent(shareText()+' '+shareUrl());
+  window.open(u,'_blank');
+});
+document.getElementById('shareNative').addEventListener('click',function(){
+  var msg=document.getElementById('copyMsg');
+  if(navigator.share){
+    navigator.share({text:shareText()+' '+shareUrl()}).catch(function(){});
+  }else{
+    msg.textContent='この端末では共有シートが使えません。コピーをお使いください。';
+  }
+});
+document.getElementById('shareCopy').addEventListener('click',function(){
+  var msg=document.getElementById('copyMsg');
+  var text=shareText()+' '+shareUrl();
+  function done(){ msg.textContent='コピーしました'; }
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(done,function(){ fallbackCopy(text); done(); });
+  }else{ fallbackCopy(text); done(); }
+});
+function fallbackCopy(text){
+  var ta=document.createElement('textarea');
+  ta.value=text; ta.style.position='fixed'; ta.style.opacity='0';
+  document.body.appendChild(ta); ta.select();
+  try{ document.execCommand('copy'); }catch(e){}
+  document.body.removeChild(ta);
+}
+document.addEventListener('visibilitychange',function(){
+  if(document.hidden) lastTs=0;
+});
+resetGame();
+state='title';
+requestAnimationFrame(frame);
+</script>
+
+<section class="seo-desc" aria-label="ゲーム紹介">
+  <h2>キュイン・ピンボールフィーバーについて</h2>
+  <p>フリッパーで玉を弾き続け、バンパーに当てると「キュイン」と音が1つずつ上がっていく60秒ピンボールです。連続ヒットで倍率は最大×5まで伸び、3枚のターゲットを全部倒すと玉が2個になるマルチボール＋全得点3倍のフィーバーに突入します。フィーバー中は金色のジャックポットターゲットが現れ、当てると一気に3万点。落下は中央だけなので、サイドに吸い込まれる理不尽はなく、フリッパーのタイミングとナッジの腕前で差が付きます。</p>
+  <h3>遊び方</h3>
+  <p>画面の上部以外、左右をタップするとフリッパーが動きます。画面の上部を横にスワイプするとナッジで玉を寄せられます。発射はタップで即発射、長押しで溜めると強く打ち出せ、溜め切ると最初の1ヒットが2倍点になります。ターゲットはランプを通すと1枚自動で倒れるので、狙いを絞らなくてもフィーバーに近づけます。称号は80,000点で「キュイン見習い」、320,000点で「フィーバー師」、700,000点で「キュイン神」です。</p>
+  <h3>スコアとコツ</h3>
+  <p>バンパーを種類違いで繋ぐとコンボが2つ進み、倍率が早く上がります。フィーバーは序盤に1回目を出せると、残り時間で2回目・3回目を狙えます。ジャックポットはフィーバー開始3秒後にバンパーの上に現れ、当てると次の1発は5万点、3発目は8万点と育ちます。シェアURLには自分のスコアが入るので、友達に送ると相手の画面に挑戦表示が出ます。</p>
+  <h3>ほかのゲーム</h3>
+  <ul>
+    <li><a href="/glass/">ガラス粉砕ローリング</a></li>
+    <li><a href="/suika/">スイカ割りチェーン</a></li>
+    <li><a href="/punch/">ぶち抜けパンチ</a></li>
+    <li><a href="/">つくしゲームのポータル</a></li>
+  </ul>
+</section>
+</body>
+</html>
