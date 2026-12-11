@@ -173,7 +173,7 @@
         background:var(--accent-gold);border-color:var(--accent-gold);color:#1a1000;
         box-shadow:0 0 18px rgba(255,210,63,.35);
       }
-      .rec-note{margin:0;font-size:12.5px;line-height:1.5;color:var(--text-muted);}
+      .rec-note,.share-note{margin:0;font-size:12.5px;line-height:1.5;color:var(--text-muted);}
       /* ---------- 録画中バッジ ---------- */
       #recBadge{
         position:absolute;z-index:4;display:flex;align-items:center;gap:6px;
@@ -283,7 +283,7 @@
               <span>ターゲット3枚全倒しで<br />フィーバー</span>
             </div>
           </div>
-          <p id="recNote" class="rec-note" hidden>フィーバーは自動で録画され、結果画面から動画でシェアできます</p>
+          <p id="recNote" class="rec-note" hidden>フィーバーは自動で録画されるよ。結果画面から動画で、好きなだけシェアしてね</p>
         </div>
 
         <div id="resultScreen" class="overlay" hidden>
@@ -309,6 +309,7 @@
             <button id="shareNative" class="btn small" type="button">共有</button>
             <button id="shareCopy" class="btn small" type="button">コピー</button>
           </div>
+          <p class="share-note">好きなだけシェアしてね</p>
           <div class="copy-msg" id="copyMsg" role="status"></div>
           <div class="result-btns">
             <button id="retryBtn" class="btn primary" type="button">もう一度</button>
