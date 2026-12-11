@@ -168,9 +168,28 @@
       .result-btns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;}
       .copy-msg{font-size:13px;color:var(--status-positive);min-height:18px;}
       h2.screen-head{font-size:20px;margin:0;font-weight:900;}
+      #resultScreen{gap:10px;padding:16px 20px;}
+      .btn.video-share{
+        background:var(--accent-gold);border-color:var(--accent-gold);color:#1a1000;
+        box-shadow:0 0 18px rgba(255,210,63,.35);
+      }
+      .rec-note{margin:0;font-size:12.5px;line-height:1.5;color:var(--text-muted);}
+      /* ---------- 録画中バッジ ---------- */
+      #recBadge{
+        position:absolute;z-index:4;display:flex;align-items:center;gap:6px;
+        padding:4px 10px;border-radius:999px;background:rgba(7,4,20,.72);
+        color:#fff;font-size:12px;font-weight:800;letter-spacing:.08em;
+        pointer-events:none;
+      }
+      #recBadge[hidden]{display:none;}
+      .rec-dot{
+        width:9px;height:9px;border-radius:50%;background:#ff2e4d;
+        animation:recPulse 1s ease-in-out infinite;
+      }
+      @keyframes recPulse{0%,100%{opacity:1;}50%{opacity:.25;}}
+      @media (prefers-reduced-motion: reduce){ .rec-dot{animation:none;} }
     </style>
-  
-    <meta name="description" content="フリッパーで玉を弾き続ける60秒の無料ピンボール。バンパーを叩くたびに「キュイン」と音が上がり、ターゲットを全て倒すとマルチボール＋全得点3倍のフィーバー。称号「キュイン神」を目指してスコアで競える。" />
+      <meta name="description" content="フリッパーで玉を弾き続ける60秒の無料ピンボール。バンパーを叩くたびに「キュイン」と音が上がり、ターゲットを全て倒すとマルチボール＋全得点3倍のフィーバー。称号「キュイン神」を目指してスコアで競える。" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="つくしゲーム" />
     <meta property="og:title" content="キュイン・ピンボールフィーバー｜つくしゲーム" />
@@ -195,7 +214,7 @@
       .seo-desc a{color:#2563eb}
       .portal-link{display:inline-block;margin-top:10px;color:#9db2c8;text-decoration:underline;font-size:14px}
     </style>
-  </head>
+</head>
   <body>
     <div id="app">
       <header id="hud">
@@ -228,6 +247,7 @@
       </div>
       <main id="stage">
         <canvas id="game" width="390" height="560" aria-label="ピンボール盤面"></canvas>
+        <div id="recBadge" hidden><span class="rec-dot"></span>REC</div>
 
         <div id="titleScreen" class="overlay">
           <h1 class="game-title">キュイン・<br />ピンボール<span class="accent">フィーバー</span></h1>
@@ -263,6 +283,7 @@
               <span>ターゲット3枚全倒しで<br />フィーバー</span>
             </div>
           </div>
+          <p id="recNote" class="rec-note" hidden>フィーバーは自動で録画され、結果画面から動画でシェアできます</p>
         </div>
 
         <div id="resultScreen" class="overlay" hidden>
@@ -278,6 +299,9 @@
             <div><span>バンパーヒット</span><b id="stBumper">0回</b></div>
             <div><span>落下</span><b id="stDrain">0回</b></div>
             <div><span>ベスト</span><b id="stBest">0</b></div>
+          </div>
+          <div id="videoShareRow" hidden>
+            <button id="shareVideo" class="btn video-share" type="button">フィーバー動画をシェア</button>
           </div>
           <div class="share-row">
             <button id="shareX" class="btn small" type="button">Xでシェア</button>
@@ -400,6 +424,7 @@ function readyBall(){
 function saveDurationFor(num){ return (num===1?10:6)+saveBonus; }
 
 function resetGame(){
+  cancelRecordingForReset();
   T=0; acc=0; hitstopT=0; zoomT=0; flashA=0; shakeT=0;
   score=0; displayScore=0;
   combo=0; mult=1; lastHitT=-99; lastHitType=null; pitchSemi=0;
@@ -419,7 +444,7 @@ function resetGame(){
 var autoLaunchAt=0;
 
 /* ================= 音：FM合成キュイン ================= */
-var actx=null, masterGain=null, noiseBuf=null, voices=0, lastSound={};
+var actx=null, masterGain=null, masterComp=null, noiseBuf=null, voices=0, lastSound={};
 var bgmNext=0, bgmStep=0;
 function initAudio(){
   if(actx) { if(actx.state==='suspended') actx.resume(); return; }
@@ -430,10 +455,10 @@ function initAudio(){
     masterGain=actx.createGain();
     masterGain.gain.value=muted?0:0.88;
     // キンを主役級に派手に重ねても割れないよう、最後に強めのコンプレッサーで抑える
-    var comp=actx.createDynamicsCompressor();
-    comp.threshold.value=-22; comp.knee.value=24; comp.ratio.value=16;
-    comp.attack.value=0.001; comp.release.value=0.18;
-    masterGain.connect(comp); comp.connect(actx.destination);
+    masterComp=actx.createDynamicsCompressor();
+    masterComp.threshold.value=-22; masterComp.knee.value=24; masterComp.ratio.value=16;
+    masterComp.attack.value=0.001; masterComp.release.value=0.18;
+    masterGain.connect(masterComp); masterComp.connect(actx.destination);
     var len=actx.sampleRate*0.5, buf=actx.createBuffer(1,len,actx.sampleRate), d=buf.getChannelData(0);
     for(var i=0;i<len;i++) d[i]=Math.random()*2-1;
     noiseBuf=buf;
@@ -702,6 +727,186 @@ function bgmTick(){
     bgmNext+=0.24; bgmStep++;
   }
 }
+
+/* ================= フィーバー動画録画 =================
+   フィーバー開始で自動録画し、終了3秒後に停止する。
+   ゲームcanvas＋スコア等のHUDをオフスクリーンcanvasへ合成して録画し、
+   音声はマスター出力（コンプレッサー後）から分岐してキュイン音とBGMを入れる。
+   失敗はすべて握りつぶし、ゲーム進行には影響させない。 */
+var REC_W=585, REC_H=840;
+var recCanvas=document.createElement('canvas');
+recCanvas.width=REC_W; recCanvas.height=REC_H;
+var recCtx=null;
+try{ recCtx=recCanvas.getContext('2d'); }catch(e){}
+var recSrc=null;
+var recRecorder=null, recChunks=[], recMime='', recFile=null;
+var recAudioDest=null, recStopTimer=0;
+var recDiscard=false, recPendingStart=false;
+var recLastJackpotT=-99;
+
+function recordingSupported(){
+  return !!(window.MediaRecorder && recCanvas.captureStream && recCtx);
+}
+function pickRecMime(){
+  var cands=['video/mp4','video/webm;codecs=vp9,opus','video/webm'];
+  for(var i=0;i<cands.length;i++){
+    try{
+      if(!MediaRecorder.isTypeSupported || MediaRecorder.isTypeSupported(cands[i])) return cands[i];
+    }catch(e){}
+  }
+  return '';
+}
+function updateRecBadge(){
+  var b=document.getElementById('recBadge'); if(!b) return;
+  b.hidden=!(recRecorder && recRecorder.state==='recording');
+}
+function positionRecBadge(){
+  var b=document.getElementById('recBadge'); if(!b||b.hidden) return;
+  if(!recSrc) recSrc=document.getElementById('game');
+  if(!recSrc) return;
+  b.style.left=(recSrc.offsetLeft+8)+'px';
+  b.style.top=(recSrc.offsetTop+8)+'px';
+}
+function updateVideoShareBtn(){
+  var row=document.getElementById('videoShareRow'); if(!row) return;
+  var show=false;
+  if(recFile && navigator.canShare){
+    try{ show=!!navigator.canShare({files:[recFile]}); }catch(e){ show=false; }
+  }
+  row.hidden=!show;
+}
+function cleanupRecAudio(){
+  if(recAudioDest){
+    try{ if(masterComp) masterComp.disconnect(recAudioDest); }catch(e){}
+    recAudioDest=null;
+  }
+}
+/* 録画用フレーム合成: 盤面＋上部にスコア／FEVER／コンボ、下部にタイトル */
+function drawRecFrame(){
+  if(!recCtx) return;
+  if(!recSrc) recSrc=document.getElementById('game');
+  if(!recSrc) return;
+  try{
+    recCtx.drawImage(recSrc,0,0,REC_W,REC_H);
+    var g=recCtx.createLinearGradient(0,0,0,92);
+    g.addColorStop(0,'rgba(7,4,20,0.88)');
+    g.addColorStop(1,'rgba(7,4,20,0)');
+    recCtx.fillStyle=g; recCtx.fillRect(0,0,REC_W,92);
+    recCtx.textAlign='left';
+    recCtx.fillStyle='#c3bde6'; recCtx.font='700 15px sans-serif';
+    recCtx.fillText('SCORE',20,28);
+    recCtx.fillStyle='#f5f2ff'; recCtx.font='900 36px sans-serif';
+    recCtx.fillText(fmt(displayScore),20,68);
+    recCtx.textAlign='right';
+    if(fever){
+      recCtx.fillStyle='#ff5c9e'; recCtx.font='900 38px sans-serif';
+      recCtx.fillText('FEVER!',REC_W-20,44);
+      recCtx.fillStyle='#ffd23f'; recCtx.font='800 20px sans-serif';
+      recCtx.fillText('残り '+Math.max(0,feverEnd-T).toFixed(1)+'秒',REC_W-20,72);
+    }else{
+      recCtx.fillStyle='#ffd23f'; recCtx.font='900 30px sans-serif';
+      recCtx.fillText('×'+mult,REC_W-20,44);
+      recCtx.fillStyle='#c3bde6'; recCtx.font='700 17px sans-serif';
+      recCtx.fillText('コンボ '+combo,REC_W-20,72);
+    }
+    recCtx.font='800 17px sans-serif';
+    recCtx.shadowColor='rgba(0,0,0,.85)'; recCtx.shadowBlur=6;
+    recCtx.fillStyle='rgba(245,242,255,.92)';
+    recCtx.fillText('キュイン・ピンボールフィーバー',REC_W-16,REC_H-16);
+    recCtx.shadowBlur=0;
+  }catch(e){}
+}
+function beginRecording(){
+  try{
+    var mime=pickRecMime();
+    if(!mime) return;
+    var stream=recCanvas.captureStream(30);
+    var tracks=stream.getVideoTracks().slice();
+    recAudioDest=null;
+    if(actx && masterComp){
+      try{
+        if(actx.state==='suspended') actx.resume();
+        recAudioDest=actx.createMediaStreamDestination();
+        masterComp.connect(recAudioDest);
+        recAudioDest.stream.getAudioTracks().forEach(function(t){ tracks.push(t); });
+      }catch(e){ cleanupRecAudio(); }
+    }
+    var combined=new MediaStream(tracks);
+    recChunks=[]; recMime=mime; recDiscard=false;
+    var rec=new MediaRecorder(combined,{
+      mimeType:mime, videoBitsPerSecond:2500000, audioBitsPerSecond:128000
+    });
+    recRecorder=rec;
+    rec.ondataavailable=function(e){ if(e.data && e.data.size) recChunks.push(e.data); };
+    rec.onstop=function(){ finalizeRecording(rec,combined); };
+    rec.onerror=function(){ try{ rec.stop(); }catch(e){} };
+    drawRecFrame(); // 開始前に1フレーム描いておく
+    rec.start(250);
+    updateRecBadge(); positionRecBadge();
+    // 念のための上限（通常はフィーバー終了+3秒で止まる）
+    clearTimeout(recStopTimer);
+    recStopTimer=setTimeout(function(){ stopRecording(false); },30000);
+  }catch(e){
+    recRecorder=null; cleanupRecAudio(); updateRecBadge();
+  }
+}
+function finalizeRecording(rec,stream){
+  var wasDiscard=recDiscard; recDiscard=false;
+  if(recRecorder===rec) recRecorder=null;
+  cleanupRecAudio();
+  try{ stream.getTracks().forEach(function(t){ t.stop(); }); }catch(e){}
+  updateRecBadge();
+  if(!wasDiscard && recChunks.length){
+    try{
+      var base=recMime.split(';')[0];
+      var blob=new Blob(recChunks,{type:base});
+      if(blob.size>0){
+        var ext=base.indexOf('mp4')>=0?'mp4':'webm';
+        recFile=new File([blob],'pinball-fever.'+ext,{type:base});
+      }
+    }catch(e){}
+  }
+  recChunks=[];
+  updateVideoShareBtn();
+  // 前のクリップの停止待ちの間に次のフィーバーが始まっていたら、ここで録り直す
+  if(recPendingStart){
+    recPendingStart=false;
+    if(state==='playing' && fever) beginRecording();
+  }
+}
+function stopRecording(discard){
+  clearTimeout(recStopTimer); recStopTimer=0;
+  if(discard) recDiscard=true;
+  if(recRecorder && recRecorder.state!=='inactive'){
+    try{ recRecorder.stop(); }
+    catch(e){ recRecorder=null; cleanupRecAudio(); }
+  }
+  updateRecBadge();
+}
+function scheduleRecStop(delayMs){
+  if(!recRecorder) return;
+  clearTimeout(recStopTimer);
+  recStopTimer=setTimeout(function(){ stopRecording(false); },Math.max(0,delayMs));
+}
+function startFeverRecording(){
+  try{
+    if(!recordingSupported()) return;
+    if(recRecorder){
+      // 前回の尾（終了後3秒）や停止処理中なら、捨てて新しいフィーバーから録り直す
+      recPendingStart=true;
+      if(recRecorder.state!=='inactive') stopRecording(true);
+      return;
+    }
+    beginRecording();
+  }catch(e){}
+}
+function cancelRecordingForReset(){
+  recPendingStart=false;
+  recFile=null;
+  stopRecording(true);
+  updateVideoShareBtn();
+  updateRecBadge();
+}
 </script>
 <script>
 'use strict';
@@ -806,9 +1011,12 @@ function startFever(){
   }
   // 玉の色分け: 既存は銀、追加は金
   balls.forEach(function(b,i){ if(b.mode==='play'&&i>0) b.gold=true; });
+  startFeverRecording();
 }
 function endFever(){
   fever=false;
+  // フィーバー終了3秒後（ジャックポット発生時はその3秒後まで延長）に録画停止
+  scheduleRecStop(Math.max(3000,(recLastJackpotT+3-T)*1000));
   jp.mode='idle';
   targets.forEach(function(t){ t.down=false; });
   targetLockUntil=T+3;
@@ -823,6 +1031,8 @@ function endFever(){
 }
 function jackpotValue(){ return jp.hits===0?30000:(jp.hits===1?50000:80000); }
 function jackpotHit(ball){
+  recLastJackpotT=T;
+  if(recRecorder && !fever) scheduleRecStop(3000);
   var v=jackpotValue();
   jp.hits++; stats.jackpot++;
   score+=v;
@@ -1250,6 +1460,9 @@ function rankFor(s){
 function gameOver(){
   if(state!=='playing') return;
   state='result';
+  // ゲーム終了後は盤面が止まるため、録画の尾は短くして早めにクリップを確定させる
+  if(recRecorder) scheduleRecStop(1000);
+  updateVideoShareBtn();
   var info=rankFor(score);
   var isBest=score>best;
   if(isBest){ best=score; try{ localStorage.setItem('kyuinPinballBest',String(best)); }catch(e){} }
@@ -1644,6 +1857,10 @@ function frame(ts){
   popups.forEach(function(p){ p.life-=dt; });
   rings.forEach(function(r){ r.life-=dt; });
   render(dt);
+  if(recRecorder && recRecorder.state==='recording'){
+    drawRecFrame();
+    positionRecBadge();
+  }
   updateHUD();
 }
 var lastHud={};
@@ -1701,6 +1918,19 @@ function shareUrl(){
   var base='https://tsukushigame.com/pinball/';
   return base+'?score='+Math.floor(score);
 }
+document.getElementById('shareVideo').addEventListener('click',function(){
+  if(!recFile || !navigator.share) return;
+  var msg=document.getElementById('copyMsg');
+  var info=rankFor(score);
+  var text='キュイン・ピンボールフィーバーで'+fmt(score)+'点！称号は『'+info.rank.name+'』フィーバーの瞬間🎰 '+shareUrl();
+  try{
+    var p=navigator.share({files:[recFile],text:text});
+    if(p && p.catch) p.catch(function(err){
+      if(!err || err.name!=='AbortError') msg.textContent='動画の共有に失敗しました';
+    });
+  }catch(e){ msg.textContent='動画の共有に失敗しました'; }
+});
+if(recordingSupported()) document.getElementById('recNote').hidden=false;
 document.getElementById('shareX').addEventListener('click',function(){
   var u='https://twitter.com/intent/tweet?text='+encodeURIComponent(shareText())+'&url='+encodeURIComponent(shareUrl());
   window.open(u,'_blank');
@@ -1733,13 +1963,16 @@ function fallbackCopy(text){
   document.body.removeChild(ta);
 }
 document.addEventListener('visibilitychange',function(){
-  if(document.hidden) lastTs=0;
+  if(document.hidden){
+    lastTs=0;
+    // 画面を離れたら録画はその時点で確定させる（静止画の長い尾を残さない）
+    if(recRecorder && recRecorder.state==='recording') stopRecording(false);
+  }
 });
 resetGame();
 state='title';
 requestAnimationFrame(frame);
 </script>
-
 <section class="seo-desc" aria-label="ゲーム紹介">
   <h2>キュイン・ピンボールフィーバーについて</h2>
   <p>フリッパーで玉を弾き続け、バンパーに当てると「キュイン」と音が1つずつ上がっていく60秒ピンボールです。連続ヒットで倍率は最大×5まで伸び、3枚のターゲットを全部倒すと玉が2個になるマルチボール＋全得点3倍のフィーバーに突入します。フィーバー中は金色のジャックポットターゲットが現れ、当てると一気に3万点。落下は中央だけなので、サイドに吸い込まれる理不尽はなく、フリッパーのタイミングとナッジの腕前で差が付きます。</p>
@@ -1753,7 +1986,8 @@ requestAnimationFrame(frame);
     <li><a href="/suika/">スイカ割りチェーン</a></li>
     <li><a href="/punch/">ぶち抜けパンチ</a></li>
     <li><a href="/">つくしゲームのポータル</a></li>
-  </ul>
+  <li>フィーバー中は自動で動画が録画され、結果画面から音入りのフィーバー動画をそのままシェアできます。</li>
+</ul>
 </section>
 </body>
 </html>
