@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="color-scheme" content="dark">
 <link rel="icon" href="data:,">
 <title>ジャスト・パリィ！ | tsukushigame.com</title>
@@ -10,16 +10,18 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap" rel="stylesheet">
 <style>
-  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html,body{margin:0;padding:0;background:#04060d;color:#eaf2ff;
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;
+    touch-action:none;-webkit-touch-callout:none}
+  html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#04060d;color:#eaf2ff;
     font-family:"Zen Kaku Gothic New","Hiragino Kaku Gothic ProN",sans-serif;
-    overscroll-behavior:none}
-  body{min-height:100dvh;display:flex;align-items:center;justify-content:center;
+    overscroll-behavior:none;touch-action:none;
+    user-select:none;-webkit-user-select:none}
+  body{position:fixed;inset:0;width:100%;min-height:100dvh;display:flex;align-items:center;justify-content:center;
     padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
     background:radial-gradient(120% 90% at 50% 0%,#0b1430 0%,#04060d 60%)}
   #stage{position:relative;width:min(100vw,calc(100dvh * 390 / 560),480px);
     aspect-ratio:390/560;touch-action:none;user-select:none;-webkit-user-select:none;
-    overflow:hidden;background:#050810}
+    overscroll-behavior:none;overflow:hidden;background:#050810}
   @media(min-width:520px){#stage{border-radius:18px;box-shadow:0 0 0 1px #1c2b52,0 24px 60px rgba(0,0,0,.6)}}
   canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
   .overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;
@@ -97,8 +99,8 @@
 .seo-desc ul{margin:0 0 10px;padding-left:1.3em}
 .seo-desc a{color:#2563eb}
 html{overflow-y:auto}
-body{display:block;min-height:0}
-#stage{height:100dvh;margin:0 auto}
+body{position:static;display:block;min-height:0}
+#stage{height:100dvh;margin:0 auto;touch-action:none;overscroll-behavior:none}
 .portal-link{margin-top:16px}
 .portal-link a{color:#9fd8ff;font-size:14px;font-weight:700;text-decoration:none;border:1px solid #33507f;border-radius:999px;padding:10px 22px;display:inline-block;background:rgba(70,120,200,.14)}
 </style>
@@ -642,6 +644,27 @@ function releasePointer(e){if(e.pointerId===activePointer)activePointer=null;}
 stage.addEventListener("pointerup",releasePointer);
 stage.addEventListener("pointercancel",releasePointer);
 stage.addEventListener("contextmenu",function(e){e.preventDefault();});
+/* 連打で画面がスクロール／ズーム／バウンスしないようにする（判定には触れない）。
+   ボタンはクリックを生かすため touchstart / ダブルタップ抑止の対象外。 */
+function isButtonTarget(e){
+  return !!(e.target&&e.target.closest&&e.target.closest("button"));
+}
+document.addEventListener("touchstart",function(e){
+  if(!isButtonTarget(e))e.preventDefault();
+},{passive:false});
+document.addEventListener("touchmove",function(e){
+  e.preventDefault();
+},{passive:false});
+var lastTouchEnd=0;
+document.addEventListener("touchend",function(e){
+  var now=Date.now();
+  if(now-lastTouchEnd<=300&&!isButtonTarget(e))e.preventDefault();
+  lastTouchEnd=now;
+},{passive:false});
+["gesturestart","gesturechange","gestureend"].forEach(function(type){
+  document.addEventListener(type,function(e){e.preventDefault();},{passive:false});
+});
+document.addEventListener("dblclick",function(e){e.preventDefault();});
 window.addEventListener("keydown",function(e){
   if(e.code==="Space"&&G.state==="playing"){e.preventDefault();initAudio();tap();}
 });
