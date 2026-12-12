@@ -135,6 +135,16 @@ button.on{background:var(--teal); color:#fff;}
 #resultBtns .view{background:var(--panel2); border:1px solid var(--line); color:var(--ink); min-height:46px; font-size:15px;}
 #resultBtns .share{background:#14181a; color:#fff; min-height:46px; font-size:15px;}
 #resultBtns .share:disabled{opacity:.55;}
+#resultBtns .video{background:linear-gradient(180deg,#ffe27a,#f5b921); color:#241a02;
+  min-height:46px; font-size:15px;}
+.share-note{text-align:center; font-size:12.5px; color:var(--ink2); margin:1px 0 0;}
+#recBadge{position:fixed; top:calc(env(safe-area-inset-top) + 152px); left:10px; z-index:12;
+  display:inline-flex; align-items:center; gap:6px; background:rgba(20,26,22,.78); color:#fff;
+  font-size:12px; font-weight:900; letter-spacing:.08em; padding:5px 10px; border-radius:999px;
+  pointer-events:none;}
+#recBadge .rec-dot{width:9px; height:9px; border-radius:50%; background:#ff3b30;
+  animation:recBlink 1.1s ease-in-out infinite;}
+@keyframes recBlink{0%,100%{opacity:1;}50%{opacity:.25;}}
 /* view mode bar */
 #viewbar{position:fixed; left:8px; right:8px; bottom:calc(env(safe-area-inset-bottom) + 8px); z-index:10;
   display:none; gap:6px;}
@@ -148,13 +158,9 @@ button.on{background:var(--teal); color:#fff;}
 #fallcount{position:fixed; top:calc(env(safe-area-inset-top) + 110px); right:10px; z-index:9; display:none;}
 #speedbadge{position:fixed; top:calc(env(safe-area-inset-top) + 110px); left:10px; z-index:9; display:none;
   background:var(--accent); color:#fff; border-color:var(--accent); font-size:14px;}
-@media (prefers-reduced-motion: reduce){ .bar i{transition:none;} }
+@media (prefers-reduced-motion: reduce){ .bar i{transition:none;} #recBadge .rec-dot{animation:none;} }
 </style>
-<meta property="og:type" content="website" />
-<meta property="og:site_name" content="つくしゲーム" />
-<meta property="og:title" content="ドミノアート｜つくしゲーム" />
-<meta property="og:description" content="ドミノを自由に並べて倒すゲーム。並べた形と色の流れで芸術点がつきます。" />
-    <meta name="description" content="ドミノを自由に並べて倒す無料のアートゲーム。連鎖・リズム・造形などを100点満点で自動採点。スマホ・PCのブラウザで遊べます。" />
+<meta name="description" content="ドミノを自由に並べて倒す無料のアートゲーム。連鎖・リズム・造形などを100点満点で自動採点。スマホ・PCのブラウザで遊べます。" />
 <meta property="og:url" content="https://tsukushigame.com/domino/" />
 <meta property="og:image" content="https://tsukushigame.com/domino/image.jpeg?v=2" />
 <meta property="og:image:width" content="1200" />
@@ -188,6 +194,7 @@ button.on{background:var(--teal); color:#fff;}
 <div id="hint">床をなぞってピースを並べよう</div>
 <div class="pill" id="fallcount">倒れた数 0</div>
 <div class="pill" id="speedbadge">⏩ ×2 で再生中</div>
+<div id="recBadge" style="display:none" aria-hidden="true"><span class="rec-dot"></span>REC</div>
 
 <div id="toolbar">
   <div id="colors"></div>
@@ -254,10 +261,11 @@ button.on{background:var(--teal); color:#fff;}
     <div id="comment"><div class="who">採点コメント</div><div id="commentBody"></div></div>
     <div id="resultBtns">
       <button class="primary" id="btnAgain">🔁 もう一回倒す</button>
+      <button class="video" id="btnVideoShare" style="display:none">🎬 ドミノ動画をシェア</button>
       <button class="share" id="btnShare">𝕏 Xで共有</button>
+      <p class="share-note">好きなだけシェアしてね</p>
       <button class="view" id="btnView">👀 作品を見る</button>
       <button class="second" id="btnToEdit">✏️ 編集に戻る</button>
-      <a class="second" href="/" style="text-decoration:none;display:flex;align-items:center;justify-content:center;">🏠 ポータルに戻る</a>
     </div>
   </div>
 </div>
@@ -510,7 +518,7 @@ function applyTemplate(name){
 }
 
 /* ================= 効果音 ================= */
-var AC = null;
+var AC = null, recAudioDest = null;
 function audio(){ if(!AC){ try{ AC = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} }
   if(AC && AC.state === "suspended") AC.resume(); return AC; }
 function clack(vol, pitch){
@@ -524,13 +532,175 @@ function clack(vol, pitch){
   var f = ac.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = pitch; f.Q.value = 1.1;
   var g = ac.createGain(); g.gain.setValueAtTime(vol, t);
   g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-  src.connect(f); f.connect(g); g.connect(ac.destination); src.start();
+  src.connect(f); f.connect(g); g.connect(ac.destination);
+  if(recAudioDest){ try{ g.connect(recAudioDest); }catch(e){} }
+  src.start();
 }
 var lastClack = 0;
 function clackThrottled(){
   var now = performance.now();
   if(now - lastClack < 45) return; lastClack = now;
   clack(0.25 + Math.random()*0.2, 1400 + Math.random()*1600);
+}
+
+/* ================= 連鎖の自動録画 ================= */
+var recCanvas = document.createElement("canvas");
+var recCtx = null;
+try{ recCtx = recCanvas.getContext("2d"); }catch(e){}
+var mediaRecorder = null, recStopTimer = null, recMaxTimer = null;
+var recClipFile = null, recShareText = "", recScore = null, recRank = "", recGen = 0;
+function recSupported(){
+  return typeof MediaRecorder !== "undefined" && !!recCtx &&
+    typeof recCanvas.captureStream === "function";
+}
+function pickRecMime(){
+  var candidates = ["video/mp4", "video/webm"];
+  for(var i = 0; i < candidates.length; i++){
+    try{ if(MediaRecorder.isTypeSupported(candidates[i])) return candidates[i]; }catch(e){}
+  }
+  return "";
+}
+function sizeRecCanvas(){
+  var src = renderer.domElement;
+  var scale = Math.min(1, 1280 / Math.max(src.width, src.height));
+  var w = Math.max(2, Math.round(src.width * scale / 2) * 2);
+  var h = Math.max(2, Math.round(src.height * scale / 2) * 2);
+  if(recCanvas.width !== w || recCanvas.height !== h){ recCanvas.width = w; recCanvas.height = h; }
+}
+function drawRecFrame(){
+  if(!recCtx) return;
+  var c = recCtx, W = recCanvas.width, H = recCanvas.height;
+  c.drawImage(renderer.domElement, 0, 0, W, H);
+  var bandH = Math.max(52, Math.round(H * 0.075));
+  var pad = Math.round(W * 0.04);
+  var px = Math.max(19, Math.round(W * 0.042));
+  c.fillStyle = "rgba(18,24,20,.72)";
+  c.fillRect(0, 0, W, bandH);
+  c.textBaseline = "middle";
+  c.textAlign = "left";
+  c.fillStyle = "#ffffff";
+  c.font = "900 " + px + "px sans-serif";
+  c.fillText("ドミノアート", pad, bandH / 2);
+  c.textAlign = "right";
+  c.font = "800 " + px + "px sans-serif";
+  c.fillText("倒れた数 " + fallLog.length + " / " + pieces.length, W - pad, bandH / 2);
+  if(recScore !== null){
+    c.fillStyle = "rgba(18,24,20,.85)";
+    c.fillRect(0, H - bandH, W, bandH);
+    c.textAlign = "left";
+    c.fillStyle = "#ffffff";
+    c.font = "900 " + px + "px sans-serif";
+    c.fillText("芸術点 " + recScore + " 点", pad, H - bandH / 2);
+    if(recRank){
+      c.textAlign = "right";
+      c.font = "700 " + Math.round(px * 0.78) + "px sans-serif";
+      c.fillStyle = "rgba(255,255,255,.88)";
+      c.fillText(recRank, W - pad, H - bandH / 2);
+    }
+  }
+}
+function updateVideoShareBtn(){
+  var btn = document.getElementById("btnVideoShare");
+  if(!btn) return;
+  var show = false;
+  if(recClipFile && navigator.canShare){
+    try{ show = navigator.canShare({files:[recClipFile]}); }catch(e){ show = false; }
+  }
+  btn.style.display = show ? "" : "none";
+}
+function setRecBadge(on){
+  var b = document.getElementById("recBadge");
+  if(b) b.style.display = on ? "inline-flex" : "none";
+}
+function clearRecTimers(){
+  if(recStopTimer){ clearTimeout(recStopTimer); recStopTimer = null; }
+  if(recMaxTimer){ clearTimeout(recMaxTimer); recMaxTimer = null; }
+}
+function discardDominoRec(){
+  clearRecTimers();
+  recGen++;
+  recClipFile = null; recScore = null; recRank = "";
+  updateVideoShareBtn();
+  if(mediaRecorder){
+    var recorder = mediaRecorder;
+    mediaRecorder = null;
+    recorder.onstop = function(){};
+    recorder.ondataavailable = function(){};
+    recorder.onerror = function(){};
+    if(recorder.state !== "inactive"){ try{ recorder.stop(); }catch(e){} }
+  }
+  setRecBadge(false);
+}
+function startDominoRec(){
+  discardDominoRec();
+  if(!recSupported()) return;
+  try{
+    audio();
+    if(AC && !recAudioDest){
+      try{ recAudioDest = AC.createMediaStreamDestination(); }catch(e){ recAudioDest = null; }
+    }
+    sizeRecCanvas();
+    drawRecFrame();
+    var stream = recCanvas.captureStream(30);
+    if(recAudioDest){
+      var tracks = recAudioDest.stream.getAudioTracks();
+      for(var i = 0; i < tracks.length; i++) stream.addTrack(tracks[i]);
+    }
+    var mime = pickRecMime();
+    var opts = {videoBitsPerSecond: 2500000};
+    if(mime) opts.mimeType = mime;
+    var recorder = new MediaRecorder(stream, opts);
+    var chunks = [], gen = ++recGen;
+    var outMime = recorder.mimeType || mime || "video/webm";
+    recorder.ondataavailable = function(e){
+      if(e.data && e.data.size > 0) chunks.push(e.data);
+    };
+    recorder.onstop = function(){
+      if(gen !== recGen) return;
+      if(mediaRecorder === recorder) mediaRecorder = null;
+      clearRecTimers();
+      setRecBadge(false);
+      try{
+        if(chunks.length > 0){
+          var blob = new Blob(chunks, {type: outMime});
+          if(blob.size > 0){
+            var ext = outMime.indexOf("mp4") >= 0 ? "mp4" : "webm";
+            recClipFile = new File([blob], "domino-art." + ext, {type: outMime});
+          }
+        }
+      }catch(e){}
+      updateVideoShareBtn();
+    };
+    recorder.onerror = function(){
+      if(gen !== recGen) return;
+      if(mediaRecorder === recorder) mediaRecorder = null;
+      clearRecTimers();
+      setRecBadge(false);
+    };
+    mediaRecorder = recorder;
+    recorder.start(250);
+    setRecBadge(true);
+    recMaxTimer = setTimeout(stopDominoRec, 30000);
+  }catch(e){
+    mediaRecorder = null;
+    setRecBadge(false);
+  }
+}
+function stopDominoRec(){
+  clearRecTimers();
+  if(mediaRecorder && mediaRecorder.state !== "inactive"){
+    try{ mediaRecorder.stop(); }catch(e){ setRecBadge(false); }
+  } else setRecBadge(false);
+}
+function scheduleDominoRecStop(){
+  if(!mediaRecorder || recStopTimer) return;
+  recStopTimer = setTimeout(function(){
+    recStopTimer = null;
+    stopDominoRec();
+  }, 2000);
+}
+function markRecResult(score, rank){
+  recScore = score; recRank = rank || "";
 }
 
 /* ================= 物理 ================= */
@@ -630,6 +800,7 @@ function loop(now){
     }
     // 終了判定：動きが止まって1.4秒
     var moving = pieces.some(function(p){ return p.st === "falling" || p.st === "wobble"; });
+    if(!moving && simTime > 0.5) scheduleDominoRecStop();
     if(!moving && simTime - lastEventT > 1.4 && simTime > 0.5) finishRun();
   }
   // 倒す画面：スタートピースの上に目印を浮かべ、倒れる向きを点線で示す
@@ -654,6 +825,9 @@ function loop(now){
     startMark.visible = false;
   }
   applyCam(); renderer.render(scene, camera);
+  if(mediaRecorder && mediaRecorder.state === "recording"){
+    try{ drawRecFrame(); }catch(e){}
+  }
 }
 requestAnimationFrame(loop);
 </script>
@@ -982,6 +1156,7 @@ function startRun(first, dirX, dirZ, strength){
   $("fallcount").style.display = "inline-flex";
   $("fallcount").textContent = "倒れた数 0 / " + pieces.length;
   syncSpeedBadge();
+  startDominoRec();
   impulse(first, dirX, dirZ, strength || 1.7, -1);
   clack(0.4, 1800);
   hint("連鎖中…");
@@ -1166,6 +1341,11 @@ function finishRun(){
     setTimeout(function(){ bar.style.width = (a.score/a.max*100) + "%"; }, 60);
   });
   $("commentBody").textContent = bossComment(r);
+  markRecResult(r.total, lastRank);
+  recShareText = "ドミノアートで芸術点" + r.total + "点！連鎖の瞬間 #ドミノアート #ブラウザゲーム\n" +
+    "https://tsukushigame.com/";
+  scheduleDominoRecStop();
+  updateVideoShareBtn();
   $("result").classList.add("open");
   if(r.rate === 1) clack(0.4, 2400);
   hint("採点が終わりました");
@@ -1231,7 +1411,7 @@ async function shareResult(){
   }
   // 1) 画像ファイルごと共有シートへ
   if(file && navigator.canShare && navigator.share){
-    var data = {files:[file], text:text + "\nhttps://tsukushigame.com/domino/"};
+    var data = {files:[file], text:text};
     if(navigator.canShare(data)){
       try{ await navigator.share(data); return; }
       catch(e){ if(e && e.name === "AbortError") return; }
@@ -1239,18 +1419,19 @@ async function shareResult(){
   }
   // 2) テキストだけ共有シートへ
   if(navigator.share){
-    try{ await navigator.share({text:text + "\nhttps://tsukushigame.com/domino/"}); if(blob) downloadBlob(blob, "domino-art-" + lastScore + ".png"); return; }
+    try{ await navigator.share({text:text}); if(blob) downloadBlob(blob, "domino-art-" + lastScore + ".png"); return; }
     catch(e){ if(e && e.name === "AbortError") return; }
   }
   // 3) フォールバック：画像を保存してXの投稿画面を開く
   if(blob) downloadBlob(blob, "domino-art-" + lastScore + ".png");
-  window.open("https://x.com/intent/post?text=" + encodeURIComponent(text) + '&url=' + encodeURIComponent('https://tsukushigame.com/domino/'), "_blank");
+  window.open("https://twitter.com/intent/tweet?text=" + encodeURIComponent(text), "_blank");
   toast(blob ? "画像を保存しました。Xに添付して投稿してね" : "Xの投稿画面を開きました");
 }
 
 /* ================= 画面遷移 ================= */
 function toView(){
   if(state !== "done") return;
+  stopDominoRec();
   state = "view";
   $("result").classList.remove("open");
   $("topplebar").style.display = "none";
@@ -1265,6 +1446,7 @@ function backToResult(){
   hint("採点が終わりました");
 }
 function toEdit(){
+  stopDominoRec();
   hideAim();
   resetPhysics(); state = "edit";
   $("result").classList.remove("open");
@@ -1276,13 +1458,14 @@ function toEdit(){
 }
 function toReady(){
   if(!pieces.length){ toast("まずピースを並べてください"); return; }
+  stopDominoRec();
   resetPhysics(); state = "ready"; select(null);
   $("toolbar").style.display = "none"; $("selpanel").style.display = "none";
   $("topplebar").style.display = "flex";
   var c = centroid();
   camTarget.x = c.x; camTarget.z = c.z;
   syncSpeedBadge();
-  hint("ピースを引っ張って離すと反対向きに倒れるよ");
+  hint("ピースを引っ張って離すと反対向きに倒れるよ。倒れる瞬間は自動で録画されるよ");
 }
 
 /* ================= UI 配線 ================= */
@@ -1363,6 +1546,12 @@ $("selDone").addEventListener("click", function(){ select(null); });
 $("btnAgain").addEventListener("click", function(){ $("result").classList.remove("open"); toReady(); });
 $("btnToEdit").addEventListener("click", function(){ toEdit(); });
 $("btnShare").addEventListener("click", function(){ shareResult(); });
+$("btnVideoShare").addEventListener("click", function(){
+  if(!recClipFile || !navigator.share) return;
+  try{
+    navigator.share({files:[recClipFile], text: recShareText || shareText()}).catch(function(){});
+  }catch(e){}
+});
 $("btnView").addEventListener("click", function(){ toView(); });
 $("btnBackResult").addEventListener("click", function(){ backToResult(); });
 
@@ -1420,17 +1609,8 @@ TEMPLATES.spiral();
 resetPhysics();
 camDist = fitDist(20);
 camTarget.set(0, 0, 0);
-hint("渦巻きの下絵を用意しました。倒しに行くか、なぞって描き足そう");
+hint("渦巻きの下絵を用意しました。倒れる瞬間は自動で録画されるよ。結果画面から動画で、好きなだけシェアしてね");
 </script>
-<style>
-html{overflow-y:auto !important;overflow-x:clip !important;height:auto !important}body{overflow-y:visible !important;overflow-x:clip !important;height:auto !important}#gl,#overlay,#topbar,#hint,#toolbar{position:absolute !important}html,body{touch-action:auto !important}#gl{touch-action:none}.seo-desc{margin-top:100dvh !important}
-.seo-desc{max-width:720px;margin:0 auto;padding:30px 20px 56px;background:#ffffff;color:#333333;font-size:15px;line-height:1.85;border-top:2px solid #eeeeee;text-align:left}
-.seo-desc h2{font-size:20px;margin:0 0 12px;color:#222222}
-.seo-desc h3{font-size:16px;margin:22px 0 8px;color:#222222}
-.seo-desc p{margin:0 0 10px}
-.seo-desc ul{margin:0 0 10px;padding-left:1.3em}
-.seo-desc a{color:#2563eb}
-</style>
 <section class="seo-desc" aria-label="ゲーム紹介">
 <h2>ドミノアートについて</h2>
 <p>ドミノアートは、ドミノを自由に並べて作品を作り、倒して楽しむゲームです。倒し終わると、連鎖の長さ・倒れるリズム・形の美しさ・色の使い方・作品の規模の5項目で100点満点の採点が付きます。下絵テンプレートも用意されているので、初めてでもすぐ遊べます。</p>
