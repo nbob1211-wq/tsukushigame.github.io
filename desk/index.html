@@ -1534,8 +1534,8 @@
     if (fallen) bits.push('落ちたのは「' + nameOf(fallen.plugin.itemType) + '」でした。');
     $('resultDetail').textContent = bits.join(' ／ ');
     const text = isG()
-      ? 'デスクタワー・餃子モードで' + cm + 'cm積んだ！🥟 #デスクタワー'
-      : 'デスクタワーで' + cm + 'cm積んだ！📄 #デスクタワー';
+      ? 'デスクタワー・餃子モードで' + cm + 'cm積んだ！🥟 #デスクタワー #つくしゲーム'
+      : 'デスクタワーで' + cm + 'cm積んだ！📄 #デスクタワー #つくしゲーム';
     $('shareBtn').href = 'https://x.com/intent/post?text=' + encodeURIComponent(text) + '&url=' + encodeURIComponent('https://tsukushigame.com/desk/');
     setTimeout(() => { $('viewBar').hidden = true; $('resultOverlay').hidden = false; }, 650);
   }

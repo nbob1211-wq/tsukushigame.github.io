@@ -2729,7 +2729,7 @@
         document.getElementById("resPresDmg").textContent = presidentDamageYen.toLocaleString("ja-JP");
         document.getElementById("resGlass").textContent = glassBrokenCount > 0 ? "粉砕！" : "無事";
         document.getElementById("resPresident").textContent = presidentBlown ? "ぶっ飛ばした！" : "無事";
-        const text = "上司を" + totalDistM.toFixed(1) + "m左遷させた！" + (presidentBlown ? "社長もぶっ飛ばした！" : "") + " #上司発射します";
+        const text = "上司を" + totalDistM.toFixed(1) + "m左遷させた！" + (presidentBlown ? "社長もぶっ飛ばした！" : "") + " #上司発射します #つくしゲーム";
         document.getElementById("shareBtn").href = "https://x.com/intent/post?text=" + encodeURIComponent(text) + '&url=' + encodeURIComponent('https://tsukushigame.com/boss/');
         document.getElementById("result").classList.add("show");
       }

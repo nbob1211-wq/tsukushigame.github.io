@@ -1424,10 +1424,10 @@
         $("resChain").textContent = chainCount;
         $("copyFeedback").textContent = "";
 
-        var shareText = "ガラスを" + broken + "個粉砕！称号は『" + titleName + "』 #ガラス粉砕ローリング";
+        var shareText = "ガラスを" + broken + "個粉砕！称号は『" + titleName + "』 #ガラス粉砕ローリング #つくしゲーム";
         var shareUrl = location.origin + location.pathname + "?score=" + s;
         var shareTextWithUrl = shareText + "\n" + shareUrl;
-        feverShareText = "ガラス粉砕ローリングで" + s + "点！称号は『" + titleName + "』フィーバーの瞬間 #ガラス粉砕ローリング\n" + shareUrl;
+        feverShareText = "ガラス粉砕ローリングで" + s + "点！称号は『" + titleName + "』フィーバーの瞬間 #ガラス粉砕ローリング #つくしゲーム\n" + shareUrl;
         stopFeverRec();
         updateFeverShareBtn();
         $("shareX").href = "https://twitter.com/intent/tweet?text=" + encodeURIComponent(shareText) + "&url=" + encodeURIComponent(shareUrl);

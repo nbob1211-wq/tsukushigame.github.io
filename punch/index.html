@@ -1348,7 +1348,7 @@
         }
         g.globalAlpha = 0.65;
         g.font = '700 34px ' + F;
-        g.fillText('#ぶち抜けパンチ', 480, 972);
+        g.fillText('#ぶち抜けパンチ #つくしゲーム', 480, 972);
         g.globalAlpha = 0.55;
         g.font = '700 26px ' + F;
         g.fillText('tsukushigame.com', 480, 1014);
@@ -1359,7 +1359,7 @@
         var reach = '';
         if (score >= 40) reach = '岩の壁まで到達！';
         else if (score >= 30) reach = '鉄の壁まで到達！';
-        var text = '壁を' + score + '枚ぶち抜いた！' + reach + '称号は' + titleFor(score) + '。あなたは何枚いける？ #ぶち抜けパンチ';
+        var text = '壁を' + score + '枚ぶち抜いた！' + reach + '称号は' + titleFor(score) + '。あなたは何枚いける？ #ぶち抜けパンチ #つくしゲーム';
         var shareUrl = shareUrlFor(score);
         function openX() {
           window.open('https://x.com/intent/post?text=' + encodeURIComponent(text) + '&url=' + encodeURIComponent(shareUrl), '_blank');

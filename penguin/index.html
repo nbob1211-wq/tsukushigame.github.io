@@ -2995,15 +2995,15 @@
         var shareText;
         var titleBit = titleUnlocked ? "称号「" + displayTitle + "」解禁！ " : "";
         if (p.dnf) {
-          shareText = diffName + "CPUに負けた…ゴールまであと" + Math.max(0, Math.ceil(RACE_LEN - p.s)) + "mだった🐧 " + titleBit + " #ペンギンすべり #ブラウザゲーム";
+          shareText = diffName + "CPUに負けた…ゴールまであと" + Math.max(0, Math.ceil(RACE_LEN - p.s)) + "mだった🐧 " + titleBit + " #ペンギンすべり #つくしゲーム #ブラウザゲーム";
         } else if (!win && raceStore.streak[raceDiff] >= 3) {
-          shareText = diffName + "CPUに" + raceStore.streak[raceDiff] + "連敗中。あの岩さえなければ…🐧 " + titleBit + " #ペンギンすべり #ブラウザゲーム";
+          shareText = diffName + "CPUに" + raceStore.streak[raceDiff] + "連敗中。あの岩さえなければ…🐧 " + titleBit + " #ペンギンすべり #つくしゲーム #ブラウザゲーム";
         } else if (win && c.dnf) {
-          shareText = diffName + "CPUが脱落！500mを" + p.finishTime.toFixed(2) + "秒で滑走🐧 " + titleBit + " #ペンギンすべり #ブラウザゲーム";
+          shareText = diffName + "CPUが脱落！500mを" + p.finishTime.toFixed(2) + "秒で滑走🐧 " + titleBit + " #ペンギンすべり #つくしゲーム #ブラウザゲーム";
         } else if (win) {
-          shareText = (anyEst ? "約" : "") + diffSec.toFixed(2) + "秒差で" + diffName + "CPUに勝った！500mを" + p.finishTime.toFixed(2) + "秒で滑走🐧 " + titleBit + " #ペンギンすべり #ブラウザゲーム";
+          shareText = (anyEst ? "約" : "") + diffSec.toFixed(2) + "秒差で" + diffName + "CPUに勝った！500mを" + p.finishTime.toFixed(2) + "秒で滑走🐧 " + titleBit + " #ペンギンすべり #つくしゲーム #ブラウザゲーム";
         } else {
-          shareText = diffName + "CPUに" + (anyEst ? "約" : "") + diffSec.toFixed(2) + "秒差で負けた…あと一歩だった🐧 " + titleBit + " #ペンギンすべり #ブラウザゲーム";
+          shareText = diffName + "CPUに" + (anyEst ? "約" : "") + diffSec.toFixed(2) + "秒差で負けた…あと一歩だった🐧 " + titleBit + " #ペンギンすべり #つくしゲーム #ブラウザゲーム";
         }
         if (shareText.length > 120) shareText = shareText.replace(titleBit, "");
         rrShareBtn.href = "https://x.com/intent/post?text=" + encodeURIComponent(shareText) + '&url=' + encodeURIComponent('https://tsukushigame.com/penguin/');
@@ -3168,7 +3168,7 @@
         resultDist.innerHTML = d + "<small> m</small>";
         resultBest.textContent = "ベスト " + best + "m";
         resultNew.style.display = isNew ? "inline-block" : "none";
-        var text = "ペンギンが氷の坂を" + d + "m滑った！ #ペンギンすべり #ブラウザゲーム";
+        var text = "ペンギンが氷の坂を" + d + "m滑った！ #ペンギンすべり #つくしゲーム #ブラウザゲーム";
         shareBtn.href = "https://x.com/intent/post?text=" + encodeURIComponent(text) + '&url=' + encodeURIComponent('https://tsukushigame.com/penguin/');
         resultOverlay.classList.remove("hidden");
       }

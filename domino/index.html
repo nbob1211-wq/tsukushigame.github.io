@@ -1342,7 +1342,7 @@ function finishRun(){
   });
   $("commentBody").textContent = bossComment(r);
   markRecResult(r.total, lastRank);
-  recShareText = "ドミノアートで芸術点" + r.total + "点！連鎖の瞬間 #ドミノアート #ブラウザゲーム\n" +
+  recShareText = "ドミノアートで芸術点" + r.total + "点！連鎖の瞬間 #ドミノアート #つくしゲーム #ブラウザゲーム\n" +
     "https://tsukushigame.com/";
   scheduleDominoRecStop();
   updateVideoShareBtn();
@@ -1359,7 +1359,7 @@ function shareText(){
   else if(lastFallen > 0) main = "ドミノ" + lastFallen + "個が倒れた！";
   else main = "ドミノが1個も倒れなかった…";
   return main + "芸術点は" + lastScore + "点" +
-    (lastRank ? "（" + lastRank + "）" : "") + " #ドミノアート #ブラウザゲーム";
+    (lastRank ? "（" + lastRank + "）" : "") + " #ドミノアート #つくしゲーム #ブラウザゲーム";
 }
 function makeShareImage(){
   return new Promise(function(resolve){
