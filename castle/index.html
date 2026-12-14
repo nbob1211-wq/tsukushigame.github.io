@@ -112,26 +112,32 @@
   .overlay {
     position: absolute; inset: 0; z-index: 6;
     display: flex; flex-direction: column; align-items: center; justify-content: center;
-    padding: 20px 22px; text-align: center;
+    padding: 12px 18px; text-align: center;
     background: linear-gradient(180deg, rgba(5,8,18,.42), rgba(5,8,18,.78) 72%);
   }
   .overlay.hidden { display: none; }
   .gameTitle {
     font-family: "Shippori Mincho B1", serif; font-weight: 800;
-    font-size: clamp(44px, 13vw, 64px); letter-spacing: .08em; line-height: 1.12; margin: 0;
+    font-size: clamp(38px, 11vw, 56px); letter-spacing: .08em; line-height: 1.12; margin: 0;
     color: #fff; text-shadow: 0 3px 0 rgba(124,45,18,.85), 0 8px 34px rgba(0,0,0,.75);
   }
   .gameTitle .accent { color: #ffd166; }
-  .tagline { margin: 10px 0 0; font-size: 15px; font-weight: 700; color: #dbe6ff; text-shadow: 0 2px 8px rgba(0,0,0,.8); }
+  .tagline { margin: 6px 0 0; font-size: 14px; font-weight: 700; color: #dbe6ff; text-shadow: 0 2px 8px rgba(0,0,0,.8); }
   .howto {
-    margin: 18px 0 4px; padding: 12px 16px; border-radius: 14px; max-width: 340px;
+    margin: 14px 0 2px; padding: 10px 16px; border-radius: 14px; max-width: 340px;
     background: rgba(10,16,34,.72); border: 1px solid rgba(148,178,255,.22);
-    font-size: 13.5px; line-height: 1.85; font-weight: 500; color: #c9d7f5; text-align: left;
+    font-size: 14px; line-height: 1.7; font-weight: 500; color: #c9d7f5; text-align: center;
   }
   .howto b { color: #ffd166; }
   .howto .red { color: #fb7185; font-weight: 900; }
+  @media (max-height: 640px) {
+    .gameTitle { font-size: 34px; }
+    .tagline { font-size: 13px; }
+    .howto { margin-top: 10px; padding: 8px 14px; font-size: 13px; line-height: 1.6; }
+    .bigBtn { margin-top: 12px !important; min-height: 50px !important; padding: 10px 40px !important; font-size: 18px !important; }
+  }
   .bigBtn {
-    margin-top: 20px; min-height: 58px; padding: 14px 46px; border: none; border-radius: 999px;
+    margin-top: 16px; min-height: 54px; padding: 12px 44px; border: none; border-radius: 999px;
     font-family: inherit; font-size: 20px; font-weight: 900; letter-spacing: .08em; color: #2a1503;
     background: linear-gradient(180deg, #ffe08a, #f59e0b);
     box-shadow: 0 6px 0 #92400e, 0 14px 30px rgba(245,158,11,.4);
@@ -248,11 +254,11 @@ body{position:static;display:block;min-height:0;overflow-y:auto;touch-action:aut
 
     <section class="overlay" id="startOverlay">
       <h1 class="gameTitle">城攻め<span class="accent">投石</span></h1>
-      <p class="tagline">60秒、石（とニワトリ）をぶち込んで城をぶっ壊せ。</p>
+      <p class="tagline">60秒、石をぶち込んで城をぶっ壊せ。</p>
       <div class="howto">
-        画面の<b>どこでもドラッグ</b>して<b>左下へ引っ張って離す</b>と、逆向きへ投石。大きな矢印と点線が飛ぶ方向だよ。<br>
-        柱を抜けば上の階ごと<b>連鎖崩落</b>。崩れるほど高得点。陥落のたびに<b>城が変わる</b>よ（櫓・石垣砦・城門・橋・火薬蔵・砂のお城・西洋の城・木の枝の城・ガラスの城・氷・お菓子・段ボール・積み木・雪・竹…全16城）。素材で崩れ方も音も違うよ。<br>
-        <span class="red">赤い火薬樽</span>は大爆発（たまに花火）。弾はたまに<b>おにぎり・スイカ・プリン・ニワトリ</b>になる。殿様を「あ〜れ〜」と吹っ飛ばせ。連鎖するほど<b>キン音が駆け上がる</b>よ。陥落の瞬間は<b>スローモーション</b>。FEVERは溜まりやすく、満タンで<b>金色に光る巨大石3連射</b>（当たると爆発）。
+        <b>ドラッグして左下へ引っ張り、離して発射。</b><br>
+        柱を抜くと<b>連鎖崩落</b>。<span class="red">火薬樽</span>は大爆発。<br>
+        FEVER満タンで<b>巨大石3連射</b>。
       </div>
       <button class="bigBtn" id="startBtn" type="button">攻城開始</button>
     </section>
