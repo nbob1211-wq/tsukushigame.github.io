@@ -1,0 +1,1667 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>核心を突け！コア掘り | tsukushigame.com</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;height:100%;overscroll-behavior:none}
+body{
+font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP",system-ui,sans-serif;
+background:#070b18;color:#eef2ff;overflow:hidden;
+height:100dvh;display:flex;flex-direction:column;align-items:center;
+padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none;
+}
+/* ---------- HUD ---------- */
+#hud{flex:0 0 auto;width:min(100%,520px);padding:8px 12px 7px;background:linear-gradient(180deg,#101736,#0a0f26);border-bottom:1px solid #26306b}
+#hudTop{display:flex;align-items:flex-end;justify-content:space-between;gap:8px}
+.lab{font-size:10px;letter-spacing:.18em;color:#8fa3e8;font-weight:700}
+#score{font-size:30px;font-weight:900;line-height:1.05;font-variant-numeric:tabular-nums}
+#score small{font-size:13px;color:#ffd34d;margin-left:2px}
+#mid{text-align:center;min-width:0;flex:1}
+#depth{font-size:19px;font-weight:900;color:#ffd34d;line-height:1.1;white-space:nowrap;font-variant-numeric:tabular-nums}
+#layer{font-size:11px;color:#aebcf5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#timeWrap{text-align:right}
+#time{font-size:30px;font-weight:900;line-height:1.05;font-variant-numeric:tabular-nums}
+#time.low{color:#ff5d73;animation:pulse .5s infinite alternate}
+@keyframes pulse{from{transform:scale(1)}to{transform:scale(1.14)}}
+@keyframes blink{from{opacity:.55}to{opacity:1}}
+#coreRow{display:flex;align-items:center;gap:8px;margin:7px 0 5px}
+#coreLab{font-size:11px;font-weight:900;letter-spacing:.08em;color:#ffb03a;white-space:nowrap}
+#depthBar{position:relative;flex:1;height:14px;border-radius:7px;background:#1c2450;border:1px solid #2c3878;overflow:hidden}
+#depthFill{height:100%;width:0%;border-radius:7px;background:linear-gradient(90deg,#37c8ff,#7d6bff,#ff5da2,#ffb03a);transition:width .25s}
+#depthBar .tick{position:absolute;top:0;bottom:0;width:2px;background:rgba(255,255,255,.45)}
+#depthBar.hot{border-color:#ff5d2f;box-shadow:0 0 12px rgba(255,90,30,.8)}
+#coreRemain{font-size:13px;font-weight:900;color:#ffd34d;white-space:nowrap;font-variant-numeric:tabular-nums}
+#coreRemain.hot{color:#ff7a2f;animation:pulse .4s infinite alternate}
+#feverRow{display:flex;align-items:center;gap:8px}
+#feverLab{font-size:11px;font-weight:900;letter-spacing:.14em;color:#ff8fa8}
+#feverBar{flex:1;height:10px;border-radius:5px;background:#1c2450;border:1px solid #2c3878;overflow:hidden}
+#feverFill{height:100%;width:0%;background:linear-gradient(90deg,#ff5d73,#ffb03a,#ffe74d);transition:width .15s}
+#feverMsg{font-size:11px;color:#aebcf5;white-space:nowrap}
+#feverMsg.ready{color:#ffe74d;font-weight:900;animation:pulse .35s infinite alternate}
+#lvRow{display:flex;align-items:center;gap:8px;margin-top:5px}
+#lvLab{font-size:12px;font-weight:900;letter-spacing:.06em;color:#5ff2ff;white-space:nowrap;text-shadow:0 0 8px rgba(95,242,255,.6)}
+#lvLab.max{color:#ffe74d;text-shadow:0 0 10px rgba(255,200,40,.9);animation:pulse .35s infinite alternate}
+#lvMsg{flex:1;min-width:0;text-align:center;font-size:11.5px;color:#ffe9a8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:800;background:rgba(255,176,58,.12);border:1px solid rgba(255,190,70,.45);border-radius:999px;padding:4px 10px}
+#lvMsg.close{color:#3a1500;background:linear-gradient(90deg,#ffe74d,#ffb03a);border-color:#ffe74d;box-shadow:0 0 14px rgba(255,190,60,.75);animation:pulse .4s infinite alternate}
+#statRow{display:flex;gap:5px;margin-top:5px}
+.chip{flex:1;text-align:center;font-size:11px;font-weight:900;color:#7d8cc9;background:rgba(255,255,255,.04);border:1px solid rgba(140,160,255,.22);border-radius:8px;padding:3px 0;font-variant-numeric:tabular-nums;white-space:nowrap}
+.chip.on{color:#fff}
+.chip.pop{animation:chippop .55s ease-out}
+@keyframes chippop{0%{transform:scale(1.35)}100%{transform:scale(1)}}
+#rBuild{margin:10px 0 2px;background:rgba(255,255,255,.06);border:1px solid rgba(140,160,255,.25);border-radius:12px;padding:9px 12px;font-size:12.5px;font-weight:800;color:#dbe4ff;line-height:1.7}
+#rBuild b{color:#ffe74d}
+/* ---------- stage ---------- */
+#stage{flex:1 1 auto;position:relative;min-height:0;width:min(100%,520px)}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#hint{
+position:absolute;left:50%;bottom:10px;transform:translateX(-50%);
+background:rgba(5,8,22,.72);color:#dbe4ff;font-size:12px;font-weight:700;
+padding:7px 14px;border-radius:999px;pointer-events:none;white-space:nowrap;
+border:1px solid rgba(140,160,255,.35)
+}
+#startMsg{
+position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);
+text-align:center;pointer-events:none;width:94%;
+}
+#startMsg .big{
+font-size:clamp(40px,12vw,58px);font-weight:900;line-height:1.15;color:#fff;
+text-shadow:0 0 18px rgba(255,160,40,.85),0 4px 0 #7a2d00,0 8px 24px rgba(0,0,0,.7);
+}
+#startMsg .sub{margin-top:8px;font-size:15px;font-weight:800;color:#ffe9a8;text-shadow:0 2px 8px #000;animation:blink .6s infinite alternate}
+/* ---------- result ---------- */
+#result{
+position:absolute;inset:0;display:none;align-items:center;justify-content:center;
+background:rgba(4,6,18,.78);backdrop-filter:blur(3px);padding:16px;z-index:5;
+}
+#result.show{display:flex}
+#result::before{
+content:"";position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);
+width:min(94vw,470px);aspect-ratio:1;border-radius:50%;pointer-events:none;
+background:radial-gradient(circle,#fff3c4 0 5%,#ff8a2f 6% 11%,#3a3348 12% 21%,#3d4a7d 22% 33%,#8f3220 34% 45%,#7d6a4f 46% 57%,#5d6b84 58% 71%,#8a5a33 72% 85%,#37b24d 86% 91%,rgba(55,178,77,0) 92%);
+box-shadow:0 0 70px rgba(255,150,50,.45),0 0 130px rgba(90,140,255,.35);
+opacity:.9;
+}
+#result::after{
+content:"";position:absolute;left:50%;top:6%;width:5px;height:40%;pointer-events:none;
+transform:translateX(-50%);border-radius:3px;
+background:linear-gradient(180deg,rgba(255,231,77,0),rgba(255,231,77,.9));
+box-shadow:0 0 14px rgba(255,200,60,.8);
+}
+#card{
+position:relative;z-index:1;
+width:min(420px,100%);max-height:100%;overflow:auto;background:linear-gradient(180deg,#182154,#0d1338);
+border:2px solid #3d4ca8;border-radius:20px;padding:20px 18px 16px;text-align:center;
+box-shadow:0 18px 60px rgba(0,0,0,.65),0 0 40px rgba(255,170,40,.18);
+}
+#card .fin{font-size:13px;font-weight:900;letter-spacing:.3em;color:#8fa3e8}
+#rTitle{font-size:clamp(24px,7vw,34px);font-weight:900;color:#ffd34d;margin:6px 0 2px;text-shadow:0 0 16px rgba(255,190,40,.6)}
+#rScore{font-size:44px;font-weight:900;line-height:1.15;font-variant-numeric:tabular-nums}
+#rScore small{font-size:16px;color:#ffd34d}
+#rStats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:14px 0 4px}
+.stat{background:rgba(255,255,255,.06);border:1px solid rgba(140,160,255,.25);border-radius:12px;padding:8px 4px}
+.stat .v{font-size:18px;font-weight:900;font-variant-numeric:tabular-nums}
+.stat .k{font-size:10px;color:#aebcf5;font-weight:700;margin-top:2px}
+.btn{
+display:block;width:100%;min-height:50px;border:0;border-radius:14px;cursor:pointer;
+font-family:inherit;font-size:16px;font-weight:900;margin-top:10px;padding:12px;
+text-decoration:none;text-align:center;
+}
+.btn:active{transform:scale(.98)}
+#againBtn{background:linear-gradient(180deg,#ffb03a,#ff7a2f);color:#3a1500;box-shadow:0 6px 0 #a83e00}
+#xBtn{background:#000;color:#fff;border:1px solid #445}
+#videoBtn{background:linear-gradient(180deg,#ffe74d,#ffb03a);color:#4a2a00;box-shadow:0 6px 0 #a86e00;display:none}
+#shareNote{font-size:12px;color:#aebcf5;margin-top:10px;font-weight:700}
+#rRecord{display:none;margin:8px auto 0;width:fit-content;background:linear-gradient(90deg,#ff5da2,#ffb03a);color:#fff;font-weight:900;font-size:14px;padding:5px 16px;border-radius:999px;box-shadow:0 0 18px rgba(255,150,40,.7)}
+#rJourney{margin:12px 0 2px;background:rgba(255,255,255,.06);border:1px solid rgba(140,160,255,.25);border-radius:12px;padding:10px 12px;text-align:left}
+#rJourney .jt{font-size:13px;font-weight:900;color:#ffd34d}
+#rJourney .jb{height:10px;border-radius:5px;background:#1c2450;margin:7px 0 5px;overflow:hidden}
+#rJourney .jf{height:100%;background:linear-gradient(90deg,#37c8ff,#ff5da2,#ffb03a);border-radius:5px}
+#rJourney .js{font-size:11px;color:#aebcf5;font-weight:700}
+#rBest{font-size:12px;color:#aebcf5;font-weight:800;margin-top:8px}
+#rBest b{color:#ffe74d}
+@media (prefers-reduced-motion:reduce){#time.low,#feverMsg.ready,#startMsg .sub,#coreRemain.hot,#lvMsg.close{animation:none}}
+</style>
+<meta name="description" content="モグラドリルで惑星の地層を掘り砕き、核心を目指す60秒の無料ミニゲーム。強化アイテムは左右に並ぶ2択で、刃・速度・連鎖・FEVER・磁石・範囲のどれを取るかで育ち方が変わる。核心到達で惑星を引きで見せてズゴンと貫く。プレイは自動録画で動画シェアできる。">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="つくしゲーム">
+<meta property="og:title" content="核心を突け！コア掘り｜つくしゲーム">
+<meta property="og:description" content="60秒で惑星の核心をズゴンと貫け！強化アイテムは左右2択、取る種類でドリルの育ち方が変わる掘削連鎖ゲーム。">
+<meta property="og:url" content="https://tsukushigame.com/core/">
+<meta property="og:image" content="https://tsukushigame.com/core/image.jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:type" content="image/jpeg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://tsukushigame.com/core/image.jpeg">
+<link rel="canonical" href="https://tsukushigame.com/core/">
+<style>
+/* site adaptation: keep original hud+stage structure inside #app at exactly 100dvh; seo text scrolls below */
+body{display:block;height:auto;overflow-y:auto;touch-action:auto}
+#app{height:100dvh;display:flex;flex-direction:column;align-items:center;padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+#stage{touch-action:none}
+.portal-link{display:block;margin-top:10px;font-size:13px;font-weight:700;color:#8fa3e8;text-decoration:none}
+.seo-desc{max-width:720px;margin:0 auto;padding:30px 20px 56px;background:#ffffff;color:#333333;font-size:15px;line-height:1.85;border-top:2px solid #eeeeee;text-align:left}
+.seo-desc h2{font-size:20px;margin:0 0 12px;color:#222222}
+.seo-desc h3{font-size:16px;margin:22px 0 8px;color:#222222}
+.seo-desc p{margin:0 0 10px}
+.seo-desc ul{margin:0 0 10px;padding-left:1.3em}
+.seo-desc a{color:#2563eb}
+</style>
+</head>
+<body>
+<div id="app">
+<header id="hud">
+<div id="hudTop">
+<div>
+<div class="lab">SCORE</div>
+<div id="score">0<small>点</small></div>
+</div>
+<div id="mid">
+<div id="depth">深さ 0m</div>
+<div id="layer">第1惑星・地表</div>
+</div>
+<div id="timeWrap">
+<div class="lab">TIME</div>
+<div id="time">60</div>
+</div>
+</div>
+<div id="coreRow">
+<div id="coreLab">核心まで</div>
+<div id="depthBar"><div id="depthFill"></div></div>
+<div id="coreRemain">あと 5,734m</div>
+</div>
+<div id="feverRow">
+<div id="feverLab">FEVER</div>
+<div id="feverBar"><div id="feverFill"></div></div>
+<div id="feverMsg">満タンで巨大ドリル！</div>
+</div>
+<div id="lvRow">
+<div id="lvLab">DRILL Lv.1</div>
+<div id="lvMsg">強化アイテムを探せ！</div>
+</div>
+<div id="statRow">
+<div class="chip" id="chip-blade">刃力 0</div>
+<div class="chip" id="chip-speed">速度 0</div>
+<div class="chip" id="chip-lens">連鎖 0</div>
+<div class="chip" id="chip-tank">FEVER 0</div>
+<div class="chip" id="chip-magnet">磁石 0</div>
+<div class="chip" id="chip-boots">範囲 0</div>
+</div>
+</header>
+
+<div id="stage">
+<canvas id="cv"></canvas>
+<div id="startMsg">
+<div class="big">核心を突け！<br>コア掘り</div>
+<div class="sub">長押しで連続掘り、指を動かすと方向が変わる！強化アイテムは左右に並ぶ2択！刃・速度・連鎖・FEVER・磁石・範囲、取る種類で育ち方が変わる。斜めには掘れないから、選んだ方へ掘り進め！</div>
+</div>
+<div id="hint">長押しで連続掘り！指を動かすと方向が変わる　2択は欲しい方へ</div>
+
+<div id="result" role="dialog" aria-label="結果">
+<div id="card">
+<div class="fin">TIME UP</div>
+<div id="rTitle">コアハンター</div>
+<div id="rScore">0<small>点</small></div>
+<div id="rRecord">NEW RECORD！自己ベスト更新</div>
+<div id="rStats">
+<div class="stat"><div class="v" id="rDepth">0m</div><div class="k">到達深度</div></div>
+<div class="stat"><div class="v" id="rPlanet">0</div><div class="k">核心を突いた惑星</div></div>
+<div class="stat"><div class="v" id="rChain">0</div><div class="k">最大連鎖</div></div>
+</div>
+<div id="rJourney">
+<div class="jt" id="rJourneyTitle">到達地層：土の層</div>
+<div class="jb"><div class="jf" id="rJourneyFill" style="width:0%"></div></div>
+<div class="js" id="rJourneySub"></div>
+</div>
+<div id="rBuild"></div>
+<div id="rBest"></div>
+<button class="btn" id="againBtn" type="button">もう一回掘る</button>
+<a class="btn" id="xBtn" href="#" target="_blank" rel="noopener">Xでシェア</a>
+<button class="btn" id="videoBtn" type="button">動画をシェア</button>
+<div id="shareNote">好きなだけシェアしてね</div>
+<a class="portal-link" href="https://tsukushigame.com/">ほかのゲームも遊ぶ</a>
+</div>
+</div>
+</div>
+</div>
+
+<script>
+(function(){
+"use strict";
+var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+var stage=document.getElementById('stage');
+var elScore=document.getElementById('score'),elTime=document.getElementById('time'),
+elDepth=document.getElementById('depth'),elLayer=document.getElementById('layer'),
+elDepthFill=document.getElementById('depthFill'),elFeverFill=document.getElementById('feverFill'),
+elFeverMsg=document.getElementById('feverMsg'),elStart=document.getElementById('startMsg'),
+elCoreRemain=document.getElementById('coreRemain'),elDepthBar=document.getElementById('depthBar'),
+elHint=document.getElementById('hint'),elResult=document.getElementById('result'),
+elLvLab=document.getElementById('lvLab'),
+elLvMsg=document.getElementById('lvMsg');
+
+var COLS=7,ROW_M=47,GAME_TIME=60;
+var W=0,H=0,DPR=1,cell=50;
+function resize(){
+var r=stage.getBoundingClientRect();
+W=Math.max(280,r.width);H=Math.max(320,r.height);
+DPR=Math.min(2,window.devicePixelRatio||1);
+cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);
+cell=W/COLS;
+}
+window.addEventListener('resize',resize);resize();
+
+/* ---------------- layers ---------------- */
+var LAYERS=[
+{to:.14,name:'土の層', cols:['#8a5a33','#7a4e2b','#96653a'],edge:'#5d3a1e',base:40,hp:1},
+{to:.34,name:'岩盤層', cols:['#5d6b84','#4e5b73','#6b7a94'],edge:'#39445a',base:70,hp:2},
+{to:.54,name:'化石層', cols:['#7d6a4f','#6d5b42','#8c795a'],edge:'#4f3f2a',base:110,hp:3},
+{to:.74,name:'マグマ層', cols:['#6e3a3a','#7d4040','#5f3238'],edge:'#3f2026',base:160,hp:3},
+{to:.91,name:'宝石層', cols:['#3d4a7d','#46548c','#35406e'],edge:'#232c52',base:230,hp:4},
+{to:1.01,name:'コア接近！',cols:['#3a3348','#443b56','#2f2a3e'],edge:'#1c1828',base:320,hp:5}
+];
+var PLANETS=['地球っぽい星','赤い星','氷の星','黄金の星','闇の星','虹の星'];
+function layerAt(frac){for(var i=0;i<LAYERS.length;i++)if(frac<LAYERS[i].to)return i;return LAYERS.length-1;}
+function hash(x,y){var n=Math.sin(x*127.1+y*311.7)*43758.5453;return n-Math.floor(n);}
+
+/* ---------------- audio ---------------- */
+var AC=null,master=null,recDest=null;
+function audio(){
+if(AC){if(AC.state==='suspended')AC.resume();return;}
+try{
+AC=new (window.AudioContext||window.webkitAudioContext)();
+master=AC.createGain();master.gain.value=.9;master.connect(AC.destination);
+if(AC.createMediaStreamDestination){recDest=AC.createMediaStreamDestination();master.connect(recDest);}
+}catch(e){AC=null;}
+}
+function kin(step,big){
+if(!AC)return;
+var f=1568*Math.pow(2,Math.min(36,step*2)/12),t=AC.currentTime;
+var parts=[[1,.20],[2.76,.10],[5.4,.05],[8.9,.025]];
+for(var i=0;i<parts.length;i++){
+var o=AC.createOscillator(),g=AC.createGain();
+o.type='sine';o.frequency.value=f*parts[i][0];
+var v=parts[i][1]*(big?1.5:1);
+g.gain.setValueAtTime(v,t);
+g.gain.exponentialRampToValueAtTime(.0001,t+(big?1.2:.55));
+o.connect(g);g.connect(master);o.start(t);o.stop(t+1.3);
+}
+}
+function thud(power){
+if(!AC)return;var t=AC.currentTime;
+var o=AC.createOscillator(),g=AC.createGain();
+o.type='sine';o.frequency.setValueAtTime(120,t);
+o.frequency.exponentialRampToValueAtTime(38,t+.22);
+g.gain.setValueAtTime(.5*power,t);
+g.gain.exponentialRampToValueAtTime(.0001,t+.28);
+o.connect(g);g.connect(master);o.start(t);o.stop(t+.3);
+var len=AC.sampleRate*.12,buf=AC.createBuffer(1,len,AC.sampleRate),d=buf.getChannelData(0);
+for(var i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len);
+var src=AC.createBufferSource();src.buffer=buf;
+var f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=900;
+var ng=AC.createGain();ng.gain.value=.35*power;
+src.connect(f);f.connect(ng);ng.connect(master);src.start(t);
+}
+function kyuin(){
+if(!AC)return;var t=AC.currentTime;
+var o=AC.createOscillator(),g=AC.createGain();
+o.type='sine';
+o.frequency.setValueAtTime(1568,t);
+o.frequency.exponentialRampToValueAtTime(6272,t+.45);
+g.gain.setValueAtTime(.0001,t);
+g.gain.exponentialRampToValueAtTime(.22,t+.06);
+g.gain.exponentialRampToValueAtTime(.0001,t+.9);
+o.connect(g);g.connect(master);o.start(t);o.stop(t+.95);
+kin(18,true);setTimeout(function(){kin(24,true);},140);
+}
+function heartbeat(intensity){
+if(!AC)return;var t=AC.currentTime;
+[0,.16].forEach(function(off,i){
+var o=AC.createOscillator(),g=AC.createGain();
+o.type='sine';o.frequency.setValueAtTime(i?52:64,t+off);
+o.frequency.exponentialRampToValueAtTime(34,t+off+.14);
+g.gain.setValueAtTime(.0001,t+off);
+g.gain.exponentialRampToValueAtTime(.28*intensity*(i?.7:1),t+off+.03);
+g.gain.exponentialRampToValueAtTime(.0001,t+off+.18);
+o.connect(g);g.connect(master);o.start(t+off);o.stop(t+off+.22);
+});
+}
+function fanfare(){
+if(!AC)return;
+[0,4,7,12,16,19,24].forEach(function(s,i){
+setTimeout(function(){kin(s/2,true);},i*95);
+});
+kyuin();
+}
+function whoosh(){
+if(!AC)return;var t=AC.currentTime;
+var len=AC.sampleRate*.6,buf=AC.createBuffer(1,len,AC.sampleRate),d=buf.getChannelData(0);
+for(var i=0;i<len;i++)d[i]=Math.random()*2-1;
+var src=AC.createBufferSource();src.buffer=buf;
+var f=AC.createBiquadFilter();f.type='bandpass';f.Q.value=1.4;
+f.frequency.setValueAtTime(300,t);
+f.frequency.exponentialRampToValueAtTime(4200,t+.55);
+var g=AC.createGain();
+g.gain.setValueAtTime(.0001,t);
+g.gain.exponentialRampToValueAtTime(.4,t+.45);
+g.gain.exponentialRampToValueAtTime(.0001,t+.62);
+src.connect(f);f.connect(g);g.connect(master);src.start(t);
+}
+function zugon(){
+if(!AC)return;var t=AC.currentTime;
+// deep boom dropping into the floor
+var o=AC.createOscillator(),g=AC.createGain();
+o.type='sine';
+o.frequency.setValueAtTime(170,t);
+o.frequency.exponentialRampToValueAtTime(26,t+.9);
+g.gain.setValueAtTime(.95,t);
+g.gain.exponentialRampToValueAtTime(.0001,t+1.15);
+o.connect(g);g.connect(master);o.start(t);o.stop(t+1.2);
+// impact noise
+var len=AC.sampleRate*.5,buf=AC.createBuffer(1,len,AC.sampleRate),d=buf.getChannelData(0);
+for(var i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,1.6);
+var src=AC.createBufferSource();src.buffer=buf;
+var f=AC.createBiquadFilter();f.type='lowpass';
+f.frequency.setValueAtTime(2600,t);
+f.frequency.exponentialRampToValueAtTime(120,t+.45);
+var ng=AC.createGain();ng.gain.value=.85;
+src.connect(f);f.connect(ng);ng.connect(master);src.start(t);
+// metallic ring on top
+kin(14,true);setTimeout(function(){kin(20,true);},110);
+setTimeout(function(){kin(26,true);},240);
+}
+
+/* ---------------- video recording ---------------- */
+var recorder=null,recChunks=[],recBlob=null,recMime='';
+function startRec(){
+recBlob=null;recChunks=[];
+if(!window.MediaRecorder||!cv.captureStream)return;
+try{
+var stream=cv.captureStream(30);
+if(recDest&&recDest.stream){
+recDest.stream.getAudioTracks().forEach(function(tr){stream.addTrack(tr);});
+}
+var mimes=['video/mp4','video/webm;codecs=vp9,opus','video/webm'];
+recMime='';
+for(var i=0;i<mimes.length;i++){
+if(MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(mimes[i])){recMime=mimes[i];break;}
+}
+recorder=new MediaRecorder(stream,recMime?{mimeType:recMime,videoBitsPerSecond:6000000}:undefined);
+recorder.ondataavailable=function(e){if(e.data&&e.data.size)recChunks.push(e.data);};
+recorder.onstop=function(){
+if(recChunks.length)recBlob=new Blob(recChunks,{type:recMime||'video/webm'});
+updateVideoBtn();
+};
+recorder.start(250);
+}catch(e){recorder=null;}
+}
+function stopRec(){try{if(recorder&&recorder.state!=='inactive')recorder.stop();}catch(e){}}
+function updateVideoBtn(){
+var b=document.getElementById('videoBtn');
+b.style.display=recBlob?'block':'none';
+}
+document.getElementById('videoBtn').addEventListener('click',function(){
+if(!recBlob)return;
+var ext=(recBlob.type.indexOf('mp4')>=0)?'mp4':'webm';
+var file=null;
+try{file=new File([recBlob],'core-dig.'+ext,{type:recBlob.type});}catch(e){}
+var text='惑星の核心を突いた！ '+score.toLocaleString()+'点 #核心を突け #つくしゲーム\nhttps://tsukushigame.com/core/?score='+score;
+if(file&&navigator.canShare&&navigator.canShare({files:[file]})&&navigator.share){
+navigator.share({files:[file],text:text}).catch(function(){});
+}else{
+var a=document.createElement('a');
+a.href=URL.createObjectURL(recBlob);a.download='core-dig.'+ext;
+document.body.appendChild(a);a.click();a.remove();
+setTimeout(function(){URL.revokeObjectURL(a.href);},4000);
+}
+});
+
+/* ---------------- game state ---------------- */
+var grid=[],rowsTotal=122,planet=1,score=0,timeLeft=GAME_TIME,state='ready';
+var drill={c:3,r:-1,x:3.5,y:-.5,tx:3.5,ty:-.5,ang:Math.PI/2,spin:0};
+var camY=-2.2,maxRow=-1,totalDepthM=0,planetsCleared=0,maxChain=0,fever=0,feverReady=false;
+var particles=[],pops=[],pending=[],confetti=[],shake=0,flash=0,slowmo=1,slowT=0;
+var chainText=null,banner=null,moleSay='',moleT=0,lastLayer=-1,digCooldown=0,elapsed=0,lastTickSec=99;
+var bigText=null,bigQueue=[],nextMilestone=500,heartT=0,bestScore=0,bestDepth=0,bestPlanets=0,deepestLayer=0;
+var cine=null; // core-pierce cinematic: planet zoom-out, drill dives to centre
+var PLANET_SURFACE=['#37b24d','#c65a3a','#a8dcff','#e8b93d','#4a3a6e','#ff8fd0'];
+var LAYER_BREAK=['土の層を掘り抜いた！','岩盤層 突破！！','化石層 突破！！','マグマ層 突破！！','宝石層 突破！！','コア目前！！核心はすぐ下！'];
+/* ---------------- drill growth: pick-your-build items ----------------
+   Upgrade items come in PAIRS at the same depth, two different types.
+   Break one and the other crumbles away — which parameter grows is the
+   player's choice, so every run builds a different drill. */
+var MAX_LV=10,drillLv=1,items=[],hintedItem=null,picks=0;
+var stats={blade:0,speed:0,lens:0,tank:0,magnet:0,boots:0};
+var ITEM_TYPES=['blade','speed','lens','tank','magnet','boots'];
+var ITEM_DEFS={
+blade:{label:'パワー',chip:'刃力',color:'#ffb03a',icon:'blade',
+names:['鉄の刃','鋼の刃','炎の刃','宝石の刃','惑星破壊の刃'],mole:'刃が鋭くなったモグ！'},
+speed:{label:'速度',chip:'速度',color:'#5ff2ff',icon:'gear',
+names:['雷エンジン','疾風エンジン','光速エンジン','爆速エンジン','超爆速エンジン'],mole:'回転が速くなったモグ！'},
+lens:{label:'連鎖',chip:'連鎖',color:'#c88dff',icon:'lens',
+names:['連鎖レンズ','共鳴レンズ','増幅レンズ','万華鏡レンズ','核心レンズ'],mole:'連鎖が伸びるモグ！'},
+tank:{label:'FEVER',chip:'FEVER',color:'#ff5d73',icon:'tank',
+names:['マグマタンク','核融合タンク','太陽タンク','超新星タンク','銀河タンク'],mole:'FEVERが溜まりやすいモグ！'},
+magnet:{label:'宝石',chip:'磁石',color:'#ff8ff2',icon:'magnet',
+names:['宝石マグネット','黄金マグネット','虹マグネット','星屑マグネット','核心マグネット'],mole:'宝石が寄ってくるモグ！'},
+boots:{label:'範囲',chip:'範囲',color:'#8dff6e',icon:'boots',
+names:['ドリルブーツ','衝撃ブーツ','地震ブーツ','貫通ブーツ','惑星ブーツ'],mole:'巻き込み範囲が広がったモグ！'}
+};
+var DRILL_NAMES=['','モグラドリル','鉄ドリル','鋼ドリル','炎ドリル','雷ドリル','宝石ドリル','マグマドリル','核融合ドリル','惑星破壊ドリル','爆速ドリル'];
+var DRILL_BODY=['','#ff7a2f','#ff8a3d','#e85d3d','#ff5d2f','#7d6bff','#37c8ff','#ff3d5e','#ff5da2','#b44dff','#ffb03a'];
+var DRILL_CONE=['','#c8d2f2','#dfe8ff','#ffe9a8','#ffb03a','#a8e8ff','#5ff2ff','#ffe74d','#ff8ff2','#e8c8ff','#ffe74d'];
+/* each parameter grows only from its own item type */
+function drillPower(){return 1+stats.blade;}              /* 刃: damage per hit */
+function cooldownMs(){return Math.max(85,220-stats.speed*32);} /* エンジン: dig interval */
+function chainCap(){return 6+stats.lens*2;}                  /* レンズ: same-type chain length */
+function feverRate(){return .55*(1+stats.tank*.7);}           /* タンク: FEVER gain per block */
+function treasureMult(){return 1+stats.magnet*.5;}           /* 磁石: gem/fossil bonus */
+function drillScale(){return .75+drillLv*.07;}
+function itemNameFor(type){
+var d=ITEM_DEFS[type];
+return d.names[Math.min(stats[type],d.names.length-1)];
+}
+function effectText(type){
+switch(type){
+case 'blade':return '掘削ダメージ '+drillPower().toFixed(1).replace(/\.0$/,'');
+case 'speed':return '掘削間隔 '+cooldownMs()+'ms';
+case 'lens':return '連鎖最大 '+chainCap()+'個';
+case 'tank':return 'FEVERの溜まり '+(1+stats.tank*.7).toFixed(1)+'倍';
+case 'magnet':return '宝石・化石 +'+(stats.magnet*50)+'%'+(stats.magnet===1?'／周りの宝石を引き寄せる':'');
+case 'boots':return ['','横も巻き込む！','下も巻き込む！','3×3なぎ倒し！','貫通ビーム＋到達範囲UP！'][Math.min(4,stats.boots)];
+}
+return '';
+}
+function buildSummary(){
+var parts=ITEM_TYPES.filter(function(t){return stats[t]>0;})
+.map(function(t){return ITEM_DEFS[t].chip+stats[t];});
+return parts.length?parts.join('・'):'強化なし';
+}
+function dominantType(){
+var best=null;
+ITEM_TYPES.forEach(function(t){if(stats[t]>0&&(!best||stats[t]>stats[best]))best=t;});
+return best;
+}
+/* pairs staged by depth; 18 slots = each type exactly 3 times, shuffled,
+   so every build path is on offer but never in the same order */
+var ITEM_FRACS=[.04,.10,.17,.25,.34,.44,.55,.67,.80];
+/* upgrade items break on ANY single hit — reaching one is the challenge,
+   not chewing through its HP */
+var ITEM_HP=[1,1,1,1,1,1,1,1,1];
+function nearestItem(){
+var best=null,bd=1e9;
+for(var i=0;i<items.length;i++){
+if(!items[i].alive)continue;
+var d=Math.abs(items[i].r-drill.r);
+if(d<bd){bd=d;best=items[i];}
+}
+return best;
+}
+function pairAlive(pair){
+return items.filter(function(b){return b.pair===pair&&b.alive;});
+}
+function collectItem(b){
+var px=(b.c+.5)*cell,py=(b.r-camY+.5)*cell;
+var def=ITEM_DEFS[b.itemType];
+var gotName=itemNameFor(b.itemType);
+burst(px,py,def.color,42,420);burst(px,py,'#ffe74d',26,320);
+flash=Math.max(flash,.5);shake=Math.max(shake,9);
+if(hintedItem&&hintedItem.pair===b.pair)hintedItem=null;
+// the unchosen half of the pair crumbles away
+pairAlive(b.pair).forEach(function(o){
+if(o===b)return;
+o.alive=false;
+var op=cellCenter(o.c,o.r);
+if(op.y>-cell&&op.y<H+cell){
+burst(op.x,op.y,'#8a93b8',20,220);
+addPop(op.x,op.y,'埋もれた…','#aebcf5',15);
+}
+});
+stats[b.itemType]++;picks++;
+if(drillLv<MAX_LV)drillLv++;
+else{score+=1500;fever=Math.min(100,fever+25);if(fever>=100)feverReady=true;}
+showBig('「'+gotName+'」GET！ '+def.label+'UP！',
+effectText(b.itemType)+'　'+DRILL_NAMES[drillLv]+' Lv.'+drillLv+(drillLv>=MAX_LV?' MAX':''),
+def.color);
+kyuin();sayMole(def.mole);
+if(drillLv>=MAX_LV&&picks===9)fanfare();
+var chip=document.getElementById('chip-'+b.itemType);
+if(chip){chip.classList.remove('pop');void chip.offsetWidth;chip.classList.add('pop');}
+}
+var FOSSIL_WORDS=['1億年ぶりに起きた…','ここ、核心に近いよ','掘りすぎ注意','昔は海だったんだ','モグラ先輩に似てるね'];
+var MOLE_WORDS=['そこ掘れモグ！','強化アイテムを探すモグ！','連鎖が気持ちいいモグ！','宝石は高得点モグ！','マグマは爆発するモグ！'];
+
+function genPlanet(){
+rowsTotal=112+planet*10;
+grid=[];
+var planetHp=Math.floor((planet-1)/2);
+for(var r=0;r<rowsTotal;r++){
+var row=[],frac=r/rowsTotal,li=layerAt(frac);
+for(var c=0;c<COLS;c++){
+// 2x2-ish patches so same-type chains can run downward
+var patch=Math.floor(hash(Math.floor(c/2),Math.floor(r/2)+planet*57)*3);
+var type='n'+li+'_'+patch,hp=LAYERS[li].hp+planetHp,special='';
+var rnd=hash(c*3+planet*131,r*7+11);
+if(li>=1&&rnd<.08+li*.025+(planet-1)*.025){type='hard';hp=LAYERS[li].hp+1+planetHp;}
+var s=hash(c*17+5,r*13+planet*91);
+if(li>=2&&s<.035)special='fossil';
+else if(li>=3&&s>=.035&&s<.085)special='magma';
+else if(li>=2&&s>=.085&&s<.125)special='gem';
+else if(li>=4&&s>=.125&&s<.145)special='bomb';
+if(special){type=special;}
+row.push({type:type,hp:hp,maxHp:hp,li:li,patch:patch,special:special,alive:true,c:c,r:r,wob:hash(c,r)*6.28});
+}
+grid.push(row);
+}
+items=[];hintedItem=null;
+var pool=[];
+ITEM_TYPES.forEach(function(t){pool.push(t,t,t);});
+for(var sh=0;sh<60;sh++){
+for(var si=pool.length-1;si>0;si--){
+var sj=Math.floor(Math.random()*(si+1)),tmp=pool[si];pool[si]=pool[sj];pool[sj]=tmp;
+}
+var okPairs=true;
+for(var pi=0;pi<9;pi++)if(pool[pi*2]===pool[pi*2+1])okPairs=false;
+if(okPairs)break;
+}
+var prevItemRow=3;
+for(var k=1;k<=9;k++){
+var iRow=Math.round(ITEM_FRACS[k-1]*rowsTotal+(Math.random()*7-3));
+iRow=Math.max(prevItemRow+8,Math.min(rowsTotal-10-(9-k)*8,iRow));
+// one item on the left side, one on the right: detour to choose
+var cols=[Math.floor(Math.random()*2),5+Math.floor(Math.random()*2)];
+if(Math.random()<.5)cols.reverse();
+for(var side=0;side<2;side++){
+var rOff=side===0?0:(Math.random()<.5?-2:2);
+var rr2=Math.max(2,Math.min(rowsTotal-3,iRow+rOff));
+var ib=grid[rr2][cols[side]];
+var iType=pool[(k-1)*2+side];
+ib.special='item';ib.type='item'+k+'_'+side;ib.itemK=k;ib.pair=k;ib.itemType=iType;
+ib.hp=ib.maxHp=ITEM_HP[k-1]; // always 1, even on later planets
+items.push(ib);
+}
+prevItemRow=iRow;
+}
+drill.c=3;drill.r=-1;drill.x=3.5;drill.y=-.5;drill.tx=3.5;drill.ty=-.5;
+camY=-2.2;maxRow=-1;lastLayer=-1;pending.length=0;deepestLayer=0;
+// layer ticks on the core gauge
+elDepthBar.querySelectorAll('.tick').forEach(function(t){t.remove();});
+LAYERS.slice(0,-1).forEach(function(L){
+var tick=document.createElement('div');tick.className='tick';
+tick.style.left=(L.to*100)+'%';elDepthBar.appendChild(tick);
+});
+}
+function reset(){
+score=0;timeLeft=GAME_TIME;planet=1;totalDepthM=0;planetsCleared=0;
+maxChain=0;fever=0;feverReady=false;state='ready';elapsed=0;lastTickSec=99;
+particles.length=0;pops.length=0;confetti.length=0;chainText=null;banner=null;
+bigText=null;bigQueue.length=0;nextMilestone=500;heartT=0;
+drillLv=1;picks=0;stats={blade:0,speed:0,lens:0,tank:0,magnet:0,boots:0};cine=null;coreLock=false;
+shake=0;flash=0;slowmo=1;
+genPlanet();
+elResult.classList.remove('show');
+elStart.style.display='block';elHint.style.display='block';
+elTime.classList.remove('low');
+updateHUD();
+}
+function fmt(n){return Math.round(n).toLocaleString('ja-JP');}
+function updateHUD(){
+elScore.innerHTML=fmt(score)+'<small>点</small>';
+elTime.textContent=Math.max(0,Math.ceil(timeLeft));
+elTime.classList.toggle('low',state==='play'&&timeLeft<=5.5);
+var depthNow=Math.max(0,(maxRow+1)*ROW_M);
+elDepth.textContent='深さ '+fmt(totalDepthM+depthNow)+'m';
+var frac=Math.max(0,Math.min(1,(maxRow+1)/rowsTotal));
+var li=layerAt(frac);
+elLayer.textContent='第'+planet+'惑星・'+(maxRow<0?'地表':LAYERS[li].name);
+var remainM=Math.max(0,(rowsTotal-maxRow-1)*ROW_M);
+elCoreRemain.textContent=remainM<=0?'核心到達！':'あと '+fmt(remainM)+'m';
+var hot=frac>=.68;
+elCoreRemain.classList.toggle('hot',hot);
+elDepthBar.classList.toggle('hot',hot);
+elDepthFill.style.width=(frac*100)+'%';
+elFeverFill.style.width=Math.min(100,fever)+'%';
+elFeverMsg.textContent=feverReady?'次の掘削が巨大ドリル！':'満タンで巨大ドリル！';
+elFeverMsg.classList.toggle('ready',feverReady);
+elLvLab.textContent='DRILL Lv.'+drillLv+(drillLv>=MAX_LV?' MAX':'');
+elLvLab.classList.toggle('max',drillLv>=MAX_LV);
+ITEM_TYPES.forEach(function(t){
+var chip=document.getElementById('chip-'+t);
+if(!chip)return;
+chip.textContent=ITEM_DEFS[t].chip+' '+stats[t];
+chip.classList.toggle('on',stats[t]>0);
+chip.style.borderColor=stats[t]>0?ITEM_DEFS[t].color:'';
+chip.style.color=stats[t]>0?ITEM_DEFS[t].color:'';
+});
+var nit=nearestItem();
+if(!nit){
+elLvMsg.textContent='強化アイテム制覇！爆速で核心を突け';
+elLvMsg.classList.remove('close');
+}else{
+var pair=pairAlive(nit.pair).sort(function(a,b){return a.c-b.c;});
+var choice=pair.length===2
+?'←'+ITEM_DEFS[pair[0].itemType].label+' か '+ITEM_DEFS[pair[1].itemType].label+'→'
+:ITEM_DEFS[pair[0].itemType].label;
+var dRows=nit.r-drill.r;
+if(dRows>2)elLvMsg.textContent='次の2択 '+choice+' あと'+fmt(dRows*ROW_M)+'m ↓';
+else if(dRows<-2)elLvMsg.textContent='2択 '+choice+' が上'+fmt(-dRows*ROW_M)+'m ↑';
+else elLvMsg.textContent='2択 '+choice+' すぐそこ！キラッ✦';
+elLvMsg.classList.toggle('close',Math.abs(dRows)<=8);
+}
+}
+function sayMole(txt){moleSay=txt;moleT=2.2;}
+function showBanner(txt,color){banner={txt:txt,color:color||'#ffd34d',t:0,life:1.6};}
+function showBig(txt,sub,color){
+bigQueue.push({txt:txt,sub:sub||'',color:color||'#ffe74d',t:0,life:1.35});
+if(bigQueue.length>3)bigQueue.splice(0,bigQueue.length-3);
+}
+function currentDepthM(){return totalDepthM+Math.max(0,(maxRow+1)*ROW_M);}
+function checkMilestone(){
+var d=currentDepthM();
+while(d>=nextMilestone){
+var m=nextMilestone;nextMilestone+=500;
+var bonus=1000+Math.floor(m/500)*500;score+=bonus;
+showBig('深さ '+fmt(m)+'m 突破！','マイルストーンボーナス +'+fmt(bonus)+'点','#5ff2ff');
+fanfare();flash=Math.max(flash,.35);shake=Math.max(shake,6);
+burst(W/2,H*.4,'#5ff2ff',40,420);
+sayMole(fmt(m)+'m到達モグ！');
+}
+}
+
+function addPop(x,y,txt,color,size){
+if(pops.length>=12){
+if(size<20)return;
+pops.shift();
+}
+ctx.font='900 '+size+'px sans-serif';
+var w=ctx.measureText(txt).width;
+x=Math.max(w/2+4,Math.min(W-w/2-4,x));
+pops.push({x:x,y:y,txt:txt,color:color,size:size,t:0,life:.95,vy:-70-Math.random()*30});
+}
+function burst(cx,cy,color,n,speed){
+for(var i=0;i<n;i++){
+if(particles.length>420)break;
+var a=Math.random()*6.283,v=(.3+Math.random()*.9)*speed;
+particles.push({x:cx,y:cy,vx:Math.cos(a)*v,vy:Math.sin(a)*v-60,g:520,
+life:.45+Math.random()*.55,t:0,size:2+Math.random()*5,color:color,
+rot:Math.random()*6.28,vr:(Math.random()-.5)*14});
+}
+}
+function cellCenter(c,r){return{x:(c+.5)*cell,y:(r-camY+.5)*cell};}
+
+function breakBlock(b,chainIdx,delay,dmg){
+pending.push({b:b,chain:chainIdx,at:elapsed+delay,dmg:dmg});
+}
+function applyBreak(b,chainIdx,dmg){
+if(!b.alive)return;
+b.hp-=(dmg===undefined?drillPower():dmg);
+if(b.special==='item')b.hp=0; // one touch breaks it, whatever hit it
+var p=cellCenter(b.c,b.r);
+if(b.hp>0){
+burst(p.x,p.y,'#cfd8ff',6,140);thud(.35);
+if(chainIdx===0)addPop(p.x,p.y-cell*.3,b.hp<=drillPower()?'あと一撃！':'ヒビ！','#cfd8ff',15);
+return;
+}
+b.alive=false;
+var L=LAYERS[b.li];
+var gain=L.base*(1+chainIdx*.12);
+var color=L.cols[b.patch];
+if(b.special==='gem'){gain=(900+chainIdx*60)*treasureMult();color='#5ff2ff';}
+if(b.special==='fossil'){gain=(700+chainIdx*50)*treasureMult();color='#ffe9a8';}
+if(b.special==='magma'){gain=350+chainIdx*40;color='#ff7a2f';}
+if(b.special==='bomb'){gain=600+chainIdx*50;color='#ffb03a';}
+if(b.special==='item'){gain=1500+chainIdx*50;color='#ffe74d';}
+if(b.type==='hard'){gain=L.base*2.2;color='#aebcf5';}
+gain*=1+(drillLv-1)*.03+stats.magnet*.04;
+score+=gain;
+fever=Math.min(100,fever+feverRate());
+if(fever>=100&&!feverReady){feverReady=true;kyuin();showBanner('FEVER！巨大ドリル準備OK','#ffe74d');sayMole('巨大ドリルいくモグ！');}
+burst(p.x,p.y,color,b.special?22:13,b.special?320:230);
+if(chainIdx===0||gain>=600||chainIdx%3===0)
+addPop(p.x,p.y,(b.special==='item'?'強化！+':'+')+fmt(gain),b.special?'#ffe74d':'#fff',gain>=900?26:gain>=400?20:16);
+kin(chainIdx,b.special==='gem');
+if(b.r>maxRow){
+var prevLayer=layerAt(Math.max(0,maxRow/rowsTotal));
+maxRow=b.r;
+score+=ROW_M*2;
+var li=layerAt((maxRow+1)/rowsTotal);
+deepestLayer=Math.max(deepestLayer,li);
+if(li!==prevLayer&&maxRow>0){
+var lbonus=500*li;score+=lbonus;
+showBig(LAYER_BREAK[li],'突破ボーナス +'+fmt(lbonus)+'点　核心まであと'+fmt(Math.max(0,(rowsTotal-maxRow-1)*ROW_M))+'m',
+li===3?'#ff9a5c':li===4?'#5ff2ff':li===5?'#ff5da2':'#ffe74d');
+slowmo=Math.min(slowmo,.35);slowT=Math.max(slowT,.65);
+flash=Math.max(flash,.5);shake=Math.max(shake,10);
+fanfare();burst(W/2,H*.42,li===3?'#ff7a2f':'#ffe74d',55,480);
+sayMole(MOLE_WORDS[li%MOLE_WORDS.length]);
+}
+checkMilestone();
+}
+if(b.special==='fossil'){
+addPop(p.x,p.y-cell*.55,'化石「'+FOSSIL_WORDS[Math.floor(Math.random()*FOSSIL_WORDS.length)]+'」','#ffe9a8',16);
+}
+if(b.special==='magma'||b.special==='bomb'){
+var rad=b.special==='bomb'?2:1;
+shake=Math.max(shake,b.special==='bomb'?13:8);flash=Math.max(flash,.35);thud(1);
+burst(p.x,p.y,'#ff5d2f',30,420);burst(p.x,p.y,'#ffe74d',16,300);
+var n=0;
+for(var dr=-rad;dr<=rad;dr++)for(var dc=-rad;dc<=rad;dc++){
+if(!dr&&!dc)continue;
+var rr=b.r+dr,cc=b.c+dc;
+if(rr>=0&&rr<rowsTotal&&cc>=0&&cc<COLS&&grid[rr][cc].alive){
+breakBlock(grid[rr][cc],chainIdx+1,0.05+Math.abs(dr)+Math.abs(dc)*0.03,1);n++;
+}
+}
+if(n>=4)registerChain(chainIdx+n,p);
+}
+if(b.special==='item')collectItem(b);
+if(maxRow>=rowsTotal-1)coreReached();
+updateHUD();
+}
+function registerChain(n,p){
+if(n<4)return;
+maxChain=Math.max(maxChain,n);
+chainText={txt:n+'連鎖！',t:0,life:1.05,n:n};
+if(n>=10){shake=Math.max(shake,7);flash=Math.max(flash,.25);}
+score+=n*n*6;
+}
+function dig(tc,tr){
+if(state==='ready'){
+state='play';elStart.style.display='none';elHint.style.display='none';
+audio();startRec();sayMole('核心を突くモグ！');
+}
+if(state!=='play')return;
+if(cine)return; // watch the planet get pierced
+audio();
+// the drill can only bite one row past the deepest broken row (two at Lv.10):
+// depth is earned by breaking through, never by reaching past solid rock
+var reach=1+(stats.boots>=4?1:0);
+tr=Math.max(0,Math.min(rowsTotal-1,Math.min(maxRow+reach,tr)));
+tc=Math.max(0,Math.min(COLS-1,tc));
+/* movement restriction: no free diagonal digging. Sideways is one column
+   per dig, through solid rock, so crossing to the other upgrade item
+   costs real time and hits — you cannot just take both. Climbing back
+   up is likewise step by step. */
+var dcMove=tc-drill.c,drMove=tr-drill.r;
+if(dcMove!==0&&drMove!==0){
+tc=drill.c+(dcMove>0?1:-1);tr=Math.max(0,drill.r);
+}else if(dcMove!==0){
+tc=drill.c+(dcMove>0?1:-1);
+}else if(drMove<-2){
+tr=drill.r-2;
+}
+drill.c=tc;drill.r=tr;
+drill.tx=tc+.5;drill.ty=tr+.5;
+drill.ang=Math.atan2(drill.ty-drill.y,drill.tx-drill.x);
+thud(.8);shake=Math.max(shake,3.5);
+
+if(feverReady){
+feverReady=false;fever=0;
+showBanner('巨大ドリル！！！','#ffe74d');kyuin();thud(1.4);
+shake=16;flash=.55;
+var cnt=0,feverRows=3+(stats.boots>=3?1:0),feverHalf=(stats.tank>=2||stats.boots>=2)?2:1;
+for(var r=tr;r<Math.min(rowsTotal,tr+feverRows);r++)
+for(var c=Math.max(0,tc-feverHalf);c<=Math.min(COLS-1,tc+feverHalf);c++)
+if(grid[r][c].alive){breakBlock(grid[r][c],cnt,(r-tr)*.07,5);cnt++;}
+registerChain(cnt,cellCenter(tc,tr));
+drill.r=Math.min(rowsTotal-1,tr+feverRows-1);drill.ty=drill.r+.5;
+updateHUD();return;
+}
+var target=grid[tr][tc];
+if(!target.alive){
+// dig through empty tunnel: crack nearest solid below in column, within reach
+for(var r2=tr+1;r2<=Math.min(rowsTotal-1,maxRow+reach);r2++){
+if(grid[r2][tc].alive){target=grid[r2][tc];drill.r=r2;drill.ty=r2+.5;break;}
+}
+if(!target.alive)return;
+}
+// flood-fill same type (chain), staggered by distance; the chain spreads
+// sideways and up, and only bites below the target at Lv.10
+var chainDown=1+(stats.boots>=4?1:0);
+var seen={},queue=[{b:target,d:0}],chain=[];
+seen[target.r+','+target.c]=1;
+while(queue.length&&chain.length<chainCap()){
+var cur=queue.shift();chain.push(cur);
+var dirs=[[1,0],[-1,0],[0,1],[0,-1]];
+for(var i=0;i<4;i++){
+var rr=cur.b.r+dirs[i][0],cc=cur.b.c+dirs[i][1];
+if(rr<0||rr>=rowsTotal||cc<0||cc>=COLS)continue;
+if(rr>target.r+chainDown)continue;
+var nb=grid[rr][cc];
+if(!nb.alive||seen[rr+','+cc])continue;
+if(nb.type!==target.type)continue;
+seen[rr+','+cc]=1;queue.push({b:nb,d:cur.d+1});
+}
+}
+chain.forEach(function(item,idx){
+breakBlock(item.b,idx,item.d*.055);
+});
+var totalBroken=chain.length;
+// ブーツ: 1=横も巻き込む 2=下も 3=3×3 4=貫通ビーム
+if(stats.boots>=1){
+var splashDirs=stats.boots>=3?[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]]:
+stats.boots>=2?[[0,-1],[0,1],[1,0]]:[[0,-1],[0,1]];
+splashDirs.forEach(function(d){
+var rr2=target.r+d[0],cc2=target.c+d[1];
+if(rr2<0||rr2>=rowsTotal||cc2<0||cc2>=COLS||seen[rr2+','+cc2])return;
+var nb2=grid[rr2][cc2];
+if(nb2.alive){seen[rr2+','+cc2]=1;breakBlock(nb2,totalBroken,.09);totalBroken++;}
+});
+}
+if(stats.boots>=4){
+for(var pr=target.r+2;pr<=Math.min(rowsTotal-1,target.r+3);pr++){
+if(seen[pr+','+target.c])continue;
+var pb=grid[pr][target.c];
+if(pb.alive){seen[pr+','+target.c]=1;breakBlock(pb,totalBroken,.05*(pr-target.r));totalBroken++;}
+}
+var bp=cellCenter(target.c,target.r);
+addPop(bp.x,bp.y-cell*.7,'爆速貫通！','#ffe74d',22);
+burst(bp.x,bp.y+cell,'#ffe74d',18,340);
+}
+// 磁石: 周りの宝石・化石を引き寄せて砕く
+if(stats.magnet>=1){
+var mRad=stats.magnet>=3?2:1,pulled=0;
+for(var mr=-mRad;mr<=mRad;mr++)for(var mc=-mRad;mc<=mRad;mc++){
+var mrr=target.r+mr,mcc=target.c+mc;
+if(mrr<0||mrr>=rowsTotal||mcc<0||mcc>=COLS||seen[mrr+','+mcc])continue;
+var mb=grid[mrr][mcc];
+if(mb.alive&&(mb.special==='gem'||mb.special==='fossil')){
+seen[mrr+','+mcc]=1;breakBlock(mb,totalBroken,.12,1);totalBroken++;pulled++;
+}
+}
+if(pulled>0){
+var mp=cellCenter(target.c,target.r);
+addPop(mp.x,mp.y-cell*.7,'磁石で引き寄せ！','#ff8ff2',18);
+}
+}
+registerChain(totalBroken,cellCenter(tc,tr));
+if(chain.length>=8)sayMole(MOLE_WORDS[Math.floor(Math.random()*MOLE_WORDS.length)]);
+updateHUD();
+}
+var coreLock=false;
+function coreReached(){
+if(coreLock||state!=='play')return;
+coreLock=true;
+planetsCleared++;
+var bonus=10000+Math.ceil(timeLeft)*100;
+score+=bonus;
+totalDepthM+=rowsTotal*ROW_M;
+timeLeft=Math.min(GAME_TIME,timeLeft+5);
+slowmo=.18;slowT=1.4;flash=.7;shake=14;
+bigQueue.length=0;bigText=null;
+sayMole('核心到達モグー！！');
+// pull the camera all the way out: whole planet, drill pierces the centre
+cine={t:0,dur:2.45,impact:1.15,planetNo:planet,bonus:bonus,
+surface:PLANET_SURFACE[(planet-1)%PLANET_SURFACE.length],fired:false};
+setTimeout(whoosh,480);
+setTimeout(function(){
+zugon();fanfare();flash=1;shake=24;
+for(var i=0;i<260;i++){
+confetti.push({x:Math.random()*W,y:-20-Math.random()*H*.4,
+vx:(Math.random()-.5)*90,vy:120+Math.random()*220,
+w:5+Math.random()*7,h:8+Math.random()*8,rot:Math.random()*6.28,vr:(Math.random()-.5)*12,
+color:['#ff5d73','#ffb03a','#ffe74d','#5ff2ff','#8dff6e','#ff8ff2'][i%6],t:0,life:2.6});
+}
+burst(W/2,H*.46,'#ffe74d',80,560);burst(W/2,H*.46,'#ff7a2f',55,440);
+},1150);
+setTimeout(function(){
+cine=null;
+if(state!=='play'){coreLock=false;return;}
+planet++;genPlanet();coreLock=false;updateHUD();
+showBig('第'+planet+'惑星へ！',PLANETS[(planet-1)%PLANETS.length]+'・深さ'+fmt(rowsTotal*ROW_M)+'m・岩盤が硬くなった　ドリルLv.'+drillLv+'で爆速掘削！','#5ff2ff');
+sayMole('次の核心も突くモグ！');
+},2550);
+updateHUD();
+}
+function endGame(){
+state='end';stopRec();
+thud(1);kin(6,true);
+var depth=totalDepthM+Math.max(0,(maxRow+1)*ROW_M);
+var title=
+planetsCleared>=3?'惑星の核心を突きまくる者':
+planetsCleared===2?'核心ハンター・二惑星制覇':
+planetsCleared===1?'核心を突いた者':
+depth>=5000?'コア目前の掘削王':
+depth>=3600?'深層ドリラー':
+depth>=2000?'岩盤クラッシャー':'モグラ見習い';
+document.getElementById('rTitle').textContent=title;
+document.getElementById('rScore').innerHTML=fmt(score)+'<small>点</small>';
+document.getElementById('rDepth').textContent=fmt(depth)+'m';
+document.getElementById('rPlanet').textContent=planetsCleared+'個';
+document.getElementById('rChain').textContent=maxChain+'連鎖';
+var fracNow=Math.max(0,Math.min(1,(maxRow+1)/rowsTotal));
+var remainNow=Math.max(0,(rowsTotal-maxRow-1)*ROW_M);
+document.getElementById('rJourneyTitle').textContent=
+planetsCleared>0?'核心到達 ×'+planetsCleared+'　いまは第'+planet+'惑星・'+LAYERS[deepestLayer].name
+:'到達地層：第'+planet+'惑星・'+LAYERS[deepestLayer].name;
+document.getElementById('rJourneyFill').style.width=(fracNow*100)+'%';
+document.getElementById('rJourneySub').textContent=
+'核心まで達成率 '+Math.round(fracNow*100)+'%（あと'+fmt(remainNow)+'m）　最深到達 '+fmt(depth)+'m　最終ドリル Lv.'+drillLv+'「'+DRILL_NAMES[drillLv]+'」';
+var isRecord=score>bestScore&&bestScore>0;
+if(score>bestScore)bestScore=score;
+if(depth>bestDepth)bestDepth=depth;
+if(planetsCleared>bestPlanets)bestPlanets=planetsCleared;
+document.getElementById('rRecord').style.display=isRecord?'block':'none';
+var dom=dominantType();
+document.getElementById('rBuild').innerHTML=
+'ビルド　<b>'+buildSummary()+'</b>'+(dom?'　'+ITEM_DEFS[dom].label+'特化ドリル':'');
+document.getElementById('rBest').innerHTML=
+'自己ベスト　<b>'+fmt(bestScore)+'点</b>　最深 <b>'+fmt(bestDepth)+'m</b>　核心 <b>'+bestPlanets+'個</b>';
+var text='「核心を突け！コア掘り」で'+fmt(score)+'点！深さ'+fmt(depth)+'m、核心を突いた惑星'+planetsCleared+'個、ドリルLv.'+drillLv+'「'+DRILL_NAMES[drillLv]+'」（'+buildSummary()+'）、称号は「'+title+'」 #核心を突け #つくしゲーム\nhttps://tsukushigame.com/core/?score='+score;
+document.getElementById('xBtn').href='https://x.com/intent/tweet?text='+encodeURIComponent(text);
+updateVideoBtn();
+setTimeout(function(){elResult.classList.add('show');updateVideoBtn();},650);
+}
+document.getElementById('againBtn').addEventListener('click',function(){audio();reset();});
+
+/* ---------------- input: hold to dig continuously ----------------
+   Keep the finger down and the drill keeps biting toward the finger at
+   the dig interval; slide the finger and the direction follows. No
+   repeated tapping. The target cell is recomputed from the finger's
+   screen position every dig, so as the camera scrolls down a finger
+   held low keeps meaning "down". */
+var pointerDown=false,lastDigAt=0,pointerPos=null,pointerId=null;
+function tryDig(force){
+if(!pointerDown||!pointerPos)return;
+var now=performance.now();
+if(!force&&now-lastDigAt<cooldownMs())return;
+lastDigAt=now;
+var r=cv.getBoundingClientRect();
+var x=pointerPos.x-r.left,y=pointerPos.y-r.top;
+dig(Math.floor(x/cell),Math.floor(y/cell+camY));
+}
+cv.addEventListener('pointerdown',function(e){
+e.preventDefault();
+if(pointerDown)return; // one finger drives the drill
+pointerDown=true;pointerId=e.pointerId;
+pointerPos={x:e.clientX,y:e.clientY};
+try{cv.setPointerCapture(e.pointerId);}catch(err){}
+tryDig(true);
+});
+cv.addEventListener('pointermove',function(e){
+if(!pointerDown||e.pointerId!==pointerId)return;
+e.preventDefault();
+pointerPos={x:e.clientX,y:e.clientY};
+tryDig(false);
+});
+['pointerup','pointercancel'].forEach(function(ev){
+cv.addEventListener(ev,function(e){
+if(e.pointerId!==pointerId)return;
+pointerDown=false;pointerPos=null;pointerId=null;
+});
+});
+cv.addEventListener('contextmenu',function(e){e.preventDefault();});
+document.addEventListener('touchmove',function(e){e.preventDefault();},{passive:false});
+document.addEventListener('gesturestart',function(e){e.preventDefault();});
+
+/* ---------------- drawing ---------------- */
+function rr(x,y,w,h,rad){
+ctx.beginPath();
+ctx.moveTo(x+rad,y);ctx.arcTo(x+w,y,x+w,y+h,rad);ctx.arcTo(x+w,y+h,x,y+h,rad);
+ctx.arcTo(x,y+h,x,y,rad);ctx.arcTo(x,y,x+w,y,rad);ctx.closePath();
+}
+function drawBlock(b,x,y){
+var L=LAYERS[b.li],s=cell;
+var grad=ctx.createLinearGradient(x,y,x,y+s);
+var col=b.special==='item'?'#2a2f4a':b.special==='gem'?'#2b5f8f':b.special==='magma'?'#8f3220':
+b.special==='fossil'?'#a68a5c':b.special==='bomb'?'#4a3a5e':
+b.type==='hard'?'#39445e':L.cols[b.patch];
+grad.addColorStop(0,col);grad.addColorStop(1,L.edge);
+ctx.fillStyle=grad;
+rr(x+1.5,y+1.5,s-3,s-3,7);ctx.fill();
+ctx.strokeStyle='rgba(0,0,0,.35)';ctx.lineWidth=1;ctx.stroke();
+ctx.fillStyle='rgba(255,255,255,.13)';
+rr(x+4,y+3,s-8,Math.max(4,s*.16),4);ctx.fill();
+// speckles
+ctx.fillStyle='rgba(0,0,0,.22)';
+for(var i=0;i<3;i++){
+var hx=x+6+hash(b.c*9+i,b.r*7)* (s-12),hy=y+6+hash(b.r*9+i,b.c*7)*(s-12);
+ctx.beginPath();ctx.arc(hx,hy,1.6,0,6.29);ctx.fill();
+}
+var cx=x+s/2,cy=y+s/2;
+if(b.special==='item'){
+var pulseI=.75+.25*Math.sin(elapsed*6+b.wob);
+ctx.save();
+ctx.shadowColor=ITEM_DEFS[b.itemType].color;ctx.shadowBlur=14*pulseI;
+ctx.strokeStyle=ITEM_DEFS[b.itemType].color;ctx.globalAlpha=.75+.25*pulseI;ctx.lineWidth=3;
+rr(x+3,y+3,s-6,s-6,8);ctx.stroke();
+ctx.globalAlpha=1;
+ctx.restore();
+var idef=ITEM_DEFS[b.itemType],icol=idef.color,kind=idef.icon;
+ctx.save();ctx.translate(cx,cy-s*.08);
+ctx.fillStyle=icol;ctx.strokeStyle='rgba(40,25,0,.85)';ctx.lineWidth=1.6;
+if(kind==='blade'){
+ctx.beginPath();ctx.moveTo(-s*.2,-s*.22);ctx.lineTo(s*.2,-s*.22);ctx.lineTo(0,s*.3);ctx.closePath();ctx.fill();ctx.stroke();
+ctx.strokeStyle='rgba(70,85,140,.9)';ctx.lineWidth=1.4;
+for(var bi=0;bi<3;bi++){
+var byy=-s*.12+bi*s*.13,bww=s*(.16-bi*.045);
+ctx.beginPath();ctx.moveTo(-bww,byy);ctx.lineTo(bww,byy+s*.04);ctx.stroke();
+}
+ctx.fillStyle='#8a6a4f';rr(-s*.13,-s*.34,s*.26,s*.13,3);ctx.fill();ctx.stroke();
+}else if(kind==='gear'){
+ctx.rotate(elapsed*1.6+b.wob);
+for(var gi=0;gi<8;gi++){
+ctx.save();ctx.rotate(gi*Math.PI/4);
+ctx.fillRect(-s*.07,-s*.32,s*.14,s*.16);ctx.strokeRect(-s*.07,-s*.32,s*.14,s*.16);
+ctx.restore();
+}
+ctx.beginPath();ctx.arc(0,0,s*.24,0,6.29);ctx.fill();ctx.stroke();
+ctx.fillStyle='#2a2f4a';ctx.beginPath();ctx.arc(0,0,s*.1,0,6.29);ctx.fill();ctx.stroke();
+}else if(kind==='tank'){
+rr(-s*.17,-s*.32,s*.34,s*.62,9);ctx.fill();ctx.stroke();
+ctx.strokeStyle='rgba(40,25,0,.6)';ctx.lineWidth=2;
+ctx.beginPath();ctx.moveTo(-s*.17,-s*.1);ctx.lineTo(s*.17,-s*.1);
+ctx.moveTo(-s*.17,s*.12);ctx.lineTo(s*.17,s*.12);ctx.stroke();
+ctx.fillStyle='#ff5d73';ctx.beginPath();ctx.arc(0,-s*.2,s*.07,0,6.29);ctx.fill();
+}else if(kind==='lens'){
+ctx.beginPath();ctx.arc(-s*.05,-s*.1,s*.26,0,6.29);ctx.fill();ctx.stroke();
+ctx.fillStyle='rgba(255,255,255,.75)';
+ctx.beginPath();ctx.arc(-s*.05,-s*.1,s*.16,0,6.29);ctx.fill();
+ctx.fillStyle=icol;ctx.beginPath();ctx.arc(-s*.05,-s*.1,s*.07,0,6.29);ctx.fill();
+ctx.strokeStyle='#8a6a4f';ctx.lineWidth=s*.09;ctx.lineCap='round';
+ctx.beginPath();ctx.moveTo(s*.13,s*.08);ctx.lineTo(s*.3,s*.28);ctx.stroke();
+}else if(kind==='magnet'){
+ctx.lineWidth=s*.17;ctx.lineCap='butt';
+ctx.strokeStyle='#ff4d5e';
+ctx.beginPath();ctx.arc(0,-s*.05,s*.2,Math.PI,0);ctx.stroke();
+ctx.beginPath();ctx.moveTo(-s*.2,-s*.05);ctx.lineTo(-s*.2,s*.22);
+ctx.moveTo(s*.2,-s*.05);ctx.lineTo(s*.2,s*.22);ctx.stroke();
+ctx.strokeStyle='#eef2ff';
+ctx.beginPath();ctx.moveTo(-s*.2,s*.1);ctx.lineTo(-s*.2,s*.24);
+ctx.moveTo(s*.2,s*.1);ctx.lineTo(s*.2,s*.24);ctx.stroke();
+}else if(kind==='boots'){
+ctx.beginPath();
+ctx.moveTo(-s*.16,-s*.34);ctx.lineTo(s*.08,-s*.34);ctx.lineTo(s*.08,s*.1);
+ctx.lineTo(s*.3,s*.18);ctx.quadraticCurveTo(s*.34,s*.3,s*.2,s*.3);
+ctx.lineTo(-s*.16,s*.3);ctx.closePath();ctx.fill();ctx.stroke();
+ctx.fillStyle='rgba(40,25,0,.55)';
+ctx.fillRect(-s*.16,s*.2,s*.46,s*.1);
+ctx.fillStyle='#fff';ctx.fillRect(-s*.16,-s*.34,s*.24,s*.1);
+}else{
+ctx.beginPath();ctx.moveTo(0,-s*.32);ctx.lineTo(s*.24,-s*.04);ctx.lineTo(0,s*.34);ctx.lineTo(-s*.24,-s*.04);ctx.closePath();ctx.fill();ctx.stroke();
+ctx.beginPath();ctx.moveTo(-s*.24,-s*.04);ctx.lineTo(s*.24,-s*.04);ctx.stroke();
+}
+ctx.restore();
+// sparkles: kira-kira so it reads as treasure, not rock
+[[x+11,y+11],[x+s-11,y+15]].forEach(function(sp,si){
+var ss2=(5+3*Math.sin(elapsed*7+b.wob+si*2.4))*pulseI;
+ctx.fillStyle='rgba(255,243,196,.95)';
+ctx.beginPath();
+ctx.moveTo(sp[0],sp[1]-ss2);ctx.lineTo(sp[0]+ss2*.28,sp[1]-ss2*.28);
+ctx.lineTo(sp[0]+ss2,sp[1]);ctx.lineTo(sp[0]+ss2*.28,sp[1]+ss2*.28);
+ctx.lineTo(sp[0],sp[1]+ss2);ctx.lineTo(sp[0]-ss2*.28,sp[1]+ss2*.28);
+ctx.lineTo(sp[0]-ss2,sp[1]);ctx.lineTo(sp[0]-ss2*.28,sp[1]-ss2*.28);
+ctx.closePath();ctx.fill();
+});
+ctx.fillStyle=idef.color;ctx.font='900 10.5px sans-serif';
+ctx.textAlign='center';ctx.textBaseline='alphabetic';
+ctx.fillText(idef.label+'UP',cx,y+s-5);
+}else if(b.special==='gem'){
+ctx.save();ctx.translate(cx,cy);
+var tw=.85+.15*Math.sin(elapsed*5+b.wob);ctx.scale(tw,tw);
+ctx.fillStyle='#5ff2ff';ctx.strokeStyle='#dffbff';ctx.lineWidth=1.5;
+ctx.beginPath();ctx.moveTo(0,-s*.3);ctx.lineTo(s*.22,-s*.05);ctx.lineTo(0,s*.32);ctx.lineTo(-s*.22,-s*.05);ctx.closePath();
+ctx.fill();ctx.stroke();
+ctx.beginPath();ctx.moveTo(-s*.22,-s*.05);ctx.lineTo(s*.22,-s*.05);ctx.stroke();
+ctx.restore();
+}else if(b.special==='fossil'){
+ctx.strokeStyle='#fff3d6';ctx.lineWidth=2.4;ctx.beginPath();
+for(var a=0;a<12.6;a+=.35){
+var rad2=2+a*(s*.028),px=cx+Math.cos(a)*rad2,py=cy+Math.sin(a)*rad2;
+if(a===0)ctx.moveTo(px,py);else ctx.lineTo(px,py);
+}
+ctx.stroke();
+}else if(b.special==='magma'){
+var pulse=.6+.4*Math.sin(elapsed*6+b.wob);
+ctx.fillStyle='rgba(255,'+Math.round(110+80*pulse)+',30,'+(.75+.25*pulse)+')';
+ctx.beginPath();ctx.arc(cx,cy,s*.2*pulse+3,0,6.29);ctx.fill();
+ctx.fillStyle='#ffe74d';ctx.beginPath();ctx.arc(cx,cy,s*.09,0,6.29);ctx.fill();
+}else if(b.special==='bomb'){
+ctx.fillStyle='#14101f';ctx.beginPath();ctx.arc(cx,cy+2,s*.26,0,6.29);ctx.fill();
+ctx.strokeStyle='#ffb03a';ctx.lineWidth=2;ctx.stroke();
+ctx.strokeStyle='#ffe9a8';ctx.beginPath();ctx.moveTo(cx,cy-s*.22);
+ctx.quadraticCurveTo(cx+s*.15,cy-s*.38,cx+s*.24,cy-s*.3);ctx.stroke();
+ctx.fillStyle='#ffe74d';ctx.beginPath();ctx.arc(cx+s*.24,cy-s*.3,3,0,6.29);ctx.fill();
+}else if(b.type==='hard'){
+ctx.strokeStyle='rgba(190,205,255,.55)';ctx.lineWidth=2;
+ctx.beginPath();
+ctx.moveTo(cx-s*.22,cy+s*.2);ctx.lineTo(cx-s*.05,cy-s*.05);ctx.lineTo(cx+s*.08,cy+s*.12);ctx.lineTo(cx+s*.24,cy-s*.2);
+ctx.stroke();
+}
+if(b.hp<b.maxHp){
+var dmgFrac=1-b.hp/b.maxHp;
+ctx.fillStyle='rgba(0,0,0,'+(.28*dmgFrac)+')';
+rr(x+1.5,y+1.5,s-3,s-3,7);ctx.fill();
+ctx.strokeStyle='rgba(10,10,20,.85)';ctx.lineWidth=2;ctx.beginPath();
+ctx.moveTo(cx-s*.3,cy-s*.3);ctx.lineTo(cx-s*.05,cy);ctx.lineTo(cx-s*.25,cy+s*.3);
+ctx.moveTo(cx-s*.05,cy);ctx.lineTo(cx+s*.28,cy-s*.12);
+ctx.moveTo(cx-s*.05,cy);ctx.lineTo(cx+s*.2,cy+s*.3);
+if(dmgFrac>.45){
+ctx.moveTo(cx-s*.38,cy+s*.05);ctx.lineTo(cx-s*.05,cy);ctx.lineTo(cx+s*.05,cy-s*.38);
+ctx.moveTo(cx+s*.35,cy+s*.3);ctx.lineTo(cx+s*.05,cy+s*.08);
+}
+if(dmgFrac>.75){
+ctx.moveTo(cx-s*.15,cy-s*.4);ctx.lineTo(cx+s*.02,cy-s*.1);ctx.lineTo(cx+s*.38,cy-s*.3);
+ctx.moveTo(cx-s*.4,cy+s*.32);ctx.lineTo(cx-s*.12,cy+s*.12);
+}
+ctx.stroke();
+}
+}
+function drawDrill(){
+var x=drill.x*cell,y=(drill.y-camY)*cell;
+var bob=Math.sin(elapsed*9)*2,ds=drillScale();
+ctx.save();ctx.translate(x,y+bob*.4);ctx.scale(ds,ds);
+// aura grows and heats up with level
+var auraA=.08+drillLv*.022;
+var auraG=ctx.createRadialGradient(0,0,cell*.2,0,0,cell*(1.05+drillLv*.09));
+auraG.addColorStop(0,'rgba(255,220,120,'+(auraA+.14)+')');
+auraG.addColorStop(1,'rgba(255,120,40,0)');
+ctx.fillStyle=auraG;
+ctx.beginPath();ctx.arc(0,0,cell*(1.05+drillLv*.09),0,6.29);ctx.fill();
+// rotating energy ring from Lv.3, one segment per level
+if(drillLv>=3){
+ctx.strokeStyle=drillLv>=MAX_LV?'rgba(255,231,77,.9)':'rgba(95,242,255,.65)';
+ctx.lineWidth=2.5;
+for(var seg=0;seg<drillLv;seg++){
+var a0=elapsed*2.6+seg*(6.283/drillLv);
+ctx.beginPath();ctx.arc(0,0,cell*.78,a0,a0+.34);ctx.stroke();
+}
+}
+// flame trail from Lv.6
+if(stats.speed>=2){
+for(var fl=0;fl<3;fl++){
+var fw=cell*(.34-fl*.09),fh=cell*(.55+Math.sin(elapsed*22+fl*2)*.14+drillLv*.03);
+ctx.fillStyle=['rgba(255,90,30,.55)','rgba(255,160,40,.6)','rgba(255,231,77,.75)'][fl];
+ctx.beginPath();
+ctx.moveTo(-fw,-cell*.55);ctx.lineTo(fw,-cell*.55);ctx.lineTo(0,-cell*.55-fh);
+ctx.closePath();ctx.fill();
+}
+}
+ctx.rotate(drill.ang-Math.PI/2);
+// drill cone (pointing down in local space after rotate: +y)
+drill.spin+=.9;
+ctx.fillStyle=feverReady?'#ffe74d':DRILL_CONE[drillLv];
+ctx.strokeStyle='#5a6a9e';ctx.lineWidth=1.5;
+ctx.beginPath();
+ctx.moveTo(-cell*.30,cell*.12);ctx.lineTo(cell*.30,cell*.12);ctx.lineTo(0,cell*.62);
+ctx.closePath();ctx.fill();ctx.stroke();
+ctx.strokeStyle='rgba(70,85,140,.8)';
+for(var i=0;i<3;i++){
+var yy=cell*(.2+i*.14),ww=cell*(.26-i*.07);
+var off=Math.sin(drill.spin+i*2.1)*ww*.5;
+ctx.beginPath();ctx.moveTo(-ww+off,yy);ctx.lineTo(ww+off,yy+cell*.05);ctx.stroke();
+}
+// side mini-drills once ブーツ widens the splash
+if(stats.boots>=1){
+[-1,1].forEach(function(side){
+ctx.fillStyle=DRILL_CONE[drillLv];ctx.strokeStyle='#5a6a9e';ctx.lineWidth=1.2;
+ctx.beginPath();
+ctx.moveTo(side*cell*.52-cell*.13,cell*.02);ctx.lineTo(side*cell*.52+cell*.13,cell*.02);
+ctx.lineTo(side*cell*.52,cell*.42);ctx.closePath();ctx.fill();ctx.stroke();
+});
+}
+// body
+ctx.fillStyle=DRILL_BODY[drillLv];rr(-cell*.34,-cell*.34,cell*.68,cell*.48,10);ctx.fill();
+ctx.strokeStyle='#a83e00';ctx.stroke();
+// mole head + helmet
+ctx.fillStyle='#8a6a4f';ctx.beginPath();ctx.arc(0,-cell*.38,cell*.27,0,6.29);ctx.fill();
+ctx.fillStyle='#ffd34d';ctx.beginPath();ctx.arc(0,-cell*.44,cell*.29,Math.PI,0);ctx.closePath();ctx.fill();
+ctx.fillStyle='#fff7cc';ctx.beginPath();ctx.arc(0,-cell*.66,cell*.09,0,6.29);ctx.fill();
+ctx.fillStyle='rgba(255,247,180,.35)';ctx.beginPath();ctx.arc(0,-cell*.66,cell*.2,0,6.29);ctx.fill();
+ctx.fillStyle='#1c1410';
+ctx.beginPath();ctx.arc(-cell*.1,-cell*.36,2.6,0,6.29);ctx.fill();
+ctx.beginPath();ctx.arc(cell*.1,-cell*.36,2.6,0,6.29);ctx.fill();
+ctx.fillStyle='#ff9db0';ctx.beginPath();ctx.ellipse(0,-cell*.26,cell*.09,cell*.06,0,0,6.29);ctx.fill();
+ctx.restore();
+// mole speech
+if(moleT>0&&moleSay){
+ctx.font='800 13px sans-serif';
+var w=ctx.measureText(moleSay).width+18;
+var bx=Math.max(4,Math.min(W-w-4,x-w/2)),by=Math.max(6,y-cell*1.55*ds);
+ctx.fillStyle='rgba(255,255,255,.94)';rr(bx,by,w,26,13);ctx.fill();
+ctx.beginPath();ctx.moveTo(x-6,by+24);ctx.lineTo(x+6,by+24);ctx.lineTo(x,by+34);ctx.closePath();ctx.fill();
+ctx.fillStyle='#26306b';ctx.textAlign='center';ctx.textBaseline='middle';
+ctx.fillText(moleSay,bx+w/2,by+14);
+}
+}
+function drawCine(){
+if(!cine)return;
+var t=cine.t,impact=cine.impact;
+var fadeIn=Math.min(1,t*3.2);
+var fadeOut=t>cine.dur-.3?Math.max(0,(cine.dur-t)/.3):1;
+var alpha=fadeIn*fadeOut;
+var cx=W/2,cy=H*.46;
+// space
+ctx.save();ctx.globalAlpha=alpha;
+var sg=ctx.createRadialGradient(cx,cy,10,cx,cy,Math.max(W,H)*.75);
+sg.addColorStop(0,'#141b3d');sg.addColorStop(.6,'#0a0f2b');sg.addColorStop(1,'#04061a');
+ctx.fillStyle=sg;ctx.fillRect(0,0,W,H);
+for(var i=0;i<90;i++){
+var sx2=hash(i,31)*W,sy2=hash(i,47)*H;
+var tw=.35+.65*Math.abs(Math.sin(elapsed*2+i*1.7));
+ctx.globalAlpha=alpha*tw;
+ctx.fillStyle=i%7===0?'#ffe9a8':'#dbe4ff';
+var ss=i%11===0?2.6:1.5;
+ctx.fillRect(sx2,sy2,ss,ss);
+}
+ctx.globalAlpha=alpha;
+// planet zooms out from filling the screen to a whole-planet shot
+var zoomT=Math.min(1,t/.85),zoomE=1-Math.pow(1-zoomT,3);
+var Rend=Math.min(W,H)*.365;
+var R=Math.max(W,H)*1.05+(Rend-Math.max(W,H)*1.05)*zoomE;
+var hit=t>=impact,hitT=hit?t-impact:0;
+if(hit)R*=1+.035*Math.sin(Math.min(1,hitT*3)*Math.PI);
+// outer glow
+var glow=ctx.createRadialGradient(cx,cy,R*.7,cx,cy,R*1.45);
+glow.addColorStop(0,hit?'rgba(255,170,60,.55)':'rgba(90,140,255,.30)');
+glow.addColorStop(1,'rgba(255,120,40,0)');
+ctx.fillStyle=glow;ctx.beginPath();ctx.arc(cx,cy,R*1.45,0,6.29);ctx.fill();
+// strata rings, surface to core
+var rings=[[1,cine.surface],[.90,'#8a5a33'],[.77,'#5d6b84'],[.64,'#7d6a4f'],
+[.51,'#8f3220'],[.39,'#3d4a7d'],[.28,'#3a3348']];
+rings.forEach(function(ring){
+ctx.fillStyle=ring[1];
+ctx.beginPath();ctx.arc(cx,cy,R*ring[0],0,6.29);ctx.fill();
+});
+// speckle texture inside the planet
+ctx.save();
+ctx.beginPath();ctx.arc(cx,cy,R*.9,0,6.29);ctx.clip();
+for(var j=0;j<70;j++){
+var ang=hash(j,61)*6.283,rad=R*(.2+hash(j,73)*.68);
+ctx.fillStyle=j%5===0?'rgba(95,242,255,.5)':'rgba(0,0,0,.20)';
+ctx.beginPath();ctx.arc(cx+Math.cos(ang)*rad,cy+Math.sin(ang)*rad,2+hash(j,83)*4,0,6.29);ctx.fill();
+}
+// dug tunnel from the surface down to the centre
+ctx.strokeStyle='rgba(10,6,4,.85)';
+ctx.lineWidth=Math.max(3,R*.045);ctx.lineCap='round';
+ctx.beginPath();ctx.moveTo(cx,cy-R);ctx.lineTo(cx,cy);ctx.stroke();
+if(hit){
+ctx.strokeStyle='rgba(255,190,70,'+Math.min(1,hitT*3)+')';
+ctx.lineWidth=Math.max(2,R*.02);
+ctx.beginPath();ctx.moveTo(cx,cy-R);ctx.lineTo(cx,cy);ctx.stroke();
+// cracks radiating from the core
+ctx.strokeStyle='rgba(255,150,50,.75)';ctx.lineWidth=2;
+for(var k=0;k<9;k++){
+var ca=k*(6.283/9)+.4,cl=R*(.3+Math.min(.55,hitT*.9))*(0.7+hash(k,97)*.5);
+ctx.beginPath();ctx.moveTo(cx,cy);
+ctx.lineTo(cx+Math.cos(ca)*cl*.55,cy+Math.sin(ca)*cl*.55);
+ctx.lineTo(cx+Math.cos(ca+.18)*cl,cy+Math.sin(ca+.18)*cl);
+ctx.stroke();
+}
+}
+ctx.restore();
+// core
+var corePulse=.85+.15*Math.sin(elapsed*7);
+var coreR=R*.17*(hit?1.25:1)*corePulse;
+var cg=ctx.createRadialGradient(cx,cy,1,cx,cy,coreR*2.4);
+cg.addColorStop(0,'rgba(255,246,200,.98)');
+cg.addColorStop(.4,'rgba(255,160,50,.9)');
+cg.addColorStop(1,'rgba(255,80,20,0)');
+ctx.fillStyle=cg;ctx.beginPath();ctx.arc(cx,cy,coreR*2.4,0,6.29);ctx.fill();
+ctx.fillStyle='#fff3c4';ctx.beginPath();ctx.arc(cx,cy,coreR,0,6.29);ctx.fill();
+ctx.fillStyle='#ff8a2f';ctx.beginPath();ctx.arc(cx,cy,coreR*.66,0,6.29);ctx.fill();
+if(R<Math.min(W,H)*.6){
+ctx.fillStyle='#7a2d00';ctx.font='900 '+Math.max(11,R*.13)+'px sans-serif';
+ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('核心',cx,cy);
+}
+// shockwaves + light rays on impact
+if(hit){
+for(var w2=0;w2<3;w2++){
+var wt=hitT-w2*.16;
+if(wt<0)continue;
+var wr=wt*560+coreR;
+ctx.globalAlpha=alpha*Math.max(0,.85-wt*1.15);
+ctx.strokeStyle=w2===0?'#fff3c4':'#ffb03a';
+ctx.lineWidth=Math.max(1.5,7-wt*9);
+ctx.beginPath();ctx.arc(cx,cy,wr,0,6.29);ctx.stroke();
+}
+ctx.globalAlpha=alpha*Math.max(0,.9-hitT*1.1);
+ctx.strokeStyle='#ffe9a8';ctx.lineWidth=3;ctx.lineCap='round';
+for(var ry=0;ry<14;ry++){
+var ra=ry*(6.283/14)+hitT*.5;
+var r0=coreR*1.2,r1=coreR*1.2+Math.min(R*1.15,hitT*720)*(0.65+hash(ry,103)*.5);
+ctx.beginPath();
+ctx.moveTo(cx+Math.cos(ra)*r0,cy+Math.sin(ra)*r0);
+ctx.lineTo(cx+Math.cos(ra)*r1,cy+Math.sin(ra)*r1);
+ctx.stroke();
+}
+ctx.globalAlpha=alpha;
+if(hitT<.28){
+ctx.fillStyle='rgba(255,240,200,'+(.75*(1-hitT/.28))+')';
+ctx.fillRect(0,0,W,H);
+}
+}
+// the drill dives from above the planet straight into the centre
+var diveT=Math.max(0,Math.min(1,(t-.55)/(impact-.55)));
+var diveE=diveT*diveT*(2-diveT);
+var startY=cy-Rend-78,drillY=startY+(cy-startY)*diveE;
+var dScale=0.75+drillLv*.07;
+if(t>.5){
+if(diveT>0&&diveT<1){
+var trail=ctx.createLinearGradient(cx,drillY-150,cx,drillY);
+trail.addColorStop(0,'rgba(255,231,77,0)');
+trail.addColorStop(1,'rgba(255,231,77,.85)');
+ctx.fillStyle=trail;
+ctx.fillRect(cx-4,drillY-150,8,150);
+}
+ctx.save();ctx.translate(cx,drillY);ctx.scale(dScale,dScale);
+ctx.fillStyle=DRILL_CONE[drillLv];ctx.strokeStyle='#5a6a9e';ctx.lineWidth=1.5;
+ctx.beginPath();ctx.moveTo(-17,4);ctx.lineTo(17,4);ctx.lineTo(0,38);ctx.closePath();
+ctx.fill();ctx.stroke();
+ctx.strokeStyle='rgba(70,85,140,.85)';
+for(var di=0;di<3;di++){
+ctx.beginPath();ctx.moveTo(-13+di*3,11+di*8);ctx.lineTo(13-di*3,14+di*8);ctx.stroke();
+}
+ctx.fillStyle=DRILL_BODY[drillLv];rr(-19,-22,38,27,8);ctx.fill();
+ctx.strokeStyle='#a83e00';ctx.stroke();
+ctx.fillStyle='#8a6a4f';ctx.beginPath();ctx.arc(0,-25,15,0,6.29);ctx.fill();
+ctx.fillStyle='#ffd34d';ctx.beginPath();ctx.arc(0,-29,16,Math.PI,0);ctx.closePath();ctx.fill();
+ctx.fillStyle='#fff7cc';ctx.beginPath();ctx.arc(0,-42,5,0,6.29);ctx.fill();
+ctx.fillStyle='#1c1410';
+ctx.beginPath();ctx.arc(-5.5,-24,1.8,0,6.29);ctx.fill();
+ctx.beginPath();ctx.arc(5.5,-24,1.8,0,6.29);ctx.fill();
+ctx.restore();
+}
+// impact text
+if(hit){
+var pop=Math.min(1,hitT/.16),popE=.55+.45*(1-Math.pow(1-pop,3));
+var fs=Math.min(72,W*.19)*popE;
+ctx.textAlign='center';ctx.textBaseline='middle';
+ctx.font='900 '+fs+'px sans-serif';
+var tw2=ctx.measureText('ズゴン！！！').width;
+if(tw2>W*.94){fs*=W*.94/tw2;ctx.font='900 '+fs+'px sans-serif';}
+ctx.shadowColor='#ffb03a';ctx.shadowBlur=30;
+ctx.lineWidth=Math.max(4,fs*.11);ctx.strokeStyle='rgba(90,20,0,.92)';
+ctx.strokeText('ズゴン！！！',cx,H*.13);
+ctx.fillStyle='#ffe74d';ctx.fillText('ズゴン！！！',cx,H*.13);
+ctx.shadowBlur=0;
+var fs2=Math.min(34,W*.09);
+ctx.font='900 '+fs2+'px sans-serif';
+var main2='核心を突いた！！！';
+var tw3=ctx.measureText(main2).width;
+if(tw3>W*.94){fs2*=W*.94/tw3;ctx.font='900 '+fs2+'px sans-serif';}
+ctx.lineWidth=4;ctx.strokeStyle='rgba(60,15,0,.9)';
+ctx.strokeText(main2,cx,H*.13+fs*.78);
+ctx.fillStyle='#fff';ctx.fillText(main2,cx,H*.13+fs*.78);
+var sub='第'+cine.planetNo+'惑星 制覇　+'+fmt(cine.bonus)+'点　タイム+5秒';
+var sfs=Math.min(17,W*.045);
+ctx.font='800 '+sfs+'px sans-serif';
+var sw3=ctx.measureText(sub).width;
+if(sw3>W*.94){sfs*=W*.94/sw3;ctx.font='800 '+sfs+'px sans-serif';}
+ctx.fillStyle='#ffe9a8';
+ctx.fillText(sub,cx,Math.min(H-34,cy+Rend+44));
+}
+ctx.restore();
+}
+function draw(){
+ctx.setTransform(DPR,0,0,DPR,0,0);
+var sx=shake?(Math.random()-.5)*shake:0,sy=shake?(Math.random()-.5)*shake:0;
+ctx.save();ctx.translate(sx,sy);
+var frac=Math.max(0,Math.min(1,(maxRow+1)/rowsTotal));
+var li=layerAt(frac);
+var bg=ctx.createLinearGradient(0,0,0,H);
+var bgs=[['#1a2447','#2e1f14'],['#141b36','#1c2338'],['#181a33','#2a2118'],
+['#1d1226','#38160f'],['#101736','#1a1440'],['#160f24','#33150f']][li];
+bg.addColorStop(0,bgs[0]);bg.addColorStop(1,bgs[1]);
+ctx.fillStyle=bg;ctx.fillRect(-20,-20,W+40,H+40);
+// dust
+ctx.fillStyle='rgba(255,255,255,.35)';
+for(var i=0;i<36;i++){
+var dx=hash(i,7)*W,dy=((hash(i,13)*H+elapsed*14*(1+i%3))%H);
+ctx.fillRect(dx,dy,2,2);
+}
+var startRow=Math.max(-3,Math.floor(camY)-1);
+var endRow=Math.min(rowsTotal+2,Math.ceil(camY+H/cell)+1);
+for(var r=startRow;r<endRow;r++){
+var y=(r-camY)*cell;
+if(r<0){
+// sky + grass surface
+if(r===-1){
+ctx.fillStyle='#37b24d';ctx.fillRect(-20,y+cell-10,W+40,10);
+ctx.fillStyle='#2b8a3e';
+for(var gx=0;gx<W;gx+=14){ctx.beginPath();ctx.moveTo(gx,y+cell-10);ctx.lineTo(gx+4,y+cell-20);ctx.lineTo(gx+8,y+cell-10);ctx.fill();}
+ctx.fillStyle='#fff';ctx.font='900 13px sans-serif';ctx.textAlign='left';ctx.textBaseline='alphabetic';
+ctx.fillText('核心は下！↓',10,y+cell-26);
+}
+continue;
+}
+if(r>=rowsTotal){
+// the core chamber
+var cy2=y+cell*.4;
+var pulse=.8+.2*Math.sin(elapsed*4);
+var g=ctx.createRadialGradient(W/2,cy2,4,W/2,cy2,cell*2.4*pulse);
+g.addColorStop(0,'rgba(255,240,170,.95)');
+g.addColorStop(.35,'rgba(255,150,40,.75)');
+g.addColorStop(1,'rgba(255,80,20,0)');
+ctx.fillStyle=g;ctx.fillRect(0,y-cell,W,cell*3);
+ctx.fillStyle='#fff3c4';ctx.beginPath();ctx.arc(W/2,cy2,cell*.55*pulse,0,6.29);ctx.fill();
+ctx.fillStyle='#ff8a2f';ctx.beginPath();ctx.arc(W/2,cy2,cell*.38*pulse,0,6.29);ctx.fill();
+ctx.fillStyle='#7a2d00';ctx.font='900 '+Math.round(cell*.34)+'px sans-serif';
+ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('核心',W/2,cy2);
+continue;
+}
+for(var c=0;c<COLS;c++){
+var b=grid[r][c];
+if(b.alive)drawBlock(b,c*cell,y);
+else{
+ctx.fillStyle='rgba(0,0,0,.28)';
+rr(c*cell+1.5,y+1.5,cell-3,cell-3,7);ctx.fill();
+}
+}
+// depth marker every 10 rows
+if(r%10===0&&r>0){
+ctx.fillStyle='rgba(255,255,255,.75)';ctx.font='800 11px sans-serif';
+ctx.textAlign='left';ctx.textBaseline='top';
+ctx.fillText((r*ROW_M)+'m',5,y+3);
+}
+}
+drawDrill();
+// hint arrows: both halves of the nearest pair glint at the edge
+if(state==='play'){
+var nit2=nearestItem();
+if(nit2&&Math.abs(nit2.r-drill.r)<=14){
+pairAlive(nit2.pair).forEach(function(it){
+var iy=(it.r-camY+.5)*cell;
+if(iy>=0&&iy<=H)return;
+var dirA=iy<0?-1:1,ax=(it.c+.5)*cell,ay=(iy<0?22:H-22)+Math.sin(elapsed*7)*4*dirA;
+ctx.save();ctx.translate(ax,ay);
+ctx.fillStyle=ITEM_DEFS[it.itemType].color;
+ctx.shadowColor=ITEM_DEFS[it.itemType].color;ctx.shadowBlur=12;
+ctx.beginPath();ctx.moveTo(0,11*dirA);ctx.lineTo(-12,-7*dirA);ctx.lineTo(12,-7*dirA);ctx.closePath();ctx.fill();
+ctx.shadowBlur=0;ctx.fillStyle='#fff3c4';
+ctx.font='900 14px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+ctx.fillText('✦',0,-18*dirA);
+ctx.restore();
+});
+}
+}
+// particles
+particles.forEach(function(p){
+ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot);
+ctx.globalAlpha=Math.max(0,1-p.t/p.life);
+ctx.fillStyle=p.color;ctx.fillRect(-p.size/2,-p.size/2,p.size,p.size*.7);
+ctx.restore();
+});
+ctx.globalAlpha=1;
+confetti.forEach(function(p){
+ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot);
+ctx.fillStyle=p.color;ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h);
+ctx.restore();
+});
+// score pops
+ctx.textAlign='center';ctx.textBaseline='middle';
+pops.forEach(function(p){
+var a=Math.max(0,1-p.t/p.life);
+ctx.globalAlpha=a;
+ctx.font='900 '+p.size+'px sans-serif';
+ctx.lineWidth=4;ctx.strokeStyle='rgba(20,10,0,.75)';
+ctx.strokeText(p.txt,p.x,p.y);
+ctx.fillStyle=p.color;ctx.fillText(p.txt,p.x,p.y);
+});
+ctx.globalAlpha=1;
+// chain text — always fits screen width
+if(chainText){
+var ct=chainText,scale=1+Math.max(0,.5-ct.t)*1.1;
+var fs=Math.min(64,W*.16)*scale;
+ctx.font='900 '+fs+'px sans-serif';
+var tw=ctx.measureText(ct.txt).width;
+if(tw>W*.92){fs*=W*.92/tw;ctx.font='900 '+fs+'px sans-serif';}
+var alpha=ct.t>ct.life-.3?Math.max(0,(ct.life-ct.t)/.3):1;
+ctx.globalAlpha=alpha;
+ctx.lineWidth=Math.max(4,fs*.12);ctx.strokeStyle='rgba(90,20,0,.9)';
+var colr=ct.n>=20?'#ff5da2':ct.n>=12?'#ffb03a':'#ffe74d';
+ctx.shadowColor=colr;ctx.shadowBlur=24;
+ctx.strokeText(ct.txt,W/2,H*.3);
+ctx.fillStyle=colr;ctx.fillText(ct.txt,W/2,H*.3);
+ctx.shadowBlur=0;ctx.globalAlpha=1;
+}
+if(banner){
+var bt=banner;
+var bfs=Math.min(34,W*.085);
+ctx.font='900 '+bfs+'px sans-serif';
+var bw=ctx.measureText(bt.txt).width;
+if(bw>W*.92){bfs*=W*.92/bw;ctx.font='900 '+bfs+'px sans-serif';bw=ctx.measureText(bt.txt).width;}
+var ba=bt.t>bt.life-.35?Math.max(0,(bt.life-bt.t)/.35):Math.min(1,bt.t*6);
+ctx.globalAlpha=ba;
+ctx.fillStyle='rgba(5,8,22,.72)';
+rr(W/2-bw/2-16,H*.16-bfs*.85,bw+32,bfs*1.7,14);ctx.fill();
+ctx.lineWidth=3;ctx.strokeStyle='rgba(20,10,0,.8)';
+ctx.strokeText(bt.txt,W/2,H*.16);
+ctx.fillStyle=bt.color;ctx.fillText(bt.txt,W/2,H*.16);
+ctx.globalAlpha=1;
+}
+// big achievement text
+if(bigText){
+var bt2=bigText;
+var inT=Math.min(1,bt2.t/.18),outT=bt2.t>bt2.life-.3?Math.max(0,(bt2.life-bt2.t)/.3):1;
+var bscale=.6+.4*(1-Math.pow(1-inT,3));
+var bfs2=Math.min(52,W*.13)*bscale;
+ctx.font='900 '+bfs2+'px sans-serif';
+var btw=ctx.measureText(bt2.txt).width;
+if(btw>W*.94){bfs2*=W*.94/btw;ctx.font='900 '+bfs2+'px sans-serif';}
+ctx.globalAlpha=outT;
+ctx.fillStyle='rgba(5,8,22,.55)';
+rr(8,H*.36-bfs2*.95,W-16,bfs2*2.15,16);ctx.fill();
+ctx.shadowColor=bt2.color;ctx.shadowBlur=26;
+ctx.lineWidth=Math.max(4,bfs2*.11);ctx.strokeStyle='rgba(60,15,0,.9)';
+ctx.strokeText(bt2.txt,W/2,H*.36);
+ctx.fillStyle=bt2.color;ctx.fillText(bt2.txt,W/2,H*.36);
+ctx.shadowBlur=0;
+if(bt2.sub){
+var sfs=Math.min(17,W*.045);
+ctx.font='800 '+sfs+'px sans-serif';
+var sw2=ctx.measureText(bt2.sub).width;
+if(sw2>W*.92){sfs*=W*.92/sw2;ctx.font='800 '+sfs+'px sans-serif';}
+ctx.fillStyle='#fff';ctx.fillText(bt2.sub,W/2,H*.36+bfs2*.85);
+}
+ctx.globalAlpha=1;
+}
+ctx.restore();
+// heat vignette as the core nears
+var heatFrac=Math.max(0,Math.min(1,(maxRow+1)/rowsTotal));
+if(state==='play'&&heatFrac>.6){
+var heat=(heatFrac-.6)/.4;
+var pulse2=.75+.25*Math.sin(elapsed*(4+heat*7));
+var vg=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.32,W/2,H/2,Math.max(W,H)*.72);
+vg.addColorStop(0,'rgba(255,60,10,0)');
+vg.addColorStop(1,'rgba(255,45,5,'+(.42*heat*pulse2)+')');
+ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);
+}
+if(flash>0){ctx.fillStyle='rgba(255,230,160,'+(flash*.55)+')';ctx.fillRect(0,0,W,H);}
+// whole-planet core-pierce shot sits on top of the digging scene
+if(cine){
+drawCine();
+confetti.forEach(function(p){
+ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot);
+ctx.fillStyle=p.color;ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h);
+ctx.restore();
+});
+}
+}
+
+/* ---------------- loop ---------------- */
+var lastTs=performance.now();
+function loop(ts){
+requestAnimationFrame(loop);
+var dt=Math.min(.05,(ts-lastTs)/1000);lastTs=ts;
+if(slowT>0){slowT-=dt;if(slowT<=0)slowmo=1;}
+if(cine)cine.t+=dt;
+var gdt=dt*slowmo;
+elapsed+=gdt;
+if(state==='play'){
+timeLeft-=dt;
+var sec=Math.ceil(timeLeft);
+if(sec!==lastTickSec){lastTickSec=sec;if(sec<=5&&sec>0)kin(2,true);updateHUD();}
+if(timeLeft<=0){timeLeft=0;updateHUD();endGame();}
+}
+// long-press: while the finger is down, keep digging toward it
+if(pointerDown&&state!=='end')tryDig(false);
+// pending breaks
+for(var i=pending.length-1;i>=0;i--){
+if(elapsed>=pending[i].at){
+var p=pending.splice(i,1)[0];
+applyBreak(p.b,p.chain,p.dmg);
+}
+}
+// drill follow
+var follow=14+stats.speed*3+(drillLv-1)*1;
+drill.x+=(drill.tx-drill.x)*Math.min(1,gdt*follow);
+drill.y+=(drill.ty-drill.y)*Math.min(1,gdt*follow);
+var targetCam=Math.max(-2.2,drill.y-3.2);
+camY+=(targetCam-camY)*Math.min(1,gdt*5);
+shake*=Math.pow(.001,gdt);if(shake<.1)shake=0;
+flash=Math.max(0,flash-dt*1.8);
+if(moleT>0)moleT-=dt;
+if(chainText){chainText.t+=dt;if(chainText.t>chainText.life)chainText=null;}
+if(banner){banner.t+=dt;if(banner.t>banner.life)banner=null;}
+if(!bigText&&bigQueue.length)bigText=bigQueue.shift();
+if(bigText){bigText.t+=dt;if(bigText.t>bigText.life)bigText=null;}
+if(state==='play'){
+var cit=nearestItem();
+if(cit&&Math.abs(cit.r-drill.r)<=8){
+if(hintedItem!==cit){hintedItem=cit;kin(16,true);sayMole('2択アイテムが近いモグ！欲しい方を選ぶモグ！');}
+}else if(hintedItem&&(!cit||Math.abs(hintedItem.r-drill.r)>12))hintedItem=null;
+var hf=Math.max(0,Math.min(1,(maxRow+1)/rowsTotal));
+if(hf>.62){
+heartT-=dt;
+if(heartT<=0){var hi=(hf-.62)/.38;heartbeat(.4+.6*hi);heartT=.95-.5*hi;}
+}
+}
+particles=particles.filter(function(p){
+p.t+=gdt;p.x+=p.vx*gdt;p.y+=p.vy*gdt;p.vy+=p.g*gdt;p.rot+=p.vr*gdt;
+return p.t<p.life;
+});
+confetti=confetti.filter(function(p){
+p.t+=dt;p.x+=p.vx*dt+Math.sin(elapsed*6+p.rot)*30*dt;p.y+=p.vy*dt;p.rot+=p.vr*dt;
+return p.t<p.life&&p.y<H+30;
+});
+pops=pops.filter(function(p){p.t+=dt;p.y+=p.vy*dt;p.vy*=.92;return p.t<p.life;});
+draw();
+}
+reset();
+requestAnimationFrame(loop);
+})();
+</script>
+<section class="seo-desc" aria-label="ゲーム紹介">
+<h2>核心を突け！コア掘りについて</h2>
+<p>「核心を突け！コア掘り」は、モグラドリルで惑星の地層を掘り砕き、中心の核心を目指す60秒の無料ブラウザゲームです。スマホのブラウザですぐ遊べて、インストールは不要です。画面を長押しすると連続で掘り続け、指を動かすと掘る方向が変わります。土、岩盤、化石、マグマ、宝石の層を突破するほど硬くなり、核心に近づくほど画面が熱く光って心音が速くなります。</p>
+<h3>遊び方</h3>
+<ul>
+<li>長押しで連続掘り。指を動かすと掘る方向が追従する</li>
+<li>斜めには掘れない。横へ進むにも掘り進む必要がある</li>
+<li>強化アイテムは同じ深さの左右に2択で並ぶ。片方を取るともう片方は崩れて消える</li>
+<li>FEVERゲージが満タンになると巨大ドリルで一気に掘り進める</li>
+</ul>
+<h3>強化と核心</h3>
+<p>強化アイテムは刃、エンジン、レンズ、タンク、磁石、ブーツの6種類で、それぞれ掘削パワー、掘削速度、連鎖範囲、FEVERの溜まりやすさ、宝石ボーナス、巻き込み範囲が上がります。どのアイテムを取るかでドリルの育ち方が変わり、終盤は爆速で岩盤をなぎ倒せます。核心に到達するとカメラが引いて惑星全体が見え、ドリルがズゴンと中心を貫いて次の惑星へ進みます。プレイは自動で録画され、結果画面から動画でシェアできます。</p>
+<h3>ほかのゲーム</h3>
+<p><a href="https://tsukushigame.com/castle/">城攻め投石</a>／<a href="https://tsukushigame.com/parry/">ジャスト・パリィ！</a>／<a href="https://tsukushigame.com/pinball/">キュイン・ピンボールフィーバー</a>／<a href="https://tsukushigame.com/">つくしゲーム トップ</a></p>
+</section>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "5cd1abeb64fa4990a39903d5bd7a2610"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>
