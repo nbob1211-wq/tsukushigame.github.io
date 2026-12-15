@@ -213,6 +213,12 @@
   }
   #resultReason[hidden]{ display:none; }
   #resultReason small{ display:block; font-size:10.5px; font-weight:700; color:var(--ink-soft); margin-top:1px; line-height:1.35; }
+
+/* 磨き上げ: 動画シェア（ゴールド） */
+#polVideoBtn{background:linear-gradient(180deg,#ffe27a,#f5b921) !important;color:#241a02 !important;border-color:#d99a06 !important;box-shadow:0 5px 0 #b57e04 !important;font-weight:900}
+#polVideoBtn[hidden]{display:none !important}
+
+#startOverlay .howto-lines{margin:0 0 12px;font-size:12.5px;line-height:1.6;color:var(--ink-soft)}
 </style>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4277262427491860" crossorigin="anonymous"></script>
 </head>
@@ -247,6 +253,7 @@
       <div class="card">
         <h1 id="startTitle">📄 デスクタワー</h1>
         <p class="sub" id="startSub">オフィス用品を物理で積むだけの、平和（？）なゲーム</p>
+        <p class="howto-lines">ドラッグで位置を決めて、離して落とす。<br>ピタッ連続と神収納で高さを伸ばそう。</p>
         <button class="big-btn" id="startBtn" type="button">▶ 積み始める</button>
       </div>
     </div>
@@ -267,6 +274,7 @@
         <button class="big-btn" id="retryBtn" type="button">もう一度積む</button>
         <button class="plain-btn" id="titleBtn" type="button">タイトルに戻る</button>
         <a class="ghost-btn" id="shareBtn" href="#" target="_blank" rel="noopener">𝕏 で結果をポスト</a>
+        <button class="ghost-btn" id="polVideoBtn" type="button" hidden style="display:none">🎬 積み上げ動画をシェア</button>
         <a class="ghost-btn" href="/" style="text-decoration:none">← ポータルに戻る</a>
         <button class="plain-btn" id="closeResultBtn" type="button">崩れたタワーを見てみる</button>
       </div>
@@ -504,7 +512,7 @@
     o.type = type || 'sine'; o.frequency.setValueAtTime(freq, t);
     if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
     g.gain.setValueAtTime(vol || 0.12, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-    o.connect(g); g.connect(audioCtx.destination); o.start(t); o.stop(t + dur);
+    o.connect(g); g.connect(audioCtx.destination); if (typeof polRecDest !== 'undefined' && polRecDest){ try{ g.connect(polRecDest); }catch(e){} } o.start(t); o.stop(t + dur);
   }
   function noiseBurst(dur, freq, vol){
     if (muted || !audioCtx) return;
@@ -514,7 +522,7 @@
     const src = audioCtx.createBufferSource(); src.buffer = buf;
     const f = audioCtx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = freq || 800;
     const g = audioCtx.createGain(); g.gain.value = vol || 0.15;
-    src.connect(f); f.connect(g); g.connect(audioCtx.destination); src.start(t);
+    src.connect(f); f.connect(g); g.connect(audioCtx.destination); if (typeof polRecDest !== 'undefined' && polRecDest){ try{ g.connect(polRecDest); }catch(e){} } src.start(t);
   }
   const sfx = {
     drop(){ tone(300, .07, 'triangle', .06, 180); },
@@ -548,6 +556,165 @@
     bonus(){ [523,659,784].forEach((f,i) => setTimeout(() => tone(f, .14, 'triangle', .09), i * 80)); },
     over(){ tone(392, .25, 'sawtooth', .07, 380); setTimeout(() => tone(311, .3, 'sawtooth', .07, 300), 200); setTimeout(() => tone(233, .5, 'sawtooth', .07, 160), 420); },
   };
+
+  /* ===== 磨き上げ: ハイライト動画シェア＋金属ベル（1568Hz起点・+2半音） ===== */
+  var polRecDest=null, polRecFile=null, polRecorder=null, polRecChunks=[], polRecMime='';
+  var polRecStopTimer=0, polRecMaxTimer=0, polRecRaf=0, polRecGen=0, polRecStopAt=0;
+  var polRecPending=false, polRecPendingMs=30000;
+  var polRecCanvas=document.createElement('canvas'); var polRecCtx=null;
+  try{ polRecCtx=polRecCanvas.getContext('2d'); }catch(e){}
+  function polShareUrl(s){ return 'https://tsukushigame.com/desk/?score='+Math.max(0,Math.floor(s||0)); }
+  function polEnsureAudio(){ ensureAudio(); return audioCtx; }
+  function polBell(step){
+    try{
+      if(muted) return;
+      var ac=polEnsureAudio(); if(!ac) return;
+      var st=Math.max(0,step||0);
+      var semi=Math.min(36,st*2);
+      var f=1568*Math.pow(2,semi/12);
+      var dur=0.55+0.65*Math.min(1,st/12);
+      var t=ac.currentTime;
+      [[1,0.10],[2.76,0.045],[5.4,0.028]].forEach(function(h){
+        var fr=Math.min(f*h[0],14000);
+        var o=ac.createOscillator(), g=ac.createGain();
+        o.type='sine'; o.frequency.setValueAtTime(fr,t);
+        o.frequency.exponentialRampToValueAtTime(fr*1.06,t+0.04);
+        g.gain.setValueAtTime(h[1],t);
+        g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+        o.connect(g); g.connect(ac.destination);
+        if(polRecDest){ try{ g.connect(polRecDest); }catch(e){} }
+        o.start(t); o.stop(t+dur+0.05);
+      });
+    }catch(e){}
+  }
+  function polVideoText(){ var cm=totalCm(); return 'デスクタワーで'+cm+'cm積んだ！見せ場の瞬間 #デスクタワー #つくしゲーム '+polShareUrl(cm); }
+  function polRecLabel(){ try{ return totalCm()+'cm'; }catch(e){ return ''; } }
+  function polRecSupported(){ return !!(window.MediaRecorder && polRecCtx && polRecCanvas.captureStream); }
+  function polPickMime(){
+    var cands=['video/mp4','video/webm;codecs=vp9,opus','video/webm'];
+    for(var i=0;i<cands.length;i++){
+      try{ if(!MediaRecorder.isTypeSupported || MediaRecorder.isTypeSupported(cands[i])) return cands[i]; }catch(e){}
+    }
+    return '';
+  }
+  function polUpdateVideoBtn(){
+    var b=document.getElementById('polVideoBtn'); if(!b) return;
+    var show=false;
+    if(polRecFile && navigator.canShare){
+      try{ show=!!navigator.canShare({files:[polRecFile]}); }catch(e){ show=false; }
+    }
+    b.hidden=!show; b.style.display=show?'':'none';
+  }
+  function polDrawRecFrame(){
+    if(!polRecCtx) return;
+    var src=document.getElementById('game'); if(!src) return;
+    try{
+      var W=polRecCanvas.width, H=polRecCanvas.height;
+      polRecCtx.fillStyle='#14100c'; polRecCtx.fillRect(0,0,W,H);
+      polRecCtx.drawImage(src,0,0,W,H);
+      var band=Math.max(40,Math.round(H*0.07));
+      polRecCtx.fillStyle='rgba(10,8,6,0.72)'; polRecCtx.fillRect(0,0,W,band);
+      var px=Math.max(16,Math.round(W*0.04));
+      polRecCtx.textBaseline='middle';
+      polRecCtx.textAlign='left'; polRecCtx.fillStyle='#ffffff';
+      polRecCtx.font='900 '+px+'px sans-serif';
+      polRecCtx.fillText('デスクタワー',Math.round(W*0.035),band/2);
+      polRecCtx.textAlign='right'; polRecCtx.fillStyle='#ffd23f';
+      polRecCtx.font='800 '+px+'px sans-serif';
+      polRecCtx.fillText(polRecLabel(),W-Math.round(W*0.035),band/2);
+    }catch(e){}
+  }
+  function polRecLoop(){
+    if(!polRecorder) return;
+    polDrawRecFrame();
+    polRecRaf=requestAnimationFrame(polRecLoop);
+  }
+  function polStartRec(maxMs){
+    try{
+      if(!polRecSupported() || polRecorder) return;
+      var src=document.getElementById('game');
+      if(!src || !src.width || !src.height) return;
+      var mime=polPickMime(); if(!mime) return;
+      var scale=Math.min(1,720/src.width,960/src.height);
+      polRecCanvas.width=Math.max(2,Math.round(src.width*scale/2)*2);
+      polRecCanvas.height=Math.max(2,Math.round(src.height*scale/2)*2);
+      var stream=polRecCanvas.captureStream(30);
+      var ac=polEnsureAudio();
+      if(ac){
+        try{
+          if(!polRecDest || polRecDest.context!==ac) polRecDest=ac.createMediaStreamDestination();
+          polRecDest.stream.getAudioTracks().forEach(function(tr){ stream.addTrack(tr); });
+        }catch(e){}
+      }
+      polDrawRecFrame();
+      var rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:2000000,audioBitsPerSecond:128000});
+      var gen=++polRecGen;
+      polRecChunks=[]; polRecMime=mime; polRecStopAt=0;
+      rec.ondataavailable=function(e){ if(e.data && e.data.size) polRecChunks.push(e.data); };
+      rec.onstop=function(){
+        if(gen!==polRecGen) return;
+        polRecorder=null; polRecStopAt=0;
+        cancelAnimationFrame(polRecRaf);
+        clearTimeout(polRecStopTimer); clearTimeout(polRecMaxTimer);
+        try{
+          if(polRecChunks.length){
+            var base=polRecMime.split(';')[0];
+            var blob=new Blob(polRecChunks,{type:base});
+            if(blob.size>0){
+              var ext=base.indexOf('mp4')>=0?'mp4':'webm';
+              polRecFile=new File([blob],'desk-highlight.'+ext,{type:base});
+            }
+          }
+        }catch(e){}
+        polRecChunks=[];
+        polUpdateVideoBtn();
+        if(polRecPending){ polRecPending=false; polStartRec(polRecPendingMs); }
+      };
+      rec.onerror=function(){ try{ rec.stop(); }catch(e){} };
+      polRecorder=rec;
+      rec.start(250);
+      polRecLoop();
+      clearTimeout(polRecMaxTimer);
+      polRecMaxTimer=setTimeout(function(){ polStopRec(0,true); },maxMs||30000);
+    }catch(e){ polRecorder=null; }
+  }
+  function polStopRec(delayMs,force){
+    if(!polRecorder){ polUpdateVideoBtn(); return; }
+    var at=Date.now()+(delayMs||0);
+    if(!force && polRecStopAt>Date.now() && polRecStopAt>=at) return;
+    polRecStopAt=at;
+    clearTimeout(polRecStopTimer);
+    if(delayMs>0){
+      polRecStopTimer=setTimeout(function(){ polStopRec(0,true); },delayMs);
+      return;
+    }
+    clearTimeout(polRecMaxTimer);
+    try{ if(polRecorder.state!=='inactive') polRecorder.stop(); }catch(e){ polRecorder=null; }
+  }
+  function polDiscardRec(){
+    polRecGen++; polRecPending=false; polRecFile=null; polRecStopAt=0;
+    clearTimeout(polRecStopTimer); clearTimeout(polRecMaxTimer);
+    cancelAnimationFrame(polRecRaf);
+    if(polRecorder){
+      var r=polRecorder; polRecorder=null;
+      r.onstop=null; r.ondataavailable=null; r.onerror=null;
+      try{ if(r.state!=='inactive') r.stop(); }catch(e){}
+    }
+    polUpdateVideoBtn();
+  }
+  (function(){
+    var b=document.getElementById('polVideoBtn');
+    if(b) b.addEventListener('click',function(){
+      if(!polRecFile || !navigator.share) return;
+      try{
+        var p=navigator.share({files:[polRecFile],text:polVideoText()});
+        if(p && p.catch) p.catch(function(){});
+      }catch(e){}
+    });
+    document.addEventListener('visibilitychange',function(){
+      if(document.hidden) polStopRec(0,true);
+    });
+  })();
 
   /* ================= 状態 ================= */
   let state = 'ready';           // ready | playing | over
@@ -936,6 +1103,7 @@
     bodies.push(body);
     if (type === 'cat'){ cats.set(body.id, { restMs: 0, awarded: false }); sfx.cat(); addFloat(cur.x, SPAWN_Y + 46, isG() ? '🐱 看板猫が来た！' : '🐱 猫が来た！', '#e2703a'); }
     dropCount++;
+    if (dropCount === 6){ polStartRec(30000); polStopRec(20000); }
     sfx.drop();
     cur = null;
     $('rotateBtn').disabled = true;
@@ -994,6 +1162,7 @@
     setBanner(windLevel.warnBanner, 'sigh');
     sfx.warn();
     if (windLevel.lv >= 4) setTimeout(() => { if (windPhase === 'warn') sfx.warn(); }, 700);
+    if (windLevel.lv >= 3){ polStartRec(30000); polStopRec(9000); }
   }
   function startWindBlow(){
     if (!windLevel) windLevel = WIND_LEVELS[3];
@@ -1108,6 +1277,8 @@
     lastPitaTier = tier; pitaTierCounts[tier]++;
     lastSettleFxAt = now; settleFxCount++;
     sfx.snap(pitaCombo - 1, tier);
+    polBell(pitaCombo - 1 + (tier >= 3 ? 4 : 0));
+    if (pitaCombo >= 2 || tier >= 3){ polStartRec(30000); polStopRec(9000); }
     if (tier >= 3){
       // 神収納だけの特別演出：通常のピタッとは格差を付ける
       // ・巨大ゴールド文字のせり出し（drawScene の kamiFx 描画）
@@ -1508,6 +1679,7 @@
   }
   function gameOver(fallen){
     if (state !== 'playing') return;
+    polStopRec(900,true);
     state = 'over'; setBanner('', ''); sfx.over(); shake = 10;
     failReason = judgeFailReason(fallen);
     const cm = totalCm(), title = titleFor(cm);
@@ -1536,7 +1708,7 @@
     const text = isG()
       ? 'デスクタワー・餃子モードで' + cm + 'cm積んだ！🥟 #デスクタワー #つくしゲーム'
       : 'デスクタワーで' + cm + 'cm積んだ！📄 #デスクタワー #つくしゲーム';
-    $('shareBtn').href = 'https://x.com/intent/post?text=' + encodeURIComponent(text) + '&url=' + encodeURIComponent('https://tsukushigame.com/desk/');
+    $('shareBtn').href = 'https://x.com/intent/post?text=' + encodeURIComponent(text + ' ' + polShareUrl(cm));
     setTimeout(() => { $('viewBar').hidden = true; $('resultOverlay').hidden = false; }, 650);
   }
   function resetWorld(){
@@ -1556,6 +1728,7 @@
     lastWindAt = 0; failReason = null;
   }
   function startGame(){
+    polDiscardRec();
     ensureAudio();
     if (!engine && !initPhysics()){
       setComment('物理エンジンの読み込みに失敗しました。再読み込みしてください。', true);
@@ -1572,6 +1745,7 @@
     updateHud(true);
   }
   function goTitle(){
+    polDiscardRec();
     resetWorld();
     state = 'ready';
     setBanner('', '');
