@@ -411,6 +411,22 @@
         border-color: rgba(255, 246, 227, 0.55);
         background: rgba(46, 29, 13, 0.6);
       }
+      #result-btns .btn.video-share {
+        background: linear-gradient(180deg, #ffe27a, #f7b733);
+        color: #4a3200;
+        box-shadow: 0 4px 0 #c98a12, 0 8px 18px rgba(247,183,51,0.4);
+      }
+      #result-btns .btn.video-share[hidden] { display: none; }
+      #rec-badge {
+        position: absolute; top: calc(env(safe-area-inset-top, 0px) + 64px); left: 12px; z-index: 6;
+        display: inline-flex; align-items: center; gap: 6px;
+        background: rgba(29,17,8,0.72); color: #fff;
+        font-size: 12px; font-weight: 800; letter-spacing: 0.08em;
+        padding: 5px 10px; border-radius: 999px; pointer-events: none;
+      }
+      #rec-badge[hidden] { display: none; }
+      #rec-badge .rec-dot { width: 9px; height: 9px; border-radius: 50%; background: #ff3b30; animation: recBlink 1.1s ease-in-out infinite; }
+      @keyframes recBlink { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
       #result-btns .btn.primary {
         background: var(--accent);
         border-color: var(--accent);
@@ -530,6 +546,8 @@
         </button>
       </div>
 
+      <div id="rec-badge" hidden><span class="rec-dot"></span>REC</div>
+
       <div id="gauge-wrap" aria-hidden="true">
         <div id="gauge-top">
           <span id="just-label">JUST 22〜42</span>
@@ -563,6 +581,7 @@
         </div>
         <div id="result-btns">
           <button class="btn primary" id="retry-btn" type="button">もう一度あそぶ</button>
+          <button class="btn video-share" id="video-btn" type="button" hidden>見せ場動画をシェア</button>
           <div class="btn-row">
             <button class="btn" id="share-btn" type="button">シェアする</button>
             <button class="btn" id="copy-btn" type="button">LINE文コピー</button>
@@ -1089,6 +1108,7 @@
         if (!REDUCED) { hitstop = combo >= 10 ? 0.08 + Math.random() * 0.02 : 0.06; shake = Math.max(shake, 6); }
         popup('JUST！', wx + th / 2, floorY - wh - 26, '#2ecc71', '#0b3d20', 32);
         sfxJust(combo);
+        if (combo >= 5) startRec(combo);
         noteBroken();
         addScoreWithTitleCheck();
         milestoneCheck(brokenMat);
@@ -1173,6 +1193,7 @@
       }
       function gameOver() {
         state = 'over';
+        stopRec(false);
         charging = false;
         stopChargeSound();
         chargeVal = 0;
@@ -1283,6 +1304,7 @@
         }, 800);
       }
       function resetGame() {
+        discardRec();
         score = 0; lives = 3; combo = 0;
         maxCombo = 0; justCount = 0;
         brakeT = 0; fistFall = 0;
@@ -1419,6 +1441,163 @@
         } else {
           legacyCopy();
         }
+      });
+
+
+      /* ================= 見せ場動画録画 =================
+         JUSTコンボ5以上で自動録画し、コンボが切れて2秒後（または結果画面）で停止。
+         ゲームcanvasをオフスクリーンへ合成し、音はマスター出力から分岐する。
+         失敗はすべて握りつぶし、ゲーム進行には影響させない。 */
+      var recCanvas = document.createElement('canvas');
+      recCanvas.width = 540; recCanvas.height = 960;
+      var recCtx = null;
+      try { recCtx = recCanvas.getContext('2d'); } catch (e) { recCtx = null; }
+      var recRecorder = null, recChunks = [], recMime = '', recFile = null;
+      var recPeak = -1, recCurPeak = 0, recAudioDest = null, recStopTimer = 0, recDiscard = false, recStopSoon = false;
+      var recBadgeEl = document.getElementById('rec-badge');
+      var videoBtnEl = document.getElementById('video-btn');
+      function recSupported() {
+        return !!(window.MediaRecorder && recCanvas.captureStream && recCtx);
+      }
+      function pickRecMime() {
+        var cands = ['video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'];
+        for (var i = 0; i < cands.length; i++) {
+          try {
+            if (!MediaRecorder.isTypeSupported || MediaRecorder.isTypeSupported(cands[i])) return cands[i];
+          } catch (e) {}
+        }
+        return '';
+      }
+      function updateRecBtn() {
+        var show = false;
+        if (recFile && navigator.canShare) {
+          try { show = !!navigator.canShare({ files: [recFile] }); } catch (e) { show = false; }
+        }
+        videoBtnEl.hidden = !show;
+      }
+      function cleanupRecAudio() {
+        if (recAudioDest) {
+          try { if (master) master.disconnect(recAudioDest); } catch (e) {}
+          recAudioDest = null;
+        }
+      }
+      function drawRecFrame() {
+        if (!recCtx || !canvas.width || !canvas.height) return;
+        try {
+          var scale = Math.max(540 / canvas.width, 960 / canvas.height);
+          var dw = canvas.width * scale, dh = canvas.height * scale;
+          recCtx.drawImage(canvas, (540 - dw) / 2, (960 - dh) / 2, dw, dh);
+          var top = recCtx.createLinearGradient(0, 0, 0, 110);
+          top.addColorStop(0, 'rgba(29,17,8,0.72)'); top.addColorStop(1, 'rgba(29,17,8,0)');
+          recCtx.fillStyle = top; recCtx.fillRect(0, 0, 540, 110);
+          recCtx.textAlign = 'left'; recCtx.textBaseline = 'alphabetic';
+          recCtx.fillStyle = '#ffe9c4'; recCtx.font = '700 17px sans-serif';
+          recCtx.fillText('ぶち抜いた壁', 22, 34);
+          recCtx.fillStyle = '#ffffff'; recCtx.font = '900 42px sans-serif';
+          recCtx.fillText(score + '枚', 22, 80);
+          recCtx.textAlign = 'right';
+          if (combo >= 3) {
+            recCtx.fillStyle = '#ffb35c'; recCtx.font = '900 38px sans-serif';
+            recCtx.fillText(combo + 'コンボ！', 518, 62);
+          }
+          recCtx.font = '800 19px sans-serif';
+          recCtx.shadowColor = 'rgba(0,0,0,.7)'; recCtx.shadowBlur = 6;
+          recCtx.fillStyle = 'rgba(255,255,255,.95)';
+          recCtx.fillText('ぶち抜けパンチ', 518, 938);
+          recCtx.shadowBlur = 0;
+        } catch (e) {}
+      }
+      function finalizeRec(rec, stream) {
+        var wasDiscard = recDiscard; recDiscard = false;
+        if (recRecorder === rec) recRecorder = null;
+        cleanupRecAudio();
+        try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
+        recBadgeEl.hidden = true;
+        if (!wasDiscard && recChunks.length && recCurPeak >= recPeak) {
+          try {
+            var base = recMime.split(';')[0];
+            var blob = new Blob(recChunks, { type: base });
+            if (blob.size > 0) {
+              var ext = base.indexOf('mp4') >= 0 ? 'mp4' : 'webm';
+              recFile = new File([blob], 'punch-just.' + ext, { type: base });
+              recPeak = recCurPeak;
+            }
+          } catch (e) {}
+        }
+        recChunks = [];
+        updateRecBtn();
+      }
+      function beginRec() {
+        try {
+          var mime = pickRecMime();
+          if (!mime) return;
+          drawRecFrame();
+          var stream = recCanvas.captureStream(30);
+          var tracks = stream.getVideoTracks().slice();
+          recAudioDest = null;
+          if (AC && master) {
+            try {
+              if (AC.state === 'suspended') AC.resume();
+              recAudioDest = AC.createMediaStreamDestination();
+              master.connect(recAudioDest);
+              recAudioDest.stream.getAudioTracks().forEach(function (t) { tracks.push(t); });
+            } catch (e) { cleanupRecAudio(); }
+          }
+          var combined = new MediaStream(tracks);
+          recChunks = []; recMime = mime; recDiscard = false;
+          var rec = new MediaRecorder(combined, {
+            mimeType: mime, videoBitsPerSecond: 2500000, audioBitsPerSecond: 128000
+          });
+          recRecorder = rec;
+          rec.ondataavailable = function (e) { if (e.data && e.data.size) recChunks.push(e.data); };
+          rec.onstop = function () { finalizeRec(rec, combined); };
+          rec.onerror = function () { try { rec.stop(); } catch (e) {} };
+          rec.start(250);
+          recBadgeEl.hidden = false;
+          clearTimeout(recStopTimer);
+          recStopTimer = setTimeout(function () { stopRec(false); }, 30000);
+        } catch (e) {
+          recRecorder = null; cleanupRecAudio(); recBadgeEl.hidden = true;
+        }
+      }
+      function startRec(peak) {
+        try {
+          if (!recSupported()) return;
+          if (peak > recCurPeak || !recRecorder) recCurPeak = Math.max(recRecorder ? recCurPeak : 0, peak);
+          if (recRecorder) { if (recStopSoon) { clearTimeout(recStopTimer); recStopTimer = 0; recStopSoon = false; } return; }
+          beginRec();
+        } catch (e) {}
+      }
+      function scheduleRecStop(ms) {
+        if (!recRecorder || recStopSoon) return;
+        recStopSoon = true;
+        clearTimeout(recStopTimer);
+        recStopTimer = setTimeout(function () { recStopTimer = 0; recStopSoon = false; stopRec(false); }, Math.max(0, ms));
+      }
+      function stopRec(discard) {
+        clearTimeout(recStopTimer); recStopTimer = 0; recStopSoon = false;
+        if (discard) recDiscard = true;
+        if (recRecorder && recRecorder.state !== 'inactive') {
+          try { recRecorder.stop(); }
+          catch (e) { recRecorder = null; cleanupRecAudio(); }
+        }
+        recBadgeEl.hidden = true;
+      }
+      function discardRec() {
+        recFile = null; recPeak = -1; recCurPeak = 0;
+        stopRec(true);
+        updateRecBtn();
+      }
+      videoBtnEl.addEventListener('click', function () {
+        if (!recFile || !navigator.share) return;
+        var reach = '';
+        if (score >= 40) reach = '岩の壁まで到達！';
+        else if (score >= 30) reach = '鉄の壁まで到達！';
+        var text = '壁を' + score + '枚ぶち抜いた！' + reach + '称号は' + titleFor(score) + '。あなたは何枚いける？ #ぶち抜けパンチ #つくしゲーム\n' + shareUrlFor(score);
+        try {
+          var pr = navigator.share({ files: [recFile], text: text });
+          if (pr && pr.catch) pr.catch(function () {});
+        } catch (e) {}
       });
 
       /* ================= Input ================= */
@@ -1920,7 +2099,8 @@
       }
       function drawSign() {
         var bw = Math.min(W * 0.82, 330);
-        var bh = friendScore !== null ? 94 : 64;
+        var showRecNote = recSupported();
+        var bh = (friendScore !== null ? 94 : 64) + (showRecNote ? 24 : 0);
         var bx = (W - bw) / 2;
         var by = H * 0.16;
         ctx.strokeStyle = 'rgba(90,55,20,0.8)';
@@ -1951,6 +2131,11 @@
           ctx.fillStyle = '#ffd34d';
           ctx.font = '800 17px "M PLUS Rounded 1c", sans-serif';
           ctx.fillText('友達は' + friendScore + '枚！超えられる？', W / 2, by + 72);
+        }
+        if (showRecNote) {
+          ctx.fillStyle = 'rgba(255,243,214,0.88)';
+          ctx.font = '700 12.5px "M PLUS Rounded 1c", sans-serif';
+          ctx.fillText('JUSTコンボは自動録画・動画シェアできるよ', W / 2, by + bh - 15);
         }
       }
       function drawBounceHint() {
@@ -2166,6 +2351,10 @@
         }
         update(dt);
         render();
+        if (recRecorder) {
+          drawRecFrame();
+          if (state === 'play' && combo === 0) scheduleRecStop(2000);
+        }
       }
 
       resize();
