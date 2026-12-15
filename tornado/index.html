@@ -735,8 +735,7 @@ document.getElementById('xBtn').addEventListener('click',function(){
     +'#竜巻で全部吸い込め #つくしゲーム\n'
     +'https://tsukushigame.com/tornado/?score='+S.score;
   if(navigator.share){ navigator.share({text:text}).catch(function(){}); }
-  else if(navigator.clipboard){ navigator.clipboard.writeText(text).then(function(){
-    document.getElementById('xBtn').textContent='コピーした！Xに貼ってね'; }).catch(function(){}); }
+  else { window.open('https://twitter.com/intent/tweet?text='+encodeURIComponent(text),'_blank','noopener'); }
 });
 document.getElementById('videoBtn').addEventListener('click',function(){
   if(!recFile) return;
