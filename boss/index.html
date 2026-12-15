@@ -453,6 +453,20 @@
       html.motion-on #result.show .result-card > *,
       html.motion-on #result.show .result-row { opacity: 0; }
       html.motion-on #presidentPop.play { animation: none; }
+
+/* 磨き上げ: 動画シェア（ゴールド） */
+#polVideoBtn{background:linear-gradient(180deg,#ffe27a,#f5b921) !important;color:#241a02 !important;border-color:#d99a06 !important;box-shadow:0 5px 0 #b57e04 !important;font-weight:900}
+#polVideoBtn[hidden]{display:none !important}
+
+      @media (max-height: 760px) {
+        #result { padding: 8px; }
+        .result-card { padding: 12px 14px 10px; overflow-y: auto; }
+        .result-title { font-size: 26px; margin-bottom: 6px; }
+        .result-rows { gap: 4px; margin-bottom: 8px; }
+        .result-row .v { font-size: 17px; }
+        .result-btns { gap: 7px; }
+        .btn { min-height: 44px; font-size: 16px; }
+      }
     </style>
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4277262427491860" crossorigin="anonymous"></script>
 </head>
@@ -520,6 +534,7 @@
             <div class="result-btns">
               <button class="btn btn-retry" id="retryBtn" type="button">もう一度発射する</button>
               <a class="btn btn-x" id="shareBtn" href="#" target="_blank" rel="noopener">Xでシェア</a>
+              <button class="btn" id="polVideoBtn" type="button" hidden style="display:none">🎬 連鎖動画をシェア</button>
               <a class="btn" href="/">← ポータルに戻る</a>
             </div>
           </div>
@@ -706,7 +721,7 @@
         o.frequency.exponentialRampToValueAtTime(Math.max(30, freqB), ac.currentTime + dur);
         g.gain.setValueAtTime(gain || 0.16, ac.currentTime);
         g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + dur);
-        o.connect(g).connect(ac.destination);
+        o.connect(g).connect(ac.destination); if (typeof polRecDest !== "undefined" && polRecDest) { try { g.connect(polRecDest); } catch (e) {} }
         o.start(); o.stop(ac.currentTime + dur);
       }
       function noise(dur, filterFreq, gain, type) {
@@ -718,7 +733,7 @@
         const src = ac.createBufferSource(); src.buffer = buf;
         const f = ac.createBiquadFilter(); f.type = type || "lowpass"; f.frequency.value = filterFreq;
         const g = ac.createGain(); g.gain.value = gain || 0.2;
-        src.connect(f).connect(g).connect(ac.destination);
+        src.connect(f).connect(g).connect(ac.destination); if (typeof polRecDest !== "undefined" && polRecDest) { try { g.connect(polRecDest); } catch (e) {} }
         src.start();
       }
       const sfx = {
@@ -731,11 +746,170 @@
         burst() { noise(0.28, 1600, 0.2, "bandpass"); tone(300, 900, 0.2, "sawtooth", 0.05); },
         kireta() { tone(500, 1150, 0.16, "square", 0.1); setTimeout(() => tone(750, 1500, 0.18, "square", 0.09), 70); },
         pop() { tone(660, 990, 0.07, "triangle", 0.08); },
-        chainPop(c) { const f = 620 + Math.min(10, c) * 55; tone(f, f * 1.5, 0.09, "triangle", 0.1); if (c >= 5) setTimeout(() => tone(f * 1.25, f * 1.9, 0.11, "triangle", 0.1), 60); if (c >= 9) setTimeout(() => tone(f * 1.6, f * 2.4, 0.14, "square", 0.08), 130); },
+        chainPop(c) { if (c >= 2) polBell(c - 2); const f = 620 + Math.min(10, c) * 55; tone(f, f * 1.5, 0.09, "triangle", 0.1); if (c >= 5) setTimeout(() => tone(f * 1.25, f * 1.9, 0.11, "triangle", 0.1), 60); if (c >= 9) setTimeout(() => tone(f * 1.6, f * 2.4, 0.14, "square", 0.08), 130); },
         explosion() { noise(0.65, 700, 0.42); tone(140, 32, 0.55, "sine", 0.34); setTimeout(() => noise(0.3, 2400, 0.16, "bandpass"), 60); },
         splash() { noise(0.5, 1800, 0.2, "bandpass"); setTimeout(() => noise(0.35, 900, 0.12, "bandpass"), 90); },
         bigGlass() { noise(0.7, 5200, 0.34, "highpass"); noise(0.4, 3000, 0.24, "bandpass"); tone(1200, 2400, 0.3, "triangle", 0.07); }
       };
+
+  /* ===== 磨き上げ: ハイライト動画シェア＋金属ベル（1568Hz起点・+2半音） ===== */
+  var polRecDest=null, polRecFile=null, polRecorder=null, polRecChunks=[], polRecMime='';
+  var polRecStopTimer=0, polRecMaxTimer=0, polRecRaf=0, polRecGen=0, polRecStopAt=0;
+  var polRecPending=false, polRecPendingMs=30000;
+  var polRecCanvas=document.createElement('canvas'); var polRecCtx=null;
+  try{ polRecCtx=polRecCanvas.getContext('2d'); }catch(e){}
+  function polShareUrl(s){ return 'https://tsukushigame.com/boss/?score='+Math.max(0,Math.floor(s||0)); }
+  function polEnsureAudio(){ return audio(); }
+  function polBell(step){
+    try{
+      if(false) return;
+      var ac=polEnsureAudio(); if(!ac) return;
+      var st=Math.max(0,step||0);
+      var semi=Math.min(36,st*2);
+      var f=1568*Math.pow(2,semi/12);
+      var dur=0.55+0.65*Math.min(1,st/12);
+      var t=ac.currentTime;
+      [[1,0.10],[2.76,0.045],[5.4,0.028]].forEach(function(h){
+        var fr=Math.min(f*h[0],14000);
+        var o=ac.createOscillator(), g=ac.createGain();
+        o.type='sine'; o.frequency.setValueAtTime(fr,t);
+        o.frequency.exponentialRampToValueAtTime(fr*1.06,t+0.04);
+        g.gain.setValueAtTime(h[1],t);
+        g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+        o.connect(g); g.connect(ac.destination);
+        if(polRecDest){ try{ g.connect(polRecDest); }catch(e){} }
+        o.start(t); o.stop(t+dur+0.05);
+      });
+    }catch(e){}
+  }
+  function polVideoText(){ var pts=Math.round(totalDistM+destroyedCount*2+maxChain*3+glassBrokenCount*15+damageYen/25000+explosionCount*6); return '上司を'+totalDistM.toFixed(1)+'m左遷させた！連鎖の瞬間 #上司発射します #つくしゲーム '+polShareUrl(pts); }
+  function polRecLabel(){ try{ return Math.round(totalDistM)+'m・'+maxChain+'連鎖'; }catch(e){ return ''; } }
+  function polRecSupported(){ return !!(window.MediaRecorder && polRecCtx && polRecCanvas.captureStream); }
+  function polPickMime(){
+    var cands=['video/mp4','video/webm;codecs=vp9,opus','video/webm'];
+    for(var i=0;i<cands.length;i++){
+      try{ if(!MediaRecorder.isTypeSupported || MediaRecorder.isTypeSupported(cands[i])) return cands[i]; }catch(e){}
+    }
+    return '';
+  }
+  function polUpdateVideoBtn(){
+    var b=document.getElementById('polVideoBtn'); if(!b) return;
+    var show=false;
+    if(polRecFile && navigator.canShare){
+      try{ show=!!navigator.canShare({files:[polRecFile]}); }catch(e){ show=false; }
+    }
+    b.hidden=!show; b.style.display=show?'':'none';
+  }
+  function polDrawRecFrame(){
+    if(!polRecCtx) return;
+    var src=document.getElementById('game'); if(!src) return;
+    try{
+      var W=polRecCanvas.width, H=polRecCanvas.height;
+      polRecCtx.fillStyle='#14100c'; polRecCtx.fillRect(0,0,W,H);
+      polRecCtx.drawImage(src,0,0,W,H);
+      var band=Math.max(40,Math.round(H*0.07));
+      polRecCtx.fillStyle='rgba(10,8,6,0.72)'; polRecCtx.fillRect(0,0,W,band);
+      var px=Math.max(16,Math.round(W*0.04));
+      polRecCtx.textBaseline='middle';
+      polRecCtx.textAlign='left'; polRecCtx.fillStyle='#ffffff';
+      polRecCtx.font='900 '+px+'px sans-serif';
+      polRecCtx.fillText('上司、発射します。',Math.round(W*0.035),band/2);
+      polRecCtx.textAlign='right'; polRecCtx.fillStyle='#ffd23f';
+      polRecCtx.font='800 '+px+'px sans-serif';
+      polRecCtx.fillText(polRecLabel(),W-Math.round(W*0.035),band/2);
+    }catch(e){}
+  }
+  function polRecLoop(){
+    if(!polRecorder) return;
+    polDrawRecFrame();
+    polRecRaf=requestAnimationFrame(polRecLoop);
+  }
+  function polStartRec(maxMs){
+    try{
+      if(!polRecSupported() || polRecorder) return;
+      var src=document.getElementById('game');
+      if(!src || !src.width || !src.height) return;
+      var mime=polPickMime(); if(!mime) return;
+      var scale=Math.min(1,720/src.width,960/src.height);
+      polRecCanvas.width=Math.max(2,Math.round(src.width*scale/2)*2);
+      polRecCanvas.height=Math.max(2,Math.round(src.height*scale/2)*2);
+      var stream=polRecCanvas.captureStream(30);
+      var ac=polEnsureAudio();
+      if(ac){
+        try{
+          if(!polRecDest || polRecDest.context!==ac) polRecDest=ac.createMediaStreamDestination();
+          polRecDest.stream.getAudioTracks().forEach(function(tr){ stream.addTrack(tr); });
+        }catch(e){}
+      }
+      polDrawRecFrame();
+      var rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:2000000,audioBitsPerSecond:128000});
+      var gen=++polRecGen;
+      polRecChunks=[]; polRecMime=mime; polRecStopAt=0;
+      rec.ondataavailable=function(e){ if(e.data && e.data.size) polRecChunks.push(e.data); };
+      rec.onstop=function(){
+        if(gen!==polRecGen) return;
+        polRecorder=null; polRecStopAt=0;
+        cancelAnimationFrame(polRecRaf);
+        clearTimeout(polRecStopTimer); clearTimeout(polRecMaxTimer);
+        try{
+          if(polRecChunks.length){
+            var base=polRecMime.split(';')[0];
+            var blob=new Blob(polRecChunks,{type:base});
+            if(blob.size>0){
+              var ext=base.indexOf('mp4')>=0?'mp4':'webm';
+              polRecFile=new File([blob],'boss-highlight.'+ext,{type:base});
+            }
+          }
+        }catch(e){}
+        polRecChunks=[];
+        polUpdateVideoBtn();
+        if(polRecPending){ polRecPending=false; polStartRec(polRecPendingMs); }
+      };
+      rec.onerror=function(){ try{ rec.stop(); }catch(e){} };
+      polRecorder=rec;
+      rec.start(250);
+      polRecLoop();
+      clearTimeout(polRecMaxTimer);
+      polRecMaxTimer=setTimeout(function(){ polStopRec(0,true); },maxMs||30000);
+    }catch(e){ polRecorder=null; }
+  }
+  function polStopRec(delayMs,force){
+    if(!polRecorder){ polUpdateVideoBtn(); return; }
+    var at=Date.now()+(delayMs||0);
+    if(!force && polRecStopAt>Date.now() && polRecStopAt>=at) return;
+    polRecStopAt=at;
+    clearTimeout(polRecStopTimer);
+    if(delayMs>0){
+      polRecStopTimer=setTimeout(function(){ polStopRec(0,true); },delayMs);
+      return;
+    }
+    clearTimeout(polRecMaxTimer);
+    try{ if(polRecorder.state!=='inactive') polRecorder.stop(); }catch(e){ polRecorder=null; }
+  }
+  function polDiscardRec(){
+    polRecGen++; polRecPending=false; polRecFile=null; polRecStopAt=0;
+    clearTimeout(polRecStopTimer); clearTimeout(polRecMaxTimer);
+    cancelAnimationFrame(polRecRaf);
+    if(polRecorder){
+      var r=polRecorder; polRecorder=null;
+      r.onstop=null; r.ondataavailable=null; r.onerror=null;
+      try{ if(r.state!=='inactive') r.stop(); }catch(e){}
+    }
+    polUpdateVideoBtn();
+  }
+  (function(){
+    var b=document.getElementById('polVideoBtn');
+    if(b) b.addEventListener('click',function(){
+      if(!polRecFile || !navigator.share) return;
+      try{
+        var p=navigator.share({files:[polRecFile],text:polVideoText()});
+        if(p && p.catch) p.catch(function(){});
+      }catch(e){}
+    });
+    document.addEventListener('visibilitychange',function(){
+      if(document.hidden) polStopRec(0,true);
+    });
+  })();
 
       /* ================= DOM ================= */
       const canvas = document.getElementById("game");
@@ -2650,6 +2824,7 @@
         bubble = { text: LAUNCH_PHRASES[Math.floor(Math.random() * LAUNCH_PHRASES.length)], until: nowMs + 1300 };
         lastBubbleAt = nowMs;
         sfx.launch();
+        polStartRec(45000);
       }
 
       function doBurst() {
@@ -2707,6 +2882,7 @@
         dots.forEach((d, i) => d.classList.toggle("used", i < shotIndex));
       }
       function showResult() {
+        polStopRec(600,true);
         const pts = totalDistM + destroyedCount * 2 + maxChain * 3 + glassBrokenCount * 15 + damageYen / 25000 + explosionCount * 6;
         let title;
         if (presidentBlown) title = "社長をもぶっ飛ばす伝説";
@@ -2730,10 +2906,11 @@
         document.getElementById("resGlass").textContent = glassBrokenCount > 0 ? "粉砕！" : "無事";
         document.getElementById("resPresident").textContent = presidentBlown ? "ぶっ飛ばした！" : "無事";
         const text = "上司を" + totalDistM.toFixed(1) + "m左遷させた！" + (presidentBlown ? "社長もぶっ飛ばした！" : "") + " #上司発射します #つくしゲーム";
-        document.getElementById("shareBtn").href = "https://x.com/intent/post?text=" + encodeURIComponent(text) + '&url=' + encodeURIComponent('https://tsukushigame.com/boss/');
+        document.getElementById("shareBtn").href = "https://x.com/intent/post?text=" + encodeURIComponent(text + " " + polShareUrl(pts));
         document.getElementById("result").classList.add("show");
       }
       document.getElementById("retryBtn").addEventListener("click", () => {
+        polDiscardRec();
         document.getElementById("result").classList.remove("show");
         shotIndex = 0; totalDistM = 0; destroyedCount = 0; damageYen = 0; presidentDamageYen = 0;
         chain = 0; maxChain = 0; glassBrokenCount = 0; lastChainEventAt = -9999;
