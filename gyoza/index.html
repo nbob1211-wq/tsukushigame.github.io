@@ -549,7 +549,21 @@
 #polVideoBtn[hidden]{display:none !important}
 
       #polVideoBtn{padding:9px 20px;font-size:15px}
-    </style>
+    
+/* 磨き上げ2: タッチ誤爆防止・safe-area・結果画面の収まり・自己ベスト */
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.seo-desc{-webkit-user-select:text;user-select:text}
+button,a{touch-action:manipulation;-webkit-touch-callout:none}
+
+.wrap,#app{padding-top:calc(8px + env(safe-area-inset-top));padding-left:calc(10px + env(safe-area-inset-left));padding-right:calc(10px + env(safe-area-inset-right))}
+#endOverlay{overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+#endOverlay>*{flex:0 0 auto}
+.pol-best-note{font-size:12.5px;font-weight:800;color:#ffc93c;line-height:1.5;text-align:center;margin:0}
+.pol-best-note:empty{display:none}
+.pol-share-note{text-align:center;font-size:12px;color:#e8c9a0;font-weight:700;margin:2px 0 0}
+@media (max-height:600px){#endOverlay .btn{padding:9px 18px;font-size:15px}}
+
+</style>
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4277262427491860" crossorigin="anonymous"></script>
 </head>
   <body>
@@ -599,6 +613,7 @@
           <div class="big-score"><span id="finalScore">0</span><small style="font-size:18px;"> 点</small></div>
           <p class="result-comment" id="resultComment"></p>
           <div class="breakdown" id="finalStats"></div>
+          <p class="pol-best-note" id="polBestNote"></p>
           <div class="result-zukan" id="resultZukan"></div>
           <div class="btn-row">
             <button class="btn" id="polVideoBtn" type="button" hidden style="display:none">🎬 包む瞬間を動画シェア</button>
@@ -608,6 +623,7 @@
             <a class="btn ghost" id="shareBtn" href="#" target="_blank" rel="noopener">Xで自慢する</a>
             <a class="btn ghost" href="/">← ポータルに戻る</a>
           </div>
+          <p class="pol-share-note">好きなだけシェアしてね</p>
         </div>
       </div>
 
@@ -1499,6 +1515,7 @@ drawGyozaShape(rctx, rg.width / 2, 172, rgw, kind === "god" || (state.lottery &&
 }
 if (el.resultComment) el.resultComment.textContent = pickResultComment(kind, counts, state.maxFill, titleInfo);
 el.finalScore.textContent = Math.max(0, finalScore).toLocaleString("ja-JP");
+{ var bn = document.getElementById("polBestNote"); if (bn) { var fs = Math.max(0, finalScore); var prev = 0; try { prev = parseInt(localStorage.getItem("tsukushi.gyoza.best"), 10) || 0; } catch (e) {} var isNew = fs > prev; if (isNew) { try { localStorage.setItem("tsukushi.gyoza.best", String(fs)); } catch (e) {} } bn.textContent = (isNew && prev > 0 ? "🎉 自己ベスト更新！" + fs.toLocaleString("ja-JP") + "点" : "自己ベスト " + Math.max(prev, fs).toLocaleString("ja-JP") + "点") + (kind !== "god" && sc.total < GOD_SCORE_LINE ? " ／ 神包みライン（" + GOD_SCORE_LINE + "点）まであと" + (GOD_SCORE_LINE - sc.total) + "点" : ""); } }
 el.finalStats.innerHTML =
 "到達パンパン度 " + Math.floor(state.maxFill) + "%" +
 (notes.length? "<br />" + notes.join(" ／ "): "");
