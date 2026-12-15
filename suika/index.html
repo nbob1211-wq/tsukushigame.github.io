@@ -528,6 +528,7 @@
     var pendingSnapPoints = [];     // addCrack中に集める接点(ローカル座標)
     var melonShakeUntil = 0;        // タップ時の微揺れ終了 realT
     var tapsThisMelon = 0;          // 現在のスイカへのプレイヤータップ数(一閃判定用)
+    var lastTapP = null;            // 直前タップ位置(同じ場所連打対策)
     /* --- gold/fever boost --- */
     var goldCount = 0;              // 金スイカを真っ二つにした数
     var goldEdgeUntil = -1;         // 画面縁の金グロー終了 realT
@@ -633,6 +634,7 @@
     /* ================= スイカ出現 ================= */
     function spawnMelon() {
       tapsThisMelon = 0;
+      lastTapP = null;
       var n = melonIndex();
       var R = radiusFor(n);
       melon = {
@@ -690,6 +692,10 @@
         total *= (qualityMult === undefined ? 1 : qualityMult);
         if (feverActive()) total *= 1.4;
         if (issenBonusPending) { total *= 1.1; issenBonusPending = false; }
+        /* 同じ場所連打対策: 直前とほぼ同じ位置を叩き続けるとひびが短くなる。
+           ひびの先端など狙う場所を変えれば通常通り */
+        if (lastTapP && Math.hypot(P.x - lastTapP.x, P.y - lastTapP.y) < 0.22 * R) total *= 0.4;
+        lastTapP = { x: P.x, y: P.y };
       }
       total *= 1 + (rng() * 0.30 - 0.15);
 
@@ -754,6 +760,7 @@
           { v: pts[pts.length - 1], open: true, anchor: false, angle: 0 }
         ],
         bornT: T,
+        counted: isReward || !near, // 既存のひび上への連打は「8本で粉砕」の数に入れない
         pathLen: 0
       };
       for (var s2 = 0; s2 < pts.length - 1; s2++) {
@@ -906,7 +913,7 @@
           return true;
         }
       }
-      if (cracks.length >= 8) {
+      if (cracks.filter(function (c) { return c.counted !== false; }).length >= 8) {
         var bestComp = null;
         keys.forEach(function (k) {
           if (!bestComp || comps[k].length > bestComp.length) bestComp = comps[k];
