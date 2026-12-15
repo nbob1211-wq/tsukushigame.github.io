@@ -136,9 +136,9 @@ function telop(txt,ms){var el=$('telop');el.textContent=txt;el.style.opacity=1;c
 function updateHud(){
  $('score').textContent=fmt(score);
  $('time').textContent=Math.ceil(Math.max(0,timeLeft));
- $('combo').textContent=feverT>0?'🔥フィーバー！':(combo>=2?combo+'連鎖！':'');
+ $('combo').textContent=feverT>0?'🔥フィーバー！あと'+Math.ceil(feverT)+'秒':(combo>=2?combo+'連鎖！':'');
  $('wind').textContent='風 '+(Math.abs(wind)<8?'なし':(wind>0?'→':'←')+Math.abs(Math.round(wind/10)));
- $('feverFill').style.width=(feverT>0?100:Math.min(100,fever))+'%';
+ $('feverFill').style.width=(feverT>0?Math.max(0,feverT/10*100):Math.min(100,fever))+'%';
 }
 
 function explode(x,y,color,radius,chain,basePts){
@@ -146,6 +146,7 @@ function explode(x,y,color,radius,chain,basePts){
  var n=radius>110?90:55;
  for(var i=0;i<n;i++){var a=Math.random()*6.283,sp=(0.25+Math.random()*.75)*radius*2.2;
   parts.push({x:x,y:y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:.9+Math.random()*.7,max:1.6,color:Math.random()<.25?'#ffffff':color,r:1.6+Math.random()*2.2});}
+ if(parts.length>900)parts.splice(0,parts.length-900);
  bell(chain);
  shake=Math.min(10,shake+radius/18);
  /* ignite nearby targets */
@@ -191,7 +192,9 @@ function launch(angle,power){
 }
 function update(dt){
  if(state==='playing'){
-  if(feverT>0){feverT-=dt}else{timeLeft-=dt}
+  /* timer always runs, including during fever/explosions */
+  timeLeft-=dt;
+  if(feverT>0)feverT=Math.max(0,feverT-dt);
   if(timeLeft<=0){timeLeft=0;finish();}
   windT-=dt;if(windT<=0){windT=6+Math.random()*4;wind=(Math.random()*2-1)*70;if(Math.abs(wind)>40)telop(wind>0?'突風！風は右へ →':'← 突風！風は左へ',1400);}
   reload-=dt;
