@@ -1008,7 +1008,7 @@ if(pointerDown)return; // one finger drives the drill
 pointerDown=true;pointerId=e.pointerId;
 pointerPos={x:e.clientX,y:e.clientY};
 try{cv.setPointerCapture(e.pointerId);}catch(err){}
-tryDig(true);
+tryDig(false); /* 連打でも掘削間隔(cooldownMs)を守る: 押しっぱなしと同速 */
 });
 cv.addEventListener('pointermove',function(e){
 if(!pointerDown||e.pointerId!==pointerId)return;
