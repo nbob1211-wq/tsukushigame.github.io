@@ -219,6 +219,20 @@
 #polVideoBtn[hidden]{display:none !important}
 
 #startOverlay .howto-lines{margin:0 0 12px;font-size:12.5px;line-height:1.6;color:var(--ink-soft)}
+
+/* 磨き上げ2: タッチ誤爆防止・safe-area・結果画面の収まり・自己ベスト */
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.seo-desc{-webkit-user-select:text;user-select:text}
+button,a{touch-action:manipulation;-webkit-touch-callout:none}
+
+#app{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+.overlay{padding:calc(12px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left))}
+.card{max-height:100%;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.pol-best-note{margin:8px 0 0;font-size:12.5px;font-weight:800;color:var(--accent);line-height:1.5;text-align:center}
+.pol-best-note:empty{display:none}
+.pol-share-note{text-align:center;font-size:12px;color:var(--ink-soft);font-weight:700;margin:8px 0 0}
+@media (max-height:640px){#resultOverlay .card{padding:10px 12px 8px}.big-btn{min-height:46px}.ghost-btn,.plain-btn{min-height:42px;margin-top:7px}#resultDetail{margin:2px 0 0}}
+
 </style>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4277262427491860" crossorigin="anonymous"></script>
 </head>
@@ -271,9 +285,11 @@
           <div class="stat"><div class="v" id="resCombo">0</div><div class="k">最大ピタッ連続</div></div>
         </div>
         <p id="resultDetail"></p>
+        <p class="pol-best-note" id="polBestNote"></p>
         <button class="big-btn" id="retryBtn" type="button">もう一度積む</button>
         <button class="plain-btn" id="titleBtn" type="button">タイトルに戻る</button>
         <a class="ghost-btn" id="shareBtn" href="#" target="_blank" rel="noopener">𝕏 で結果をポスト</a>
+        <p class="pol-share-note">好きなだけシェアしてね</p>
         <button class="ghost-btn" id="polVideoBtn" type="button" hidden style="display:none">🎬 積み上げ動画をシェア</button>
         <a class="ghost-btn" href="/" style="text-decoration:none">← ポータルに戻る</a>
         <button class="plain-btn" id="closeResultBtn" type="button">崩れたタワーを見てみる</button>
@@ -1705,6 +1721,7 @@
     if (synTotal > 0) bits.push('相性固定 ' + synTotal + '回（' + synNames[0] + synergyCounts.stapler + '・' + synNames[1] + synergyCounts.gomu + '・' + synNames[2] + synergyCounts.tape + '・' + synNames[3] + synergyCounts.clip + '・' + synNames[4] + synergyCounts.magnet + '）');
     if (fallen) bits.push('落ちたのは「' + nameOf(fallen.plugin.itemType) + '」でした。');
     $('resultDetail').textContent = bits.join(' ／ ');
+    { const bn = $('polBestNote'); if (bn) { let prev = 0; try { prev = parseInt(localStorage.getItem('tsukushi.desk.best.' + mode), 10) || 0; } catch (e) {} const isNew = cm > prev; if (isNew) { try { localStorage.setItem('tsukushi.desk.best.' + mode, String(cm)); } catch (e) {} } const nx = (isG() ? GYOZA_TITLES : TITLES).find(x => cm < x[0]); bn.textContent = (isNew && prev > 0 ? '🎉 自己ベスト更新！' + cm + 'cm' : '自己ベスト ' + Math.max(prev, cm) + 'cm') + (nx ? ' ／ 次の称号「' + nx[1] + '」まであと' + (nx[0] - cm) + 'cm' : ' ／ 最高称号に到達！'); } }
     const text = isG()
       ? 'デスクタワー・餃子モードで' + cm + 'cm積んだ！🥟 #デスクタワー #つくしゲーム'
       : 'デスクタワーで' + cm + 'cm積んだ！📄 #デスクタワー #つくしゲーム';
