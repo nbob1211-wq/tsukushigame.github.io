@@ -79,7 +79,7 @@
     <div class="overlay" id="startScreen">
       <h1>竜巻で<br><span class="big">全部吸い込め！</span></h1>
       <p class="desc">ドラッグで竜巻を動かして街を吸い込め！<br>
-      小さなつむじ風を育てれば車も家もビルも吸える<br>
+      小さなつむじ風を育て、上下にうねらせて吸え！<br>
       フィーバーで戦車も怪獣も粉砕して更地にしよう</p>
       <div class="best" id="startBest"></div>
       <button id="startBtn">スタート</button>
@@ -152,6 +152,7 @@ function newState(){
     power:1, weight:0, combo:0, maxCombo:0, comboTimer:0, comboBonus:0,
     absorbed:0, encountered:0, charge:0, fever:0, fevers:0,
     objects:[], parts:[], floats:[], nextX:300, spawned:0, bounceCd:0,
+    weave:0.6, prevAng:null, gustT:9, gust:0, gustDir:1, hintCd:0, flankCd:0,
     telop:'', telopT:0, telopBig:false, unlocked:{}, score:0, recStopAt:0};
 }
 S=newState(); S.tor.y=groundY()-120;
@@ -159,6 +160,7 @@ var best=0; try{ best=+localStorage.getItem('tornado_best')||0; }catch(e){}
 if(best>0) document.getElementById('startBest').textContent='自己ベスト '+best.toLocaleString()+'点';
 
 function tornadoRadius(){ var r=30+S.power*9; r=Math.min(r,96); if(S.fever>0) r=Math.min(152,r*1.7); return r; }
+function suctionRadius(){ return tornadoRadius()*1.85*(S.fever>0?1:0.58+0.52*S.weave); }
 function clearedRate(){ return S.encountered? S.absorbed/S.encountered : 0; }
 function calcScore(){ return Math.round(S.weight+S.comboBonus+clearedRate()*1000); }
 function setTelop(txt,big){ S.telop=txt; S.telopT=big?2.0:1.5; S.telopBig=!!big; }
@@ -175,7 +177,7 @@ function spawnOne(x){
   }
   var d=TYPES[type];
   var y=d.fly? rand(110,190) : groundY()-d.h/2;
-  S.objects.push({type:type,x:x,y:y,homeY:y,vx:0,vy:0,rot:0,scale:1,state:'idle',
+  S.objects.push({type:type,x:x,y:y,homeX:x,homeY:y,face:1,vx:0,vy:0,rot:0,scale:1,state:'idle',
     counted:false,wobble:0,seed:Math.random()*10,hue:Math.floor(rand(0,360))});
   S.spawned++;
 }
@@ -350,6 +352,8 @@ function update(dt){
   if(S.timeLeft<=0){ S.timeLeft=0; finish(); return; }
   if(S.telopT>0) S.telopT-=dt;
   if(S.bounceCd>0) S.bounceCd-=dt;
+  if(S.hintCd>0) S.hintCd-=dt;
+  if(S.flankCd>0) S.flankCd-=dt;
   if(S.comboTimer>0){ S.comboTimer-=dt; if(S.comboTimer<=0) S.combo=0; }
   if(S.fever>0){
     S.fever-=dt;
@@ -362,7 +366,7 @@ function update(dt){
   var tor=S.tor, R=tornadoRadius();
   var ty=clamp(S.pointer.y-115,64,groundY()-26);
   if(S.pointer.down){
-    var maxSp=S.fever>0?410:320;
+    var maxSp=(S.fever>0?410:320)*(S.fever>0?1:0.72+0.38*S.weave);
     var errX=S.pointer.x-(tor.x-S.camX); // screen-space: hold right side to scroll right
     tor.vx+=(clamp(errX*6,-maxSp,maxSp)-tor.vx)*Math.min(1,dt*7);
     tor.vy+=((ty-tor.y)*10-tor.vy)*Math.min(1,dt*7);
@@ -372,7 +376,37 @@ function update(dt){
     tor.vx*=Math.pow(0.12,dt); tor.vy*=Math.pow(0.12,dt);
     tor.vy+=Math.sin(S.t*2.2)*14*dt;
   }
+  /* gust: periodic side wind that shoves the tornado */
+  S.gustT-=dt;
+  if(S.gustT<=0&&S.gust<=0){
+    S.gust=2.2; S.gustDir=Math.random()<0.5?-1:1; S.gustT=rand(8,12);
+    setTelop(S.gustDir>0?'突風！右へ流される！':'突風！左へ流される！',false);
+    noiseBurst(0.5,0.25,1200);
+  }
+  if(S.gust>0){
+    S.gust-=dt; tor.vx+=S.gustDir*750*dt;
+    for(var gi=0;gi<2;gi++) S.parts.push({x:tor.x-S.gustDir*rand(120,260),y:tor.y+rand(-90,90),
+      vx:S.gustDir*560,vy:rand(-20,20),t:0,life:0.55,size:rand(6,14),color:'#ffffff',rot:0,vr:0,grav:0});
+  }
   tor.x+=tor.vx*dt; tor.y+=tor.vy*dt;
+  /* weave (うねり): turning / vertical motion charges suction;
+     cruising in one straight line lets it decay, so holding one
+     corner of the screen stops being optimal */
+  if(S.fever>0){ S.weave=Math.min(1,S.weave+dt*0.6); }
+  else{
+    var gain=0, spd2=Math.hypot(tor.vx,tor.vy);
+    if(spd2>90){
+      var ang=Math.atan2(tor.vy,tor.vx);
+      if(S.prevAng!==null){
+        var dAng=Math.abs(ang-S.prevAng); if(dAng>Math.PI) dAng=2*Math.PI-dAng;
+        gain+=Math.min(dAng/Math.max(dt,0.001),3)*0.16;
+      }
+      S.prevAng=ang;
+    }
+    gain+=Math.min(Math.abs(tor.vy)/300,1)*0.42;
+    S.weave=clamp(S.weave+(gain-0.14)*dt,0,1);
+    if(S.weave<0.18&&S.hintCd<=0){ setTelop('まっすぐだと弱る！上下にうねらせろ！',false); S.hintCd=7; }
+  }
   tor.x=Math.max(60,tor.x); tor.y=clamp(tor.y,54,groundY()-14);
   tor.spin+=dt*(S.fever>0?22:13);
 
@@ -382,9 +416,11 @@ function update(dt){
   ensureSpawns();
 
   /* objects */
-  var suction=R*1.85, cx=tor.x, cy=tor.y+R*0.25;
+  var suction=suctionRadius(), cx=tor.x, cy=tor.y+R*0.25;
+  var eff=S.fever>0?1:0.28+0.92*S.weave;
   var effPower=S.fever>0?999:S.power;
   var pullSlots=S.fever>0?9:2+Math.min(4,Math.floor(S.power/2));
+  if(S.fever<=0){ if(S.weave<0.22) pullSlots=Math.max(1,pullSlots-2); if(S.weave>0.75) pullSlots+=1; }
   var pullCount=0;
   for(var pi=0;pi<S.objects.length;pi++) if(S.objects[pi].state==='pull') pullCount++;
   for(var i=S.objects.length-1;i>=0;i--){
@@ -395,12 +431,24 @@ function update(dt){
     if(o.wobble>0) o.wobble-=dt*2.2;
     if(d.fly&&o.state==='idle'){ o.x-=26*dt; o.y=o.homeY+Math.sin(S.t*2.4+o.seed)*9; }
     var dx=cx-o.x, dy=cy-o.y, dist=Math.hypot(dx,dy)||1;
-    if(d.req<=effPower){
+    /* mobile prey flees the tornado: intercept from the front */
+    if(o.state==='idle'&&d.req<=effPower&&(o.type==='cow'||o.type==='tonosama'||o.type==='car')
+       &&dist<330&&dist>suction*0.75){
+      var fleeDir=o.x<cx?-1:1;
+      var fleeSp=o.type==='car'?125:(o.type==='tonosama'?82:60);
+      var nx=o.x+fleeDir*fleeSp*dt;
+      if(Math.abs(nx-o.homeX)<=430){ o.x=nx; o.face=fleeDir; o.wobble=Math.max(o.wobble,0.35); }
+      dx=cx-o.x; dist=Math.hypot(dx,dy)||1;
+    }
+    /* big objects must be grabbed from above (回り込み);
+       once grabbed, the pull continues */
+    var flankOk=d.req<3.4||S.fever>0||o.state==='pull'||cy<o.y-d.h*0.16;
+    if(d.req<=effPower&&flankOk){
       if(dist<suction+d.w*0.4&&(o.state==='pull'||pullCount<pullSlots)){
         if(o.state!=='pull') pullCount++;
         o.state='pull';
         // steer toward centre with a tangential swirl: always converges, still spirals
-        var pullSp=(S.fever>0?600:330)/(0.7+d.req*0.35);
+        var pullSp=((S.fever>0?600:330)/(0.7+d.req*0.35))*eff;
         var desVx=dx/dist*pullSp+(-dy/dist)*pullSp*0.45;
         var desVy=dy/dist*pullSp+(dx/dist)*pullSp*0.45;
         var steer=Math.min(1,dt*6.5);
@@ -415,13 +463,23 @@ function update(dt){
         if(!d.fly) o.y=Math.min(o.y,groundY()-4);
         if(dist<R*0.42+12) absorb(o);
       }
+    }else if(d.req<=effPower){
+      /* big object, wrong angle: it resists until you come from above */
+      if(dist<suction+d.w*0.4){
+        o.wobble=Math.max(o.wobble,0.6);
+        if(S.flankCd<=0){ setTelop(d.label+'は上から回り込んで吸え！',false); S.flankCd=5; }
+      }
+      if(o.state==='pull'){
+        o.vy+=900*dt; o.rot+=dt*3; o.x+=o.vx*dt; o.y+=o.vy*dt;
+        if(o.y>=o.homeY){ o.y=o.homeY; o.vx=o.vy=0; o.rot=0; o.scale=1; o.state='idle'; }
+      }
     }else{
       if(dist<R*0.85+d.w*0.30&&S.bounceCd<=0) bounce(o);
     }
   }
   /* particles & floats */
   for(var j=S.parts.length-1;j>=0;j--){ var p=S.parts[j]; p.t+=dt;
-    p.vy+=620*dt; p.x+=p.vx*dt; p.y+=p.vy*dt; p.rot+=p.vr*dt;
+    p.vy+=620*(p.grav==null?1:p.grav)*dt; p.x+=p.vx*dt; p.y+=p.vy*dt; p.rot+=p.vr*dt;
     if(p.t>p.life) S.parts.splice(j,1); }
   for(var k=S.floats.length-1;k>=0;k--){ var f=S.floats[k]; f.t+=dt; f.y-=46*dt;
     if(f.t>1.15) S.floats.splice(k,1); }
@@ -429,7 +487,7 @@ function update(dt){
   /* wind audio follows size/speed/fever */
   if(AC&&windGain){
     var spd=Math.hypot(tor.vx,tor.vy);
-    windGain.gain.value=0.035+Math.min(0.16,R/900)+Math.min(0.08,spd/6000)+(S.fever>0?0.10:0);
+    windGain.gain.value=(0.035+Math.min(0.16,R/900)+Math.min(0.08,spd/6000)+(S.fever>0?0.10:0))*(S.fever>0?1:0.55+0.55*S.weave);
     windFilter.frequency.value=380+R*4.2+(S.fever>0?520:0);
   }
   S.score=calcScore();
@@ -468,7 +526,7 @@ function rr(x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,
 function drawObject(o){
   var d=TYPES[o.type], w=d.w,h=d.h;
   ctx.save(); ctx.translate(o.x,o.y); ctx.rotate(o.rot+(o.wobble>0?Math.sin(o.wobble*22)*0.05*o.wobble:0));
-  ctx.scale(o.scale,o.scale);
+  ctx.scale(o.scale*(o.face||1),o.scale);
   ctx.lineWidth=2.5; ctx.strokeStyle='rgba(20,26,48,0.85)';
   var c='hsl('+o.hue+',65%,55%)', c2='hsl('+o.hue+',65%,38%)';
   if(o.type==='sign'){
@@ -571,9 +629,9 @@ function drawTornado(){
   for(var i=layers-1;i>=0;i--){
     var f=i/(layers-1);                    // 0 top .. 1 bottom
     var y=topY+(botY-topY)*f;
-    var wdt=R*(1.05-0.78*f)*(1+0.07*Math.sin(tor.spin*2+i));
+    var wdt=R*(1.05-0.78*f)*(1+0.07*Math.sin(tor.spin*2+i))*(fever?1:0.78+0.34*S.weave);
     var sway=Math.sin(tor.spin*0.9+f*4.5)*R*0.16*f;
-    var alpha=0.34+0.4*(1-f);
+    var alpha=(0.34+0.4*(1-f))*(fever?1:0.72+0.38*S.weave);
     ctx.fillStyle=fever?('rgba(255,'+Math.floor(190-70*f)+',90,'+alpha+')')
                        :('rgba(226,236,248,'+alpha+')');
     ctx.beginPath(); ctx.ellipse(tor.x+sway,y,wdt,wdt*0.30,0,0,7); ctx.fill();
@@ -665,6 +723,11 @@ function drawHUD(){
   ctx.font='800 13px sans-serif';
   var ntxt=next?('次は'+TYPES[next].label+'！'):'全部吸える！';
   ctx.strokeText(ntxt,pad,66); ctx.fillStyle='#dff2ff'; ctx.fillText(ntxt,pad,66);
+  ctx.font='900 12px sans-serif';
+  ctx.strokeText('うねり',pad,86); ctx.fillStyle=S.weave<0.22&&S.fever<=0?'#ff9d5c':'#fff'; ctx.fillText('うねり',pad,86);
+  ctx.fillStyle='rgba(5,10,30,0.55)'; rr(pad+44,88,84,8,4); ctx.fill();
+  ctx.fillStyle=S.fever>0?'#ffe14d':(S.weave<0.22?'#ff6b6b':'#ffb52e');
+  if(S.weave>0.02){ rr(pad+44,88,84*S.weave,8,4); ctx.fill(); }
   // fever gauge
   var gw=Math.min(210,W*0.52), gx=(W-gw)/2, gy2=H-40;
   ctx.fillStyle='rgba(5,10,30,0.55)'; rr(gx-4,gy2-20,gw+8,34,10); ctx.fill();
@@ -700,7 +763,7 @@ function draw(){
   if(S.mode==='play'){
     ctx.strokeStyle=S.fever>0?'rgba(255,180,60,0.35)':'rgba(255,255,255,0.28)';
     ctx.lineWidth=2; ctx.setLineDash([8,9]);
-    ctx.beginPath(); ctx.arc(S.tor.x,S.tor.y+tornadoRadius()*0.25,tornadoRadius()*1.85,0,7); ctx.stroke();
+    ctx.beginPath(); ctx.arc(S.tor.x,S.tor.y+tornadoRadius()*0.25,suctionRadius(),0,7); ctx.stroke();
     ctx.setLineDash([]);
   }
   var sorted=S.objects.slice().sort(function(a,b){ return TYPES[b.type].h-TYPES[a.type].h; });
@@ -783,7 +846,7 @@ requestAnimationFrame(loop);
 </script>
 <section class="seo-desc">
     <h2>竜巻で全部吸い込め！</h2>
-    <p>ドラッグで竜巻を動かして、看板・木・自転車から吸い始める60秒ミニゲーム。吸うほど竜巻が大きくなり、車・家・ビル・戦車・怪獣まで吸い込めるようになります。フィーバー突入で巨大竜巻になって街を更地にしよう。スマホでそのまま遊べる無料ブラウザゲームです。</p>
+    <p>ドラッグで竜巻を動かして、看板・木・自転車から吸い始める60秒ミニゲーム。吸うほど竜巻が大きくなり、車・家・ビル・戦車・怪獣まで吸い込めるようになります。まっすぐ進むと竜巻が弱るので上下にうねらせて吸い込みを強め、大きな物は上から回り込んで吸い込もう。フィーバー突入で巨大竜巻になって街を更地にしよう。スマホでそのまま遊べる無料ブラウザゲームです。</p>
   </section>
 <script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "5cd1abeb64fa4990a39903d5bd7a2610"}'></script>
 </body>
