@@ -259,10 +259,11 @@
         align-items: center;
         justify-content: flex-start;
         gap: 12px;
-        padding: 14px;
+        padding: calc(env(safe-area-inset-top, 0px) + 14px) calc(env(safe-area-inset-right, 0px) + 14px) calc(env(safe-area-inset-bottom, 0px) + 14px) calc(env(safe-area-inset-left, 0px) + 14px);
         background: rgba(24, 14, 5, 0.55);
         overflow-y: auto;
         touch-action: pan-y;
+        overscroll-behavior: contain;
       }
       /* Auto margins center the card + buttons when there is room, and
          collapse to 0 when the screen is short so the top is never clipped
@@ -459,6 +460,8 @@
         font-weight: 800;
       }
       .btn:active { transform: translateY(1px); }
+      .btn { touch-action: manipulation; }
+      .share-note { margin: 0; text-align: center; font-size: 13px; font-weight: 700; color: var(--veil-ink); opacity: 0.85; }
       button, a { -webkit-tap-highlight-color: transparent; }
       :focus-visible {
         outline: 3px solid var(--focus);
@@ -586,6 +589,7 @@
             <button class="btn" id="share-btn" type="button">シェアする</button>
             <button class="btn" id="copy-btn" type="button">LINE文コピー</button>
           </div>
+          <p class="share-note">好きなだけシェアしてね</p>
           <div class="btn-row">
             <a class="btn" href="https://tsukushigame.com/" target="_blank" rel="noopener">ゲーム一覧へ</a>
             <a class="btn" href="https://x.com/tsukushi_game_" target="_blank" rel="noopener">Xでフォロー</a>
