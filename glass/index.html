@@ -284,7 +284,7 @@
 
         <p class="tagline">傾けて転がし、ガラスの塔を粉々に壊せ</p>
         <p class="subline">45秒で何個壊せるか勝負。コンボを繋ぐと金の塔が現れる</p>
-        <p class="share-note">フィーバーは自動で録画されるよ。結果画面から動画で、好きなだけシェアしてね</p>
+        <p class="share-note">フィーバーは自動録画。結果から動画シェアできるよ</p>
 
         <div class="start-buttons">
           <button id="btnSensor" class="btn btn-primary" type="button">センサーで遊ぶ</button>
@@ -352,6 +352,7 @@
         <p class="share-note">好きなだけシェアしてね</p>
         <p class="copy-feedback" id="copyFeedback"></p>
         <button id="btnBackStart" class="text-btn" type="button">タイトルに戻る</button>
+        <a class="text-btn" href="/">ポータルに戻る</a>
       </section>
     </div>
 
@@ -452,7 +453,6 @@
         src.connect(f); f.connect(g); g.connect(masterGain);
         src.start(t0); src.stop(t0 + dur + 0.02);
       }
-      var PENTA = [1, 9 / 8, 5 / 4, 3 / 2, 5 / 3];
       // "Kin" bell: FM synthesis with inharmonic partials, like struck glass/crystal.
       // Sharp 3ms attack, metallic shimmer from the non-integer-ratio modulator,
       // then a clear ringing tail. bright = modulation depth (metallic bite),
@@ -492,11 +492,10 @@
         // shatter noise gets brighter as the combo grows (kept under the bell)
         var noiseFreq = 1700 + Math.min(combo, 60) * 42 + Math.random() * 1200;
         noiseHit(t, 0.12, noiseFreq, 0.24);
-        // pitch keeps climbing across the whole combo range (cap raised from 24 to 36 steps)
-        var step = Math.min(Math.round(combo * 0.7), 36);
-        var f = 523.25 * PENTA[step % 5] * Math.pow(2, Math.floor(step / 5));
-        if (inFever) f *= 1.19; // fever: a minor third brighter
-        f = Math.min(f, 5600); // ringing ceiling, below the piercing zone
+        // "kin" pitch: 1568Hz (G6) base, +2 semitones per combo, cap +36
+        // semitones (same climb as pinball). Fever sits a minor third brighter.
+        var f = 1568 * Math.pow(2, Math.min(combo * 2, 36) / 12);
+        if (inFever) f = Math.min(f * 1.19, 12544);
         // the "kin" itself: brighter bite and a slightly longer ring as the combo stretches
         var bright = 2.1 + Math.min(combo, 40) * 0.03 + (inFever ? 0.9 : 0);
         bell(f, t, inFever ? 0.15 : 0.13, inFever ? 0.75 : 0.6, bright);
