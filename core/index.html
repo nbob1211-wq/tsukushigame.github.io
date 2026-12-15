@@ -17,7 +17,7 @@ padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
 user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none;
 }
 /* ---------- HUD ---------- */
-#hud{flex:0 0 auto;width:min(100%,520px);padding:8px 12px 7px;background:linear-gradient(180deg,#101736,#0a0f26);border-bottom:1px solid #26306b}
+#hud{flex:0 0 auto;width:min(100%,520px);padding:calc(env(safe-area-inset-top,0px) + 8px) 12px 7px;background:linear-gradient(180deg,#101736,#0a0f26);border-bottom:1px solid #26306b}
 #hudTop{display:flex;align-items:flex-end;justify-content:space-between;gap:8px}
 .lab{font-size:10px;letter-spacing:.18em;color:#8fa3e8;font-weight:700}
 #score{font-size:30px;font-weight:900;line-height:1.05;font-variant-numeric:tabular-nums}
@@ -74,10 +74,12 @@ font-size:clamp(40px,12vw,58px);font-weight:900;line-height:1.15;color:#fff;
 text-shadow:0 0 18px rgba(255,160,40,.85),0 4px 0 #7a2d00,0 8px 24px rgba(0,0,0,.7);
 }
 #startMsg .sub{margin-top:8px;font-size:15px;font-weight:800;color:#ffe9a8;text-shadow:0 2px 8px #000;animation:blink .6s infinite alternate}
+#startBest{margin-top:10px;font-size:13px;font-weight:800;color:#ffe9a8;text-shadow:0 2px 8px #000;min-height:17px}
 /* ---------- result ---------- */
 #result{
 position:absolute;inset:0;display:none;align-items:center;justify-content:center;
-background:rgba(4,6,18,.78);backdrop-filter:blur(3px);padding:16px;z-index:5;
+background:rgba(4,6,18,.78);backdrop-filter:blur(3px);z-index:5;
+padding:calc(env(safe-area-inset-top,0px) + 16px) calc(env(safe-area-inset-right,0px) + 16px) calc(env(safe-area-inset-bottom,0px) + 16px) calc(env(safe-area-inset-left,0px) + 16px);
 }
 #result.show{display:flex}
 #result::before{
@@ -95,7 +97,7 @@ box-shadow:0 0 14px rgba(255,200,60,.8);
 }
 #card{
 position:relative;z-index:1;
-width:min(420px,100%);max-height:100%;overflow:auto;background:linear-gradient(180deg,#182154,#0d1338);
+width:min(420px,100%);max-height:100%;overflow:auto;overscroll-behavior:contain;background:linear-gradient(180deg,#182154,#0d1338);
 border:2px solid #3d4ca8;border-radius:20px;padding:20px 18px 16px;text-align:center;
 box-shadow:0 18px 60px rgba(0,0,0,.65),0 0 40px rgba(255,170,40,.18);
 }
@@ -123,8 +125,18 @@ text-decoration:none;text-align:center;
 #rJourney .jb{height:10px;border-radius:5px;background:#1c2450;margin:7px 0 5px;overflow:hidden}
 #rJourney .jf{height:100%;background:linear-gradient(90deg,#37c8ff,#ff5da2,#ffb03a);border-radius:5px}
 #rJourney .js{font-size:11px;color:#aebcf5;font-weight:700}
-#rBest{font-size:12px;color:#aebcf5;font-weight:800;margin-top:8px}
-#rBest b{color:#ffe74d}
+#rBest,#rNext{font-size:12px;color:#aebcf5;font-weight:800;margin-top:8px}
+#rBest b,#rNext b{color:#ffe74d}
+@media (max-height:640px){
+#score,#time{font-size:24px}
+#depth{font-size:16px}
+#card{padding:14px 14px 12px}
+#rScore{font-size:36px}
+#rStats{margin:10px 0 2px}
+.stat .v{font-size:16px}
+#rJourney{margin-top:9px;padding:8px 10px}
+.btn{min-height:46px;padding:10px;margin-top:8px}
+}
 @media (prefers-reduced-motion:reduce){#time.low,#feverMsg.ready,#startMsg .sub,#coreRemain.hot,#lvMsg.close{animation:none}}
 </style>
 <meta name="description" content="モグラドリルで惑星の地層を掘り砕き、核心を目指す60秒の無料ミニゲーム。強化アイテムは左右に並ぶ2択で、刃・速度・連鎖・FEVER・磁石・範囲のどれを取るかで育ち方が変わる。核心到達で惑星を引きで見せてズゴンと貫く。プレイは自動録画で動画シェアできる。">
@@ -200,6 +212,7 @@ body{display:block;height:auto;overflow-y:auto;touch-action:auto}
 <div id="startMsg">
 <div class="big">核心を突け！<br>コア掘り</div>
 <div class="sub">長押しで連続掘り、指で方向チェンジ！<br>強化アイテムは左右2択、種類で育ち方が変わる<br>斜め掘り不可。選んだ方へ掘り進め！</div>
+<div id="startBest"></div>
 </div>
 <div id="hint">長押しで連続掘り！指を動かすと方向が変わる　2択は欲しい方へ</div>
 
@@ -221,6 +234,7 @@ body{display:block;height:auto;overflow-y:auto;touch-action:auto}
 </div>
 <div id="rBuild"></div>
 <div id="rBest"></div>
+<div id="rNext"></div>
 <button class="btn" id="againBtn" type="button">もう一回掘る</button>
 <a class="btn" id="xBtn" href="#" target="_blank" rel="noopener">Xでシェア</a>
 <button class="btn" id="videoBtn" type="button">動画をシェア</button>
@@ -428,6 +442,9 @@ var camY=-2.2,maxRow=-1,totalDepthM=0,planetsCleared=0,maxChain=0,fever=0,feverR
 var particles=[],pops=[],pending=[],confetti=[],shake=0,flash=0,slowmo=1,slowT=0;
 var chainText=null,banner=null,moleSay='',moleT=0,lastLayer=-1,digCooldown=0,elapsed=0,lastTickSec=99;
 var bigText=null,bigQueue=[],nextMilestone=500,heartT=0,bestScore=0,bestDepth=0,bestPlanets=0,deepestLayer=0;
+try{var savedBest=JSON.parse(localStorage.getItem('coreDigBest')||'null');
+if(savedBest){bestScore=savedBest.score||0;bestDepth=savedBest.depth||0;bestPlanets=savedBest.planets||0;}}catch(e){}
+if(bestScore>0)document.getElementById('startBest').textContent='自己ベスト '+fmt(bestScore)+'点（最深 '+fmt(bestDepth)+'m）';
 var cine=null; // core-pierce cinematic: planet zoom-out, drill dives to centre
 var PLANET_SURFACE=['#37b24d','#c65a3a','#a8dcff','#e8b93d','#4a3a6e','#ff8fd0'];
 var LAYER_BREAK=['土の層を掘り抜いた！','岩盤層 突破！！','化石層 突破！！','マグマ層 突破！！','宝石層 突破！！','コア目前！！核心はすぐ下！'];
@@ -946,12 +963,22 @@ var isRecord=score>bestScore&&bestScore>0;
 if(score>bestScore)bestScore=score;
 if(depth>bestDepth)bestDepth=depth;
 if(planetsCleared>bestPlanets)bestPlanets=planetsCleared;
+try{localStorage.setItem('coreDigBest',JSON.stringify({score:bestScore,depth:bestDepth,planets:bestPlanets}));}catch(e){}
+document.getElementById('startBest').textContent='自己ベスト '+fmt(bestScore)+'点（最深 '+fmt(bestDepth)+'m）';
 document.getElementById('rRecord').style.display=isRecord?'block':'none';
 var dom=dominantType();
 document.getElementById('rBuild').innerHTML=
 'ビルド　<b>'+buildSummary()+'</b>'+(dom?'　'+ITEM_DEFS[dom].label+'特化ドリル':'');
 document.getElementById('rBest').innerHTML=
 '自己ベスト　<b>'+fmt(bestScore)+'点</b>　最深 <b>'+fmt(bestDepth)+'m</b>　核心 <b>'+bestPlanets+'個</b>';
+document.getElementById('rNext').innerHTML=
+planetsCleared>=3?'最高称号に到達！':
+planetsCleared===2?'次の称号「惑星の核心を突きまくる者」まで あと <b>1惑星</b>':
+planetsCleared===1?'次の称号「核心ハンター・二惑星制覇」まで あと <b>1惑星</b>':
+depth<2000?'次の称号「岩盤クラッシャー」まで あと <b>'+fmt(2000-depth)+'m</b>':
+depth<3600?'次の称号「深層ドリラー」まで あと <b>'+fmt(3600-depth)+'m</b>':
+depth<5000?'次の称号「コア目前の掘削王」まで あと <b>'+fmt(5000-depth)+'m</b>':
+'核心を突けば次の称号「核心を突いた者」';
 var text='「核心を突け！コア掘り」で'+fmt(score)+'点！深さ'+fmt(depth)+'m、核心を突いた惑星'+planetsCleared+'個、ドリルLv.'+drillLv+'「'+DRILL_NAMES[drillLv]+'」（'+buildSummary()+'）、称号は「'+title+'」 #核心を突け #つくしゲーム\nhttps://tsukushigame.com/core/?score='+score;
 document.getElementById('xBtn').href='https://x.com/intent/tweet?text='+encodeURIComponent(text);
 updateVideoBtn();
