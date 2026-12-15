@@ -312,6 +312,7 @@ var curColor = 0, gradMode = false, gradHue = 0;
 var selected = null;
 var undoStack = [], redoStack = [];
 var attempts = 0, layoutDirty = true;
+var templateSnap = null, lastPristine = false; // 下絵そのまま判定用
 var speedMul = 1;
 var fallLog = [];          // {id, t}
 var simTime = 0, lastEventT = -9, startedAt = 0;
@@ -530,6 +531,7 @@ function applyTemplate(name){
   restore([]);
   if(name !== "blank"){ TEMPLATES[name](); }
   resetPhysics(); layoutDirty = true; attempts = 0;
+  templateSnap = name === "blank" ? null : JSON.stringify(serialize());
   toast(name === "blank" ? "白紙のフロアです" : "下絵を並べました。あとは倒すだけ！");
 }
 
@@ -1360,13 +1362,15 @@ function finishRun(){
   if(state !== "falling") return;
   state = "done";
   var r = computeScore();
+  lastPristine = !!(templateSnap && JSON.stringify(serialize()) === templateSnap);
   $("scoreNum").textContent = r.total;
   var rankTxt =
     r.total >= 90 ? "🏆 芸術作品の認定です" :
     r.total >= 70 ? "🎖 優秀作品です" :
     r.total >= 50 ? "👍 佳作です" : "🌱 次に期待です";
+  if(lastPristine) rankTxt += "（下絵そのまま）";
   $("scoreRank").textContent = rankTxt;
-  { var bn = $("polBestNote"); if (bn) { var prev = 0; try { prev = parseInt(localStorage.getItem("tsukushi.domino.best"), 10) || 0; } catch (e) {} var isNew = r.total > prev; if (isNew) { try { localStorage.setItem("tsukushi.domino.best", String(r.total)); } catch (e) {} } var th = [[50,"佳作"],[70,"優秀作品"],[90,"芸術作品の認定"]]; var nx = null; for (var i = 0; i < th.length; i++) { if (r.total < th[i][0]) { nx = th[i]; break; } } bn.textContent = (isNew && prev > 0 ? "🎉 自己ベスト更新！" + r.total + "点" : "自己ベスト " + Math.max(prev, r.total) + "点") + (nx ? " ／ 次のランク「" + nx[1] + "」まであと" + (nx[0] - r.total) + "点" : " ／ 最高ランク到達！"); } }
+  { var bn = $("polBestNote"); if (bn) { var prev = 0; try { prev = parseInt(localStorage.getItem("tsukushi.domino.best"), 10) || 0; } catch (e) {} var isNew = !lastPristine && r.total > prev; if (isNew) { try { localStorage.setItem("tsukushi.domino.best", String(r.total)); } catch (e) {} } var th = [[50,"佳作"],[70,"優秀作品"],[90,"芸術作品の認定"]]; var nx = null; for (var i = 0; i < th.length; i++) { if (r.total < th[i][0]) { nx = th[i]; break; } } bn.textContent = lastPristine ? "下絵そのままのため自己ベスト対象外。少し描き足してみよう！" : (isNew && prev > 0 ? "🎉 自己ベスト更新！" + r.total + "点" : "自己ベスト " + Math.max(prev, r.total) + "点") + (nx ? " ／ 次のランク「" + nx[1] + "」まであと" + (nx[0] - r.total) + "点" : " ／ 最高ランク到達！"); } }
   lastScore = r.total;
   lastRank = rankTxt.replace(/^\S+\s/, "");
   lastFallen = r.fallen;
@@ -1382,7 +1386,7 @@ function finishRun(){
   });
   $("commentBody").textContent = bossComment(r);
   markRecResult(r.total, lastRank);
-  recShareText = "ドミノアートで芸術点" + r.total + "点！連鎖の瞬間 #ドミノアート #つくしゲーム #ブラウザゲーム\n" +
+  recShareText = "ドミノアートで芸術点" + r.total + "点！" + (lastPristine ? "（下絵そのまま）" : "") + "連鎖の瞬間 #ドミノアート #つくしゲーム #ブラウザゲーム\n" +
     "https://tsukushigame.com/domino/?score=" + r.total;
   scheduleDominoRecStop();
   updateVideoShareBtn();
@@ -1647,6 +1651,7 @@ function renderSlots(){
 buildColors(); syncUndoBtns(); setSpeed(1);
 TEMPLATES.spiral();
 resetPhysics();
+templateSnap = JSON.stringify(serialize());
 camDist = fitDist(20);
 camTarget.set(0, 0, 0);
 hint("渦巻きの下絵を用意しました。倒れる瞬間は自動で録画されるよ。結果画面から動画で、好きなだけシェアしてね");
