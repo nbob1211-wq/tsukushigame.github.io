@@ -38,7 +38,7 @@
 html,body{height:100%}
 body{margin:0;font-family:"M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);overflow:hidden}
 button{min-height:44px;font-family:inherit}
-.app{height:100vh;height:100dvh;max-width:760px;margin:0 auto;padding:8px 10px;display:flex;flex-direction:column;gap:6px}
+.app,#app{height:100vh;height:100dvh;max-width:760px;margin:0 auto;padding:8px 10px;display:flex;flex-direction:column;gap:6px}
 .hud{display:flex;gap:6px;align-items:stretch}
 .hud-card{background:var(--panel);border:2px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:3px 10px;display:flex;flex-direction:column;justify-content:center;min-width:0}
 .hud-card.score{flex:1.25}.hud-card.best{flex:1}
@@ -158,11 +158,28 @@ canvas#game{display:block;width:100%;height:100%;touch-action:none;cursor:pointe
   .evo-name{font-size:8.4px}.evo-name.long{font-size:7.8px}
   .pill{padding:3px 8px;font-size:9.5px}
 }
+
+/* 磨き上げ: 動画シェア（ゴールド） */
+#polVideoBtn{background:linear-gradient(180deg,#ffe27a,#f5b921) !important;color:#241a02 !important;border-color:#d99a06 !important;box-shadow:0 5px 0 #b57e04 !important;font-weight:900}
+#polVideoBtn[hidden]{display:none !important}
+
+.card{max-height:100%;overflow-y:auto}
+@media (max-height:760px){
+  .overlay{padding:8px}
+  .card{padding:14px 16px 12px}
+  .card h1{font-size:24px;margin:6px 0 4px}
+  .card p{font-size:12.5px;line-height:1.55}
+  .special-note{font-size:11px;padding:6px 8px;margin-top:6px}
+  .mode-toggle{margin-top:8px}
+  .primary{margin-top:10px}
+  .share-btn{margin-top:8px;min-height:44px}
+  .howto{display:none}
+}
 </style>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4277262427491860" crossorigin="anonymous"></script>
 </head>
 <body>
-<main class="app">
+<main class="app" id="app">
   <header class="hud">
     <div class="hud-card score" id="scoreCard"><span class="label" id="scoreLabel">熱量 kcal</span><span class="value" id="scoreEl">0</span></div>
     <div class="hud-card best"><span class="label" id="bestLabel">最高熱量 kcal</span><span class="value small" id="bestEl">0</span></div>
@@ -184,12 +201,12 @@ canvas#game{display:block;width:100%;height:100%;touch-action:none;cursor:pointe
           <div class="card">
             <span class="badge" id="ovBadge">🥟 落として・焼いて・餃子の王様を目指せ</span>
             <h1 id="ovTitle">合体<span class="accent">餃子</span>ライフ</h1>
-            <p id="ovDesc"><span class="line">同じ餃子同士がくっつくと焼き上がって大きく成長！</span><span class="line">タネから餃子の王様を目指そう。</span><span class="line">警告ラインは見かけだけ。でも積みすぎて限界ラインに触れたら即終了、ギリギリを攻めよう。</span></p>
+            <p id="ovDesc"><span class="line">同じ餃子同士をくっつけて大きく焼き上げよう！</span><span class="line">タネから餃子の王様を目指せ。</span><span class="line">限界ラインに触れたら即終了。ギリギリを攻めよう。</span></p>
             <div class="mode-toggle" id="modeToggle" role="group" aria-label="モード切替">
               <button class="mode-btn" id="modeShachikuBtn" type="button">💼 社員モード</button>
               <button class="mode-btn active" id="modeGyozaBtn" type="button">🥟 餃子モード</button>
             </div>
-            <div class="special-note" id="specialNote">🔥 黄金餃子誕生で「焼き上がりフィーバー」大爆発！　🥟 パリパリ餃子誕生でおかわり参上　📰 合体時にまれに焦げ付き事件が発生し、全員が1段階戻る（タネは消滅）　🌈 3連続合体で焼き連鎖</div>
+            <div class="special-note" id="specialNote">🔥 黄金餃子でフィーバー！　🥟 パリパリでおかわり　🌈 3連続合体で連鎖</div>
             <div id="resultBox" hidden>
               <div class="big-score" id="finalScore">0</div>
               <div class="result-row">
@@ -201,6 +218,7 @@ canvas#game{display:block;width:100%;height:100%;touch-action:none;cursor:pointe
             </div>
             <button class="primary" id="mainBtn">▶ 焼き始める</button>
             <a class="share-btn" id="shareBtn" href="#" target="_blank" rel="noopener" hidden>𝕏&nbsp; 結果をXでシェアする</a>
+            <button class="share-btn" id="polVideoBtn" type="button" hidden style="display:none">🎬 見せ場動画をシェア</button>
             <a class="share-btn" href="/" style="text-decoration:none">← ポータルに戻る</a>
             <div class="howto">
               <span id="howtoMove">👆 動かして位置を決める</span><span id="howtoDrop">👇 離す／クリックで落とす</span><span id="howtoMerge">🥟 同じ餃子で焼き上がり！</span>
@@ -550,15 +568,15 @@ canvas#game{display:block;width:100%;height:100%;touch-action:none;cursor:pointe
       if (gz){
         ovBadge.textContent = isEn() ? '🥟 Drop, Grill, Aim for the Gyoza King' : '🥟 落として・焼いて・餃子の王様を目指せ';
         ovTitle.innerHTML = isEn() ? 'Merge <span class="accent">Gyoza</span> Life' : '合体<span class="accent">餃子</span>ライフ';
-        ovDesc.innerHTML = isEn() ? '<span class="line">Merge two of the same gyoza to grill up a bigger one!</span><span class="line">Climb from a lump of Filling all the way to the Gyoza King.</span><span class="line">The warning line is just for show. But touch the hidden limit line and it is instantly over - play it close!</span>' : '<span class="line">同じ餃子同士がくっつくと焼き上がって大きく成長！</span><span class="line">タネから餃子の王様を目指そう。</span><span class="line">警告ラインは見かけだけ。でも積みすぎて限界ラインに触れたら即終了、ギリギリを攻めよう。</span>';
-        specialNote.textContent = isEn() ? '🔥 A Golden Gyoza triggers a "Fresh Off the Grill Fever" blast!　🥟 A Crispy Gyoza brings seconds　📰 Merges can rarely cause a burning incident that sends everyone back one stage (Filling vanishes)　🌈 3 merges in a row trigger a Grill Chain' : '🔥 黄金餃子誕生で「焼き上がりフィーバー」大爆発！　🥟 パリパリ餃子誕生でおかわり参上　📰 合体時にまれに焦げ付き事件が発生し、全員が1段階戻る（タネは消滅）　🌈 3連続合体で焼き連鎖';
+        ovDesc.innerHTML = isEn() ? '<span class="line">Merge two of the same gyoza to grill up a bigger one!</span><span class="line">Climb from Filling to the Gyoza King.</span><span class="line">Touch the limit line and it is instantly over!</span>' : '<span class="line">同じ餃子同士をくっつけて大きく焼き上げよう！</span><span class="line">タネから餃子の王様を目指せ。</span><span class="line">限界ラインに触れたら即終了。ギリギリを攻めよう。</span>';
+        specialNote.textContent = isEn() ? '🔥 Golden Gyoza = Fever!　🥟 Crispy = seconds　🌈 3 merges in a row = chain' : '🔥 黄金餃子でフィーバー！　🥟 パリパリでおかわり　🌈 3連続合体で連鎖';
         howtoMerge.textContent = isEn() ? '🥟 Match gyoza to grill up!' : '🥟 同じ餃子で焼き上がり！';
         mainBtn.textContent = isEn() ? '▶ Start Grilling' : '▶ 焼き始める';
       } else {
         ovBadge.textContent = isEn() ? '💼 Drop, Promote, Aim for FIRE' : '💼 落として・出世して・FIREを目指せ';
         ovTitle.innerHTML = isEn() ? 'Merge <span class="accent">Salaryman</span> Life' : '合体<span class="accent">社畜</span>ライフ';
-        ovDesc.innerHTML = isEn() ? '<span class="line">Merge two of the same rank to get promoted and grow bigger!</span><span class="line">Climb from Part-Timer all the way to Legendary CEO.</span><span class="line">The warning line is just for show. But touch the hidden limit line and it is instantly over - play it close!</span>' : '<span class="line">同じ階級同士がくっつくと出世して大きく成長！</span><span class="line">バイトからカリスマ経営者を目指そう。</span><span class="line">警告ラインは見かけだけ。でも積みすぎて限界ラインに触れたら即終了、ギリギリを攻めよう。</span>';
-        specialNote.textContent = isEn() ? '💼 A President triggers a "Leave-On-Time Fever" blast!　🧑‍🤝‍🧑 A Manager brings reinforcements　📰 Merges can rarely trigger a scandal that demotes everyone by one rank (Part-Timers vanish)　🌈 3 merges in a row trigger a Handover Chain' : '💼 社長誕生で「定時退社フィーバー」大爆発！　🧑‍🤝‍🧑 課長誕生で部下参上　📰 合体時にまれに不祥事が発生し、全員が1段階降格する（バイトは消滅）　🌈 3連続合体で引き継ぎ連鎖';
+        ovDesc.innerHTML = isEn() ? '<span class="line">Merge two of the same rank to get promoted!</span><span class="line">Climb from Part-Timer to Legendary CEO.</span><span class="line">Touch the limit line and it is instantly over!</span>' : '<span class="line">同じ階級同士をくっつけて出世させよう！</span><span class="line">バイトからカリスマ経営者を目指せ。</span><span class="line">限界ラインに触れたら即終了。ギリギリを攻めよう。</span>';
+        specialNote.textContent = isEn() ? '💼 President = Fever!　🧑‍🤝‍🧑 Manager = reinforcements　🌈 3 merges in a row = chain' : '💼 社長誕生でフィーバー！　🧑‍🤝‍🧑 課長で部下参上　🌈 3連続合体で連鎖';
         howtoMerge.textContent = isEn() ? '💼 Match ranks to promote!' : '💼 同じ階級で出世！';
         mainBtn.textContent = isEn() ? '▶ Start Work' : '▶ 出社する';
       }
@@ -628,7 +646,7 @@ canvas#game{display:block;width:100%;height:100%;touch-action:none;cursor:pointe
       o.type = type || 'sine'; o.frequency.setValueAtTime(freq, t0);
       g.gain.setValueAtTime(vol || 0.07, t0);
       g.gain.exponentialRampToValueAtTime(0.001, t0 + (dur || 0.12));
-      o.connect(g); g.connect(audioCtx.destination);
+      o.connect(g); g.connect(audioCtx.destination); if (typeof polRecDest !== 'undefined' && polRecDest){ try{ g.connect(polRecDest); }catch(e){} }
       o.start(t0); o.stop(t0 + (dur || 0.12));
     }catch(e){}
   }
@@ -642,7 +660,167 @@ canvas#game{display:block;width:100%;height:100%;touch-action:none;cursor:pointe
     if (combo >= 2) tone(base * 2, 0.18, 'triangle', 0.055, 0.13);
     if (level >= 7 || combo >= 5) tone(base * 2.67, 0.22, 'triangle', 0.05, 0.17);
     if (feverActive(performance.now())) tone(base * 3, 0.2, 'sine', 0.04, 0.21);
+    if (combo >= 2 || level >= 7) polBell(combo + Math.max(0, level - 5));
   }
+
+  /* ===== 磨き上げ: ハイライト動画シェア＋金属ベル（1568Hz起点・+2半音） ===== */
+  var polRecDest=null, polRecFile=null, polRecorder=null, polRecChunks=[], polRecMime='';
+  var polRecStopTimer=0, polRecMaxTimer=0, polRecRaf=0, polRecGen=0, polRecStopAt=0;
+  var polRecPending=false, polRecPendingMs=30000;
+  var polRecCanvas=document.createElement('canvas'); var polRecCtx=null;
+  try{ polRecCtx=polRecCanvas.getContext('2d'); }catch(e){}
+  function polShareUrl(s){ return 'https://tsukushigame.com/shachiku/?score='+Math.max(0,Math.floor(s||0)); }
+  function polEnsureAudio(){ if(!audioCtx){try{audioCtx=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}} if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume(); return audioCtx; }
+  function polBell(step){
+    try{
+      if(!soundOn) return;
+      var ac=polEnsureAudio(); if(!ac) return;
+      var st=Math.max(0,step||0);
+      var semi=Math.min(36,st*2);
+      var f=1568*Math.pow(2,semi/12);
+      var dur=0.55+0.65*Math.min(1,st/12);
+      var t=ac.currentTime;
+      [[1,0.10],[2.76,0.045],[5.4,0.028]].forEach(function(h){
+        var fr=Math.min(f*h[0],14000);
+        var o=ac.createOscillator(), g=ac.createGain();
+        o.type='sine'; o.frequency.setValueAtTime(fr,t);
+        o.frequency.exponentialRampToValueAtTime(fr*1.06,t+0.04);
+        g.gain.setValueAtTime(h[1],t);
+        g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+        o.connect(g); g.connect(ac.destination);
+        if(polRecDest){ try{ g.connect(polRecDest); }catch(e){} }
+        o.start(t); o.stop(t+dur+0.05);
+      });
+    }catch(e){}
+  }
+  function polVideoText(){ return (isGyoza()?'合体餃子ライフで熱量'+score+'kcal！':'合体社畜ライフで年収'+score+'万円！')+'見せ場の瞬間 #つくしゲーム '+polShareUrl(score); }
+  function polRecLabel(){ try{ return 'スコア '+score; }catch(e){ return ''; } }
+  function polRecSupported(){ return !!(window.MediaRecorder && polRecCtx && polRecCanvas.captureStream); }
+  function polPickMime(){
+    var cands=['video/mp4','video/webm;codecs=vp9,opus','video/webm'];
+    for(var i=0;i<cands.length;i++){
+      try{ if(!MediaRecorder.isTypeSupported || MediaRecorder.isTypeSupported(cands[i])) return cands[i]; }catch(e){}
+    }
+    return '';
+  }
+  function polUpdateVideoBtn(){
+    var b=document.getElementById('polVideoBtn'); if(!b) return;
+    var show=false;
+    if(polRecFile && navigator.canShare){
+      try{ show=!!navigator.canShare({files:[polRecFile]}); }catch(e){ show=false; }
+    }
+    b.hidden=!show; b.style.display=show?'':'none';
+  }
+  function polDrawRecFrame(){
+    if(!polRecCtx) return;
+    var src=document.getElementById('game'); if(!src) return;
+    try{
+      var W=polRecCanvas.width, H=polRecCanvas.height;
+      polRecCtx.fillStyle='#14100c'; polRecCtx.fillRect(0,0,W,H);
+      polRecCtx.drawImage(src,0,0,W,H);
+      var band=Math.max(40,Math.round(H*0.07));
+      polRecCtx.fillStyle='rgba(10,8,6,0.72)'; polRecCtx.fillRect(0,0,W,band);
+      var px=Math.max(16,Math.round(W*0.04));
+      polRecCtx.textBaseline='middle';
+      polRecCtx.textAlign='left'; polRecCtx.fillStyle='#ffffff';
+      polRecCtx.font='900 '+px+'px sans-serif';
+      polRecCtx.fillText('合体社畜ライフ',Math.round(W*0.035),band/2);
+      polRecCtx.textAlign='right'; polRecCtx.fillStyle='#ffd23f';
+      polRecCtx.font='800 '+px+'px sans-serif';
+      polRecCtx.fillText(polRecLabel(),W-Math.round(W*0.035),band/2);
+    }catch(e){}
+  }
+  function polRecLoop(){
+    if(!polRecorder) return;
+    polDrawRecFrame();
+    polRecRaf=requestAnimationFrame(polRecLoop);
+  }
+  function polStartRec(maxMs){
+    try{
+      if(!polRecSupported() || polRecorder) return;
+      var src=document.getElementById('game');
+      if(!src || !src.width || !src.height) return;
+      var mime=polPickMime(); if(!mime) return;
+      var scale=Math.min(1,720/src.width,960/src.height);
+      polRecCanvas.width=Math.max(2,Math.round(src.width*scale/2)*2);
+      polRecCanvas.height=Math.max(2,Math.round(src.height*scale/2)*2);
+      var stream=polRecCanvas.captureStream(30);
+      var ac=polEnsureAudio();
+      if(ac){
+        try{
+          if(!polRecDest || polRecDest.context!==ac) polRecDest=ac.createMediaStreamDestination();
+          polRecDest.stream.getAudioTracks().forEach(function(tr){ stream.addTrack(tr); });
+        }catch(e){}
+      }
+      polDrawRecFrame();
+      var rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:2000000,audioBitsPerSecond:128000});
+      var gen=++polRecGen;
+      polRecChunks=[]; polRecMime=mime; polRecStopAt=0;
+      rec.ondataavailable=function(e){ if(e.data && e.data.size) polRecChunks.push(e.data); };
+      rec.onstop=function(){
+        if(gen!==polRecGen) return;
+        polRecorder=null; polRecStopAt=0;
+        cancelAnimationFrame(polRecRaf);
+        clearTimeout(polRecStopTimer); clearTimeout(polRecMaxTimer);
+        try{
+          if(polRecChunks.length){
+            var base=polRecMime.split(';')[0];
+            var blob=new Blob(polRecChunks,{type:base});
+            if(blob.size>0){
+              var ext=base.indexOf('mp4')>=0?'mp4':'webm';
+              polRecFile=new File([blob],'shachiku-highlight.'+ext,{type:base});
+            }
+          }
+        }catch(e){}
+        polRecChunks=[];
+        polUpdateVideoBtn();
+        if(polRecPending){ polRecPending=false; polStartRec(polRecPendingMs); }
+      };
+      rec.onerror=function(){ try{ rec.stop(); }catch(e){} };
+      polRecorder=rec;
+      rec.start(250);
+      polRecLoop();
+      clearTimeout(polRecMaxTimer);
+      polRecMaxTimer=setTimeout(function(){ polStopRec(0,true); },maxMs||30000);
+    }catch(e){ polRecorder=null; }
+  }
+  function polStopRec(delayMs,force){
+    if(!polRecorder){ polUpdateVideoBtn(); return; }
+    var at=Date.now()+(delayMs||0);
+    if(!force && polRecStopAt>Date.now() && polRecStopAt>=at) return;
+    polRecStopAt=at;
+    clearTimeout(polRecStopTimer);
+    if(delayMs>0){
+      polRecStopTimer=setTimeout(function(){ polStopRec(0,true); },delayMs);
+      return;
+    }
+    clearTimeout(polRecMaxTimer);
+    try{ if(polRecorder.state!=='inactive') polRecorder.stop(); }catch(e){ polRecorder=null; }
+  }
+  function polDiscardRec(){
+    polRecGen++; polRecPending=false; polRecFile=null; polRecStopAt=0;
+    clearTimeout(polRecStopTimer); clearTimeout(polRecMaxTimer);
+    cancelAnimationFrame(polRecRaf);
+    if(polRecorder){
+      var r=polRecorder; polRecorder=null;
+      r.onstop=null; r.ondataavailable=null; r.onerror=null;
+      try{ if(r.state!=='inactive') r.stop(); }catch(e){}
+    }
+    polUpdateVideoBtn();
+  }
+  (function(){
+    var b=document.getElementById('polVideoBtn');
+    if(b) b.addEventListener('click',function(){
+      if(!polRecFile || !navigator.share) return;
+      try{
+        var p=navigator.share({files:[polRecFile],text:polVideoText()});
+        if(p && p.catch) p.catch(function(){});
+      }catch(e){}
+    });
+    document.addEventListener('visibilitychange',function(){
+      if(document.hidden) polStopRec(0,true);
+    });
+  })();
 
   // ---------- 物理エンジン ----------
   let engine = null, walls = [];
@@ -1038,6 +1216,7 @@ canvas#game{display:block;width:100%;height:100%;touch-action:none;cursor:pointe
       combo = (now - lastMergeAt < 1300) ? combo + 1 : 1;
       lastMergeAt = now;
       mergeCount++;
+      if (mergeCount === 10){ polStartRec(30000); polStopRec(15000); }
       if (type === ACTIVE.length - 1){
         // 最大同士は消えて大ボーナス（スイカ合体ボーナス／FIRE達成）
         const feverMulTop = feverActive(now) ? 2 : 1;
@@ -1052,6 +1231,7 @@ canvas#game{display:block;width:100%;height:100%;touch-action:none;cursor:pointe
         showBanner(isGyoza() ? (isEn() ? 'Clean Plate!' : '完食！') : (isEn() ? 'FIRE Achieved!' : 'FIRE達成！'), '#FF9F1C', 1900);
         showToast(specialNames().topMergeToast + fmtGain(topBonus() * feverMulTop), 2200);
         mergeSound(10, combo);
+        polStartRec(30000); polStopRec(8000);
         continue;
       }
       const nt = type + 1;
@@ -1071,6 +1251,7 @@ canvas#game{display:block;width:100%;height:100%;touch-action:none;cursor:pointe
         showToast(isEn() ? '🔥 FEVER! Double score for 8 seconds!' : '🔥 フィーバー！ 8秒間 スコア2倍！', 1700);
         tone(784, 0.14, 'triangle', 0.08); tone(988, 0.14, 'triangle', 0.08, 0.1); tone(1318, 0.22, 'triangle', 0.08, 0.2);
         burst(mx, my, '#FFD93D', 26, 5); burst(mx, my, '#FF9F1C', 18, 4.4);
+        polStartRec(30000); polStopRec(11000);
       }
       if (nt === 9) presidentCount++;
       // ---- 特殊合体の候補（優先度：大特殊 ＞ 連鎖 ＞ 出現系）----
@@ -1107,6 +1288,7 @@ canvas#game{display:block;width:100%;height:100%;touch-action:none;cursor:pointe
         tone(180, 0.16, 'sawtooth', 0.05);
       }
       mergeSound(nt, combo);
+      if (nt >= 8 || combo >= 3){ polStartRec(30000); polStopRec(8000); }
       if (nt > maxType) maxType = nt;
       if (!seenTypes.has(nt)){
         seenTypes.add(nt);
@@ -1204,6 +1386,7 @@ canvas#game{display:block;width:100%;height:100%;touch-action:none;cursor:pointe
 
   // ---------- ゲーム進行 ----------
   function startGame(){
+    polDiscardRec();
     createWorld();
     score = 0; scoreEl.textContent = '0';
     combo = 0; mergeCount = 0; maxType = -1; watermelonCount = 0;
@@ -1249,6 +1432,7 @@ canvas#game{display:block;width:100%;height:100%;touch-action:none;cursor:pointe
     rMelon.textContent = isEn() ? String(presidentCount) : presidentCount + '人';
   }
   function gameOver(reason){
+    polStopRec(600,true);
     state = 'over';
     feverUntil = 0; scoreCard.classList.remove('fever'); feverPill.classList.remove('on');
     if (score > bests[mode]) { bests[mode] = score; best = score; bestEl.textContent = fmtNum(score); }
@@ -1280,15 +1464,15 @@ canvas#game{display:block;width:100%;height:100%;touch-action:none;cursor:pointe
       const spText = spParts.length ? (isEn() ? ' Special merges: ' + spParts.join(', ') + '!' : ' 特殊合体は' + spParts.join('、') + '！') : '';
       text = isGyoza()
         ? (isEn()
-          ? '🥟 I grilled up ' + fmtNum(score) + ' kcal in "Merge Gyoza Life"! Title: "' + title + '", Top gyoza: ' + maxName + ', ' + mergeCount + ' merges' + (fireCount ? ', Clean Plate achieved!' : '!') + spText + ' #MergeGyoza #MergeGame'
-          : '🥟合体餃子で熱量' + fmtNum(score) + 'kcalを食べ尽くした！' + (fireCount ? '完食達成！' : '') + ' #合体餃子 #合体ゲーム')
+          ? '🥟 I grilled up ' + fmtNum(score) + ' kcal in "Merge Gyoza Life"! Title: "' + title + '", Top gyoza: ' + maxName + ', ' + mergeCount + ' merges' + (fireCount ? ', Clean Plate achieved!' : '!') + spText + ' #MergeGyoza #MergeGame #つくしゲーム'
+          : '🥟合体餃子で熱量' + fmtNum(score) + 'kcalを食べ尽くした！' + (fireCount ? '完食達成！' : '') + ' #合体餃子 #合体ゲーム #つくしゲーム')
         : (isEn()
-          ? '💼 I earned ¥' + fmtNum(score * 10000) + ' in "Merge Salaryman Life"! Title: "' + title + '", Top rank: ' + maxName + ', ' + mergeCount + ' merges' + (fireCount ? ', FIRE achieved!' : '!') + spText + ' #MergeSalaryman #MergeGame'
+          ? '💼 I earned ¥' + fmtNum(score * 10000) + ' in "Merge Salaryman Life"! Title: "' + title + '", Top rank: ' + maxName + ', ' + mergeCount + ' merges' + (fireCount ? ', FIRE achieved!' : '!') + spText + ' #MergeSalaryman #MergeGame #つくしゲーム'
           : '💼合体社畜で年収' + fmtNum(score) + '万円まで上り詰めた！' + (fireCount ? 'FIRE達成！' : '') + ' #合体社畜 #つくしゲーム #合体ゲーム');
     }
     resultBox.hidden = false;
     mainBtn.textContent = isEn() ? '↻ Play Again' : '↻ もう一度あそぶ';
-    shareBtn.href = 'https://x.com/intent/post?text=' + encodeURIComponent(text) + '&url=' + encodeURIComponent('https://tsukushigame.com/shachiku/');
+    shareBtn.href = 'https://x.com/intent/post?text=' + encodeURIComponent(text + ' ' + polShareUrl(score));
     shareBtn.hidden = false;
     overlay.hidden = false;
   }
@@ -1365,12 +1549,12 @@ canvas#game{display:block;width:100%;height:100%;touch-action:none;cursor:pointe
     const spText = spParts.length ? (isEn() ? ' Special merges: ' + spParts.join(', ') + '!' : ' 特殊合体は' + spParts.join('、') + '！') : '';
     const text = isGyoza()
       ? (isEn()
-        ? '🥟 I grilled up ' + fmtNum(score) + ' kcal in "Merge Gyoza Life"! Title: "' + title + '", Top gyoza: ' + maxName + ', ' + mergeCount + ' merges' + (fireCount ? ', Clean Plate achieved!' : '!') + spText + ' #MergeGyoza #MergeGame'
-        : '🥟合体餃子で熱量' + fmtNum(score) + 'kcalを食べ尽くした！' + (fireCount ? '完食達成！' : '') + ' #合体餃子 #合体ゲーム')
+        ? '🥟 I grilled up ' + fmtNum(score) + ' kcal in "Merge Gyoza Life"! Title: "' + title + '", Top gyoza: ' + maxName + ', ' + mergeCount + ' merges' + (fireCount ? ', Clean Plate achieved!' : '!') + spText + ' #MergeGyoza #MergeGame #つくしゲーム'
+        : '🥟合体餃子で熱量' + fmtNum(score) + 'kcalを食べ尽くした！' + (fireCount ? '完食達成！' : '') + ' #合体餃子 #合体ゲーム #つくしゲーム')
       : (isEn()
-        ? '💼 I earned ¥' + fmtNum(score * 10000) + ' in "Merge Salaryman Life"! Title: "' + title + '", Top rank: ' + maxName + ', ' + mergeCount + ' merges' + (fireCount ? ', FIRE achieved!' : '!') + spText + ' #MergeSalaryman #MergeGame'
+        ? '💼 I earned ¥' + fmtNum(score * 10000) + ' in "Merge Salaryman Life"! Title: "' + title + '", Top rank: ' + maxName + ', ' + mergeCount + ' merges' + (fireCount ? ', FIRE achieved!' : '!') + spText + ' #MergeSalaryman #MergeGame #つくしゲーム'
         : '💼合体社畜で年収' + fmtNum(score) + '万円まで上り詰めた！' + (fireCount ? 'FIRE達成！' : '') + ' #合体社畜 #つくしゲーム #合体ゲーム');
-    shareBtn.href = 'https://x.com/intent/post?text=' + encodeURIComponent(text) + '&url=' + encodeURIComponent('https://tsukushigame.com/shachiku/');
+    shareBtn.href = 'https://x.com/intent/post?text=' + encodeURIComponent(text + ' ' + polShareUrl(score));
     mainBtn.textContent = isEn() ? '↻ Play Again' : '↻ もう一度あそぶ';
   }
   function applyLanguage(){
