@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>花火打ち上げ連鎖 | tsukushigame.com</title>
+<meta name="description" content="花火を打ち上げて空の花火玉に引火させる60秒ミニゲーム。連鎖がつながるほど金属音がキュインと駆け上がり、フィーバーで大輪連発。風を読んで狙え！">
+<meta property="og:title" content="花火打ち上げ連鎖 | tsukushigame.com">
+<meta property="og:description" content="引火連鎖で音と色がエスカレート！フィーバー大輪連発の60秒花火ゲーム。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://tsukushigame.com/hanabi/">
+<meta property="og:image" content="https://tsukushigame.com/hanabi/image.jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="花火打ち上げ連鎖 | tsukushigame.com">
+<meta name="twitter:description" content="引火連鎖で音と色がエスカレート！フィーバー大輪連発の60秒花火ゲーム。">
+<meta name="twitter:image" content="https://tsukushigame.com/hanabi/image.jpeg">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;height:100%;overflow:hidden;overscroll-behavior:none;position:fixed;inset:0}
+body{font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP",system-ui,sans-serif;background:#070a24;color:#fff6e8;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
+#app{height:100dvh;width:min(100%,520px);margin:0 auto;display:flex;flex-direction:column;padding-bottom:max(env(safe-area-inset-bottom,0px),0px);background:#070a24;position:relative}
+#hud{flex:0 0 auto;padding:calc(env(safe-area-inset-top,0px) + 8px) 12px 7px;background:linear-gradient(180deg,#141a4a,#0a0e33);border-bottom:1px solid #2c3578;z-index:3}
+#hudTop{display:flex;align-items:flex-end;justify-content:space-between;gap:8px}
+.lab{font-size:10px;letter-spacing:.18em;color:#aab4ff;font-weight:700}
+#score{font-size:28px;font-weight:900;line-height:1.05;font-variant-numeric:tabular-nums}
+#mid{text-align:center;flex:1;min-width:0}
+#combo{font-size:19px;font-weight:900;color:#ffd34d;line-height:1.1;min-height:21px;white-space:nowrap}
+#wind{font-size:12px;font-weight:800;color:#9fd8ff;white-space:nowrap}
+#timeWrap{text-align:right}
+#time{font-size:28px;font-weight:900;line-height:1.05;font-variant-numeric:tabular-nums}
+#feverBar{height:8px;background:#232a63;border-radius:99px;margin-top:6px;overflow:hidden}
+#feverFill{height:100%;width:0%;background:linear-gradient(90deg,#ff5c8a,#ffd34d,#7CFC9A);border-radius:99px;transition:width .15s}
+#stage{flex:1;position:relative;min-height:0}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#telop{position:absolute;left:50%;top:12%;transform:translateX(-50%);font-size:clamp(18px,5.5vw,26px);font-weight:900;color:#ffd34d;text-shadow:0 2px 12px #000;pointer-events:none;white-space:nowrap;opacity:0;transition:opacity .2s;z-index:4}
+.overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;padding-top:calc(env(safe-area-inset-top,0px) + 16px);padding-bottom:calc(env(safe-area-inset-bottom,0px) + 16px);background:rgba(5,7,30,.55);z-index:5;overflow-y:auto}
+.card{background:rgba(16,20,58,.94);border:1px solid #39428f;border-radius:20px;padding:20px 18px;max-width:400px;width:100%;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.5);margin:auto}
+.card h1{margin:0 0 8px;font-size:clamp(24px,7vw,34px);line-height:1.2}
+.card p{margin:6px 0;font-size:15px;line-height:1.55;color:#dfe4ff}
+.btn{display:block;width:100%;min-height:52px;border:0;border-radius:99px;font-size:18px;font-weight:900;cursor:pointer;margin-top:10px;font-family:inherit}
+.btn-main{background:linear-gradient(180deg,#ff7aa8,#ff3d7e);color:#fff}
+.btn-gold{background:linear-gradient(180deg,#ffe27a,#ffb300);color:#4a2c00}
+.btn-sub{background:#232a63;color:#dfe4ff}
+#resultScore{font-size:40px;font-weight:900;color:#ffd34d;line-height:1.1}
+.small{font-size:13px!important;color:#aab4ff!important}
+.hidden{display:none!important}
+.seo-desc{max-width:720px;margin:0 auto;padding:24px 18px 40px;color:#cfd6ff;line-height:1.8;font-size:14px;background:#070a24}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="hud">
+    <div id="hudTop">
+      <div><div class="lab">SCORE</div><div id="score">0</div></div>
+      <div id="mid"><div id="combo"></div><div id="wind">風 なし</div></div>
+      <div id="timeWrap"><div class="lab">TIME</div><div id="time">60</div></div>
+    </div>
+    <div id="feverBar"><div id="feverFill"></div></div>
+  </div>
+  <div id="stage">
+    <canvas id="cv"></canvas>
+    <div id="telop"></div>
+    <div class="overlay" id="startOv">
+      <div class="card">
+        <h1>🎆 花火打ち上げ連鎖</h1>
+        <p>ドラッグで狙って離すと打ち上げ！</p>
+        <p>空の花火玉に引火させて連鎖を繋げ</p>
+        <p>風が変わるから、同じ狙いは効かない</p>
+        <p class="small" id="startBest"></p>
+        <button class="btn btn-main" id="startBtn">打ち上げ開始</button>
+      </div>
+    </div>
+    <div class="overlay hidden" id="resultOv">
+      <div class="card">
+        <p class="small">結果</p>
+        <div id="resultScore">0点</div>
+        <p id="resultTitle"></p>
+        <p class="small" id="resultNext"></p>
+        <p class="small" id="resultBest"></p>
+        <button class="btn btn-gold hidden" id="videoBtn">🎬 フィーバー動画をシェア</button>
+        <button class="btn btn-main" id="shareBtn">Xでシェア</button>
+        <button class="btn btn-sub" id="retryBtn">もう一回</button>
+        <button class="btn btn-sub" id="portalBtn">ほかのゲームも遊ぶ</button>
+        <p class="small">好きなだけシェアしてね</p>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+'use strict';
+var $=function(id){return document.getElementById(id)};
+var cv=$('cv'),ctx=cv.getContext('2d');
+var W=0,H=0,DPR=1;
+function resize(){var r=$('stage').getBoundingClientRect();DPR=Math.min(2,window.devicePixelRatio||1);W=r.width;H=r.height;cv.width=W*DPR;cv.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0)}
+window.addEventListener('resize',resize);resize();
+
+var COLORS=['#ff5c8a','#ffd34d','#5cc8ff','#7CFC9A','#c792ff','#ff9a5c','#ffffff'];
+var state='ready',score=0,timeLeft=60,combo=0,maxCombo=0,chainCount=0;
+var fever=0,feverT=0,wind=0,windT=0,reload=0,shake=0;
+var shells=[],targets=[],parts=[],floaters=[],stars=[];
+var aim=null,lastAngle=null,sameCount=0;
+var best=null;try{best=JSON.parse(localStorage.getItem('hanabi-best')||'null')}catch(e){}
+var TITLES=[[0,'線香花火見習い'],[6000,'打ち上げ職人見習い'],[15000,'連鎖花火師'],[28000,'夜空の爆裂王'],[45000,'大輪連発マイスター'],[80000,'天下無双の花火バカ']];
+function fmt(n){return Math.floor(n).toLocaleString('ja-JP')}
+function titleFor(s){var t=TITLES[0][1];for(var i=0;i<TITLES.length;i++)if(s>=TITLES[i][0])t=TITLES[i][1];return t}
+function nextTitle(s){for(var i=0;i<TITLES.length;i++)if(s<TITLES[i][0])return TITLES[i];return null}
+
+/* audio */
+var AC=null,master=null,recDest=null;
+function audio(){if(AC)return;try{AC=new (window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=.8;master.connect(AC.destination);recDest=AC.createMediaStreamDestination();master.connect(recDest)}catch(e){}}
+function bell(chain){if(!AC)return;var semis=Math.min(36,chain*2);var f=1568*Math.pow(2,semis/12);var t=AC.currentTime;
+ [1,2.76,5.4].forEach(function(m,i){var o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.value=f*m;g.gain.setValueAtTime(.22/(i+1),t);g.gain.exponentialRampToValueAtTime(.0001,t+.9);o.connect(g);g.connect(master);o.start(t);o.stop(t+1)});}
+function boom(big){if(!AC)return;var t=AC.currentTime;var len=big?.7:.4;var buf=AC.createBuffer(1,AC.sampleRate*len,AC.sampleRate);var d=buf.getChannelData(0);for(var i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length);
+ var src=AC.createBufferSource();src.buffer=buf;var f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=big?500:900;var g=AC.createGain();g.gain.value=big?.7:.35;src.connect(f);f.connect(g);g.connect(master);src.start();}
+function launchSnd(){if(!AC)return;var t=AC.currentTime;var o=AC.createOscillator(),g=AC.createGain();o.type='sawtooth';o.frequency.setValueAtTime(300,t);o.frequency.exponentialRampToValueAtTime(1400,t+.35);g.gain.setValueAtTime(.05,t);g.gain.exponentialRampToValueAtTime(.0001,t+.4);o.connect(g);g.connect(master);o.start(t);o.stop(t+.45);}
+
+for(var i=0;i<90;i++)stars.push({x:Math.random(),y:Math.random()*.8,r:Math.random()*1.4+.4,tw:Math.random()*6.28});
+
+function spawnTarget(){
+ var kind=Math.random();var type=kind<.08?'big':(kind<.15?'tonosama':'normal');
+ targets.push({x:40+Math.random()*(W-80),y:50+Math.random()*(H*.48),vx:(Math.random()*2-1)*22,vy:(Math.random()*2-1)*8,
+  r:type==='big'?26:18,color:COLORS[Math.floor(Math.random()*COLORS.length)],type:type,lit:0,dead:false,bob:Math.random()*6.28});
+}
+function reset(){
+ score=0;timeLeft=60;combo=0;maxCombo=0;chainCount=0;fever=0;feverT=0;wind=0;windT=5;reload=0;shake=0;
+ shells=[];targets=[];parts=[];floaters=[];aim=null;lastAngle=null;sameCount=0;
+ for(var i=0;i<9;i++)spawnTarget();
+ updateHud();
+}
+function telop(txt,ms){var el=$('telop');el.textContent=txt;el.style.opacity=1;clearTimeout(telop._t);telop._t=setTimeout(function(){el.style.opacity=0},ms||1600)}
+function updateHud(){
+ $('score').textContent=fmt(score);
+ $('time').textContent=Math.ceil(Math.max(0,timeLeft));
+ $('combo').textContent=feverT>0?'🔥フィーバー！':(combo>=2?combo+'連鎖！':'');
+ $('wind').textContent='風 '+(Math.abs(wind)<8?'なし':(wind>0?'→':'←')+Math.abs(Math.round(wind/10)));
+ $('feverFill').style.width=(feverT>0?100:Math.min(100,fever))+'%';
+}
+
+function explode(x,y,color,radius,chain,basePts){
+ boom(radius>110);
+ var n=radius>110?90:55;
+ for(var i=0;i<n;i++){var a=Math.random()*6.283,sp=(0.25+Math.random()*.75)*radius*2.2;
+  parts.push({x:x,y:y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:.9+Math.random()*.7,max:1.6,color:Math.random()<.25?'#ffffff':color,r:1.6+Math.random()*2.2});}
+ bell(chain);
+ shake=Math.min(10,shake+radius/18);
+ /* ignite nearby targets */
+ targets.forEach(function(t){
+   if(t.dead||t.lit>0)return;
+   var dx=t.x-x,dy=t.y-y;
+   if(dx*dx+dy*dy<radius*radius){t.lit=.12+Math.random()*.18;t.chainFrom=chain+1;}
+ });
+}
+function igniteTarget(t){
+ t.dead=true;chainCount++;combo=Math.max(combo,t.chainFrom||1);maxCombo=Math.max(maxCombo,combo);
+ var pts=(t.type==='big'?300:t.type==='tonosama'?220:100)*(1+ (t.chainFrom-1)*.3);
+ if(feverT>0)pts*=2;
+ score+=pts;
+ floaters.push({x:t.x,y:t.y,txt:'+'+fmt(pts),life:1,color:t.color});
+ if(t.type==='tonosama')telop('殿様玉、引火！あ〜れ〜！',1500);
+ if(t.type==='big')telop('大玉、引火！',1300);
+ explode(t.x,t.y,t.color,t.type==='big'?88:60,t.chainFrom||1,pts);
+ fever=Math.min(100,fever+ (t.type==='big'?10:5));
+ if(fever>=100&&feverT<=0)startFever();
+ setTimeout(spawnTarget,600+Math.random()*900);
+ updateHud();
+}
+function startFever(){
+ feverT=10;fever=0;telop('🔥 大輪連発フィーバー！',2000);startRec();
+ for(var i=0;i<5;i++)(function(k){setTimeout(function(){
+   if(state!=='playing')return;
+   explode(60+Math.random()*(W-120),60+Math.random()*H*.4,COLORS[k%COLORS.length],86,10+k,0);
+ },k*350)})(i);
+}
+function launch(angle,power){
+ if(reload>0)return;
+ reload=feverT>0?.45:1.0;
+ /* anti-degenerate: same angle repeatedly overheats */
+ if(lastAngle!==null&&Math.abs(angle-lastAngle)<.04){sameCount++;if(sameCount>=2){reload+=1.2;telop('同じ狙いは筒が熱い！',1200);sameCount=0;}}
+ else sameCount=0;
+ lastAngle=angle;
+ var cx=W/2,cy=H-46;
+ var sp=380+power*520;
+ shells.push({x:cx,y:cy,vx:Math.cos(angle)*sp,vy:Math.sin(angle)*sp,fuse:.75+power*.55,color:COLORS[Math.floor(Math.random()*COLORS.length)],fever:feverT>0});
+ if(feverT>0){[-0.22,0.22].forEach(function(off){shells.push({x:cx,y:cy,vx:Math.cos(angle+off)*sp,vy:Math.sin(angle+off)*sp,fuse:.75+power*.55,color:COLORS[Math.floor(Math.random()*COLORS.length)],fever:true})});}
+ launchSnd();
+}
+function update(dt){
+ if(state==='playing'){
+  if(feverT>0){feverT-=dt}else{timeLeft-=dt}
+  if(timeLeft<=0){timeLeft=0;finish();}
+  windT-=dt;if(windT<=0){windT=6+Math.random()*4;wind=(Math.random()*2-1)*70;if(Math.abs(wind)>40)telop(wind>0?'突風！風は右へ →':'← 突風！風は左へ',1400);}
+  reload-=dt;
+  while(targets.filter(function(t){return !t.dead}).length<8&&Math.random()<dt*2)spawnTarget();
+ }
+ targets.forEach(function(t){
+   if(t.dead)return;
+   t.bob+=dt*2;t.x+=t.vx*dt+wind*.25*dt;t.y+=t.vy*dt+Math.sin(t.bob)*6*dt;
+   if(t.x<30||t.x>W-30)t.vx*=-1;
+   if(t.y<36||t.y>H*.62)t.vy*=-1;
+   t.x=Math.max(24,Math.min(W-24,t.x));t.y=Math.max(30,Math.min(H*.65,t.y));
+   if(t.lit>0){t.lit-=dt;if(t.lit<=0)igniteTarget(t);}
+ });
+ shells=shells.filter(function(s){
+   s.fuse-=dt;s.vy+=300*dt;s.vx+=wind*dt;s.x+=s.vx*dt;s.y+=s.vy*dt;
+   parts.push({x:s.x,y:s.y,vx:(Math.random()-.5)*30,vy:40,life:.35,max:.35,color:'#ffd34d',r:1.6});
+   if(s.fuse<=0||s.vy>60){combo=0;explode(s.x,Math.max(40,s.y),s.color,s.fever?80:64,1,0);return false;}
+   return s.y<H+20;
+ });
+ parts=parts.filter(function(p){p.life-=dt;p.vy+=160*dt;p.vx*=.985;p.x+=p.vx*dt;p.y+=p.vy*dt;return p.life>0});
+ floaters=floaters.filter(function(f){f.life-=dt;f.y-=36*dt;return f.life>0});
+ shake*=Math.pow(.001,dt);if(shake<.1)shake=0;
+ if(state==='playing')updateHud();
+}
+function draw(now){
+ ctx.save();
+ if(shake)ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
+ var g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#070a24');g.addColorStop(.7,'#141a4a');g.addColorStop(1,'#1d1440');
+ ctx.fillStyle=g;ctx.fillRect(-12,-12,W+24,H+24);
+ stars.forEach(function(s){ctx.globalAlpha=.5+.5*Math.sin(now/700+s.tw);ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(s.x*W,s.y*H,s.r,0,6.283);ctx.fill()});
+ ctx.globalAlpha=1;
+ /* moon */
+ ctx.fillStyle='#ffeeb0';ctx.beginPath();ctx.arc(W-52,54,20,0,6.283);ctx.fill();
+ ctx.fillStyle='#0a0e33';ctx.beginPath();ctx.arc(W-62,48,17,0,6.283);ctx.fill();
+ /* targets */
+ targets.forEach(function(t){
+   if(t.dead)return;
+   ctx.save();ctx.translate(t.x,t.y);
+   if(t.lit>0){ctx.shadowColor='#ffd34d';ctx.shadowBlur=24;}
+   ctx.fillStyle=t.color;ctx.beginPath();ctx.arc(0,0,t.r,0,6.283);ctx.fill();
+   ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=2;
+   for(var i=0;i<6;i++){var a=i/6*6.283;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(Math.cos(a)*t.r,Math.sin(a)*t.r);ctx.stroke();}
+   ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(0,0,4,0,6.283);ctx.fill();
+   if(t.type==='tonosama'){ctx.font='bold 13px sans-serif';ctx.textAlign='center';ctx.fillStyle='#3a2400';ctx.fillText('殿',0,5);}
+   if(t.type==='big'){ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.fillStyle='#3a2400';ctx.fillText('大',0,4);}
+   ctx.restore();
+ });
+ /* shells */
+ shells.forEach(function(s){ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(s.x,s.y,4,0,6.283);ctx.fill();
+   ctx.fillStyle=s.color;ctx.beginPath();ctx.arc(s.x,s.y,2.4,0,6.283);ctx.fill();});
+ /* particles */
+ parts.forEach(function(p){ctx.globalAlpha=Math.max(0,p.life/p.max);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,6.283);ctx.fill()});
+ ctx.globalAlpha=1;
+ /* floaters */
+ floaters.forEach(function(f){ctx.globalAlpha=Math.min(1,f.life);ctx.font='900 17px sans-serif';ctx.textAlign='center';ctx.fillStyle=f.color;ctx.fillText(f.txt,f.x,f.y)});
+ ctx.globalAlpha=1;
+ /* ground + cannon */
+ ctx.fillStyle='#10163d';ctx.fillRect(-12,H-34,W+24,46);
+ ctx.fillStyle='#232a63';for(var x=0;x<W;x+=46){ctx.beginPath();ctx.arc(x+20,H-34,16,Math.PI,0);ctx.fill();}
+ var cx=W/2,cy=H-46;
+ var ang=aim?aim.angle:-Math.PI/2;
+ ctx.save();ctx.translate(cx,cy);ctx.rotate(ang+Math.PI/2);
+ ctx.fillStyle=reload>0?'#5a4a6a':'#8a5a2b';ctx.fillRect(-11,-38,22,42);
+ ctx.fillStyle='#ffd34d';ctx.fillRect(-11,-38,22,7);
+ ctx.restore();
+ ctx.fillStyle='#39428f';ctx.beginPath();ctx.arc(cx,cy+4,17,0,6.283);ctx.fill();
+ if(aim){
+   ctx.strokeStyle='rgba(255,211,77,.9)';ctx.lineWidth=3;ctx.setLineDash([2,9]);ctx.lineCap='round';
+   ctx.beginPath();
+   var px=cx,py=cy,vx=Math.cos(aim.angle)*(380+aim.power*520),vy=Math.sin(aim.angle)*(380+aim.power*520);
+   ctx.moveTo(px,py);
+   for(var i=0;i<26;i++){var dt=.06;vy+=300*dt;vx+=wind*dt;px+=vx*dt;py+=vy*dt;ctx.lineTo(px,py);}
+   ctx.stroke();ctx.setLineDash([]);
+   ctx.fillStyle='#ffd34d';ctx.beginPath();ctx.arc(px,py,6,0,6.283);ctx.fill();
+ }
+ ctx.restore();
+}
+/* input: drag anywhere to aim from cannon, release to launch */
+function pointerAnglePower(e){
+ var r=cv.getBoundingClientRect();var x=e.clientX-r.left,y=e.clientY-r.top;
+ var cx=W/2,cy=H-46;var dx=x-cx,dy=y-cy;
+ var angle=Math.atan2(dy,dx);
+ if(angle>-0.25)angle=-0.25;if(angle<-Math.PI+0.25)angle=-Math.PI+0.25;
+ var dist=Math.sqrt(dx*dx+dy*dy);
+ var power=Math.max(.15,Math.min(1,dist/(H*.55)));
+ return {angle:angle,power:power};
+}
+cv.addEventListener('pointerdown',function(e){if(state!=='playing')return;audio();if(AC&&AC.state==='suspended')AC.resume();aim=pointerAnglePower(e);cv.setPointerCapture(e.pointerId);});
+cv.addEventListener('pointermove',function(e){if(aim)aim=pointerAnglePower(e);});
+cv.addEventListener('pointerup',function(e){if(state!=='playing'||!aim)return;var a=aim;aim=null;launch(a.angle,a.power);});
+cv.addEventListener('pointercancel',function(){aim=null});
+
+/* video share */
+var rec=null,recChunks=[],recBlob=null,recMime='';
+function startRec(){
+ if(rec||!cv.captureStream||typeof MediaRecorder==='undefined')return;
+ try{
+  var stream=cv.captureStream(30);
+  if(recDest)recDest.stream.getAudioTracks().forEach(function(tr){stream.addTrack(tr)});
+  var mime=['video/mp4','video/webm'].filter(function(m){return MediaRecorder.isTypeSupported(m)})[0];
+  if(!mime)return;recMime=mime;recChunks=[];
+  rec=new MediaRecorder(stream,{mimeType:mime});
+  rec.ondataavailable=function(e){if(e.data.size)recChunks.push(e.data)};
+  rec.onstop=function(){recBlob=new Blob(recChunks,{type:recMime});rec=null;};
+  rec.start();
+  setTimeout(function(){if(rec&&rec.state!=='inactive')rec.stop()},12000);
+ }catch(e){rec=null}
+}
+function shareText(){
+ return '花火打ち上げ連鎖で '+fmt(score)+'点！称号『'+titleFor(score)+'』最大'+maxCombo+'連鎖🎆 #花火打ち上げ連鎖 #つくしゲーム\nhttps://tsukushigame.com/hanabi/?score='+Math.floor(score);
+}
+function finish(){
+ state='result';
+ if(rec&&rec.state!=='inactive')rec.stop();
+ var isBest=!best||score>best.score;
+ if(isBest){best={score:Math.floor(score),combo:maxCombo};try{localStorage.setItem('hanabi-best',JSON.stringify(best))}catch(e){}}
+ $('resultScore').textContent=fmt(score)+'点';
+ $('resultTitle').textContent='称号『'+titleFor(score)+'』 最大'+maxCombo+'連鎖';
+ var nt=nextTitle(score);
+ $('resultNext').textContent=nt?('あと'+fmt(nt[0]-score)+'点で『'+nt[1]+'』'):'最高称号に到達！';
+ $('resultBest').textContent=(isBest?'NEW RECORD！ ':'')+'自己ベスト '+fmt(best.score)+'点';
+ setTimeout(function(){
+   var vb=$('videoBtn');
+   if(recBlob&&navigator.canShare){var f=new File([recBlob],'hanabi.'+(recMime.indexOf('mp4')>=0?'mp4':'webm'),{type:recMime});
+     if(navigator.canShare({files:[f]}))vb.classList.remove('hidden');}
+ },600);
+ $('resultOv').classList.remove('hidden');
+}
+$('startBtn').addEventListener('click',function(){audio();if(AC&&AC.state==='suspended')AC.resume();reset();state='playing';$('startOv').classList.add('hidden');telop('ドラッグで狙って、離して打ち上げ！',1800);});
+$('retryBtn').addEventListener('click',function(){recBlob=null;$('videoBtn').classList.add('hidden');reset();state='playing';$('resultOv').classList.add('hidden');});
+$('portalBtn').addEventListener('click',function(){location.href='../';});
+$('shareBtn').addEventListener('click',function(){
+ var txt=shareText();
+ if(navigator.share){navigator.share({text:txt}).catch(function(){})}
+ else{window.open('https://twitter.com/intent/tweet?text='+encodeURIComponent(txt),'_blank');}
+});
+$('videoBtn').addEventListener('click',function(){
+ if(!recBlob)return;
+ var f=new File([recBlob],'hanabi.'+(recMime.indexOf('mp4')>=0?'mp4':'webm'),{type:recMime});
+ if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],text:shareText()}).catch(function(){})}
+});
+var qs=new URLSearchParams(location.search);
+if(qs.get('score'))telop('挑戦状：'+fmt(+qs.get('score'))+'点を超えろ！',3000);
+reset();state='ready';
+if(best)$('startBest').textContent='自己ベスト '+fmt(best.score)+'点';
+var last=performance.now();
+function frame(now){var dt=Math.min(.033,(now-last)/1000);last=now;if(dt>0)update(dt);draw(now);requestAnimationFrame(frame);}
+requestAnimationFrame(frame);
+})();
+</script>
+<section class="seo-desc">
+<h2>花火打ち上げ連鎖</h2>
+<p>夜空に浮かぶ花火玉へ花火を打ち上げ、引火の連鎖を繋ぐ60秒ミニゲームです。画面をドラッグして狙いを定め、指を離すと打ち上げ。爆発の火の粉が近くの花火玉に引火すると連鎖が始まり、金属ベルの音程がキュインと駆け上がります。大玉や殿様玉に引火すると大爆発でさらに広く引火。風向きは数秒ごとに変わり、花火玉も漂い続けるので、同じ狙いの繰り返しは効きません。連鎖でフィーバーゲージが満タンになると大輪連発フィーバーが発生し、打ち上げが3連射になって得点も2倍。称号は線香花火見習いから天下無双の花火バカまで6段階。フィーバーの瞬間は自動で動画録画され、結果画面からシェアできます。</p>
+</section>
+<script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "5cd1abeb64fa4990a39903d5bd7a2610"}'></script>
+</body>
+</html>
