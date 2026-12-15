@@ -283,7 +283,7 @@
               <span>ターゲット3枚全倒しで<br />フィーバー</span>
             </div>
           </div>
-          <p id="recNote" class="rec-note" hidden>フィーバーは自動で録画されるよ。結果画面から動画で、好きなだけシェアしてね</p>
+          <p id="recNote" class="rec-note" hidden>フィーバーは自動録画。結果から動画シェアできるよ</p>
         </div>
 
         <div id="resultScreen" class="overlay" hidden>
@@ -1923,7 +1923,7 @@ document.getElementById('shareVideo').addEventListener('click',function(){
   if(!recFile || !navigator.share) return;
   var msg=document.getElementById('copyMsg');
   var info=rankFor(score);
-  var text='キュイン・ピンボールフィーバーで'+fmt(score)+'点！称号は『'+info.rank.name+'』フィーバーの瞬間🎰 '+shareUrl();
+  var text='キュイン・ピンボールフィーバーで'+fmt(score)+'点！称号は『'+info.rank.name+'』フィーバーの瞬間🎰 #キュインピンボールフィーバー #つくしゲーム '+shareUrl();
   try{
     var p=navigator.share({files:[recFile],text:text});
     if(p && p.catch) p.catch(function(err){
