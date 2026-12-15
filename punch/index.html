@@ -705,7 +705,7 @@
       try { best = parseInt(window.localStorage.getItem(BEST_KEY), 10) || 0; } catch (e) { best = 0; }
 
       var wall = null;
-      var penaltyNext = false;
+      var overStreak = 0; // 力みすぎ連続数(次壁の接近短縮が累積する)
       var chargeVal = 0;
       var charging = false;
       var activePointer = null;
@@ -831,7 +831,7 @@
         var num = score + 1;
         var b = bandFor(num);
         var ap = approachFor(num);
-        if (penaltyNext) { ap = Math.max(0.7, ap - 0.35); penaltyNext = false; }
+        if (overStreak > 0) { ap = Math.max(0.7, ap - 0.35 * overStreak); } /* 力みすぎが続くほど次壁が速い(単発は従来通り-0.35秒) */
         wall = {
           num: num, mat: b.mat, center: b.center, width: b.width,
           low: b.low, high: b.high,
@@ -1087,6 +1087,7 @@
         var brokenMat = wall.mat, brokenSeed = wall.seed;
         combo++;
         justCount++;
+        overStreak = 0;
         if (combo > maxCombo) maxCombo = combo;
         spawnParticles(wx + 4, floorY - wh / 2, wall.mat, 26 + ((Math.random() * 9) | 0) + Math.min(8, combo));
         // Combo tiers: 3-4 a bigger shockwave ring, 5-9 fist afterimages,
@@ -1122,7 +1123,7 @@
       function doOver() {
         var wx = wallX(), th = wallThick(wall), wh = wallHeight();
         combo = 0;
-        penaltyNext = true;
+        overStreak++;
         // A solid show — shards, a short warm glow at the screen edges, and
         // a hard fist recoil — but capped at 36-40 shards x1.4 size so a
         // clean JUST (burst + rings + gauge flash + hitstop) stays the
@@ -1132,7 +1133,7 @@
         rings.push({ x: wx + 6, y: fistY, r: 10, t: 0 });
         edgeGlow = 1;
         punch.recoil = 1.3;
-        popup('力みすぎ！', wx + th / 2, floorY - wh - 26, '#f39c3c', '#5b2d05', 28);
+        popup(overStreak >= 2 ? '力みすぎ×' + overStreak + '！次が速い！' : '力みすぎ！', wx + th / 2, floorY - wh - 26, '#f39c3c', '#5b2d05', 28);
         sfxBreak();
         var overMat = wall.mat;
         noteBroken();
@@ -1145,6 +1146,7 @@
         var wx = wallX(), wh = wallHeight();
         lives--;
         combo = 0;
+        overStreak = 0;
         // Too weak: the fist lands, the wall holds, and the fist is pushed
         // back. Ease the wall back instead of teleporting: keep the current
         // visual position as a negative offset that decays to 0 in update().
@@ -1169,6 +1171,7 @@
         if (charging) { charging = false; stopChargeSound(); chargeVal = 0; updateGauge(); }
         lives--;
         combo = 0;
+        overStreak = 0;
         fistTrail = false;
         redFlash = 1;
         crashKnock = 1;
@@ -1313,7 +1316,7 @@
         maxCombo = 0; justCount = 0;
         brakeT = 0; fistFall = 0;
         particles = []; popups = []; rings = [];
-        penaltyNext = false;
+        overStreak = 0;
         chargeVal = 0; charging = false;
         punch.active = false; punch.t = 0; punch.recoil = 0;
         shake = 0; hitstop = 0; redFlash = 0;
