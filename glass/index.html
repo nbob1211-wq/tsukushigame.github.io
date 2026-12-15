@@ -36,13 +36,14 @@
         touch-action: none;
         user-select: none;
         -webkit-user-select: none;
+        -webkit-touch-callout: none;
       }
       #app {
         height: 100dvh;
         display: flex;
         flex-direction: column;
         align-items: center;
-        padding: max(env(safe-area-inset-top, 0px), 10px) 12px max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+        padding: max(env(safe-area-inset-top, 0px), 10px) max(env(safe-area-inset-right, 0px), 12px) max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) max(env(safe-area-inset-left, 0px), 12px);
         max-width: 430px;
         margin: 0 auto;
         width: 100%;
@@ -71,7 +72,10 @@
       .icon-btn svg { width: 22px; height: 22px; }
 
       /* ---------- start screen ---------- */
-      #screen-start { align-items: center; justify-content: center; text-align: center; gap: 14px; padding-bottom: 24px; }
+      #screen-start { align-items: center; justify-content: flex-start; text-align: center; gap: 14px; padding-bottom: 24px; overflow-y: auto; touch-action: pan-y; overscroll-behavior: contain; }
+      #screen-start > *:first-child, #screen-result > *:first-child { margin-top: auto; }
+      #screen-start > *:last-child, #screen-result > *:last-child { margin-bottom: auto; }
+      .btn { touch-action: manipulation; }
       .game-title {
         font-size: 40px; font-weight: 900; line-height: 1.18; margin: 0;
         letter-spacing: 0.02em;
@@ -213,7 +217,8 @@
       .share-note { font-size: 13px; color: var(--ink-dim); margin: 0; }
 
       /* ---------- result screen ---------- */
-      #screen-result { align-items: center; justify-content: center; text-align: center; gap: 12px; padding-bottom: 20px; overflow-y: auto; }
+      #screen-result { align-items: center; justify-content: flex-start; text-align: center; gap: 12px; padding-bottom: 20px; overflow-y: auto; touch-action: pan-y; overscroll-behavior: contain; }
+      .result-best { font-size: 14px; font-weight: 800; color: var(--gold); margin: 0; }
       .result-score-lbl { font-size: 13px; font-weight: 700; color: var(--ink-dim); letter-spacing: 0.14em; margin: 0; }
       .result-score { font-size: 64px; font-weight: 900; line-height: 1; margin: 0; }
       .result-title {
@@ -335,6 +340,7 @@
         <p class="result-score num" id="resScore">0</p>
         <p class="result-title" id="resTitle">称号『見習い破壊工』</p>
         <p class="result-next num" id="resNext">次の称号『ガラス割り職人』まであと 70 点</p>
+        <p class="result-best num" id="resBest"></p>
         <div class="stat-grid">
           <div class="stat-cell"><span class="sv num" id="resBroken">0</span><span class="sl">粉砕した塔</span></div>
           <div class="stat-cell"><span class="sv num" id="resCombo">0</span><span class="sl">最大コンボ</span></div>
@@ -1417,6 +1423,12 @@
         } else {
           $("resNext").textContent = "最高称号に到達しました";
         }
+        var bestScore = s;
+        try {
+          bestScore = Math.max(s, parseInt(localStorage.getItem("glassRollingBest"), 10) || 0);
+          localStorage.setItem("glassRollingBest", String(bestScore));
+        } catch (e) { /* storage unavailable */ }
+        $("resBest").textContent = (bestScore === s && s > 0 ? "ベスト更新！ " : "") + "自己ベスト " + bestScore + " 点";
         $("resBroken").textContent = broken;
         $("resCombo").textContent = maxCombo;
         $("resGold").textContent = goldBroken;
