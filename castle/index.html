@@ -112,7 +112,9 @@
   .overlay {
     position: absolute; inset: 0; z-index: 6;
     display: flex; flex-direction: column; align-items: center; justify-content: center;
-    padding: 12px 18px; text-align: center;
+    padding: max(12px, env(safe-area-inset-top)) 18px max(12px, env(safe-area-inset-bottom)); text-align: center;
+    overflow-y: auto; overscroll-behavior: contain;
+    -webkit-touch-callout: none; -webkit-user-select: none; user-select: none;
     background: linear-gradient(180deg, rgba(5,8,18,.42), rgba(5,8,18,.78) 72%);
   }
   .overlay.hidden { display: none; }
@@ -171,6 +173,17 @@
     box-shadow: 0 4px 0 #92400e, 0 10px 24px rgba(245,158,11,.45);
   }
   #shareNote { margin-top: 14px; font-size: 12px; font-weight: 700; color: #9db1d8; }
+  #resultNext { margin-top: 6px; font-size: 13px; font-weight: 900; color: #a5f3fc; text-shadow: 0 2px 8px rgba(0,0,0,.7); }
+  #resultBest { margin-top: 4px; font-size: 12px; font-weight: 800; color: #c9d7f5; }
+  #resultBest .newRec { color: #ffd166; }
+  @media (max-height: 640px) {
+    #resultScore { font-size: 48px; }
+    #resultTitle { font-size: 23px; }
+    #resultStats { margin-top: 10px; }
+    .btnRow { margin-top: 12px; }
+    #shareNote { margin-top: 8px; }
+    .portal-link { margin-top: 8px !important; }
+  }
   #resultBaka { margin-top: 8px; font-size: 13px; font-weight: 900; color: #fda4af; text-shadow: 0 2px 8px rgba(0,0,0,.7); }
   #telop {
     position: absolute; left: 50%; bottom: 40px; transform: translateX(-50%) translateY(16px) rotate(-1deg);
@@ -258,7 +271,7 @@ body{position:static;display:block;min-height:0;overflow-y:auto;touch-action:aut
       <div class="howto">
         <b>ドラッグして左下へ引っ張り、離して発射。</b><br>
         柱を抜くと<b>連鎖崩落</b>。<span class="red">火薬樽</span>は大爆発。<br>
-        FEVER満タンで<b>巨大石3連射</b>。
+        FEVER満タンで<b>巨大石3連射</b>。最高称号は<b>100万点</b>。
       </div>
       <button class="bigBtn" id="startBtn" type="button">攻城開始</button>
     </section>
@@ -267,6 +280,8 @@ body{position:static;display:block;min-height:0;overflow-y:auto;touch-action:aut
       <div class="resultLabel">戦 果</div>
       <div id="resultScore">0<small>点</small></div>
       <div id="resultTitle">見習い投石手</div>
+      <div id="resultNext"></div>
+      <div id="resultBest"></div>
       <div id="resultBaka"></div>
       <div id="resultStats">
         <div class="statBox"><div class="v" id="statChain">0</div><div class="k">最大連鎖</div></div>
@@ -1753,14 +1768,24 @@ body{position:static;display:block;min-height:0;overflow-y:auto;touch-action:aut
     showBanner('第1城 ' + castleName, castleSub);
     startRecording();
   }
+  var TITLES = [
+    [1000000, '天下無双の城攻めバカ'],
+    [700000, '殿様泣かせの城壊し屋'],
+    [450000, '城の天敵・投石バカ'],
+    [250000, '城壊し屋'],
+    [120000, '投石バカ見習い'],
+    [60000, '石投げ小僧'],
+    [0, '見習い投石手']
+  ];
   function titleFor(s) {
-    if (s >= 500000) return '天下無双の城攻めバカ';
-    if (s >= 250000) return '殿様泣かせの城壊し屋';
-    if (s >= 140000) return '城の天敵・投石バカ';
-    if (s >= 75000) return '城壊し屋';
-    if (s >= 40000) return '投石バカ見習い';
-    if (s >= 15000) return '石投げ小僧';
-    return '見習い投石手';
+    for (var i = 0; i < TITLES.length; i++) if (s >= TITLES[i][0]) return TITLES[i][1];
+    return TITLES[TITLES.length - 1][1];
+  }
+  function nextTitleFor(s) {
+    for (var i = TITLES.length - 1; i >= 0; i--) {
+      if (s < TITLES[i][0]) return { need: TITLES[i][0] - s, name: TITLES[i][1] };
+    }
+    return null;
   }
   function finishGame() {
     state = 'result';
@@ -1768,6 +1793,18 @@ body{position:static;display:block;min-height:0;overflow-y:auto;touch-action:aut
     hintEl.style.display = 'none';
     $('resultScore').innerHTML = score.toLocaleString('ja-JP') + '<small>点</small>';
     $('resultTitle').textContent = titleFor(score);
+    var nx = nextTitleFor(score);
+    $('resultNext').textContent = nx
+      ? 'あと' + nx.need.toLocaleString('ja-JP') + '点で「' + nx.name + '」'
+      : '最高称号に到達！';
+    var best = 0;
+    try { best = parseInt(localStorage.getItem('castle-best') || '0', 10) || 0; } catch (e) {}
+    if (score > best) {
+      try { localStorage.setItem('castle-best', String(score)); } catch (e) {}
+      $('resultBest').innerHTML = '<span class="newRec">NEW RECORD！</span> 自己ベスト ' + score.toLocaleString('ja-JP') + '点';
+    } else {
+      $('resultBest').textContent = '自己ベスト ' + best.toLocaleString('ja-JP') + '点';
+    }
     $('resultBaka').textContent = '殿様 ' + lordLaunched + '回吹っ飛び・ニワトリ ' + chickensFired + '羽・花火 ' + fireworksCount + '発';
     $('statChain').textContent = maxChain + '連鎖';
     $('statCastles').textContent = castlesDown + '城';
