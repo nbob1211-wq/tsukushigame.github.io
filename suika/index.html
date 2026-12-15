@@ -29,6 +29,7 @@
         -webkit-tap-highlight-color: transparent;
         user-select: none;
         -webkit-user-select: none;
+        -webkit-touch-callout: none;
       }
       button, a.btn { min-height: 48px; }
 
@@ -69,9 +70,18 @@
       /* ---------- Overlays ---------- */
       .overlay {
         position: absolute; inset: 0; z-index: 10;
-        display: flex; flex-direction: column; align-items: center; justify-content: center;
-        text-align: center; padding: 24px 20px;
+        display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+        text-align: center;
+        padding: calc(env(safe-area-inset-top, 0px) + 16px) calc(env(safe-area-inset-right, 0px) + 16px) calc(env(safe-area-inset-bottom, 0px) + 16px) calc(env(safe-area-inset-left, 0px) + 16px);
+        overflow-y: auto;
+        touch-action: pan-y;
+        overscroll-behavior: contain;
       }
+      .overlay > *:first-child { margin-top: auto; }
+      .overlay > *:last-child { margin-bottom: auto; }
+      .card .r-best { font-size: 15px; font-weight: 800; color: #b81d12; margin: 4px 0 2px; font-variant-numeric: tabular-nums; }
+      .card .share-note { font-size: 13px; font-weight: 700; color: #7a919c; margin: 10px 0 0; }
+      .btn { touch-action: manipulation; }
       .overlay[hidden] { display: none; }
       #startScreen {
         background: linear-gradient(180deg, rgba(10,50,80,0.10), rgba(10,50,80,0.30));
@@ -250,6 +260,7 @@
           <div class="r-count"><span id="rCount">0</span><small> 個</small></div>
           <div><span class="r-title" id="rTitle">称号なし</span></div>
           <p class="r-next" id="rNext"></p>
+          <p class="r-best" id="rBest"></p>
           <p class="r-chain">最大連鎖 <span id="rChain">0</span> 連鎖</p>
           <p class="r-gold">金スイカ <span id="rGold">0</span> 個</p>
           <p class="r-sub">一閃 <span id="rIssen">0</span> 回 ・ 粉砕 <span id="rCrush">0</span> 回</p>
@@ -260,6 +271,7 @@
             <a class="btn btn-line" id="shareLine" href="#" target="_blank" rel="noopener">LINE</a>
             <button class="btn btn-copy" id="copyBtn" type="button">コピー</button>
           </div>
+          <p class="share-note">好きなだけシェアしてね</p>
           <a class="btn btn-portal" href="/">ポータルに戻る</a>
         </div>
       </div>
@@ -2039,6 +2051,13 @@
       document.getElementById('rNext').textContent = nt
         ? '次の称号『' + nt.name + '』まであと' + (nt.n - broken) + '個'
         : '最高称号に到達！';
+      var bestBroken = broken;
+      try {
+        bestBroken = Math.max(broken, parseInt(localStorage.getItem('suikaChainBest'), 10) || 0);
+        localStorage.setItem('suikaChainBest', String(bestBroken));
+      } catch (e) { /* storage unavailable */ }
+      document.getElementById('rBest').textContent =
+        (bestBroken === broken && broken > 0 ? 'ベスト更新！ ' : '') + '自己ベスト ' + bestBroken + '個';
       document.getElementById('rChain').textContent = maxChain;
       document.getElementById('rIssen').textContent = issenCount;
       document.getElementById('rCrush').textContent = crushCount;
