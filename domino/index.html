@@ -160,6 +160,19 @@ button.on{background:var(--teal); color:#fff;}
 #speedbadge{position:fixed; top:calc(env(safe-area-inset-top) + 110px); left:10px; z-index:9; display:none;
   background:var(--accent); color:#fff; border-color:var(--accent); font-size:14px;}
 @media (prefers-reduced-motion: reduce){ .bar i{transition:none;} #recBadge .rec-dot{animation:none;} }
+
+/* 磨き上げ2: タッチ誤爆防止・safe-area・結果画面の収まり・自己ベスト */
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.seo-desc{-webkit-user-select:text;user-select:text}
+button,a{touch-action:manipulation;-webkit-touch-callout:none}
+
+#topbar,#toolbar,#selpanel,#topplebar,#viewbar{left:calc(8px + env(safe-area-inset-left));right:calc(8px + env(safe-area-inset-right))}
+.sheet .card{touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+#comment{touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.pol-best-note{text-align:center;font-size:13px;font-weight:800;color:var(--accent);line-height:1.5;margin:2px 0 0}
+.pol-best-note:empty{display:none}
+@media (max-height:640px){#result .card{padding:10px 12px calc(env(safe-area-inset-bottom) + 8px)}#scoreBig .num{font-size:34px}.axisrow{margin:3px 0}#comment{margin:6px 0;padding:8px 10px}#resultBtns{gap:5px}#resultBtns button,#resultBtns a.portal{min-height:40px;font-size:14px}.share-note{font-size:11.5px}}
+
 </style>
 <meta name="description" content="ドミノを自由に並べて倒す無料のアートゲーム。連鎖・リズム・造形などを100点満点で自動採点。スマホ・PCのブラウザで遊べます。" />
 <meta property="og:url" content="https://tsukushigame.com/domino/" />
@@ -258,6 +271,7 @@ button.on{background:var(--teal); color:#fff;}
   <div class="card">
     <div id="scoreBig"><span class="num" id="scoreNum">0</span><span class="unit"> 点</span>
       <div class="rank" id="scoreRank"></div></div>
+    <div class="pol-best-note" id="polBestNote"></div>
     <div id="axes"></div>
     <div id="comment"><div class="who">採点コメント</div><div id="commentBody"></div></div>
     <div id="resultBtns">
@@ -1352,6 +1366,7 @@ function finishRun(){
     r.total >= 70 ? "🎖 優秀作品です" :
     r.total >= 50 ? "👍 佳作です" : "🌱 次に期待です";
   $("scoreRank").textContent = rankTxt;
+  { var bn = $("polBestNote"); if (bn) { var prev = 0; try { prev = parseInt(localStorage.getItem("tsukushi.domino.best"), 10) || 0; } catch (e) {} var isNew = r.total > prev; if (isNew) { try { localStorage.setItem("tsukushi.domino.best", String(r.total)); } catch (e) {} } var th = [[50,"佳作"],[70,"優秀作品"],[90,"芸術作品の認定"]]; var nx = null; for (var i = 0; i < th.length; i++) { if (r.total < th[i][0]) { nx = th[i]; break; } } bn.textContent = (isNew && prev > 0 ? "🎉 自己ベスト更新！" + r.total + "点" : "自己ベスト " + Math.max(prev, r.total) + "点") + (nx ? " ／ 次のランク「" + nx[1] + "」まであと" + (nx[0] - r.total) + "点" : " ／ 最高ランク到達！"); } }
   lastScore = r.total;
   lastRank = rankTxt.replace(/^\S+\s/, "");
   lastFallen = r.fallen;
