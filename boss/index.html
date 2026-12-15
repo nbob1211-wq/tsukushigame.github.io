@@ -467,7 +467,21 @@
         .result-btns { gap: 7px; }
         .btn { min-height: 44px; font-size: 16px; }
       }
-    </style>
+    
+/* 磨き上げ2: タッチ誤爆防止・safe-area・結果画面の収まり・自己ベスト */
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.seo-desc{-webkit-user-select:text;user-select:text}
+button,a{touch-action:manipulation;-webkit-touch-callout:none}
+
+#app{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+#result{padding:calc(12px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left))}
+.result-card{max-height:100%;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.pol-best-note{margin:0 0 10px;font-size:13px;font-weight:800;color:var(--accent-strong);line-height:1.5;text-align:center}
+.pol-best-note:empty{display:none}
+.pol-share-note{text-align:center;font-size:12px;color:var(--frame-sub);font-weight:700;margin:0}
+@media (max-height:600px){.result-card{padding:10px 12px 8px}.result-title{font-size:22px;margin-bottom:4px}.result-rows{gap:3px;margin-bottom:6px}.result-row{font-size:14px;padding-bottom:2px}.result-btns{gap:6px}.btn{min-height:42px;font-size:15px}.pol-best-note{margin-bottom:6px}}
+
+</style>
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4277262427491860" crossorigin="anonymous"></script>
 </head>
   <body>
@@ -531,10 +545,12 @@
               <div class="result-row"><span class="k">社長室のガラス</span><span class="v" id="resGlass">無事</span></div>
               <div class="result-row"><span class="k">社長</span><span class="v" id="resPresident">無事</span></div>
             </div>
+            <p class="pol-best-note" id="polBestNote"></p>
             <div class="result-btns">
               <button class="btn btn-retry" id="retryBtn" type="button">もう一度発射する</button>
               <a class="btn btn-x" id="shareBtn" href="#" target="_blank" rel="noopener">Xでシェア</a>
               <button class="btn" id="polVideoBtn" type="button" hidden style="display:none">🎬 連鎖動画をシェア</button>
+              <p class="pol-share-note">好きなだけシェアしてね</p>
               <a class="btn" href="/">← ポータルに戻る</a>
             </div>
           </div>
@@ -2905,6 +2921,7 @@
         document.getElementById("resPresDmg").textContent = presidentDamageYen.toLocaleString("ja-JP");
         document.getElementById("resGlass").textContent = glassBrokenCount > 0 ? "粉砕！" : "無事";
         document.getElementById("resPresident").textContent = presidentBlown ? "ぶっ飛ばした！" : "無事";
+        { const bn = document.getElementById("polBestNote"); if (bn) { let prev = 0; try { prev = parseFloat(localStorage.getItem("tsukushi.boss.bestDist")) || 0; } catch (e) {} const isNew = totalDistM > prev; if (isNew) { try { localStorage.setItem("tsukushi.boss.bestDist", totalDistM.toFixed(1)); } catch (e) {} } bn.textContent = isNew && prev > 0 ? "🎉 自己ベスト更新！左遷距離 " + totalDistM.toFixed(1) + "m" : "自己ベスト 左遷距離 " + Math.max(prev, totalDistM).toFixed(1) + "m"; } }
         const text = "上司を" + totalDistM.toFixed(1) + "m左遷させた！" + (presidentBlown ? "社長もぶっ飛ばした！" : "") + " #上司発射します #つくしゲーム";
         document.getElementById("shareBtn").href = "https://x.com/intent/post?text=" + encodeURIComponent(text + " " + polShareUrl(pts));
         document.getElementById("result").classList.add("show");
