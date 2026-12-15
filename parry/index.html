@@ -100,12 +100,14 @@
 .seo-desc a{color:#2563eb}
 html{overflow-y:auto}
 body{position:static;display:block;min-height:0}
-#stage{height:100dvh;margin:0 auto;touch-action:none;overscroll-behavior:none}
+#app{height:100dvh}
+#stage{height:100%;margin:0 auto;touch-action:none;overscroll-behavior:none}
 .portal-link{margin-top:16px}
 .portal-link a{color:#9fd8ff;font-size:14px;font-weight:700;text-decoration:none;border:1px solid #33507f;border-radius:999px;padding:10px 22px;display:inline-block;background:rgba(70,120,200,.14)}
 </style>
 </head>
 <body>
+<div id="app">
 <div id="stage">
   <canvas id="cv" width="390" height="560"></canvas>
   <button id="muteBtn" aria-label="音のオンオフ">🔊</button>
@@ -113,12 +115,10 @@ body{position:static;display:block;min-height:0}
   <div class="overlay" id="startScreen">
     <h1>ジャスト・パリィ<span class="bang">！</span></h1>
     <p class="how">球がリングに重なった瞬間にタップ！</p>
-    <p class="sub">四方から飛んでくる球を弾き返せ。<br>
-      ジャストで弾くと球が跳ね返って連鎖する。<br>
-      連続ジャストで金属の「キン！」が駆け上がる。</p>
+    <p class="sub">ジャストで連鎖、金属の「キン！」が駆け上がる。<br>
+      フィーバーは自動録画、動画シェアできるよ</p>
     <div class="badge hidden" id="challengeBadge"></div>
     <button class="bigbtn" id="startBtn">スタート</button>
-    <p class="sub" style="margin-top:22px">フィーバーは自動で録画されるよ。<br>結果画面から動画をシェアしてね</p>
     <p class="best hidden" id="bestLine">ベスト <b id="bestScore">0</b> 点</p>
   </div>
 
@@ -146,6 +146,7 @@ body{position:static;display:block;min-height:0}
   </div>
 
   <div id="toast"></div>
+</div>
 </div>
 
 <script>
