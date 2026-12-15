@@ -463,7 +463,7 @@ var combo=0,maxCombo=0,gauge=0,justBonus=0,destroyPts=0,feverCount=0,jumps=0;
 var charge=0,chargeT=0,aim=0,shake=0,flash=0,squash=0,expr='normal',exprT=0;
 var particles=[],pops=[],confetti=[],objects=[];
 var telopMsg='',telopUntil=0,lastTickSec=99,feverT=0,feverStartAlt=0,feverTargetX=195;
-var dododoT=0,hintDone=false,best=null,standPlat=null,landWobble=0;
+var dododoT=0,hintDone=false,best=null,standPlat=null,landWobble=0,takeoffPlat=null;
 try{best=JSON.parse(localStorage.getItem('magmaJumpBest')||'null');}catch(e){best=null;}
 function score(){return Math.round(maxAlt/C.PX_PER_M)*10+justBonus+destroyPts;}
 function titleFor(s){
@@ -549,7 +549,7 @@ if(state!=='charge')return;
 chargeStop();
 player.vy=C.VY_MIN+charge*C.VY_RANGE;
 player.vx=aim*C.VX_MAX;
-state='fly';jumps++;
+state='fly';jumps++;takeoffPlat=standPlat;
 expr=charge>0.92?'fever':'fly';exprT=0.7;
 squash=-0.35;
 whoosh();boom(0.35+charge*0.55);
@@ -602,9 +602,10 @@ updateHUD(true);
 }
 function landOn(p){
 player.alt=p.alt;player.vx=0;player.vy=0;player.rot=0;
+var samePlat=(p===takeoffPlat); /* 同じ岩場への小ジャンプ着地はジャスト/ゲージ対象外(中央タップ連打対策) */
 standPlat=p;state='stand';squash=0.45;
 var off=Math.abs(player.x-p.x);
-var isJust=off<=p.w*C.JUST_FRAC/2;
+var isJust=!samePlat&&off<=p.w*C.JUST_FRAC/2;
 landWobble=off>p.w/2-10?1:0;
 burst(player.x,p.alt+2,10,['#c8a888','#8a6a55','#ffb03a'],110,0.45,520,3.5);
 if(isJust){
@@ -621,7 +622,7 @@ TELOP_JUST[Math.floor(Math.random()*TELOP_JUST.length)],2200);
 }else{
 if(combo>=3)telop('コンボ途切れた！しかし登り続ける！',2200);
 else telop(TELOP_NORMAL[Math.floor(Math.random()*TELOP_NORMAL.length)],2000);
-combo=0;gauge=Math.min(C.GAUGE_MAX,gauge+C.GAUGE_NORMAL);
+combo=0;if(!samePlat)gauge=Math.min(C.GAUGE_MAX,gauge+C.GAUGE_NORMAL);
 expr=landWobble?'panic':'normal';exprT=0.7;
 thud(0.8);
 pop(player.x,p.alt+56,landWobble?'あぶない！':'どすこい','#fff',26);
@@ -634,7 +635,7 @@ return;
 updateHUD(true);
 }
 function lavaBounce(){
-player.vy=1280;player.vx*=0.45;player.rot=0;
+takeoffPlat=null;player.vy=1280;player.vx*=0.45;player.rot=0;
 combo=0;gauge*=C.GAUGE_FALL_KEEP;
 timeLeft=Math.max(0,timeLeft-C.LAVA_PENALTY_S);
 expr='panic';exprT=0.9;squash=-0.3;shake=Math.max(shake,7);
