@@ -25,10 +25,14 @@
   @media(min-width:520px){#stage{border-radius:18px;box-shadow:0 0 0 1px #1c2b52,0 24px 60px rgba(0,0,0,.6)}}
   canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
   .overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;
-    justify-content:center;text-align:center;padding:24px 22px;z-index:5;
+    justify-content:center;justify-content:safe center;text-align:center;z-index:5;
+    overflow-y:auto;overscroll-behavior:contain;
+    padding:calc(env(safe-area-inset-top,0px) + 24px) calc(env(safe-area-inset-right,0px) + 22px)
+      calc(env(safe-area-inset-bottom,0px) + 24px) calc(env(safe-area-inset-left,0px) + 22px);
     background:linear-gradient(180deg,rgba(4,6,13,.68),rgba(4,6,13,.90) 42%,rgba(4,6,13,.94) 70%)}
+  .overlay>*{flex-shrink:0}
   .hidden{display:none!important}
-  h1{margin:0;font-size:38px;font-weight:900;letter-spacing:.02em;line-height:1.15;white-space:nowrap;
+  h1{margin:0;font-size:clamp(30px,10vw,38px);font-weight:900;letter-spacing:.02em;line-height:1.15;white-space:nowrap;
     background:linear-gradient(180deg,#fff,#9fd8ff 55%,#3fa9ff);
     -webkit-background-clip:text;background-clip:text;color:transparent;
     filter:drop-shadow(0 0 18px rgba(80,180,255,.45))}
@@ -56,7 +60,7 @@
   .subbtn{padding:12px 26px;border-radius:999px;font-size:15px;font-weight:700;
     color:#cfe4ff;background:rgba(70,120,200,.16);border:1px solid #33507f}
   .subbtn:active{transform:scale(.96)}
-  #muteBtn{position:absolute;top:8px;right:8px;z-index:8;width:44px;height:44px;
+  #muteBtn{position:absolute;top:calc(env(safe-area-inset-top,0px) + 8px);right:calc(env(safe-area-inset-right,0px) + 8px);z-index:8;width:44px;height:44px;
     border-radius:50%;background:rgba(16,28,54,.72);border:1px solid #2b4470;
     color:#cfe4ff;font-size:19px;display:flex;align-items:center;justify-content:center}
   .result-score{font-family:Orbitron,sans-serif;font-size:52px;font-weight:800;line-height:1.1;
@@ -77,6 +81,23 @@
     padding:9px 18px;border-radius:999px;font-size:14px;font-weight:700;opacity:0;
     pointer-events:none;transition:opacity .25s,transform .25s;white-space:nowrap}
   #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  @media(max-height:640px){
+    .overlay{padding-top:calc(env(safe-area-inset-top,0px) + 14px);
+      padding-bottom:calc(env(safe-area-inset-bottom,0px) + 14px)}
+    .how{margin-top:10px;font-size:16px}
+    .bigbtn{margin-top:16px;padding:13px 46px;font-size:19px}
+    .best{margin-top:9px}
+    .result-score{font-size:40px}
+    .title-name{margin-top:8px;font-size:24px}
+    .stats{margin-top:12px}
+    .stat{padding:8px 4px 7px}
+    .stat .v{font-size:20px}
+    .bonus{margin-top:7px;line-height:1.5}
+    .next-title{margin-top:8px}
+    .goldbtn{margin-top:10px;padding:11px 28px;font-size:15px}
+    .rowbtns{margin-top:12px}
+    #resultScreen .portal-link{margin-top:10px}
+  }
 </style>
 <meta name="description" content="四方から飛んでくる球をジャストタイミングで弾き返す60秒の無料ミニゲーム。ジャストで弾くと球が跳ね返って連鎖し、連続ジャストで金属の「キン！」が音階を駆け上がる。フィーバーは自動録画で動画シェアできる。称号「反射神の化身」を目指そう。" />
 <meta property="og:type" content="website" />
