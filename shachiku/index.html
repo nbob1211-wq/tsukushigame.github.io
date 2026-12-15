@@ -913,7 +913,7 @@ body{-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
   let score = 0, best = 0;
   let currentType = 0, nextType = 0;
   // 不祥事は落下社員には付かない（NEXT予告・保持中ピースにも出ない）。合体時の抽選でのみ発動する
-  let dropX = W/2, lastDropAt = 0, canDropAt = 0;
+  let dropX = W/2, lastDropAt = 0, canDropAt = 0, lastDropXs = [];
   let combo = 0, lastMergeAt = 0, mergeCount = 0, maxType = -1, watermelonCount = 0;
   let overflowSince = 0, dangerLevel = 0;
   let overflowResetUntil = 0, lastTimerResetAt = 0; // ライン超過中の合体でタイマーをリセットした演出用
@@ -1291,7 +1291,7 @@ body{-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
       Composite.add(engine.world, nf);
       // スコア：基礎スコア×コンボ、フィーバー中はさらに2倍
       const base = ACTIVE[nt].score;
-      let pts = base * combo;
+      let pts = base * Math.min(combo, 3); // コンボ倍率は3倍まで(同じ場所最速連打の際限ない倍率を抑える)
       if (feverActive(now)) pts *= 2;
       const giri = isDangerNow(now);
       if (giri) pts = Math.round(pts * 1.5);
@@ -1376,7 +1376,10 @@ body{-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
     currentType = nextType;
     nextType = randType();
     drawNext();
-    canDropAt = now + DROP_COOLDOWN;
+    /* 同じ場所への最速連打対策: 直近4回とほぼ同じ位置(40px以内)に落とすと
+       次が遅くなる。場所を変えるか人間ペースで落とせば影響なし */
+    canDropAt = now + DROP_COOLDOWN + (lastDropXs.some(px => Math.abs(x - px) < 40) ? 800 : 0);
+    lastDropXs.push(x); if (lastDropXs.length > 4) lastDropXs.shift();
     lastDropAt = now;
     updateCount();
   }
@@ -1425,7 +1428,7 @@ body{-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
     evoItems.forEach(el => { if (el) el.classList.remove('got'); });
     currentType = randType(); nextType = randType();
     seenTypes.add(currentType);
-    dropX = W/2; canDropAt = 0;
+    dropX = W/2; canDropAt = 0; lastDropXs = [];
     drawNext(); updateCount(); updateFeverUI(performance.now());
     state = 'playing';
     overlay.hidden = true;
