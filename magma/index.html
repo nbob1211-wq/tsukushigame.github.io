@@ -29,7 +29,7 @@ user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-actio
 #app{height:100dvh;width:min(100%,520px);margin:0 auto;display:flex;flex-direction:column;
 padding-bottom:max(env(safe-area-inset-bottom,0px),0px);background:#1a0b12;position:relative}
 /* ---------- HUD ---------- */
-#hud{flex:0 0 auto;padding:8px 12px 7px;background:linear-gradient(180deg,#3a1020,#220a16);border-bottom:1px solid #6e2438;z-index:3}
+#hud{flex:0 0 auto;padding:calc(env(safe-area-inset-top,0px) + 8px) 12px 7px;background:linear-gradient(180deg,#3a1020,#220a16);border-bottom:1px solid #6e2438;z-index:3}
 #hudTop{display:flex;align-items:flex-end;justify-content:space-between;gap:8px}
 .lab{font-size:10px;letter-spacing:.18em;color:#ffb59a;font-weight:700}
 #score{font-size:28px;font-weight:900;line-height:1.05;font-variant-numeric:tabular-nums}
@@ -66,10 +66,10 @@ background:rgba(8,4,10,.66);color:#fff;font-size:12px;font-weight:700;
 padding:7px 14px;border-radius:999px;pointer-events:none;white-space:nowrap;
 border:1px solid rgba(255,180,120,.4);transition:opacity .4s}
 /* ---------- overlays ---------- */
-.overlay{position:absolute;inset:0;z-index:6;display:none;align-items:center;justify-content:center;padding:14px}
+.overlay{position:absolute;inset:0;z-index:6;display:none;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top,0px) + 14px) calc(env(safe-area-inset-right,0px) + 14px) calc(env(safe-area-inset-bottom,0px) + 14px) calc(env(safe-area-inset-left,0px) + 14px)}
 .overlay.show{display:flex}
 #startOv{background:linear-gradient(180deg,rgba(26,6,14,.55),rgba(26,6,14,.08) 45%,rgba(26,6,14,.55))}
-#startCard{text-align:center;width:min(430px,100%);max-height:100%;overflow:auto;padding:6px 4px}
+#startCard{text-align:center;width:min(430px,100%);max-height:100%;overflow:auto;overscroll-behavior:contain;padding:6px 4px}
 #startCard .kicker{font-size:12px;font-weight:900;letter-spacing:.3em;color:#ffd34d;text-shadow:0 2px 8px #000}
 #gameTitle{font-size:clamp(36px,11vw,54px);font-weight:900;line-height:1.12;margin:4px 0 10px;color:#fff;
 text-shadow:0 0 20px rgba(255,120,30,.9),0 4px 0 #8a2400,0 8px 26px rgba(0,0,0,.75)}
@@ -86,7 +86,7 @@ text-decoration:none;text-align:center}
 font-size:20px;min-height:60px;max-width:400px;margin-left:auto;margin-right:auto}
 #startBest{margin-top:10px;font-size:13px;font-weight:800;color:#ffe9a8;text-shadow:0 2px 6px #000;min-height:17px}
 #resultOv{background:rgba(10,3,10,.72);backdrop-filter:blur(3px)}
-#card{width:min(420px,100%);max-height:100%;overflow:auto;background:linear-gradient(180deg,#3a1426,#200a18);
+#card{width:min(420px,100%);max-height:100%;overflow:auto;overscroll-behavior:contain;background:linear-gradient(180deg,#3a1426,#200a18);
 border:2px solid #8a3a4a;border-radius:20px;padding:18px 18px 15px;text-align:center;
 box-shadow:0 18px 60px rgba(0,0,0,.65),0 0 40px rgba(255,120,40,.22)}
 #card .fin{font-size:13px;font-weight:900;letter-spacing:.3em;color:#ffb59a}
@@ -102,8 +102,8 @@ color:#fff;font-weight:900;font-size:14px;padding:5px 16px;border-radius:999px;b
 #rBreak{margin:10px 0 2px;background:rgba(255,255,255,.06);border:1px solid rgba(255,170,120,.3);
 border-radius:12px;padding:9px 12px;font-size:12.5px;font-weight:800;color:#ffe9d8;line-height:1.7;text-align:left}
 #rBreak b{color:#ffd34d;float:right;font-variant-numeric:tabular-nums}
-#rBest{font-size:12px;color:#ffc9a8;font-weight:800;margin-top:8px}
-#rBest b{color:#ffe74d}
+#rBest,#rNext{font-size:12px;color:#ffc9a8;font-weight:800;margin-top:8px}
+#rBest b,#rNext b{color:#ffe74d}
 #againBtn{background:linear-gradient(180deg,#ffb03a,#ff5d2f);color:#3a0d00;box-shadow:0 6px 0 #8a2400}
 #videoBtn{background:linear-gradient(180deg,#ffe74d,#ffb03a);color:#4a2a00;box-shadow:0 6px 0 #a86e00;display:none}
 #xBtn{background:#000;color:#fff;border:1px solid #554}
@@ -116,6 +116,9 @@ border-radius:12px;padding:9px 12px;font-size:12.5px;font-weight:800;color:#ffe9
 .howto p{font-size:12.5px;line-height:1.45}
 #startBtn{min-height:52px;font-size:18px}
 #rScore{font-size:38px}
+#card{padding:14px 14px 12px}
+#rStats{margin:10px 0 2px}
+#rBreak{padding:7px 10px;font-size:12px;line-height:1.55}
 .btn{min-height:46px;padding:9px}
 }
 @media (prefers-reduced-motion:reduce){#time.low,#recInd .dot{animation:none}}
@@ -178,6 +181,7 @@ border-radius:12px;padding:9px 12px;font-size:12.5px;font-weight:800;color:#ffe9
 </div>
 <div id="rBreak"></div>
 <div id="rBest"></div>
+<div id="rNext"></div>
 <button class="btn" id="againBtn" type="button">もう一回登る</button>
 <button class="btn" id="videoBtn" type="button">大噴火の動画をシェア</button>
 <button class="btn" id="xBtn" type="button">Xでシェア</button>
@@ -660,6 +664,11 @@ $('rBreak').innerHTML=
 'ジャストコンボボーナス<b>'+fmt(justBonus)+'点</b><br>'+
 '巻き込み破壊（飛行機・UFO・隕石）<b>'+fmt(destroyPts)+'点</b>';
 $('rBest').innerHTML='自己ベスト <b>'+fmt(best.score)+'点</b>（高度 '+fmt(best.height)+'m）';
+var NEXT_T=[[6000,'火山小結'],[10000,'マグマ関脇'],[15000,'成層圏大関'],[22000,'大噴火横綱']],nextT=null;
+for(var ti=0;ti<NEXT_T.length;ti++){if(s<NEXT_T[ti][0]){nextT=NEXT_T[ti];break;}}
+$('rNext').innerHTML=nextT
+?('次の称号「'+nextT[1]+'」まで あと <b>'+fmt(nextT[0]-s)+'点</b>')
+:'最高称号に到達！';
 updateVideoBtn();
 $('resultOv').classList.add('show');
 telop('終了ー！力士、よく登った！',3000);
