@@ -411,7 +411,7 @@ function makeFlipper(side){
     px:left?97:263, py:500,
     rest:(left?28:152)*DEG, up:(left?-30:210)*DEG,
     angle:(left?28:152)*DEG, prevAngle:(left?28:152)*DEG, omega:0,
-    mode:'rest', pressed:false, pressT:0, power:1, lockUntil:0, swingId:0
+    mode:'rest', pressed:false, pressT:0, power:1, lockUntil:0, swingId:0, lastSwingT:-9, fatigue:0, amp:1
   };
 }
 function resetField(){
@@ -1115,28 +1115,36 @@ function stepReadyBalls(dt){
 }
 
 /* ================= フリッパー ================= */
-function startRise(f,power){
-  f.mode='rise'; f.power=power; f.pressT=T; f.swingId++;
+function startRise(f,power,amp){
+  f.mode='rise'; f.power=power; f.amp=(amp===undefined?1:amp); f.pressT=T; f.swingId++;
   sFlipper();
 }
 function setFlipperPressed(side,down){
   var f=flippers[side]; if(!f) return;
   f.pressed=down;
   if(down){
-    if(f.mode==='rest' && T>=f.lockUntil) startRise(f,1);
-    else if(f.mode==='fall') startRise(f,0.55);
+    /* 連打対策(疲労): 短間隔で振り続けるほどフリッパーが疲れて威力が落ちる。
+       間隔を空ければ回復するので、タイミングを取った振りはほぼ通常通り */
+    f.fatigue=Math.min(2,f.fatigue*Math.exp(-(T-f.lastSwingT)/0.8));
+    var rapid=Math.max(0.15,1-0.75*f.fatigue);
+    /* ホールド/ロック中の押下も疲労に数える(周期連打で疲労を回避できない) */
+    f.lastSwingT=T; f.fatigue=Math.min(2,f.fatigue+0.9);
+    if(f.mode==='rest' && T>=f.lockUntil){ startRise(f,rapid); }
+    else if(f.mode==='fall'){ startRise(f,Math.min(0.55,rapid)); }
   }
 }
 function updateFlipper(f,dt){
   f.prevAngle=f.angle;
   var dir=f.left?-1:1;
   if(f.mode==='rest'){
-    if(f.pressed && T>=f.lockUntil) startRise(f,1);
+    /* 押しっぱなしでは再振りしない: 一度離して押し直すこと */
   }else if(f.mode==='rise'){
     var rate=(FLIP_RANGE/FLIP_UP_T)*f.power;
     f.angle+=dir*rate*dt;
-    if((dir<0&&f.angle<=f.up)||(dir>0&&f.angle>=f.up)){
-      f.angle=f.up; f.mode='hold';
+    /* 疲労時は振り幅自体が小さくなり、弱振りで球を保持し続けられない */
+    var top=f.rest+(f.up-f.rest)*f.amp;
+    if((dir<0&&f.angle<=top)||(dir>0&&f.angle>=top)){
+      f.angle=top; f.mode='hold';
     }
   }else if(f.mode==='hold'){
     var held=T-f.pressT;
