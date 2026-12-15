@@ -26,6 +26,9 @@
         color: var(--ink);
         touch-action: none;
         overscroll-behavior: none;
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-touch-callout: none;
       }
       #wrap {
         position: fixed; inset: 0;
@@ -146,12 +149,18 @@
       .overlay {
         position: absolute; inset: 0;
         display: flex; flex-direction: column;
-        align-items: center; justify-content: center;
+        align-items: center; justify-content: flex-start;
         gap: 14px;
-        padding: 24px;
+        padding: calc(env(safe-area-inset-top, 0px) + 16px) calc(env(safe-area-inset-right, 0px) + 16px) calc(env(safe-area-inset-bottom, 0px) + 16px) calc(env(safe-area-inset-left, 0px) + 16px);
         text-align: center;
         z-index: 5;
+        overflow-y: auto;
+        touch-action: pan-y;
+        overscroll-behavior: contain;
       }
+      .overlay > *:first-child { margin-top: auto; }
+      .overlay > *:last-child { margin-bottom: auto; }
+      .share-note { font-size: 13px; font-weight: 700; color: var(--ink-soft); margin: 10px 0 0; }
       .overlay.hidden { display: none; }
       #start-overlay { background: rgba(190, 232, 248, 0.18); cursor: pointer; }
       #start-title {
@@ -488,6 +497,7 @@
               <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.9 2.1h3.4l-7.4 8.5 8.7 11.4h-6.8l-5.3-7-6.1 7H2l7.9-9.1L1.5 2.1h7l4.8 6.4 5.6-6.4Zm-1.2 17.9h1.9L7.1 4H5.1l12.6 16Z" fill="#ffffff"/></svg>
               でシェア
             </a>
+            <p class="share-note">好きなだけシェアしてね</p>
             <a class="btn" id="portal-btn" href="/">← ポータルに戻る</a>
           </div>
         </div>
@@ -505,6 +515,7 @@
               <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.9 2.1h3.4l-7.4 8.5 8.7 11.4h-6.8l-5.3-7-6.1 7H2l7.9-9.1L1.5 2.1h7l4.8 6.4 5.6-6.4Zm-1.2 17.9h1.9L7.1 4H5.1l12.6 16Z" fill="#ffffff"/></svg>
               でシェア
             </a>
+            <p class="share-note">好きなだけシェアしてね</p>
             <button class="btn" id="rr-back-btn" type="button">モード選択へ戻る</button>
             <a class="btn" id="rr-portal-btn" href="/">← ポータルに戻る</a>
           </div>
