@@ -335,6 +335,7 @@ body{position:static;display:block;min-height:0;overflow-y:auto;touch-action:aut
   var transitionAt = 0, endAt = 0;
   var dragging = false, dragPos = null, dragStart = null, aim = null, lastCreakPower = 0;
   var readyAt = 0, armSwingAt = -9999, flash = 0, flashColor = '255,214,150';
+  var recentShots = []; // 直近の発射(角度・速さ)。同じ狙いの連射対策用
   var slowUntil = 0, lastScoreShown = 0, lastScorePopAt = 0;
   function addFlash(amount, color) {
     if (reduceMotion) amount *= 0.35;
@@ -1752,7 +1753,7 @@ body{position:static;display:block;min-height:0;overflow-y:auto;touch-action:aut
     ensureAudio();
     score = 0; level = 1; timeLeft = 60; lastTickSec = 60;
     chain = 0; maxChain = 0; castlesDown = 0; blocksBroken = 0;
-    fever = 0; feverReady = false; feverShots = [];
+    fever = 0; feverReady = false; feverShots = []; recentShots = [];
     slowUntil = 0; flash = 0; lastScoreShown = 0;
     particles = []; floaters = []; rings = []; bigWords = [];
     lordLaunched = 0; chickensFired = 0; fireworksCount = 0; onigiriFired = 0;
@@ -1870,6 +1871,20 @@ body{position:static;display:block;min-height:0;overflow-y:auto;touch-action:aut
     var a = aim;
     aim = null; dragPos = null; dragStart = null;
     if (!fire || !a || !a.valid || state !== 'playing') return;
+    /* 同じ角度・同じ強さの連射対策: 直近5発とほぼ同じ狙いが重なるほど
+       石が弱って角度もブレ、装填も遅くなる。狙いを変えれば通常通り */
+    var rep = 0;
+    for (var ri = 0; ri < recentShots.length; ri++) {
+      if (Math.abs(recentShots[ri].angle - a.angle) < 0.06 &&
+          Math.abs(recentShots[ri].speed - a.speed) < a.speed * 0.10) rep++;
+    }
+    recentShots.push({ angle: a.angle, speed: a.speed });
+    if (recentShots.length > 5) recentShots.shift();
+    if (rep > 0) {
+      a = { angle: a.angle + (Math.random() * 2 - 1) * Math.min(0.14, 0.05 * rep),
+            speed: a.speed * Math.max(0.2, 1 - 0.2 * rep) };
+      showTelop('同じ狙いばかりだと石が弱る！狙いを変えろ！');
+    }
     if (feverReady) {
       feverReady = false; fever = 0; updateHUD();
       showBanner('巨大石3連射！', '当たると金色に爆発！');
@@ -1884,10 +1899,10 @@ body{position:static;display:block;min-height:0;overflow-y:auto;touch-action:aut
         { at: t + 210, angle: a.angle, speed: a.speed * 1.05 },
         { at: t + 420, angle: a.angle + 0.055, speed: a.speed * 1.02 }
       ];
-      readyAt = t + 1500;
+      readyAt = t + 1500 + rep * 350;
     } else {
       fireStone(a.angle, a.speed, false);
-      readyAt = now() + 950;
+      readyAt = now() + 950 + rep * 350;
     }
   }
   canvas.addEventListener('pointerup', function (e) { e.preventDefault(); endDrag(e, true); });
