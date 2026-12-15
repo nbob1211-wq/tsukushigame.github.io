@@ -70,6 +70,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
         <p>ドラッグで狙って離すと打ち上げ！</p>
         <p>空の花火玉に引火させて連鎖を繋げ</p>
         <p>風が変わるから、同じ狙いは効かない</p>
+        <p class="small">最高称号は20万点『天下無双の花火バカ』</p>
         <p class="small" id="startBest"></p>
         <button class="btn btn-main" id="startBtn">打ち上げ開始</button>
       </div>
@@ -105,7 +106,7 @@ var fever=0,feverT=0,wind=0,windT=0,reload=0,shake=0;
 var shells=[],targets=[],parts=[],floaters=[],stars=[];
 var aim=null,lastAngle=null,sameCount=0;
 var best=null;try{best=JSON.parse(localStorage.getItem('hanabi-best')||'null')}catch(e){}
-var TITLES=[[0,'線香花火見習い'],[6000,'打ち上げ職人見習い'],[15000,'連鎖花火師'],[28000,'夜空の爆裂王'],[45000,'大輪連発マイスター'],[80000,'天下無双の花火バカ']];
+var TITLES=[[0,'線香花火見習い'],[15000,'打ち上げ職人見習い'],[35000,'連鎖花火師'],[65000,'夜空の爆裂王'],[110000,'大輪連発マイスター'],[200000,'天下無双の花火バカ']];
 function fmt(n){return Math.floor(n).toLocaleString('ja-JP')}
 function titleFor(s){var t=TITLES[0][1];for(var i=0;i<TITLES.length;i++)if(s>=TITLES[i][0])t=TITLES[i][1];return t}
 function nextTitle(s){for(var i=0;i<TITLES.length;i++)if(s<TITLES[i][0])return TITLES[i];return null}
@@ -157,16 +158,16 @@ function explode(x,y,color,radius,chain,basePts){
  });
 }
 function igniteTarget(t){
- t.dead=true;chainCount++;combo=Math.max(combo,t.chainFrom||1);maxCombo=Math.max(maxCombo,combo);
+ t.dead=true;if(state==='playing'){chainCount++;combo=Math.max(combo,t.chainFrom||1);maxCombo=Math.max(maxCombo,combo);}
  var pts=(t.type==='big'?300:t.type==='tonosama'?220:100)*(1+ (t.chainFrom-1)*.3);
  if(feverT>0)pts*=2;
- score+=pts;
- floaters.push({x:t.x,y:t.y,txt:'+'+fmt(pts),life:1,color:t.color});
+ /* score is frozen at finish: post-result chain visuals add no points */
+ if(state==='playing'){score+=pts;floaters.push({x:t.x,y:t.y,txt:'+'+fmt(pts),life:1,color:t.color});}
  if(t.type==='tonosama')telop('殿様玉、引火！あ〜れ〜！',1500);
  if(t.type==='big')telop('大玉、引火！',1300);
  explode(t.x,t.y,t.color,t.type==='big'?88:60,t.chainFrom||1,pts);
- fever=Math.min(100,fever+ (t.type==='big'?10:5));
- if(fever>=100&&feverT<=0)startFever();
+ if(state==='playing'){fever=Math.min(100,fever+ (t.type==='big'?10:5));
+ if(fever>=100&&feverT<=0)startFever();}
  setTimeout(spawnTarget,600+Math.random()*900);
  updateHud();
 }
@@ -307,7 +308,7 @@ function shareText(){
  return '花火打ち上げ連鎖で '+fmt(score)+'点！称号『'+titleFor(score)+'』最大'+maxCombo+'連鎖🎆 #花火打ち上げ連鎖 #つくしゲーム\nhttps://tsukushigame.com/hanabi/?score='+Math.floor(score);
 }
 function finish(){
- state='result';
+ state='result';updateHud();
  if(rec&&rec.state!=='inactive')rec.stop();
  var isBest=!best||score>best.score;
  if(isBest){best={score:Math.floor(score),combo:maxCombo};try{localStorage.setItem('hanabi-best',JSON.stringify(best))}catch(e){}}
