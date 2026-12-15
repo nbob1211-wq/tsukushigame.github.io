@@ -113,7 +113,7 @@ button.on{background:var(--teal); color:#fff;}
 .slot .row button{flex:1; font-size:13px;}
 /* result */
 #result .card{padding:14px 14px calc(env(safe-area-inset-bottom) + 12px);
-  display:flex; flex-direction:column; max-height:calc(100vh - 12px); max-height:calc(100dvh - 12px); overflow:hidden;}
+  display:flex; flex-direction:column; max-height:calc(100% - 12px); overflow:hidden;}
 #scoreBig{text-align:center; margin:0 0 2px; flex:0 0 auto;}
 #scoreBig .num{font-size:46px; font-weight:900; line-height:1; color:var(--accent);}
 #scoreBig .unit{font-size:16px; font-weight:800; color:var(--ink2);}
@@ -138,6 +138,7 @@ button.on{background:var(--teal); color:#fff;}
 #resultBtns .video{background:linear-gradient(180deg,#ffe27a,#f5b921); color:#241a02;
   min-height:46px; font-size:15px;}
 .share-note{text-align:center; font-size:12.5px; color:var(--ink2); margin:1px 0 0;}
+#resultBtns a.portal{display:inline-flex; align-items:center; justify-content:center; min-height:46px; border-radius:12px; background:var(--panel2); border:1px solid var(--line); color:var(--ink); font-size:15px; font-weight:700; text-decoration:none;}
 #recBadge{position:fixed; top:calc(env(safe-area-inset-top) + 152px); left:10px; z-index:12;
   display:inline-flex; align-items:center; gap:6px; background:rgba(20,26,22,.78); color:#fff;
   font-size:12px; font-weight:900; letter-spacing:.08em; padding:5px 10px; border-radius:999px;
@@ -266,6 +267,7 @@ button.on{background:var(--teal); color:#fff;}
       <p class="share-note">好きなだけシェアしてね</p>
       <button class="view" id="btnView">👀 作品を見る</button>
       <button class="second" id="btnToEdit">✏️ 編集に戻る</button>
+      <a class="portal" href="https://tsukushigame.com/">← 他のゲーム（ポータル）</a>
     </div>
   </div>
 </div>
@@ -542,6 +544,28 @@ function clackThrottled(){
   if(now - lastClack < 45) return; lastClack = now;
   clack(0.25 + Math.random()*0.2, 1400 + Math.random()*1600);
 }
+/* 磨き上げ: 連鎖の金属ベル（1568Hz起点・5個倒れるごとに+2半音、倍音・余韻0.55〜1.2秒） */
+function polBell(step){
+  try{
+    var ac = audio(); if(!ac) return;
+    var st = Math.max(0, step || 0);
+    var semi = Math.min(36, st * 2);
+    var f = 1568 * Math.pow(2, semi / 12);
+    var dur = 0.55 + 0.65 * Math.min(1, st / 12);
+    var t = ac.currentTime;
+    [[1,0.09],[2.76,0.04],[5.4,0.025]].forEach(function(h){
+      var fr = Math.min(f * h[0], 14000);
+      var o = ac.createOscillator(), g = ac.createGain();
+      o.type = "sine"; o.frequency.setValueAtTime(fr, t);
+      o.frequency.exponentialRampToValueAtTime(fr * 1.06, t + 0.04);
+      g.gain.setValueAtTime(h[1], t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(ac.destination);
+      if(recAudioDest){ try{ g.connect(recAudioDest); }catch(e){} }
+      o.start(t); o.stop(t + dur + 0.05);
+    });
+  }catch(e){}
+}
 
 /* ================= 連鎖の自動録画 ================= */
 var recCanvas = document.createElement("canvas");
@@ -752,6 +776,7 @@ function stepPhysics(dt){
       if(p.fallTime < 0 && p.tilt >= Math.PI/4){
         p.fallTime = simTime; fallLog.push({id:p.id, t:simTime});
         clackThrottled(); lastEventT = simTime;
+        if(fallLog.length % 5 === 0) polBell(fallLog.length / 5 - 1);
         document.getElementById("fallcount").textContent = "倒れた数 " + fallLog.length + " / " + pieces.length;
       }
       if(p.tilt >= 1.42){
@@ -1343,7 +1368,7 @@ function finishRun(){
   $("commentBody").textContent = bossComment(r);
   markRecResult(r.total, lastRank);
   recShareText = "ドミノアートで芸術点" + r.total + "点！連鎖の瞬間 #ドミノアート #つくしゲーム #ブラウザゲーム\n" +
-    "https://tsukushigame.com/";
+    "https://tsukushigame.com/domino/?score=" + r.total;
   scheduleDominoRecStop();
   updateVideoShareBtn();
   $("result").classList.add("open");
@@ -1359,7 +1384,7 @@ function shareText(){
   else if(lastFallen > 0) main = "ドミノ" + lastFallen + "個が倒れた！";
   else main = "ドミノが1個も倒れなかった…";
   return main + "芸術点は" + lastScore + "点" +
-    (lastRank ? "（" + lastRank + "）" : "") + " #ドミノアート #つくしゲーム #ブラウザゲーム";
+    (lastRank ? "（" + lastRank + "）" : "") + " #ドミノアート #つくしゲーム #ブラウザゲーム\nhttps://tsukushigame.com/domino/?score=" + lastScore;
 }
 function makeShareImage(){
   return new Promise(function(resolve){
