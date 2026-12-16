@@ -59,7 +59,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
   <div id="hud">
     <div id="hudTop">
       <div><div class="lab">SCORE</div><div id="score">0</div></div>
-      <div id="mid"><div id="combo"></div><div id="info">倍率ゾーン 中央 ×2</div></div>
+      <div id="mid"><div id="combo"></div><div id="info">倍率ゾーン 中央 ×1.4</div></div>
       <div id="timeWrap"><div class="lab">TIME</div><div id="time">60</div></div>
       <button id="muteBtn" aria-label="ミュート切替">🔊</button>
     </div>
@@ -158,15 +158,18 @@ function create(seed){
   if(!g.canLaunch())return false;
   deg=clamp(deg,-56,56);power=clamp(power==null?.8:power,.3,1);
   var sec=deg<-18?-1:(deg>18?1:0);
-  var mult=(sec===g.sector)?2:1;
+  var mult=(sec===g.sector)?1.4:1;
   /* repeating a recent angle (incl. alternating two fixed angles)
      loses power: the formation must be read every shot */
+  /* angle memory: repeating any of the last 3 angles (incl.
+     alternating fixed angles / sector-center jitter) loses power */
   var repeat=0;
-  if(g.lastAngle!==null&&Math.abs(deg-g.lastAngle)<5)repeat=1;
-  else if(g.prevAngle!=null&&Math.abs(deg-g.prevAngle)<6)repeat=0.55;
-  if(repeat===1)mult*=0.25;else if(repeat)mult*=0.55;
+  var hist=g.angleHist||(g.angleHist=[]);
+  if(hist.length&&Math.abs(deg-hist[hist.length-1])<5)repeat=1;
+  else{for(var hi=Math.max(0,hist.length-3);hi<hist.length;hi++){if(Math.abs(deg-hist[hi])<7){repeat=0.55;break}}}
+  if(repeat===1)mult*=0.2;else if(repeat)mult*=0.3;
   g.shotRepeat=repeat;
-  g.shotMult=mult;g.prevAngle=g.lastAngle;g.lastAngle=deg;g.shots++;
+  g.shotMult=mult;hist.push(deg);g.prevAngle=g.lastAngle;g.lastAngle=deg;g.shots++;
   g.launched=true;g.shotTime=0;g.chain=g.feverT>0?g.chain:0;g.gateUsed=false;
   if(g.feverT>0)g.feverLaunchCd=2.4;
   var sp=820+power*220,a=deg*Math.PI/180;
@@ -193,10 +196,10 @@ function create(seed){
   ev('fever',{});
  }
  function hitTarget(b,t){
-  var base=t.type==='gold'?320:(t.type==='split'?160:(t.type==='big'?(t.hp>1?120:280):100));
+  var base=t.type==='gold'?460:(t.type==='split'?280:(t.type==='big'?(t.hp>1?140:400):70));
   g.chain++;g.maxChain=Math.max(g.maxChain,g.chain);g.totalHits++;
   var mult=(g.feverT>0?1.8:g.shotMult);
-  var pts=Math.round(base*(1+Math.min(g.chain,15)*.09)*mult/10)*10;
+  var pts=Math.round(base*(1+Math.min(g.chain,18)*.13)*mult/10)*10;
   if(!g.finished)g.score+=pts;
   ev('hit',{x:t.x,y:t.y,chain:g.chain,kind:t.type,pts:pts,hp:t.hp});
   if(t.type==='big'&&t.hp>1){t.hp--;return}
@@ -356,7 +359,7 @@ function updateHud(){
  $('score').textContent=fmt(game.score);
  $('time').textContent=Math.ceil(Math.max(0,game.timeLeft));
  $('combo').textContent=game.feverT>0?'🔥フィーバー！あと'+Math.ceil(game.feverT)+'秒':(game.chain>=2?game.chain+'連鎖！':'');
- $('info').textContent='倍率ゾーン '+sectorName(game.sector)+' ×2 ／ ゲート'+(game.gateUsed?'使用済':'タップ可');
+ $('info').textContent='倍率ゾーン '+sectorName(game.sector)+' ×1.4 ／ ゲート'+(game.gateUsed?'使用済':'タップ可');
  $('feverFill').style.width=(game.feverT>0?Math.max(0,game.feverT/7.5*100):Math.min(100,game.fever))+'%';
 }
 function burst(x,y,color,n,sp){for(var i=0;i<n;i++){var a=Math.random()*6.283,s=(.3+Math.random()*.9)*sp;
@@ -376,7 +379,7 @@ function handleEvents(){
   else if(e.type==='split'){burst(e.x,e.y,'#3dd6ff',26,340);telop('分岐！鉄球が増えた！',1000)}
   else if(e.type==='launch'){launchSnd();lastDeg=e.deg;
    if(e.repeat)telop('同じ角度は威力ダウン！',1200);
-   else if(e.sectorHit)telop('倍率ゾーン命中 ×2！',1000);}
+   else if(e.sectorHit)telop('倍率ゾーン命中 ×1.4！',1000);}
   else if(e.type==='gate'){clank();if(e.kicked>0){telop('ゲート反転！跳ね返した！',1200);shake=Math.min(9,shake+3)}else telop('ゲート反転！',900)}
   else if(e.type==='gateHit'){clank()}
   else if(e.type==='fever'){feverSnd();flash=1;telop('🔥 フィーバー！小球一斉射出！',2100);startRec()}
@@ -415,7 +418,7 @@ function draw(now){
  ctx.arc(0,0,150,(secA[0]-90)*Math.PI/180,(secA[1]-90)*Math.PI/180);ctx.closePath();ctx.fill();
  ctx.fillStyle='#ffd34d';ctx.font='900 17px sans-serif';ctx.textAlign='center';
  var midA=((secA[0]+secA[1])/2-90)*Math.PI/180;
- ctx.fillText('×2',Math.cos(midA)*118,Math.sin(midA)*118+6);
+ ctx.fillText('×1.4',Math.cos(midA)*118,Math.sin(midA)*118+6);
  ctx.restore();
  /* pegs */
  game.pegs.forEach(function(p){
@@ -720,7 +723,7 @@ requestAnimationFrame(frame);
 </script>
 <section class="seo-desc">
 <h2>超速！ボールパニッシャー</h2>
-<p>一発の鉄球から物理連鎖を設計する60秒ミニゲームです。画面をスワイプして狙いを定め、指を離すと鉄球を発射。鉄球はターゲットのコアに当たって跳ね返り続け、連続撃破で金属ベルの音程がキュインと駆け上がります。「分」の分岐コアを壊すと鉄球が2個に増えて連鎖が加速し、「金」の金コアと「大」の大コアは高得点。発射後は画面タップを1回だけ使って分岐ゲートを反転でき、落ちてくる鉄球を跳ね返して連鎖を延ばすか、経路を変えて狙いのクラスターへ送り込むかは介入タイミング次第です。ターゲットの陣形と×2倍率ゾーンは毎射変わり、同じ角度の連射は威力が落ちるので、固定狙いの繰り返しは効きません。連鎖でフィーバーゲージが満タンになると小球16個が一斉射出され、画面いっぱいの鉄球がターゲットを吹き飛ばします。フィーバーの瞬間は自動で動画録画され、結果画面からシェアできます。</p>
+<p>一発の鉄球から物理連鎖を設計する60秒ミニゲームです。画面をスワイプして狙いを定め、指を離すと鉄球を発射。鉄球はターゲットのコアに当たって跳ね返り続け、連続撃破で金属ベルの音程がキュインと駆け上がります。「分」の分岐コアを壊すと鉄球が2個に増えて連鎖が加速し、「金」の金コアと「大」の大コアは高得点。発射後は画面タップを1回だけ使って分岐ゲートを反転でき、落ちてくる鉄球を跳ね返して連鎖を延ばすか、経路を変えて狙いのクラスターへ送り込むかは介入タイミング次第です。ターゲットの陣形と×1.4倍率ゾーンは毎射変わり、同じ角度の連射は威力が落ちるので、固定狙いの繰り返しは効きません。連鎖でフィーバーゲージが満タンになると小球16個が一斉射出され、画面いっぱいの鉄球がターゲットを吹き飛ばします。フィーバーの瞬間は自動で動画録画され、結果画面からシェアできます。</p>
 </section>
 <script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "5cd1abeb64fa4990a39903d5bd7a2610"}'></script>
 </body>
