@@ -56,6 +56,7 @@
     box-shadow:0 0 26px rgba(255,194,51,.6),inset 0 1px 0 #fff8e0}
   .goldbtn:active{transform:scale(.96)}
   .share-note{margin-top:8px;font-size:13px;color:#ffd98a}
+  #videoNote{margin-top:8px;font-size:12px;color:#8fa8cf;min-height:16px}
   .rowbtns{display:flex;gap:12px;margin-top:18px;flex-wrap:wrap;justify-content:center}
   .subbtn{padding:12px 26px;border-radius:999px;font-size:15px;font-weight:700;
     color:#cfe4ff;background:rgba(70,120,200,.16);border:1px solid #33507f}
@@ -157,6 +158,7 @@ body{position:static;display:block;min-height:0}
     <button class="goldbtn hidden" id="videoShareBtn">フィーバー動画をシェア</button>
     <p class="share-note hidden" id="videoShareNote">好きなだけシェアしてね</p>
     <button class="subbtn hidden" id="videoSaveBtn" style="margin-top:14px">フィーバー動画を保存</button>
+    <p id="videoNote"></p>
     <div class="rowbtns">
       <button class="bigbtn" id="retryBtn" style="margin-top:0;padding:14px 40px;font-size:18px">もう一回</button>
       <button class="subbtn" id="shareBtn">結果をシェア</button>
@@ -194,7 +196,7 @@ var ctx=cv.getContext("2d");
 })();
 
 /* ============ 音 ============ */
-var AC=null,master=null,comp=null,recDest=null,muted=false,activeVoices=0;
+var AC=null,master=null,comp=null,muted=false,activeVoices=0;
 function initAudio(){
   if(AC){if(AC.state==="suspended")AC.resume();return;}
   var Ctx=window.AudioContext||window.webkitAudioContext;
@@ -204,10 +206,6 @@ function initAudio(){
   comp.threshold.value=-14;comp.ratio.value=8;comp.attack.value=0.002;comp.release.value=0.18;
   master=AC.createGain();master.gain.value=muted?0:0.9;
   master.connect(comp);comp.connect(AC.destination);
-  if(AC.createMediaStreamDestination){
-    recDest=AC.createMediaStreamDestination();
-    comp.connect(recDest);
-  }
 }
 /* FM金属ベル。基音1568Hz、倍音2.76/5.40/8.93、余韻ディーン */
 function bell(freq,vol,decay,dull){
@@ -429,45 +427,153 @@ function judgePop(text,color){
 }
 
 /* ============ フィーバー ============ */
-var recorder=null,recChunks=[],recBlob=null,recExt="mp4",recStopAt=-1,recording=false;
-/* offscreen 420x740 transfer recording (device-verified pattern) */
-var recCanvas=document.createElement("canvas");recCanvas.width=420;recCanvas.height=740;
-var recCtx=recCanvas.getContext("2d");
-function drawRecFrame(){if(!recCtx)return;try{recCtx.drawImage(cv,0,0,420,740);}catch(e){}}
-function startRecording(){
-  if(recording||!window.MediaRecorder||!recCanvas.captureStream)return;
-  try{
-    drawRecFrame();
-    var stream=recCanvas.captureStream(30);
-    if(recDest){
-      var at=recDest.stream.getAudioTracks();
-      for(var i=0;i<at.length;i++)stream.addTrack(at[i]);
-    }
-    var mimes=["video/mp4","video/webm"];
-    var mime="";
-    for(var j=0;j<mimes.length;j++){
-      if(MediaRecorder.isTypeSupported(mimes[j])){mime=mimes[j];break;}
-    }
-    if(!mime)return;
-    recExt=mime.indexOf("mp4")>=0?"mp4":"webm";
-    recChunks=[];
-    recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:2500000,audioBitsPerSecond:128000});
-    recorder.ondataavailable=function(e){if(e.data&&e.data.size)recChunks.push(e.data);};
-    recorder.onstop=function(){
-      recording=false;
-      if(recChunks.length){
-        if(recBlob&&recBlob.url)URL.revokeObjectURL(recBlob.url);
-        var blob=new Blob(recChunks,{type:mime.split(";")[0]});
-        recBlob={blob:blob,url:URL.createObjectURL(blob),ext:recExt};
-        refreshVideoButtons();
-      }
-    };
-    recorder.start(250);
-    recording=true;
-  }catch(e){recording=false;}
+/* recording core unified with kaitai (device-verified pattern):
+   offscreen 420x740 transfer, mime candidates mp4/webm with a
+   no-mimeType fallback, opts = videoBitsPerSecond only, local
+   chunks, fresh audio destination per recording, attempt ladder
+   (mime+audio) -> (no mime+audio) -> (mime, video only) ->
+   (no mime, video only), blob.size > 0, File type = full
+   recorder.mimeType, button shown by canShare({files}) alone,
+   recGen guards stale onstop, recDiag shown on the result screen. */
+var recorder = null, recFile = null, recGen = 0, recDiag = '', recHappened = false, recBlob = null, recStopAt = -1, recording = false;
+var recCanvas = document.createElement('canvas');
+recCanvas.width = 420; recCanvas.height = 740;
+var recCtx = null;
+try { recCtx = recCanvas.getContext('2d'); } catch (e) {}
+function recSupported() {
+  return typeof MediaRecorder !== 'undefined' && !!recCtx &&
+    typeof recCanvas.captureStream === 'function';
 }
-function stopRecording(){
-  if(recorder&&recording){try{recorder.stop();}catch(e){recording=false;}}
+function pickMime() {
+  var cands = ['video/mp4', 'video/webm'];
+  for (var i = 0; i < cands.length; i++) {
+    try { if (MediaRecorder.isTypeSupported(cands[i])) return cands[i]; } catch (e) {}
+  }
+  return '';
+}
+function drawRecFrame(){
+  if(!recCtx)return;
+  try{recCtx.drawImage(cv,0,0,420,740);}catch(e){}
+}
+function setRecBadge(on) {
+  recording=on;
+}
+function discardRecording() {
+  recGen++;
+  recFile = null; recDiag = ''; recHappened = false;
+  recStopAt=-1;
+  if(recBlob&&recBlob.url)URL.revokeObjectURL(recBlob.url);
+  recBlob=null;
+  if (recorder) {
+    var old = recorder;
+    recorder = null;
+    old.onstop = function () {};
+    old.ondataavailable = function () {};
+    old.onerror = function () {};
+    if (old._recCleanup) old._recCleanup();
+    if (old.state !== 'inactive') { try { old.stop(); } catch (e) {} }
+  }
+  setRecBadge(false);
+  refreshVideoButtons();
+}
+function startRecording() {
+  recHappened = true;
+  recStopAt=-1;
+  if (!recSupported()) { recDiag = 'このブラウザは録画非対応'; refreshVideoButtons(); return; }
+  /* previous clip tail still rolling: discard it, record this one */
+  if (recorder) {
+    var old = recorder;
+    recorder = null;
+    old.onstop = function () {};
+    old.ondataavailable = function () {};
+    old.onerror = function () {};
+    if (old._recCleanup) old._recCleanup();
+    if (old.state !== 'inactive') { try { old.stop(); } catch (e) {} }
+  }
+  var gen = ++recGen;
+  var mime = pickMime();
+  /* attempt ladder: (mime+audio) -> (no mime+audio) -> (mime, video only)
+     -> (no mime, video only). First that constructs and starts wins. */
+  var attempts = [
+    { mime: mime, audio: true },
+    { mime: '', audio: true },
+    { mime: mime, audio: false },
+    { mime: '', audio: false }
+  ];
+  for (var a = 0; a < attempts.length; a++) {
+    var att = attempts[a];
+    if (a > 0 && att.mime === attempts[a - 1].mime && att.audio === attempts[a - 1].audio) continue;
+    var audioDest = null, stream = null;
+    try {
+      drawRecFrame(true);
+      stream = recCanvas.captureStream(30);
+      if (att.audio && AC && comp) {
+        if (AC.state === 'suspended') AC.resume();
+        audioDest = AC.createMediaStreamDestination();
+        comp.connect(audioDest);
+        var tracks = audioDest.stream.getAudioTracks();
+        for (var i = 0; i < tracks.length; i++) stream.addTrack(tracks[i]);
+      }
+      var opts = { videoBitsPerSecond: 2500000 };
+      if (att.mime) opts.mimeType = att.mime;
+      var rec = new MediaRecorder(stream, opts);
+      var chunks = [];
+      var outMime = rec.mimeType || att.mime || 'video/webm';
+      (function (rec, chunks, outMime, stream, audioDest, gen) {
+        function cleanup() {
+          if (audioDest && comp) { try { comp.disconnect(audioDest); } catch (e) {} }
+          try { stream.getTracks().forEach(function (tr) { tr.stop(); }); } catch (e) {}
+        }
+        rec._recCleanup = cleanup;
+        rec.ondataavailable = function (e) { if (e.data && e.data.size > 0) chunks.push(e.data); };
+        rec.onstop = function () {
+          cleanup();
+          if (gen !== recGen) return;
+          if (recorder === rec) recorder = null;
+          setRecBadge(false);
+          try {
+            if (chunks.length > 0) {
+              var blob = new Blob(chunks, { type: outMime });
+              if (blob.size > 0) {
+                var ext = outMime.indexOf('mp4') >= 0 ? 'mp4' : 'webm';
+                recFile = new File([blob], 'just-parry-fever.' + ext, { type: outMime });
+                recDiag = '';
+                try{
+                  if(recBlob&&recBlob.url)URL.revokeObjectURL(recBlob.url);
+                  recBlob={blob:blob,url:URL.createObjectURL(blob),ext:ext};
+                }catch(e2){}
+              } else recDiag = '録画データが空だった';
+            } else recDiag = '録画データが空だった';
+          } catch (e) { recDiag = '動画ファイル化に失敗'; }
+          refreshVideoButtons();
+        };
+        rec.onerror = function () {
+          cleanup();
+          if (gen !== recGen) return;
+          if (recorder === rec) recorder = null;
+          setRecBadge(false);
+          if (!recFile) recDiag = '録画エラー';
+          refreshVideoButtons();
+        };
+      })(rec, chunks, outMime, stream, audioDest, gen);
+      recorder = rec;
+      rec.start(250);
+      setRecBadge(true);
+      return;
+    } catch (e) {
+      if (audioDest && comp) { try { comp.disconnect(audioDest); } catch (e2) {} }
+      if (stream) { try { stream.getTracks().forEach(function (tr) { tr.stop(); }); } catch (e3) {} }
+      recorder = null;
+      recDiag = '録画開始に失敗';
+    }
+  }
+  setRecBadge(false);
+  refreshVideoButtons();
+}
+function stopRecording() {
+  if (recorder && recorder.state !== 'inactive') {
+    try { recorder.stop(); } catch (e) { setRecBadge(false); }
+  } else setRecBadge(false);
 }
 function startFever(forced){
   G.fever=true;G.feverCount++;G.feverExt=0;G.feverJusts=0;
@@ -747,7 +853,8 @@ function finish(){
     try{localStorage.setItem("justParryBest",String(best));}catch(e){}
   }
   if(recording&&recStopAt<0)recStopAt=G.t+1;
-  setTimeout(stopRecording,1100);
+  var stopGen=recGen;
+  setTimeout(function(){if(stopGen===recGen)stopRecording();},1100);
   showResult();
 }
 
@@ -1064,6 +1171,7 @@ function startGame(){
   G=newGame();G.state=keepState;
   startScreen.classList.add("hidden");
   resultScreen.classList.add("hidden");
+  discardRecording();
 }
 document.getElementById("startBtn").addEventListener("click",startGame);
 document.getElementById("retryBtn").addEventListener("click",startGame);
@@ -1090,21 +1198,30 @@ function showResult(){
   refreshBest();
 }
 function videoFile(){
-  if(!recBlob)return null;
-  return new File([recBlob.blob],"just-parry-fever."+recBlob.ext,{type:recBlob.blob.type});
+  return recFile;
 }
-function refreshVideoButtons(){
+function refreshVideoButtons() {
   var btn=document.getElementById("videoShareBtn");
   var note=document.getElementById("videoShareNote");
   var save=document.getElementById("videoSaveBtn");
   var f=videoFile();
-  var canShareFile=false;
-  if(f&&navigator.canShare){
-    try{canShareFile=navigator.canShare({files:[f]});}catch(e){}
+  var ok=false;
+  if(f&&navigator.canShare) {
+    try{ok=navigator.canShare({files:[f]});}catch(e){ok=false;}
   }
-  btn.classList.toggle("hidden",!canShareFile);
-  note.classList.toggle("hidden",!canShareFile);
-  save.classList.toggle("hidden",!f||canShareFile);
+  btn.classList.toggle("hidden",!ok);
+  note.classList.toggle("hidden",!ok);
+  save.classList.toggle("hidden",!f||ok);
+  var vnote = document.getElementById('videoNote');
+  if (vnote) {
+    if (ok) vnote.textContent = '';
+    else if (recFile) vnote.textContent = '動画は録れたけど、この端末ではシェアできないみたい（保存ボタンから保存してね）';
+    else if (G.state==="result") {
+      vnote.textContent = recHappened
+        ? ('フィーバー動画なし' + (recDiag ? '（' + recDiag + '）' : (recorder ? '（動画を準備中…）' : '')))
+        : 'フィーバーで動画が自動録画されるよ';
+    } else vnote.textContent = '';
+  }
 }
 var toastTimer=null;
 function toast(msg){
@@ -1116,7 +1233,7 @@ function toast(msg){
 function shareText(){
   var url="https://tsukushigame.com/parry/?score="+G.finalScore;
   return "ジャスト"+G.maxJust+"連続！称号『"+titleFor(G.finalScore)+"』"+
-         fmt(G.finalScore)+"点 #ジャストパリィ #つくしゲーム\n"+url+"\nhttps://x.com/tsukushi_game_/status/2132098950660542960";
+         fmt(G.finalScore)+"点 #ジャストパリィ #つくしゲーム #個人開発 #ゲーム開発\n"+url+"\nhttps://x.com/tsukushi_game_/status/2132098950660542960";
 }
 document.getElementById("shareBtn").addEventListener("click",function(){
   var text=shareText();
