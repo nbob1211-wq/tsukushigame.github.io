@@ -150,7 +150,7 @@
       <p class="howto">ドラッグで鉄球を<b>ぶんぶん振り回して</b>ビルにぶつけろ！</p>
       <p class="howto"><b>大きく振るほど強い</b>。<b>メテオ化</b>で上下も巻き込む！</p>
       <p class="howto"><b>ガラス階</b>で崩落連鎖。勢い不足はガキン、同じ階は<b>補強</b></p>
-      <p class="howto">最高称号は400,000点『天下無双の解体バカ』</p>
+      <p class="howto">最高称号は700,000点『天下無双の解体バカ』</p>
       <div class="challengeLine" id="challengeLine"></div>
       <div class="bestLine" id="startBest"></div>
       <button class="btnStart" id="startBtn">解体開始！</button>
@@ -353,11 +353,11 @@
   };
   var BUILDING_NAMES = ['殿様ビル', '社畜タワー', '会議室ビル', '残業タワー', 'ハンコビル', '稟議タワー', '定例会ビル'];
   var TITLES = [
-    { min: 400000, name: '天下無双の解体バカ' },
-    { min: 250000, name: '跡地にタワマンが建つ' },
-    { min: 150000, name: '跡地にファミレスが建つ' },
-    { min: 80000, name: '跡地にコンビニが建つ' },
-    { min: 30000,  name: '跡地は駐車場になる' },
+    { min: 700000, name: '天下無双の解体バカ' },
+    { min: 440000, name: '跡地にタワマンが建つ' },
+    { min: 260000, name: '跡地にファミレスが建つ' },
+    { min: 140000, name: '跡地にコンビニが建つ' },
+    { min: 50000,  name: '跡地は駐車場になる' },
     { min: 0,     name: '跡地は更地のまま' }
   ];
   function titleFor(s) {
@@ -381,7 +381,7 @@
   var supervisor = { text: '', until: 0 };
   var lordFly = null;
   var best = 0;
-  try { best = parseInt(localStorage.getItem('kaitai-best-v2') || '0', 10) || 0; } catch (e) {}
+  try { best = parseInt(localStorage.getItem('kaitai-best-v3') || '0', 10) || 0; } catch (e) {}
 
   /* ball: free-swinging wrecking ball.
      dragging = spring-pulled toward the drag target (whirl it around),
@@ -1665,7 +1665,7 @@
     var isRecord = score > best;
     if (isRecord) {
       best = score;
-      try { localStorage.setItem('kaitai-best-v2', String(best)); } catch (e) {}
+      try { localStorage.setItem('kaitai-best-v3', String(best)); } catch (e) {}
     }
     var title = titleFor(score);
     var next = nextTitleFor(score);
