@@ -468,7 +468,7 @@
   /* ================= scoring / fever ================= */
   function addScore(pts, x, y, label, color) {
     if (state !== 'playing' || timeLeft <= 0) return 0;
-    var mult = (1 + 0.3 * Math.max(0, chain - 1)) * (feverOn ? 2 : 1);
+    var mult = Math.min(1.6, 1 + 0.3 * Math.max(0, chain - 1)) * (feverOn ? 2 : 1);
     var got = Math.round(pts * mult / 10) * 10;
     score += got;
     if (x !== undefined) addFloater(x, y, (label ? label + ' ' : '') + '+' + got.toLocaleString('ja-JP'), color || '#fff', 17);
