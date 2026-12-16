@@ -48,6 +48,10 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #resultScore{font-size:40px;font-weight:900;color:#ffd34d;line-height:1.1}
 .small{font-size:13px!important;color:#aab4ff!important}
 .hidden{display:none!important}
+#videoNote{font-size:12px;color:#aab4ff;margin-top:8px;font-weight:700;min-height:16px}
+#recBadge{position:absolute;left:12px;top:10px;z-index:4;pointer-events:none;display:none;
+background:rgba(120,10,20,.82);color:#fff;font-size:12px;font-weight:900;
+padding:3px 9px;border-radius:99px;letter-spacing:.08em}
 .seo-desc{max-width:720px;margin:0 auto;padding:24px 18px 40px;color:#cfd6ff;line-height:1.8;font-size:14px;background:#070a24}
 </style>
 </head>
@@ -63,6 +67,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
   </div>
   <div id="stage">
     <canvas id="cv"></canvas>
+    <div id="recBadge">●REC</div>
     <div id="telop"></div>
     <div class="overlay" id="startOv">
       <div class="card">
@@ -83,6 +88,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
         <p class="small" id="resultNext"></p>
         <p class="small" id="resultBest"></p>
         <button class="btn btn-gold hidden" id="videoBtn">🎬 フィーバー動画をシェア</button>
+        <div id="videoNote"></div>
         <button class="btn btn-main" id="shareBtn">Xでシェア</button>
         <button class="btn btn-sub" id="retryBtn">もう一回</button>
         <button class="btn btn-sub" id="portalBtn">ほかのゲームも遊ぶ</button>
@@ -112,8 +118,8 @@ function titleFor(s){var t=TITLES[0][1];for(var i=0;i<TITLES.length;i++)if(s>=TI
 function nextTitle(s){for(var i=0;i<TITLES.length;i++)if(s<TITLES[i][0])return TITLES[i];return null}
 
 /* audio */
-var AC=null,master=null,recDest=null;
-function audio(){if(AC)return;try{AC=new (window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=.8;master.connect(AC.destination);recDest=AC.createMediaStreamDestination();master.connect(recDest)}catch(e){}}
+var AC=null,master=null;
+function audio(){if(AC)return;try{AC=new (window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=.8;master.connect(AC.destination)}catch(e){}}
 function bell(chain){if(!AC)return;var semis=Math.min(36,chain*2);var f=1568*Math.pow(2,semis/12);var t=AC.currentTime;
  [1,2.76,5.4].forEach(function(m,i){var o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.value=f*m;g.gain.setValueAtTime(.22/(i+1),t);g.gain.exponentialRampToValueAtTime(.0001,t+.9);o.connect(g);g.connect(master);o.start(t);o.stop(t+1)});}
 function boom(big){if(!AC)return;var t=AC.currentTime;var len=big?.7:.4;var buf=AC.createBuffer(1,AC.sampleRate*len,AC.sampleRate);var d=buf.getChannelData(0);for(var i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length);
@@ -289,32 +295,172 @@ cv.addEventListener('pointerup',function(e){if(state!=='playing'||!aim)return;va
 cv.addEventListener('pointercancel',function(){aim=null});
 
 /* video share */
-var rec=null,recChunks=[],recBlob=null,recMime='';
-/* offscreen 420x740 transfer recording (device-verified pattern) */
-var recCanvas=document.createElement('canvas');recCanvas.width=420;recCanvas.height=740;
-var recCtx=recCanvas.getContext('2d');
-function drawRecFrame(){if(!recCtx)return;try{recCtx.drawImage(cv,0,0,420,740);}catch(e){}}
-function startRec(){
- if(rec||!recCanvas.captureStream||typeof MediaRecorder==='undefined')return;
- try{
-  drawRecFrame();
-  var stream=recCanvas.captureStream(30);
-  if(recDest)recDest.stream.getAudioTracks().forEach(function(tr){stream.addTrack(tr)});
-  var mime=['video/mp4','video/webm'].filter(function(m){return MediaRecorder.isTypeSupported(m)})[0];
-  if(!mime)return;recMime=mime;recChunks=[];
-  rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:2500000,audioBitsPerSecond:128000});
-  rec.ondataavailable=function(e){if(e.data.size)recChunks.push(e.data)};
-  rec.onstop=function(){recBlob=new Blob(recChunks,{type:recMime});rec=null;};
-  rec.start();
-  setTimeout(function(){if(rec&&rec.state!=='inactive')rec.stop()},12000);
- }catch(e){rec=null}
-}
+ /* recording core unified with kaitai (device-verified pattern):
+    offscreen 420x740 transfer, mime candidates mp4/webm with a
+    no-mimeType fallback, opts = videoBitsPerSecond only, local
+    chunks, fresh audio destination per recording, attempt ladder
+    (mime+audio) -> (no mime+audio) -> (mime, video only) ->
+    (no mime, video only), blob.size > 0, File type = full
+    recorder.mimeType, button shown by canShare({files}) alone,
+    recGen guards stale onstop, recDiag shown on the result screen. */
+ var recorder = null, recFile = null, recGen = 0, recDiag = '', recHappened = false;
+ var recCanvas = document.createElement('canvas');
+ recCanvas.width = 420; recCanvas.height = 740;
+ var recCtx = null;
+ try { recCtx = recCanvas.getContext('2d'); } catch (e) {}
+ function recSupported() {
+   return typeof MediaRecorder !== 'undefined' && !!recCtx &&
+     typeof recCanvas.captureStream === 'function';
+ }
+ function pickMime() {
+   var cands = ['video/mp4', 'video/webm'];
+   for (var i = 0; i < cands.length; i++) {
+     try { if (MediaRecorder.isTypeSupported(cands[i])) return cands[i]; } catch (e) {}
+   }
+   return '';
+ }
+ function drawRecFrame(){
+   if(!recCtx)return;
+   try{recCtx.drawImage(cv,0,0,420,740);}catch(e){}
+ }
+ function setRecBadge(on) {
+   var b=$('recBadge');
+   if(b)b.style.display=on?'block':'none';
+ }
+ function discardRecording() {
+   recGen++;
+   recFile = null; recDiag = ''; recHappened = false;
+   if (recorder) {
+     var old = recorder;
+     recorder = null;
+     old.onstop = function () {};
+     old.ondataavailable = function () {};
+     old.onerror = function () {};
+     if (old._recCleanup) old._recCleanup();
+     if (old.state !== 'inactive') { try { old.stop(); } catch (e) {} }
+   }
+   setRecBadge(false);
+   updateVideoButton();
+ }
+ function startRec() {
+   recHappened = true;
+   if (!recSupported()) { recDiag = 'このブラウザは録画非対応'; updateVideoButton(); return; }
+   /* previous clip tail still rolling: discard it, record this one */
+   if (recorder) {
+     var old = recorder;
+     recorder = null;
+     old.onstop = function () {};
+     old.ondataavailable = function () {};
+     old.onerror = function () {};
+     if (old._recCleanup) old._recCleanup();
+     if (old.state !== 'inactive') { try { old.stop(); } catch (e) {} }
+   }
+   var gen = ++recGen;
+   var mime = pickMime();
+   /* attempt ladder: (mime+audio) -> (no mime+audio) -> (mime, video only)
+      -> (no mime, video only). First that constructs and starts wins. */
+   var attempts = [
+     { mime: mime, audio: true },
+     { mime: '', audio: true },
+     { mime: mime, audio: false },
+     { mime: '', audio: false }
+   ];
+   for (var a = 0; a < attempts.length; a++) {
+     var att = attempts[a];
+     if (a > 0 && att.mime === attempts[a - 1].mime && att.audio === attempts[a - 1].audio) continue;
+     var audioDest = null, stream = null;
+     try {
+       drawRecFrame(true);
+       stream = recCanvas.captureStream(30);
+       if (att.audio && AC && master) {
+         if (AC.state === 'suspended') AC.resume();
+         audioDest = AC.createMediaStreamDestination();
+         master.connect(audioDest);
+         var tracks = audioDest.stream.getAudioTracks();
+         for (var i = 0; i < tracks.length; i++) stream.addTrack(tracks[i]);
+       }
+       var opts = { videoBitsPerSecond: 2500000 };
+       if (att.mime) opts.mimeType = att.mime;
+       var rec = new MediaRecorder(stream, opts);
+       var chunks = [];
+       var outMime = rec.mimeType || att.mime || 'video/webm';
+       (function (rec, chunks, outMime, stream, audioDest, gen) {
+         function cleanup() {
+           if (audioDest && master) { try { master.disconnect(audioDest); } catch (e) {} }
+           try { stream.getTracks().forEach(function (tr) { tr.stop(); }); } catch (e) {}
+         }
+         rec._recCleanup = cleanup;
+         rec.ondataavailable = function (e) { if (e.data && e.data.size > 0) chunks.push(e.data); };
+         rec.onstop = function () {
+           cleanup();
+           if (gen !== recGen) return;
+           if (recorder === rec) recorder = null;
+           setRecBadge(false);
+           try {
+             if (chunks.length > 0) {
+               var blob = new Blob(chunks, { type: outMime });
+               if (blob.size > 0) {
+                 var ext = outMime.indexOf('mp4') >= 0 ? 'mp4' : 'webm';
+                 recFile = new File([blob], 'hanabi.' + ext, { type: outMime });
+                 recDiag = '';
+               } else recDiag = '録画データが空だった';
+             } else recDiag = '録画データが空だった';
+           } catch (e) { recDiag = '動画ファイル化に失敗'; }
+           updateVideoButton();
+         };
+         rec.onerror = function () {
+           cleanup();
+           if (gen !== recGen) return;
+           if (recorder === rec) recorder = null;
+           setRecBadge(false);
+           if (!recFile) recDiag = '録画エラー';
+           updateVideoButton();
+         };
+       })(rec, chunks, outMime, stream, audioDest, gen);
+       recorder = rec;
+       rec.start(250);
+       setRecBadge(true);
+      (function(r,g){setTimeout(function(){if(g===recGen&&recorder===r&&r.state!=='inactive')r.stop();},12000);})(rec,gen);
+       return;
+     } catch (e) {
+       if (audioDest && master) { try { master.disconnect(audioDest); } catch (e2) {} }
+       if (stream) { try { stream.getTracks().forEach(function (tr) { tr.stop(); }); } catch (e3) {} }
+       recorder = null;
+       recDiag = '録画開始に失敗';
+     }
+   }
+   setRecBadge(false);
+   updateVideoButton();
+ }
+ function stopRec() {
+   if (recorder && recorder.state !== 'inactive') {
+     try { recorder.stop(); } catch (e) { setRecBadge(false); }
+   } else setRecBadge(false);
+ }
+ function updateVideoButton() {
+   var btn=$('videoBtn');
+   var ok=false;
+   if(recFile&&navigator.canShare) {
+     try{ok=navigator.canShare({files:[recFile]});}catch(e){ok=false;}
+   }
+   btn.classList.toggle('hidden',!ok);
+   var note = document.getElementById('videoNote');
+   if (note) {
+     if (ok) note.textContent = '';
+     else if (recFile) note.textContent = '動画は録れたけど、この端末ではシェアできないみたい';
+     else if (state==='result') {
+       note.textContent = recHappened
+         ? ('フィーバー動画なし' + (recDiag ? '（' + recDiag + '）' : (recorder ? '（動画を準備中…）' : '')))
+         : 'フィーバーで動画が自動録画されるよ';
+     } else note.textContent = '';
+   }
+ }
 function shareText(){
- return '花火打ち上げ連鎖で '+fmt(score)+'点！称号『'+titleFor(score)+'』最大'+maxCombo+'連鎖🎆 #花火打ち上げ連鎖 #つくしゲーム\nhttps://tsukushigame.com/hanabi/?score='+Math.floor(score)+'\nhttps://x.com/tsukushi_game_/status/2132832359007576475';
+ return '花火打ち上げ連鎖で '+fmt(score)+'点！称号『'+titleFor(score)+'』最大'+maxCombo+'連鎖🎆 #花火打ち上げ連鎖 #つくしゲーム #個人開発 #ゲーム開発\nhttps://tsukushigame.com/hanabi/?score='+Math.floor(score)+'\nhttps://x.com/tsukushi_game_/status/2132832359007576475';
 }
 function finish(){
  state='result';updateHud();
- if(rec&&rec.state!=='inactive')rec.stop();
+ stopRec();
  var isBest=!best||score>best.score;
  if(isBest){best={score:Math.floor(score),combo:maxCombo};try{localStorage.setItem('hanabi-best',JSON.stringify(best))}catch(e){}}
  $('resultScore').textContent=fmt(score)+'点';
@@ -322,15 +468,12 @@ function finish(){
  var nt=nextTitle(score);
  $('resultNext').textContent=nt?('あと'+fmt(nt[0]-score)+'点で『'+nt[1]+'』'):'最高称号に到達！';
  $('resultBest').textContent=(isBest?'NEW RECORD！ ':'')+'自己ベスト '+fmt(best.score)+'点';
- setTimeout(function(){
-   var vb=$('videoBtn');
-   if(recBlob&&navigator.canShare){var f=new File([recBlob],'hanabi.'+(recMime.indexOf('mp4')>=0?'mp4':'webm'),{type:recMime});
-     if(navigator.canShare({files:[f]}))vb.classList.remove('hidden');}
- },600);
+ setTimeout(updateVideoButton,600);
  $('resultOv').classList.remove('hidden');
+ updateVideoButton();
 }
-$('startBtn').addEventListener('click',function(){audio();if(AC&&AC.state==='suspended')AC.resume();reset();state='playing';$('startOv').classList.add('hidden');telop('ドラッグで狙って、離して打ち上げ！',1800);});
-$('retryBtn').addEventListener('click',function(){recBlob=null;$('videoBtn').classList.add('hidden');reset();state='playing';$('resultOv').classList.add('hidden');});
+$('startBtn').addEventListener('click',function(){audio();if(AC&&AC.state==='suspended')AC.resume();reset();state='playing';$('startOv').classList.add('hidden');discardRecording();telop('ドラッグで狙って、離して打ち上げ！',1800);});
+$('retryBtn').addEventListener('click',function(){reset();state='playing';$('resultOv').classList.add('hidden');discardRecording();});
 $('portalBtn').addEventListener('click',function(){location.href='../';});
 $('shareBtn').addEventListener('click',function(){
  var txt=shareText();
@@ -338,25 +481,23 @@ $('shareBtn').addEventListener('click',function(){
  else{window.open('https://twitter.com/intent/tweet?text='+encodeURIComponent(txt),'_blank');}
 });
 $('videoBtn').addEventListener('click',function(){
- if(!recBlob)return;
- var f=new File([recBlob],'hanabi.'+(recMime.indexOf('mp4')>=0?'mp4':'webm'),{type:recMime});
- function downloadRec(){try{var url=URL.createObjectURL(recBlob);var a=document.createElement('a');a.href=url;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url)},4000)}catch(e){}}
- if(navigator.share&&navigator.canShare&&navigator.canShare({files:[f]})){
-  navigator.share({files:[f],text:shareText()}).catch(function(e){
-   if(e&&e.name==='AbortError')return;
-   navigator.share({files:[f]}).catch(function(e2){
-    if(e2&&e2.name==='AbortError')return;
-    downloadRec();
-   });
+  if(!recFile)return;
+  function downloadRec(){try{var url=URL.createObjectURL(recFile);var a=document.createElement('a');a.href=url;a.download=recFile.name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url)},4000)}catch(e){}}
+  if(!navigator.share){downloadRec();return;}
+  navigator.share({files:[recFile],text:shareText()}).catch(function(e){
+    if(e&&e.name==='AbortError')return;
+    navigator.share({files:[recFile]}).catch(function(e2){
+      if(e2&&e2.name==='AbortError')return;
+      downloadRec();
+    });
   });
- }else{downloadRec()}
 });
 var qs=new URLSearchParams(location.search);
 if(qs.get('score'))telop('挑戦状：'+fmt(+qs.get('score'))+'点を超えろ！',3000);
 reset();state='ready';
 if(best)$('startBest').textContent='自己ベスト '+fmt(best.score)+'点';
 var last=performance.now();
-function frame(now){var dt=Math.min(.033,(now-last)/1000);last=now;if(dt>0)update(dt);draw(now);if(rec&&rec.state==='recording')drawRecFrame();requestAnimationFrame(frame);}
+function frame(now){var dt=Math.min(.033,(now-last)/1000);last=now;if(dt>0)update(dt);draw(now);if(recorder&&recorder.state==='recording')drawRecFrame();requestAnimationFrame(frame);}
 requestAnimationFrame(frame);
 })();
 </script>
