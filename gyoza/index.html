@@ -547,6 +547,9 @@
 /* 磨き上げ: 動画シェア（ゴールド） */
 #polVideoBtn{background:linear-gradient(180deg,#ffe27a,#f5b921) !important;color:#241a02 !important;border-color:#d99a06 !important;box-shadow:0 5px 0 #b57e04 !important;font-weight:900}
 #polVideoBtn[hidden]{display:none !important}
+#polRecBadge{position:absolute;left:10px;top:10px;z-index:4;pointer-events:none;display:none;background:rgba(120,10,20,.82);color:#fff;font-size:12px;font-weight:900;padding:3px 9px;border-radius:99px;letter-spacing:.08em}
+#polVideoNote{font-size:12px;font-weight:700;text-align:center;margin-top:6px;opacity:.72}
+#polVideoNote:empty{display:none}
 
       #polVideoBtn{padding:9px 20px;font-size:15px}
     
@@ -600,6 +603,7 @@ button,a{touch-action:manipulation;-webkit-touch-callout:none}
       <!-- ステージ -->
       <div class="stage" id="stage">
         <canvas id="game" width="420" height="560"></canvas>
+        <div id="polRecBadge">●REC</div>
         <div class="big-bang god" id="godText">神包み！！</div>
         <div class="big-bang burst" id="burstText">破裂！！</div>
 
@@ -618,6 +622,7 @@ button,a{touch-action:manipulation;-webkit-touch-callout:none}
           <div class="btn-row">
             <button class="btn" id="polVideoBtn" type="button" hidden style="display:none">🎬 包む瞬間を動画シェア</button>
           </div>
+          <div id="polVideoNote"></div>
           <div class="btn-row">
             <button class="btn" id="retryBtn" type="button">もう一粒つくる</button>
             <a class="btn ghost" id="shareBtn" href="#" target="_blank" rel="noopener">Xで自慢する</a>
@@ -882,7 +887,8 @@ button,a{touch-action:manipulation;-webkit-touch-callout:none}
       }
 
   /* ===== 磨き上げ: ハイライト動画シェア＋金属ベル（1568Hz起点・+2半音） ===== */
-  var polRecDest=null, polRecFile=null, polRecorder=null, polRecChunks=[], polRecMime='';
+  var polRecDest=null, polRecFile=null, polRecorder=null;
+  var polRecDiag='', polRecHappened=false, polRecCleanup=null;
   var polRecStopTimer=0, polRecMaxTimer=0, polRecRaf=0, polRecGen=0, polRecStopAt=0;
   var polRecPending=false, polRecPendingMs=30000;
   var polRecCanvas=document.createElement('canvas'); var polRecCtx=null;
@@ -911,23 +917,45 @@ button,a{touch-action:manipulation;-webkit-touch-callout:none}
       });
     }catch(e){}
   }
-  function polVideoText(){ var s=parseInt((el.finalScore.textContent||'0').replace(/[^0-9]/g,''),10)||0; return '餃子キャッチで'+s+'点！包む瞬間 #餃子キャッチ #つくしゲーム '+polShareUrl(s); }
+  function polVideoText(){ var s=parseInt((el.finalScore.textContent||'0').replace(/[^0-9]/g,''),10)||0; return '餃子キャッチで'+s+'点！包む瞬間 #餃子キャッチ #つくしゲーム #個人開発 #ゲーム開発 '+polShareUrl(s); }
   function polRecLabel(){ try{ return calcScore().total+'点'; }catch(e){ return ''; } }
   function polRecSupported(){ return !!(window.MediaRecorder && polRecCtx && polRecCanvas.captureStream); }
+  /* Recording core unified with kaitai (device-verified pattern):
+     mime candidates mp4/webm only (no codecs=), no-mimeType fallback,
+     opts = videoBitsPerSecond only, local chunks, blob.size > 0,
+     File type = recorder.mimeType in full, button shown by
+     canShare({files}) alone, fresh audio destination per recording,
+     attempt ladder (mime+audio)->(no mime+audio)->(mime,video only)
+     ->(no mime,video only). polRecDiag is shown on the result screen
+     when no clip exists. There is no master audio node in this game:
+     each sound gain connects to polRecDest, so cleanup nulls it
+     (stopping new connections) and stops every stream track. */
   function polPickMime(){
-    var cands=['video/mp4','video/webm;codecs=vp9,opus','video/webm'];
+    var cands=['video/mp4','video/webm'];
     for(var i=0;i<cands.length;i++){
-      try{ if(!MediaRecorder.isTypeSupported || MediaRecorder.isTypeSupported(cands[i])) return cands[i]; }catch(e){}
+      try{ if(MediaRecorder.isTypeSupported(cands[i])) return cands[i]; }catch(e){}
     }
     return '';
   }
+  function polSetRecBadge(on){
+    var b=document.getElementById('polRecBadge');
+    if(b) b.style.display=on?'block':'none';
+  }
   function polUpdateVideoBtn(){
-    var b=document.getElementById('polVideoBtn'); if(!b) return;
+    var b=document.getElementById('polVideoBtn');
     var show=false;
     if(polRecFile && navigator.canShare){
       try{ show=!!navigator.canShare({files:[polRecFile]}); }catch(e){ show=false; }
     }
-    b.hidden=!show; b.style.display=show?'':'none';
+    if(b){ b.hidden=!show; b.style.display=show?'':'none'; }
+    var note=document.getElementById('polVideoNote');
+    if(note){
+      if(show) note.textContent='';
+      else if(polRecFile) note.textContent='動画は録れたけど、この端末ではシェアできないみたい';
+      else if(polRecorder) note.textContent='動画を準備中…';
+      else if(polRecHappened) note.textContent='包む瞬間の動画なし'+(polRecDiag?'（'+polRecDiag+'）':'');
+      else note.textContent='包む瞬間に動画が自動録画されるよ';
+    }
   }
   function polDrawRecFrame(){
     if(!polRecCtx) return;
@@ -954,53 +982,102 @@ button,a{touch-action:manipulation;-webkit-touch-callout:none}
     polRecRaf=requestAnimationFrame(polRecLoop);
   }
   function polStartRec(maxMs){
-    try{
-      if(!polRecSupported() || polRecorder) return;
-      var src=document.getElementById('game');
-      if(!src || !src.width || !src.height) return;
-      var mime=polPickMime(); if(!mime) return;
-      var scale=Math.min(1,720/src.width,960/src.height);
-      polRecCanvas.width=Math.max(2,Math.round(src.width*scale/2)*2);
-      polRecCanvas.height=Math.max(2,Math.round(src.height*scale/2)*2);
-      var stream=polRecCanvas.captureStream(30);
-      var ac=polEnsureAudio();
-      if(ac){
-        try{
-          if(!polRecDest || polRecDest.context!==ac) polRecDest=ac.createMediaStreamDestination();
-          polRecDest.stream.getAudioTracks().forEach(function(tr){ stream.addTrack(tr); });
-        }catch(e){}
-      }
-      polDrawRecFrame();
-      var rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:2000000,audioBitsPerSecond:128000});
-      var gen=++polRecGen;
-      polRecChunks=[]; polRecMime=mime; polRecStopAt=0;
-      rec.ondataavailable=function(e){ if(e.data && e.data.size) polRecChunks.push(e.data); };
-      rec.onstop=function(){
-        if(gen!==polRecGen) return;
-        polRecorder=null; polRecStopAt=0;
-        cancelAnimationFrame(polRecRaf);
-        clearTimeout(polRecStopTimer); clearTimeout(polRecMaxTimer);
-        try{
-          if(polRecChunks.length){
-            var base=polRecMime.split(';')[0];
-            var blob=new Blob(polRecChunks,{type:base});
-            if(blob.size>0){
-              var ext=base.indexOf('mp4')>=0?'mp4':'webm';
-              polRecFile=new File([blob],'gyoza-highlight.'+ext,{type:base});
-            }
+    polRecHappened=true;
+    if(polRecorder) return;
+    if(!polRecSupported()){ polRecDiag='このブラウザは録画非対応'; polUpdateVideoBtn(); return; }
+    var src=document.getElementById('game');
+    if(!src || !src.width || !src.height){ polRecDiag='録画開始に失敗'; polUpdateVideoBtn(); return; }
+    /* offscreen canvas at logical (CSS) size, never DPR size */
+    var lw=W, lh=H; /* logical size 420x560 */
+    polRecCanvas.width=Math.max(2,Math.round(lw/2)*2);
+    polRecCanvas.height=Math.max(2,Math.round(lh/2)*2);
+    var gen=++polRecGen;
+    var mime=polPickMime();
+    var ac=null;
+    try{ ac=polEnsureAudio(); }catch(e){ ac=null; }
+    var attempts=[
+      {mime:mime,audio:true},
+      {mime:'',audio:true},
+      {mime:mime,audio:false},
+      {mime:'',audio:false}
+    ];
+    for(var a=0;a<attempts.length;a++){
+      var att=attempts[a];
+      if(a>0 && att.mime===attempts[a-1].mime && att.audio===attempts[a-1].audio) continue;
+      var audioDest=null, stream=null;
+      try{
+        polDrawRecFrame();
+        stream=polRecCanvas.captureStream(30);
+        if(att.audio && ac){
+          if(ac.state==='suspended') ac.resume();
+          audioDest=ac.createMediaStreamDestination();
+          polRecDest=audioDest;
+          audioDest.stream.getAudioTracks().forEach(function(tr){ stream.addTrack(tr); });
+        }
+        var opts={videoBitsPerSecond:2500000};
+        if(att.mime) opts.mimeType=att.mime;
+        var rec=new MediaRecorder(stream,opts);
+        var chunks=[];
+        var outMime=rec.mimeType||att.mime||'video/webm';
+        (function(rec,chunks,outMime,stream,audioDest,gen){
+          function cleanup(){
+            if(polRecCleanup===cleanup) polRecCleanup=null;
+            if(audioDest && polRecDest===audioDest) polRecDest=null;
+            try{ stream.getTracks().forEach(function(tr){ tr.stop(); }); }catch(e){}
           }
-        }catch(e){}
-        polRecChunks=[];
-        polUpdateVideoBtn();
-        if(polRecPending){ polRecPending=false; polStartRec(polRecPendingMs); }
-      };
-      rec.onerror=function(){ try{ rec.stop(); }catch(e){} };
-      polRecorder=rec;
-      rec.start(250);
-      polRecLoop();
-      clearTimeout(polRecMaxTimer);
-      polRecMaxTimer=setTimeout(function(){ polStopRec(0,true); },maxMs||30000);
-    }catch(e){ polRecorder=null; }
+          polRecCleanup=cleanup;
+          rec.ondataavailable=function(e){ if(e.data && e.data.size>0) chunks.push(e.data); };
+          rec.onstop=function(){
+            cleanup();
+            if(gen!==polRecGen) return;
+            if(polRecorder===rec) polRecorder=null;
+            polRecStopAt=0;
+            cancelAnimationFrame(polRecRaf);
+            clearTimeout(polRecStopTimer); clearTimeout(polRecMaxTimer);
+            polSetRecBadge(false);
+            try{
+              if(chunks.length>0){
+                var blob=new Blob(chunks,{type:outMime});
+                if(blob.size>0){
+                  var ext=outMime.indexOf('mp4')>=0?'mp4':'webm';
+                  polRecFile=new File([blob],'gyoza-highlight.'+ext,{type:outMime});
+                  polRecDiag='';
+                }else polRecDiag='録画データが空だった';
+              }else polRecDiag='録画データが空だった';
+            }catch(e){ polRecDiag='動画ファイル化に失敗'; }
+            polUpdateVideoBtn();
+            if(polRecPending){ polRecPending=false; polStartRec(polRecPendingMs); }
+          };
+          rec.onerror=function(){
+            cleanup();
+            if(gen!==polRecGen) return;
+            if(polRecorder===rec) polRecorder=null;
+            polRecStopAt=0;
+            cancelAnimationFrame(polRecRaf);
+            clearTimeout(polRecStopTimer); clearTimeout(polRecMaxTimer);
+            polSetRecBadge(false);
+            if(!polRecFile) polRecDiag='録画エラー';
+            polUpdateVideoBtn();
+          };
+        })(rec,chunks,outMime,stream,audioDest,gen);
+        polRecorder=rec;
+        polRecStopAt=0;
+        clearTimeout(polRecStopTimer);
+        rec.start(250);
+        polSetRecBadge(true);
+        polRecLoop();
+        clearTimeout(polRecMaxTimer);
+        polRecMaxTimer=setTimeout(function(){ polStopRec(0,true); },maxMs||30000);
+        return;
+      }catch(e){
+        if(audioDest && polRecDest===audioDest) polRecDest=null;
+        if(stream){ try{ stream.getTracks().forEach(function(tr){ tr.stop(); }); }catch(e2){} }
+        polRecorder=null;
+        polRecDiag='録画開始に失敗';
+      }
+    }
+    polSetRecBadge(false);
+    polUpdateVideoBtn();
   }
   function polStopRec(delayMs,force){
     if(!polRecorder){ polUpdateVideoBtn(); return; }
@@ -1013,10 +1090,20 @@ button,a{touch-action:manipulation;-webkit-touch-callout:none}
       return;
     }
     clearTimeout(polRecMaxTimer);
-    try{ if(polRecorder.state!=='inactive') polRecorder.stop(); }catch(e){ polRecorder=null; }
+    try{
+      if(polRecorder.state!=='inactive') polRecorder.stop();
+    }catch(e){
+      polRecorder=null; polRecStopAt=0;
+      cancelAnimationFrame(polRecRaf);
+      if(polRecCleanup) polRecCleanup();
+      polSetRecBadge(false);
+      if(!polRecFile) polRecDiag='録画エラー';
+      polUpdateVideoBtn();
+    }
   }
   function polDiscardRec(){
     polRecGen++; polRecPending=false; polRecFile=null; polRecStopAt=0;
+    polRecDiag=''; polRecHappened=false;
     clearTimeout(polRecStopTimer); clearTimeout(polRecMaxTimer);
     cancelAnimationFrame(polRecRaf);
     if(polRecorder){
@@ -1024,16 +1111,41 @@ button,a{touch-action:manipulation;-webkit-touch-callout:none}
       r.onstop=null; r.ondataavailable=null; r.onerror=null;
       try{ if(r.state!=='inactive') r.stop(); }catch(e){}
     }
+    if(polRecCleanup) polRecCleanup();
+    polSetRecBadge(false);
     polUpdateVideoBtn();
+  }
+  function polDownloadRec(){
+    if(!polRecFile) return;
+    try{
+      var url=URL.createObjectURL(polRecFile);
+      var a=document.createElement('a');
+      a.href=url; a.download=polRecFile.name;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function(){ URL.revokeObjectURL(url); },4000);
+    }catch(e){}
   }
   (function(){
     var b=document.getElementById('polVideoBtn');
     if(b) b.addEventListener('click',function(){
-      if(!polRecFile || !navigator.share) return;
+      if(!polRecFile) return;
+      if(!navigator.share){ polDownloadRec(); return; }
       try{
         var p=navigator.share({files:[polRecFile],text:polVideoText()});
-        if(p && p.catch) p.catch(function(){});
-      }catch(e){}
+        if(p && p.catch) p.catch(function(e){
+          if(e && e.name==='AbortError') return;
+          try{
+            var p2=navigator.share({files:[polRecFile]});
+            if(p2 && p2.catch) p2.catch(function(e2){
+              if(e2 && e2.name==='AbortError') return;
+              polDownloadRec();
+            });
+          }catch(e3){ polDownloadRec(); }
+        });
+      }catch(e){
+        if(e && e.name==='AbortError') return;
+        polDownloadRec();
+      }
     });
     document.addEventListener('visibilitychange',function(){
       if(document.hidden) polStopRec(0,true);
@@ -1530,7 +1642,7 @@ html += '<div class="zukan-item"><span class="dot" style="background:' + g.color
 if (!html) html = '<div class="none">何も入っていない…皮だけの一粒でした。</div>';
 el.resultZukan.innerHTML = html;
 
-var shareText = "餃子キャッチで" + Math.max(0, finalScore) + "点とった！パンパン度" + Math.floor(state.maxFill) + "%の餃子を包んだよ🥟 #一粒入魂 #餃子キャッチ #つくしゲーム";
+var shareText = "餃子キャッチで" + Math.max(0, finalScore) + "点とった！パンパン度" + Math.floor(state.maxFill) + "%の餃子を包んだよ🥟 #一粒入魂 #餃子キャッチ #つくしゲーム #個人開発 #ゲーム開発";
 el.shareBtn.href = "https://x.com/intent/post?text=" + encodeURIComponent(shareText + " " + polShareUrl(Math.max(0, finalScore)));
 el.endOverlay.hidden = false;
 say(kind === "burst"? "閉店です。破裂もまた一興。おつかれさま！": "閉店です。おつかれさまでした！");
