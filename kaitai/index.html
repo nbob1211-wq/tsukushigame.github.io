@@ -68,7 +68,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
       <div class="card">
         <h1>🏗️ ビル解体クレーン</h1>
         <p>指でぐるぐる、鉄球をぶんぶん振り回せ</p>
-        <p>大きく振り回すとメテオ化して大爆発</p>
+        <p>勢いよくぶつけると崩落連鎖、上手いと鉄球がメテオ化！</p>
         <p>勢い不足は弾かれる。振りすぎは制御不能</p>
         <p class="small">最高称号は400,000点『天下無双の解体バカ』</p>
         <p class="small" id="startBest"></p>
@@ -109,12 +109,12 @@ var HP={normal:240,weak:90,steel:520,tono:160};
 var TITLES=[[0,'更地のまま'],[30000,'駐車場'],[80000,'コンビニ'],[150000,'ファミレス'],[250000,'タワマン'],[400000,'天下無双の解体バカ']];
 var state='ready',score=0,timeLeft=60,chain=0,maxChain=0,lastDestroy=-9,nowT=0;
 var fever=0,feverT=0,tier=1,demolished=0,shake=0,hitstop=0;
+var meteor=0,meteorOn=false,flash=0; /* メテオ演出のみ: 判定・得点には影響しない */
 var floors=[],parts=[],floaters=[],items=[],collapseQ=[],spawnT=0;
 var ball={theta:-0.35,omega:0,L:360,mode:'hang',r:30,skin:'iron'};
 var drag=null,grabCd=0,lastBucket=null,sameBucket=0,trail=[];
 var gustT=8,gustDir=0,gustLeft=0;
-var helmet={y:0,vy:0,flying:false};meteor=false;
-var meteor=false; /* 振り回し速度が閾値を超えると炎をまとう */
+var helmet={y:0,vy:0,flying:false};
 var best=null;try{best=JSON.parse(localStorage.getItem('kaitai-best')||'null')}catch(e){}
 function fmt(n){return Math.floor(n).toLocaleString('ja-JP')}
 function titleFor(s){var t=TITLES[0][1];for(var i=0;i<TITLES.length;i++)if(s>=TITLES[i][0])t=TITLES[i][1];return t}
@@ -211,6 +211,31 @@ function yoshi(){if(!AC)return;var t=AC.currentTime;
   g.gain.setValueAtTime(0,tt);g.gain.linearRampToValueAtTime(.06,tt+.03);g.gain.exponentialRampToValueAtTime(.0001,tt+.13);
   o.connect(f);f.connect(g);g.connect(master);o.start(tt);o.stop(tt+.16);});}
 
+/* メテオ化: 点火の風切り+パチパチ */
+function meteorIgnite(){if(!AC)return;var t=AC.currentTime;
+ var s=noiseSrc(),f=AC.createBiquadFilter(),g=AC.createGain();
+ f.type='bandpass';f.Q.value=1.1;f.frequency.setValueAtTime(500,t);
+ f.frequency.exponentialRampToValueAtTime(2600,t+.5);
+ g.gain.setValueAtTime(.16,t);g.gain.exponentialRampToValueAtTime(.0001,t+.55);
+ s.connect(f);f.connect(g);g.connect(master);s.start(t);s.stop(t+.6);
+ [196,1568].forEach(function(fr,i){var o=AC.createOscillator(),g2=AC.createGain();
+  o.type=i?'sine':'triangle';o.frequency.setValueAtTime(fr,t);
+  if(!i)o.frequency.exponentialRampToValueAtTime(392,t+.35);
+  g2.gain.setValueAtTime(i?.08:.10,t);g2.gain.exponentialRampToValueAtTime(.0001,t+.5);
+  o.connect(g2);g2.connect(master);o.start(t);o.stop(t+.55);});}
+/* メテオ衝突: ドンの下に敷く大爆発の低音 */
+function meteorBoom(){if(!AC)return;var t=AC.currentTime;
+ [[96,30,.75,.65],[192,64,.42,.45],[288,110,.22,.3]].forEach(function(a){
+  var o=AC.createOscillator(),g=AC.createGain();o.type='sine';
+  o.frequency.setValueAtTime(a[0],t);o.frequency.exponentialRampToValueAtTime(a[1],t+a[3]);
+  g.gain.setValueAtTime(a[2],t);g.gain.exponentialRampToValueAtTime(.0001,t+a[3]);
+  o.connect(g);g.connect(master);o.start(t);o.stop(t+a[3]+.05);});
+ var s=noiseSrc(),f=AC.createBiquadFilter(),g2=AC.createGain();
+ f.type='lowpass';f.frequency.setValueAtTime(1600,t);
+ f.frequency.exponentialRampToValueAtTime(140,t+.65);
+ g2.gain.setValueAtTime(.5,t);g2.gain.exponentialRampToValueAtTime(.0001,t+.7);
+ s.connect(f);f.connect(g2);g2.connect(master);s.start(t);s.stop(t+.75);}
+
 function genBuilding(){
  floors=[];var n=Math.min(13,10+tier);
  for(var i=0;i<n;i++){var r=Math.random();
@@ -222,7 +247,7 @@ function genBuilding(){
 }
 function reset(){
  score=0;timeLeft=60;chain=0;maxChain=0;lastDestroy=-9;fever=0;feverT=0;tier=1;demolished=0;
- shake=0;hitstop=0;parts=[];floaters=[];items=[];collapseQ=[];spawnT=0;
+ shake=0;hitstop=0;meteor=0;meteorOn=false;flash=0;parts=[];floaters=[];items=[];collapseQ=[];spawnT=0;
  ball={theta:-0.35,omega:0,L:360,mode:'hang',r:30,skin:'iron'};
  drag=null;grabCd=0;lastBucket=null;sameBucket=0;gustT=8;gustLeft=0;trail=[];
  helmet={y:0,vy:0,flying:false};
@@ -242,6 +267,18 @@ function debris(x,y,n,colors,sp){
    color:colors[Math.floor(Math.random()*colors.length)],r:2+Math.random()*4,rot:Math.random()*6.28,vr:(Math.random()-.5)*12});}
  if(parts.length>700)parts.splice(0,parts.length-700);
 }
+var FLAME_COLORS=['#fff3b0','#ffd23f','#ff8a1e','#ff4d00','#e63b00'];
+function spawnFlame(x,y,vx,vy,r,life){
+ parts.push({x:x,y:y,vx:vx,vy:vy,life:life,max:life,flame:true,
+  color:FLAME_COLORS[Math.floor(Math.random()*FLAME_COLORS.length)],
+  r:r,rot:0,vr:0});
+ if(parts.length>700)parts.splice(0,parts.length-700);}
+function meteorExplosion(x,y){
+ for(var i=0;i<42;i++){var a=Math.random()*6.283,sp=60+Math.random()*400;
+  spawnFlame(x+(Math.random()-.5)*16,y+(Math.random()-.5)*16,
+   Math.cos(a)*sp-60,Math.sin(a)*sp-90,9+Math.random()*17,.35+Math.random()*.5);}
+ debris(x,y,22,['#ffe93f','#ffb020','#fff7ed'],420);
+ flash=Math.max(flash,.7);shake=12;}
 function addScore(pts,x,y,color){
  if(state!=='playing')return;
  score+=pts;floaters.push({x:x,y:y,txt:'+'+fmt(pts),life:1,color:color||'#ffd34d'});
@@ -301,13 +338,11 @@ function impact(v,by){
  if(v<VTHR){clang();telop('ガキン！勢い不足',1100);
   debris(BX,by,10,['#ffd34d','#ffffff'],180);ball.omega=-ball.omega*.55;grabCd=1.0;return;}
  var dmg=(Math.min(v,980)-VTHR)*KD*(feverT>0?2.2:1);
- if(meteor)dmg*=1.15;
  don(Math.min(1,(v-VTHR)/420));
  hitstop=.05;shake=Math.min(12,shake+4+(v-VTHR)/60);
- if(meteor){ /* メテオ直撃: 大爆発+シェイク+ドン強化 */
-  don(1);dododo(.9);hitstop=.09;shake=Math.min(18,shake+10);
-  debris(BX,by,46,['#fff3b0','#ffd34d','#ff8a3d','#ff5a2a','#ffffff'],420);
-  telop('☄️ メテオ直撃！',1300);}
+ /* メテオ衝突は演出のみ: dmg・得点は通常ヒットと同じ */
+ if(meteorOn&&v>=900){meteorBoom();dododo(1.1);meteorExplosion(BX+10,by);
+  hitstop=.09;telop('メテオォン！',1300);}
  var range=FH*(feverT>0?1.6:.95),hits=[];
  floors.forEach(function(f,i){if(Math.abs(floorY(i)-by)<range)hits.push(i)});
  if(!hits.length){ball.omega=-ball.omega*.4;grabCd=1.0;return;}
@@ -370,20 +405,29 @@ function update(dt){
    }
   }
   trail.push({x:p.x,y:p.y});if(trail.length>16)trail.shift();
-  var spdAll=Math.abs(ball.omega)*ball.L;
-  if(!meteor&&spdAll>1500){meteor=true;
-   if(nowT-(update._metT||0)>3){update._metT=nowT;telop('☄️ メテオ化！',1200);bell(10);}}
-  else if(meteor&&spdAll<1000)meteor=false;
-  if(meteor){var vy2=-ball.omega*ball.L*Math.sin(ball.theta);
-   for(var mi=0;mi<3;mi++)parts.push({x:p.x+(Math.random()-.5)*ball.r,y:p.y+(Math.random()-.5)*ball.r,
-    vx:-vx*.18+(Math.random()-.5)*90,vy:-vy2*.18+(Math.random()-.5)*90-40,
-    life:.3+Math.random()*.25,max:.55,color:['#fff3b0','#ffd34d','#ff8a3d','#ff5a2a'][mi%4],
-    r:3+Math.random()*5,rot:Math.random()*6.28,vr:(Math.random()-.5)*10});
-   if(parts.length>700)parts.splice(0,parts.length-700);}
-  whooshSet(spdAll);
+  whooshSet(Math.abs(ball.omega)*ball.L);
   if(!drag&&Math.abs(ball.omega)<.08&&Math.abs(Math.sin(ball.theta))<.06&&Math.cos(ball.theta)>0)ball.mode='hang';
  }else if(ball.mode==='hang'){
-  ball.theta=Math.sin(nowT*1.1)*.045;whooshSet(0);meteor=false;
+  ball.theta=Math.sin(nowT*1.1)*.045;whooshSet(0);
+ }
+ /* メテオ化: 速度1500で点火、1200未満で消火(ヒステリシス)。
+    振りすぎ(omega4.8超)の制御不能はそのまま残る。演出のみ。 */
+ var swingSpd=(state==='playing'&&ball.mode==='free')?Math.abs(ball.omega)*ball.L:0;
+ if(!meteorOn&&swingSpd>=1500){meteorOn=true;meteorIgnite();
+  var mp=ballPos();floaters.push({x:mp.x,y:mp.y-ball.r-26,txt:'メテオ化！',life:1.1,color:'#ffb020'});}
+ else if(meteorOn&&swingSpd<1200)meteorOn=false;
+ var meteorTarget=meteorOn?Math.max(.35,Math.min(1,(swingSpd-1200)/420)):0;
+ meteor+=(meteorTarget-meteor)*Math.min(1,dt*7);
+ if(flash>0)flash=Math.max(0,flash-dt*1.6);
+ if(meteor>.04&&state==='playing'&&ball.mode==='free'){
+  var bvx=ball.omega*ball.L*Math.cos(ball.theta),bvy=-ball.omega*ball.L*Math.sin(ball.theta);
+  var bp=ballPos(),flameN=meteor*dt*150;
+  var spawnCount=Math.floor(flameN)+(Math.random()<flameN%1?1:0);
+  for(var fi=0;fi<spawnCount;fi++)
+   spawnFlame(bp.x+(Math.random()-.5)*20,bp.y+(Math.random()-.5)*20,
+    -bvx*(.18+Math.random()*.16)+(Math.random()-.5)*90,
+    -bvy*(.18+Math.random()*.16)-Math.random()*70+10,
+    (8+Math.random()*12)*(.6+meteor*.7),.28+Math.random()*.27);
  }
  /* collapse queue */
  collapseQ=collapseQ.filter(function(q){
@@ -396,8 +440,8 @@ function update(dt){
   f.flash=Math.max(0,f.flash-dt*5);
  });
  if(chain>0&&nowT-lastDestroy>1.4){chain=0;if(state==='playing')updateHud();}
- parts=parts.filter(function(p){p.life-=dt;p.vy+=900*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.rot+=p.vr*dt;
-  if(p.y>GROUND-2){p.y=GROUND-2;p.vy*=-.3;p.vx*=.7}return p.life>0});
+ parts=parts.filter(function(p){p.life-=dt;p.vy+=(p.flame?-300:900)*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.rot+=p.vr*dt;
+  if(!p.flame&&p.y>GROUND-2){p.y=GROUND-2;p.vy*=-.3;p.vx*=.7}return p.life>0});
  floaters=floaters.filter(function(f){f.life-=dt;f.y-=38*dt;return f.life>0});
  items=items.filter(function(it){it.life-=dt;it.vy+=700*dt;it.x+=it.vx*dt;it.y+=it.vy*dt;it.rot+=it.vr*dt;
   if(it.y>GROUND-12){it.y=GROUND-12;it.vy*=-.35;it.vx*=.6;it.vr*=.5}return it.life>0});
@@ -479,24 +523,56 @@ function draw(now){
  var p=ballPos();
  var spd=Math.abs(ball.omega)*ball.L;
  if(trail.length>1&&spd>240){
+  if(meteor>.04)ctx.globalCompositeOperation='lighter';
   for(var ti=1;ti<trail.length;ti++){
-   ctx.strokeStyle=meteor?('rgba(255,'+Math.max(60,170-ti*8)+',20,'+(ti/trail.length*.75)+')')
-    :('rgba(255,'+Math.max(90,220-ti*9)+',60,'+(ti/trail.length*.5)+')');
-   ctx.lineWidth=(meteor?5:2)+ti/trail.length*Math.min(meteor?30:20,spd/55);ctx.lineCap='round';
+   ctx.strokeStyle=meteor>.04
+    ?'rgba(255,'+Math.round(60+ti/trail.length*160)+',10,'+(ti/trail.length*.55*meteor)+')'
+    :'rgba(255,'+Math.max(90,220-ti*9)+',60,'+(ti/trail.length*.5)+')';
+   ctx.lineWidth=(2+ti/trail.length*Math.min(20,spd/55))*(meteor>.04?1+meteor*.9:1);ctx.lineCap='round';
    ctx.beginPath();ctx.moveTo(trail[ti-1].x,trail[ti-1].y);ctx.lineTo(trail[ti].x,trail[ti].y);ctx.stroke();}
+  ctx.globalCompositeOperation='source-over';
  }
  /* cable + ball */
- if(meteor){var mg=ctx.createRadialGradient(p.x,p.y,ball.r*.4,p.x,p.y,ball.r*2.1);
-  mg.addColorStop(0,'rgba(255,220,120,.75)');mg.addColorStop(.55,'rgba(255,120,30,.35)');mg.addColorStop(1,'rgba(255,80,20,0)');
-  ctx.fillStyle=mg;ctx.beginPath();ctx.arc(p.x,p.y,ball.r*2.1,0,6.283);ctx.fill();}
- if(spd>VTHR){ctx.strokeStyle=spd>820?'rgba(255,92,92,.9)':'rgba(255,211,77,.85)';ctx.lineWidth=3;
+ if(spd>VTHR){ctx.strokeStyle=meteorOn?'rgba(255,106,0,.95)':(spd>820?'rgba(255,92,92,.9)':'rgba(255,211,77,.85)');ctx.lineWidth=meteorOn?4:3;
   ctx.beginPath();ctx.arc(p.x,p.y,ball.r+6+Math.sin(now/70)*2,0,6.283);ctx.stroke();}
  ctx.strokeStyle='#e8e2d4';ctx.lineWidth=2.4;
  ctx.beginPath();ctx.moveTo(PIV.x,54);ctx.lineTo(PIV.x,PIV.y);ctx.lineTo(p.x,p.y-ball.r+4);ctx.stroke();
+ /* メテオ: 炎のオーラ+速度と逆向きの尾 */
+ if(meteor>.04){
+  var flick=.85+Math.sin(now/47)*.12+Math.sin(now/31)*.08;
+  var auraR=ball.r*(1.9+meteor*1.5)*flick;
+  ctx.globalCompositeOperation='lighter';
+  var mg=ctx.createRadialGradient(p.x,p.y,ball.r*.3,p.x,p.y,auraR);
+  mg.addColorStop(0,'rgba(255,240,180,'+(.75*meteor)+')');
+  mg.addColorStop(.4,'rgba(255,140,20,'+(.55*meteor)+')');
+  mg.addColorStop(1,'rgba(230,50,0,0)');
+  ctx.fillStyle=mg;ctx.beginPath();ctx.arc(p.x,p.y,auraR,0,6.283);ctx.fill();
+  var mvx=ball.omega*ball.L*Math.cos(ball.theta),mvy=-ball.omega*ball.L*Math.sin(ball.theta);
+  var mspd=Math.hypot(mvx,mvy);
+  if(mspd>60){
+   var ux=-mvx/mspd,uy=-mvy/mspd,tailLen=ball.r*(2.2+meteor*3.2)*flick;
+   for(var tii=0;tii<3;tii++){
+    var spread=(tii-1)*.34+Math.sin(now/53+tii*2.1)*.12;
+    var cs=Math.cos(spread),sn=Math.sin(spread);
+    var tx3=ux*cs-uy*sn,ty3=ux*sn+uy*cs;
+    var tipX=p.x+tx3*tailLen*(1-Math.abs(tii-1)*.28);
+    var tipY=p.y+ty3*tailLen*(1-Math.abs(tii-1)*.28);
+    var baseW=ball.r*(.95-Math.abs(tii-1)*.3);
+    ctx.fillStyle=tii===1?'rgba(255,190,40,'+(.65*meteor)+')':'rgba(255,90,0,'+(.55*meteor)+')';
+    ctx.beginPath();
+    ctx.moveTo(p.x-ty3*baseW,p.y+tx3*baseW);
+    ctx.quadraticCurveTo(p.x+tx3*tailLen*.45-ty3*baseW*.55,p.y+ty3*tailLen*.45+tx3*baseW*.55,tipX,tipY);
+    ctx.quadraticCurveTo(p.x+tx3*tailLen*.45+ty3*baseW*.55,p.y+ty3*tailLen*.45-tx3*baseW*.55,p.x+ty3*baseW,p.y-tx3*baseW);
+    ctx.closePath();ctx.fill();
+   }
+  }
+  ctx.globalCompositeOperation='source-over';
+ }
  ctx.save();ctx.translate(p.x,p.y);
  var bg;
- if(meteor){bg=ctx.createRadialGradient(-10,-12,4,0,0,ball.r);
-  bg.addColorStop(0,'#ffffff');bg.addColorStop(.35,'#ffe27a');bg.addColorStop(.7,'#ff8a3d');bg.addColorStop(1,'#d63c14');}
+ if(meteor>.35){bg=ctx.createRadialGradient(-12,-14,6,0,0,ball.r);
+  bg.addColorStop(0,'#ffffff');bg.addColorStop(.35,'#ffe93f');
+  bg.addColorStop(.72,'#ff7a00');bg.addColorStop(1,'#b91c1c');}
  else if(ball.skin==='gold'){bg=ctx.createRadialGradient(-12,-14,6,0,0,ball.r);
   bg.addColorStop(0,'#fff3b0');bg.addColorStop(.6,'#ffd34d');bg.addColorStop(1,'#c78f1e');}
  else if(ball.skin==='suika'){bg=ctx.createRadialGradient(-12,-14,6,0,0,ball.r);
@@ -523,9 +599,15 @@ function draw(now){
  if(chain>=3&&state==='playing'){ctx.font='900 14px sans-serif';ctx.textAlign='center';
   ctx.fillStyle='#fff';ctx.fillText('ヨシ！',supX+4,supY-56);}
  /* debris / items / floaters */
- parts.forEach(function(pt){ctx.save();ctx.translate(pt.x,pt.y);ctx.rotate(pt.rot);
+ parts.forEach(function(pt){
+  if(pt.flame){ctx.globalCompositeOperation='lighter';
+   ctx.globalAlpha=Math.max(0,pt.life/pt.max)*.85;ctx.fillStyle=pt.color;
+   ctx.beginPath();ctx.arc(pt.x,pt.y,Math.max(.5,pt.r*pt.life/pt.max),0,6.283);ctx.fill();
+   ctx.globalCompositeOperation='source-over';return;}
+  ctx.save();ctx.translate(pt.x,pt.y);ctx.rotate(pt.rot);
   ctx.globalAlpha=Math.max(0,pt.life/pt.max);ctx.fillStyle=pt.color;
   ctx.fillRect(-pt.r,-pt.r*.7,pt.r*2,pt.r*1.4);ctx.restore();});
+ if(flash>0){ctx.fillStyle='rgba(255,220,90,'+(flash*.55)+')';ctx.fillRect(-14,-14,LW+28,LH+28);}
  ctx.globalAlpha=1;
  items.forEach(function(it){ctx.save();ctx.translate(it.x,it.y);ctx.rotate(it.rot);
   ctx.font='26px sans-serif';ctx.textAlign='center';ctx.fillText(it.glyph,0,9);ctx.restore();});
@@ -615,7 +697,7 @@ requestAnimationFrame(frame);
 </script>
 <section class="seo-desc">
 <h2>ビル解体クレーン</h2>
-<p>クレーンに吊るした鉄球を指でぶんぶん振り回してビルを崩す60秒ミニゲームです。指を大きく回すほど鉄球の勢いが増し、指の位置でワイヤーの長さと狙う階が変わります。ただし勢いが足りないとガキンと弾かれ、振りすぎると制御が効かなくなります。脆いガラス階を壊すと上の階が落下して崩落連鎖が始まり、金属ベルの音程がキュインと駆け上がります。鉄骨階は頑丈で、同じ階ばかり狙うと補強工事が入って硬くなります。連鎖でフィーバーゲージが満タンになると巨大鉄球フィーバーが発生し、得点も2倍。ビルを更地にすると次のビルが建ち、跡地の称号は駐車場からコンビニ、タワマン、そして天下無双の解体バカまで6段階。フィーバーの瞬間は自動で動画録画され、結果画面からシェアできます。</p>
+<p>クレーンに吊るした鉄球を指でぶんぶん振り回してビルを崩す60秒ミニゲームです。指を大きく回すほど鉄球の勢いが増し、指の位置でワイヤーの長さと狙う階が変わります。ただし勢いが足りないとガキンと弾かれ、振りすぎると制御が効かなくなります。脆いガラス階を壊すと上の階が落下して崩落連鎖が始まり、金属ベルの音程がキュインと駆け上がります。鉄骨階は頑丈で、同じ階ばかり狙うと補強工事が入って硬くなります。上手く大きく振り回すと鉄球が炎をまとってメテオ化し、衝突で大爆発します。連鎖でフィーバーゲージが満タンになると巨大鉄球フィーバーが発生し、得点も2倍。ビルを更地にすると次のビルが建ち、跡地の称号は駐車場からコンビニ、タワマン、そして天下無双の解体バカまで6段階。フィーバーの瞬間は自動で動画録画され、結果画面からシェアできます。</p>
 </section>
 <script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "5cd1abeb64fa4990a39903d5bd7a2610"}'></script>
 </body>
