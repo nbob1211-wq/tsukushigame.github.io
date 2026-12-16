@@ -408,7 +408,8 @@ var best=null;try{best=JSON.parse(localStorage.getItem('ballpunisher-best-v2')||
 var muted=false;try{muted=localStorage.getItem('ballpunisher-muted')==='1'}catch(e){}
 
 var state='ready',game=BP.create((Math.random()*1e9)|0),last15Shown=false;
-var parts=[],floaters=[],trails={},shake=0,aim=null,pendingAim=null,lastDeg=0,gateAnim=[0,0],flash=0;
+var parts=[],floaters=[],rings=[],trails={},shake=0,aim=null,pendingAim=null,lastDeg=0,gateAnim=[0,0],flash=0;
+var hitStop=0,launchKick=0,chainPop=0,lastChainShown=0;
 var COLORS={normal:'#ff8a3d',split:'#3dd6ff',gold:'#ffd34d',big:'#c792ff',king:'#ff4d6d',key:'#7CFC9A'};
 
 /* audio */
@@ -420,17 +421,17 @@ function audio(){if(AC)return;try{AC=new (window.AudioContext||window.webkitAudi
  var comp=AC.createDynamicsCompressor();comp.threshold.value=-16;comp.knee.value=18;
  comp.ratio.value=9;comp.attack.value=.002;comp.release.value=.16;
  master.connect(comp);comp.connect(AC.destination)}catch(e){}}
-/* Sound identity (vs the shared kin-bell of older games):
-   gyuin = pitch sweep that rockets up, faster/higher as the chain
-   grows (pachinko reach feeling); pikiin = high metallic ping with
-   long tail for gold/big/split; iron don stays as the low layer.
-   2026-12-16 kon: stack more layers, push highs toward the edge of
-   hearing. Ultra-high partials (up to ~17.5kHz) ride at strongly
-   reduced gain (hiRoll) so they shimmer instead of stabbing, and
-   audible-band harmonics always sound alongside so phone speakers
-   still read the pitch as sky-high. */
-function hiRoll(f){return f<=6000?1:Math.max(.06,Math.pow(6000/f,1.7))}
-function partial(freq,gain,dur,type,delay){if(freq>17500||freq<30)return;
+/* Sound identity (2026-12-16 kon: "different feel" — not higher
+   and higher). Iron-ball weight: a low don plus a temple-bell-like
+   metal strike (inharmonic partials, long tail) is the main voice.
+   The chain climbs an audible pentatonic staircase instead of a
+   pitch sweep, so progress is heard as melody. Pachinko-style
+   expectation design stays: reach = rising scale run, fever/king =
+   full chord stack. Ultra-high sparkle is only a faint shimmer
+   (capped ~10kHz), clearly different from thunder's crackle-pikiin
+   and from the older games' kin bell. */
+function hiRoll(f){return f<=6000?1:Math.max(.08,Math.pow(6000/f,1.7))}
+function partial(freq,gain,dur,type,delay){if(freq>12000||freq<30)return;
  var t=AC.currentTime+(delay||0),o=AC.createOscillator(),g=AC.createGain();
  o.type=type||'sine';o.frequency.value=freq;
  g.gain.setValueAtTime(gain*hiRoll(freq),t);
@@ -446,76 +447,63 @@ function noiseHit(dur,fType,f0,f1,gain,q,delay){var t=AC.currentTime+(delay||0);
  var g=AC.createGain();g.gain.setValueAtTime(gain,t);
  g.gain.exponentialRampToValueAtTime(.0001,t+dur);
  src.connect(f);f.connect(g);g.connect(master);src.start(t)}
-function sweep(f0,f1,dur,gain,type,delay){var t=AC.currentTime+(delay||0);
- var o=AC.createOscillator(),g=AC.createGain(),fl=AC.createBiquadFilter();
- o.type=type||'sawtooth';o.frequency.setValueAtTime(f0,t);
- o.frequency.exponentialRampToValueAtTime(Math.min(17500,f1),t+dur);
- fl.type='bandpass';fl.Q.value=2.2;fl.frequency.setValueAtTime(Math.min(12000,f0*2.2),t);
- fl.frequency.exponentialRampToValueAtTime(Math.min(16000,f1*1.6),t+dur);
- g.gain.setValueAtTime(gain,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur+.09);
- o.connect(fl);fl.connect(g);g.connect(master);o.start(t);o.stop(t+dur+.12)}
-function gyuin(chain,strong){if(!AC||muted)return;
- var semis=Math.min(36,chain*1.9);var f0=620*Math.pow(2,semis/12);
- var dur=Math.max(.06,.17-chain*.004),top=f0*(strong?3.1:2.3);
- /* layer 1: main gyuin sweep (chain 20+ tops out ~11-15kHz) */
- sweep(f0,top,dur,strong?.15:.105);
- /* layer 2: octave-up twin, quieter, for the piercing edge */
- sweep(f0*2,top*2,dur,.045,'square');
- /* layer 3: detuned fifth shadowing the sweep */
- sweep(f0*1.5,top*1.5,dur,.05);
- /* layer 4: sub body under the sweep */
- partial(f0*.5,.09,dur+.18,'triangle');
- /* layer 5: iron clank partials, inharmonic, reaching ~17kHz */
- [1,2.76,5.4,8.9].forEach(function(m,i){
-  partial(f0*1.5*m,.065/(i+1),.34-i*.05,'triangle')});
- /* layer 6: air whoosh rising with the sweep */
- noiseHit(dur+.05,'bandpass',f0*3,Math.min(14000,top*1.8),.05,1.4);
- /* layer 7: ultra-high sparkle once the chain gets serious */
- if(chain>=8)partial(Math.min(16800,top*1.45),.05,.5,'sine');
- if(chain>=14)partial(Math.min(17400,top*1.9),.035,.65,'sine',.02);}
-function pikiin(base){if(!AC||muted)return;
- /* 6 metallic partials; the top ones land 12-17.5kHz at low gain */
- [1,2.99,4.16,5.43,7.9,11.3].forEach(function(m,i){
-  partial(base*m,.13/(i+1),1.2-i*.13,'sine')});
- /* detuned twin of the fundamental for chorus thickness */
- partial(base*1.003,.07,.95,'sine');
- /* strike transient: short bright noise tick */
- noiseHit(.05,'highpass',5200,5200,.06,.7);}
+/* pentatonic staircase: chain count -> note */
+var SCALE=[0,2,4,7,9];
+function chainFreq(chain){var idx=Math.min(15,Math.max(0,chain));
+ var semi=SCALE[idx%5]+12*Math.floor(idx/5);
+ return 440*Math.pow(2,semi/12)}
+function ironBell(chain,strong){if(!AC||muted)return;
+ var f=chainFreq(chain),vol=strong?1:.78;
+ /* bell body: fundamental + inharmonic partials, long tail */
+ [[1,.34,1.5],[2.02,.16,1.05],[2.74,.11,.8],[3.76,.07,.55],[5.4,.04,.35]].forEach(function(pt){
+  partial(f*pt[0],pt[1]*vol,pt[2]*(strong?1.25:1),'sine')});
+ partial(f,.16*vol,.5,'triangle');
+ /* hammer strike: short woody-metal tick, lowpassed */
+ noiseHit(.05,'lowpass',2600,900,.12*vol,.9);
+ /* faint high shimmer only when the chain is serious */
+ if(chain>=10)partial(Math.min(9800,f*6.1),.018,.7,'sine',.01);}
+function brightBell(base){if(!AC||muted)return;
+ /* gold/key/just: brighter bell, still metal, not a piercing ping */
+ [[1,.26,1.3],[2.74,.13,.9],[5.4,.06,.5],[7.1,.024,.3]].forEach(function(pt){
+  partial(base*pt[0],pt[1],pt[2],'sine')});
+ partial(base*1.003,.1,1,'sine');
+ noiseHit(.04,'bandpass',3200,1800,.07,1);}
 function bell(chain){if(!AC||muted)return;var now=performance.now();if(now-lastBell<42)return;lastBell=now;
- gyuin(chain,false);}
+ ironBell(chain,false);}
 function don(big){if(!AC||muted)return;var t=AC.currentTime;
- /* low don with audible harmonics so phone speakers feel it */
+ /* heavy low don; harmonics keep it audible on phone speakers */
  [1,2,3].forEach(function(m,i){var o=AC.createOscillator(),g=AC.createGain();o.type='sine';
-  o.frequency.setValueAtTime((big?190:150)*m,t);
-  o.frequency.exponentialRampToValueAtTime(52*m,t+(big?.32:.2));
-  g.gain.setValueAtTime((big?.6:.38)/(i+1),t);
-  g.gain.exponentialRampToValueAtTime(.0001,t+(big?.38:.24));
-  o.connect(g);g.connect(master);o.start(t);o.stop(t+.42)});
- noiseHit(big?.22:.12,'lowpass',big?620:900,big?620:900,big?.45:.25,.8);
- /* iron click transient on top */
- noiseHit(.04,'highpass',3400,3400,big?.1:.06,.7);
- partial(big?5200:4200,.04,.18,'triangle');}
+  o.frequency.setValueAtTime((big?165:128)*m,t);
+  o.frequency.exponentialRampToValueAtTime(46*m,t+(big?.4:.26));
+  g.gain.setValueAtTime((big?.66:.4)/(i+1),t);
+  g.gain.exponentialRampToValueAtTime(.0001,t+(big?.46:.3));
+  o.connect(g);g.connect(master);o.start(t);o.stop(t+.5)});
+ noiseHit(big?.26:.14,'lowpass',big?520:760,big?520:760,big?.5:.26,.8);
+ /* dull iron ring riding on the thump */
+ partial(big?880:660,.05,.5,'triangle');
+ partial(big?1318:990,.028,.38,'sine',.01);}
 function clank(){if(!AC||muted)return;
- [1180,1740,2630,4210,6800,10400,14800].forEach(function(fr,i){
-  partial(fr,.11/(i+1),.3-i*.025,'triangle')});
- noiseHit(.06,'bandpass',3800,7600,.07,1.2);
+ /* gate/peg/shield: low clank, no high ping */
+ [523,784,1175,1568,2349].forEach(function(fr,i){
+  partial(fr,.1/(i+1),.42-i*.05,'triangle')});
+ noiseHit(.07,'bandpass',1700,800,.09,1.1);
  don(false);}
+function chordRun(baseChain,notes,gap,strong){
+ for(var i=0;i<notes;i++)(function(k){
+  setTimeout(function(){ironBell(baseChain+k,strong)},k*gap)})(i);}
 function launchSnd(){if(!AC||muted)return;
- sweep(240,2400,.24,.05);
- sweep(480,4800,.24,.025,'square');
- noiseHit(.26,'bandpass',700,5200,.045,1.1);
- partial(6600,.03,.3,'sine',.18);
- don(true);}
+ /* heavy launch: low thump + air whoosh + three rising bell notes */
+ don(true);
+ noiseHit(.3,'bandpass',500,2600,.05,1);
+ chordRun(2,3,55,false);}
 function reachSnd(chain){if(!AC||muted)return;
- /* pachinko reach: rising noise + gyuin + pikiin stack */
- noiseHit(.5,'bandpass',900,11000,.06,1.6);
- gyuin(chain+6,true);pikiin(2400+chain*70);
- partial(13200,.04,.7,'sine',.06);partial(15800,.028,.85,'sine',.12);}
+ /* pachinko reach: the staircase runs up fast, then a held chord */
+ chordRun(Math.min(10,chain),6,62,true);
+ setTimeout(function(){brightBell(1318);brightBell(1760)},400);}
 function feverSnd(){if(!AC||muted)return;don(true);
- noiseHit(.9,'bandpass',600,13000,.07,1.5);
- for(var i=0;i<8;i++)(function(k){setTimeout(function(){gyuin(10+k*3,true)},k*80)})(i);
- setTimeout(function(){pikiin(3520);pikiin(4400);pikiin(5280);don(true)},520);
- setTimeout(function(){pikiin(6600);partial(15800,.04,1,'sine');partial(17100,.03,1.1,'sine',.05);don(true)},760);}
+ chordRun(5,8,70,true);
+ setTimeout(function(){brightBell(1046);brightBell(1318);brightBell(1568);don(true)},560);
+ setTimeout(function(){brightBell(2093);don(true)},840);}
 function setMute(m){muted=m;try{localStorage.setItem('ballpunisher-muted',m?'1':'0')}catch(e){}
  $('muteBtn').textContent=m?'🔇':'🔊';if(master)master.gain.value=m?0:.85;}
 $('muteBtn').addEventListener('click',function(){audio();setMute(!muted)});
@@ -527,47 +515,61 @@ function updateHud(){
  $('score').textContent=fmt(game.score);
  $('time').textContent=Math.ceil(Math.max(0,game.timeLeft));
  $('combo').textContent=game.feverT>0?'🔥フィーバー！あと'+Math.ceil(game.feverT)+'秒':(game.chain>=2?game.chain+'連鎖！':'');
+ if(game.chain!==lastChainShown){if(game.chain>lastChainShown&&game.chain>=2)chainPop=1;lastChainShown=game.chain}
+ var comboEl=$('combo');
+ comboEl.style.fontSize=(19+Math.min(13,game.chain*.55)+chainPop*7)+'px';
+ comboEl.style.color=game.feverT>0?'#ff8a3d':(game.chain>=20?'#ff5c3d':(game.chain>=10?'#ffb03d':'#ffd34d'));
  $('info').textContent=(game.finalPhase?'決戦中！ ':'')+'倍率ゾーン '+sectorName(game.sector)+' ×1.25 ／ ゲート残'+game.gateCharges;
  $('feverBtn').classList.toggle('hidden',!(game.feverReady&&state==='playing'));
  $('feverFill').style.width=(game.feverT>0?Math.max(0,game.feverT/7.5*100):Math.min(100,game.fever))+'%';
  $('feverFill').style.filter=game.feverReady?'brightness(1.5)':'';
 }
-function burst(x,y,color,n,sp){for(var i=0;i<n;i++){var a=Math.random()*6.283,s=(.3+Math.random()*.9)*sp;
- parts.push({x:x,y:y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-60,life:.5+Math.random()*.5,max:1,color:Math.random()<.25?'#ffffff':color,r:1.6+Math.random()*2.4})}
- if(parts.length>800)parts.splice(0,parts.length-800);}
+function burst(x,y,color,n,sp){for(var i=0;i<n;i++){var a=Math.random()*6.283,s=(.3+Math.random()*1.05)*sp;
+ var shard=Math.random()<.45;
+ parts.push({x:x,y:y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-70,life:.5+Math.random()*.6,max:1.1,
+  color:Math.random()<.25?'#ffffff':color,r:1.6+Math.random()*2.6,
+  shard:shard,rot:Math.random()*6.283,vr:(Math.random()-.5)*22,len:6+Math.random()*11})}
+ if(parts.length>1100)parts.splice(0,parts.length-1100);}
+function ring(x,y,color,maxR,width){rings.push({x:x,y:y,r:6,vr:maxR*3.4,maxR:maxR,life:.42,max:.42,color:color,w:width||4});
+ if(rings.length>24)rings.splice(0,rings.length-24);}
 function handleEvents(){
  for(var i=0;i<game.events.length;i++){var e=game.events[i];
   if(e.type==='hit'){bell(e.chain);don(e.kind==='big'||e.kind==='gold');
-   if(e.kind==='gold')pikiin(3300);else if(e.kind==='big'&&e.hp<=1)pikiin(2620);
+   if(e.kind==='gold')brightBell(1318);else if(e.kind==='big'&&e.hp<=1)brightBell(1046);
    if(e.chain===8||e.chain===14||e.chain===20){reachSnd(e.chain)} /* reach! */
-   burst(e.x,e.y,COLORS[e.kind]||'#fff',e.kind==='big'?34:20,300);
-   floaters.push({x:e.x,y:e.y-18,txt:'+'+fmt(e.pts),life:.9,color:COLORS[e.kind]||'#fff'});
-   shake=Math.min(9,shake+(e.kind==='big'?4:1.6));
+   burst(e.x,e.y,COLORS[e.kind]||'#fff',e.kind==='big'?52:(e.kind==='gold'?44:30),360);
+   ring(e.x,e.y,COLORS[e.kind]||'#fff',e.kind==='big'?86:56,3);
+   floaters.push({x:e.x,y:e.y-18,txt:'+'+fmt(e.pts),life:.95,color:COLORS[e.kind]||'#fff',
+    size:e.kind==='king'?26:(e.kind==='gold'||e.kind==='big'?21:16)});
+   shake=Math.min(12,shake+(e.kind==='big'?5.5:(e.kind==='gold'?3.6:2.1)));
+   if(e.kind==='big'&&e.hp<=1)hitStop=Math.max(hitStop,.04);
+   if(e.kind==='gold')hitStop=Math.max(hitStop,.032);
    if(e.kind==='gold')telop('金コア撃破！',1100);
-   if(e.kind==='king'||e.kind==='key')burst(e.x,e.y,COLORS[e.kind],44,420);
+   if(e.kind==='king'||e.kind==='key')burst(e.x,e.y,COLORS[e.kind],64,480);
    if(e.kind==='big'&&e.hp<=1)telop('大コア粉砕！',1100);
-   if(game.chain===10)telop('10連鎖！止まらない！',1300);
-   if(game.chain===20)telop('20連鎖！！画面制圧！',1500);
+   if(game.chain===10){telop('10連鎖！止まらない！',1300);hitStop=Math.max(hitStop,.045);ring(200,300,'#ffd34d',190,5)}
+   if(game.chain===20){telop('20連鎖！！画面制圧！',1500);hitStop=Math.max(hitStop,.06);ring(200,300,'#ff5c3d',230,6)}
   }
-  else if(e.type==='split'){burst(e.x,e.y,'#3dd6ff',26,340);gyuin(16,true);pikiin(2960);telop('分岐！鉄球が増えた！',1000)}
-  else if(e.type==='launch'){launchSnd();lastDeg=e.deg;
+  else if(e.type==='split'){burst(e.x,e.y,'#3dd6ff',42,420);ring(e.x,e.y,'#3dd6ff',92,4);shake=Math.min(12,shake+2.6);chordRun(8,4,50,true);brightBell(1175);telop('分岐！鉄球が増えた！',1000)}
+  else if(e.type==='launch'){launchSnd();lastDeg=e.deg;launchKick=1;shake=Math.min(10,shake+2.4);burst(200,548,'#ffd34d',22,300);ring(200,566,'#ffb03d',74,4);
    if(e.repeat)telop('同じ角度は威力ダウン！',1200);
    else if(e.sectorHit)telop('倍率ゾーン命中 ×1.25！',1000);}
   else if(e.type==='gate'){
-   if(e.judge==='just'){reachSnd(18);pikiin(4200);flash=Math.max(flash,.5);shake=Math.min(9,shake+3);telop('ジャストゲート！！',1200)}
+   if(e.judge==='just'){reachSnd(18);brightBell(1568);flash=Math.max(flash,.55);shake=Math.min(12,shake+4.5);hitStop=Math.max(hitStop,.055);ring(200,452,'#7CFC9A',170,5);telop('ジャストゲート！！',1200)}
    else if(e.judge==='late'){clank();telop('遅い！弾かれた…',1000)}
-   else{clank();if(e.kicked>0){telop('ゲート反転！跳ね返した！',1200);shake=Math.min(9,shake+3)}else telop('ゲート反転！',900)}}
-  else if(e.type==='key'){pikiin(3600);telop(e.left>0?'鍵コア撃破！あと'+e.left+'個':'鍵コア撃破！',1100)}
-  else if(e.type==='shieldBreak'){clank();pikiin(3000);flash=Math.max(flash,.6);shake=Math.min(10,shake+4);telop('王のシールド破壊！今だ！',1500)}
+   else{clank();if(e.kicked>0){telop('ゲート反転！跳ね返した！',1200);shake=Math.min(12,shake+4)}else telop('ゲート反転！',900)}}
+  else if(e.type==='key'){brightBell(1175);telop(e.left>0?'鍵コア撃破！あと'+e.left+'個':'鍵コア撃破！',1100)}
+  else if(e.type==='shieldBreak'){clank();brightBell(988);flash=Math.max(flash,.65);shake=Math.min(13,shake+5.5);hitStop=Math.max(hitStop,.06);ring(e.x,e.y,'#7dd3fc',150,5);burst(e.x,e.y,'#7dd3fc',56,460);telop('王のシールド破壊！今だ！',1500)}
   else if(e.type==='shieldHit'){clank();telop('シールド！鍵を先に壊せ',800)}
-  else if(e.type==='king'){don(true);feverSnd();flash=1;shake=10;
-   burst(e.x,e.y,'#ff4d6d',70,460);burst(e.x,e.y,'#ffd34d',50,380);
+  else if(e.type==='king'){don(true);feverSnd();flash=1;shake=15;hitStop=Math.max(hitStop,.095);
+   burst(e.x,e.y,'#ff4d6d',115,560);burst(e.x,e.y,'#ffd34d',85,470);burst(e.x,e.y,'#ffffff',45,380);
+   ring(e.x,e.y,'#ff4d6d',215,7);ring(e.x,e.y,'#ffd34d',150,5);
    telop(e.giant?'巨大王コア撃破！！！':'王コア撃破！！大爆発！',1800)}
-  else if(e.type==='feverReady'){pikiin(4400);reachSnd(14);telop('フィーバー解放OK！ボタンで発動！',1600)}
-  else if(e.type==='final'){don(true);reachSnd(20);flash=1;shake=8;
+  else if(e.type==='feverReady'){brightBell(1568);reachSnd(14);telop('フィーバー解放OK！ボタンで発動！',1600)}
+  else if(e.type==='final'){don(true);reachSnd(20);flash=1;shake=12;hitStop=Math.max(hitStop,.07);ring(200,300,'#ff4d6d',240,6);
    telop('ラスト15秒決戦！巨大王コア出現！',2000)}
   else if(e.type==='gateHit'){clank()}
-  else if(e.type==='fever'){feverSnd();flash=1;telop('🔥 フィーバー！小球一斉射出！',2100);startRec()}
+  else if(e.type==='fever'){feverSnd();flash=1;shake=Math.min(14,shake+6);ring(200,420,'#ff8a3d',250,7);telop('🔥 フィーバー！小球一斉射出！',2100);startRec()}
   else if(e.type==='formation'){trails={}}
   else if(e.type==='finish'){finish()}
  }
@@ -576,7 +578,7 @@ function handleEvents(){
 function reset(){
  last15Shown=false;
  game=BP.create((Math.random()*1e9)|0);
- parts=[];floaters=[];trails={};shake=0;aim=null;flash=0;
+ parts=[];floaters=[];rings=[];trails={};shake=0;aim=null;flash=0;hitStop=0;launchKick=0;chainPop=0;lastChainShown=0;
  gateAnim=[game.gateAngle(0),game.gateAngle(1)];
  updateHud();
 }
@@ -591,6 +593,16 @@ function draw(now){
  if(game.feverT>0){g.addColorStop(0,'#2a1030');g.addColorStop(.6,'#1c1440');g.addColorStop(1,'#33150f')}
  else{g.addColorStop(0,'#131c38');g.addColorStop(.65,'#0e152c');g.addColorStop(1,'#181126')}
  ctx.fillStyle=g;ctx.fillRect(-14,-14,428,668);
+ /* heat glow grows with the chain; fever sets the whole board alight */
+ var heat=game.feverT>0?.5+Math.sin(now/90)*.14:Math.min(.42,game.chain*.02);
+ if(heat>0.02){var hg=ctx.createRadialGradient(200,300,40,200,300,430);
+  hg.addColorStop(0,'rgba(255,'+(game.feverT>0?'110,40':'170,60')+','+heat+')');
+  hg.addColorStop(1,'rgba(255,80,30,0)');ctx.fillStyle=hg;ctx.fillRect(-14,-14,428,668)}
+ if(game.chain>=10&&state==='playing'){
+  ctx.save();ctx.globalAlpha=.16+Math.min(.14,game.chain*.004)+chainPop*.12;
+  ctx.fillStyle=game.chain>=20?'#ff5c3d':'#ffd34d';
+  ctx.font='900 '+(120+chainPop*26)+'px sans-serif';ctx.textAlign='center';
+  ctx.fillText(game.chain,200,352);ctx.restore();}
  /* grid rivets */
  ctx.fillStyle='rgba(140,165,255,.13)';
  for(var gx=40;gx<400;gx+=40)for(var gy=40;gy<620;gy+=40){ctx.beginPath();ctx.arc(gx,gy,2,0,6.283);ctx.fill()}
@@ -662,7 +674,10 @@ function draw(now){
  /* launcher */
  var ldeg=aim?aim.deg:lastDeg;
  ctx.save();ctx.translate(200,592);ctx.rotate(ldeg*Math.PI/180);
+ ctx.translate(0,launchKick*13);
  ctx.fillStyle=game.canLaunch()?'#8a93b8':'#4a5170';ctx.fillRect(-13,-52,26,56);
+ if(launchKick>.25){ctx.fillStyle='rgba(255,211,77,'+(launchKick*.85)+')';
+  ctx.beginPath();ctx.arc(0,-58,17*launchKick+5,0,6.283);ctx.fill()}
  ctx.fillStyle='#ffd34d';ctx.fillRect(-13,-52,26,9);
  ctx.fillStyle='#232a44';ctx.fillRect(-7,-46,14,38);
  ctx.restore();
@@ -684,10 +699,19 @@ function draw(now){
  /* balls + trails */
  game.balls.forEach(function(b){
   var tr=trails[b.id]||(trails[b.id]=[]);
-  tr.push({x:b.x,y:b.y});if(tr.length>9)tr.shift();
-  for(var ti2=0;ti2<tr.length;ti2++){ctx.globalAlpha=ti2/tr.length*.32;
-   ctx.fillStyle=b.fever?'#ff9a5c':'#9fd8ff';ctx.beginPath();ctx.arc(tr[ti2].x,tr[ti2].y,b.r*(ti2/tr.length)*.85,0,6.283);ctx.fill()}
+  tr.push({x:b.x,y:b.y});if(tr.length>17)tr.shift();
+  for(var ti2=0;ti2<tr.length;ti2++){var tf=ti2/tr.length;ctx.globalAlpha=tf*tf*.5;
+   ctx.fillStyle=b.fever?'#ff9a5c':'#9fd8ff';ctx.beginPath();ctx.arc(tr[ti2].x,tr[ti2].y,b.r*tf*.92,0,6.283);ctx.fill()}
   ctx.globalAlpha=1;
+  var spd=Math.hypot(b.vx,b.vy);
+  if(spd>430){ctx.strokeStyle=b.fever?'rgba(255,154,92,.75)':'rgba(191,225,255,.8)';
+   ctx.lineWidth=Math.max(2,b.r*.34);ctx.lineCap='round';ctx.beginPath();
+   ctx.moveTo(b.x-b.vx/spd*b.r*.8,b.y-b.vy/spd*b.r*.8);
+   ctx.lineTo(b.x-b.vx/spd*(b.r+spd*.055),b.y-b.vy/spd*(b.r+spd*.055));ctx.stroke()}
+  var halo=ctx.createRadialGradient(b.x,b.y,b.r*.4,b.x,b.y,b.r*2.3);
+  halo.addColorStop(0,b.fever?'rgba(255,150,70,.5)':'rgba(150,200,255,.4)');
+  halo.addColorStop(1,'rgba(150,200,255,0)');
+  ctx.fillStyle=halo;ctx.beginPath();ctx.arc(b.x,b.y,b.r*2.3,0,6.283);ctx.fill();
   var bg=ctx.createRadialGradient(b.x-b.r*.4,b.y-b.r*.4,1,b.x,b.y,b.r+1);
   if(b.fever){bg.addColorStop(0,'#fff6e8');bg.addColorStop(.45,'#ffb03d');bg.addColorStop(1,'#7a2c0f')}
   else{bg.addColorStop(0,'#ffffff');bg.addColorStop(.45,'#c7d2ee');bg.addColorStop(1,'#39445f')}
@@ -698,19 +722,33 @@ function draw(now){
  var alive={};game.balls.forEach(function(b){alive[b.id]=1});
  for(var tid in trails)if(!alive[tid])delete trails[tid];
  /* particles / floaters */
- parts.forEach(function(p){ctx.globalAlpha=Math.max(0,p.life/p.max);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,6.283);ctx.fill()});
+ rings.forEach(function(rg){ctx.globalAlpha=Math.max(0,rg.life/rg.max)*.85;
+  ctx.strokeStyle=rg.color;ctx.lineWidth=rg.w;ctx.beginPath();ctx.arc(rg.x,rg.y,rg.r,0,6.283);ctx.stroke()});
  ctx.globalAlpha=1;
- floaters.forEach(function(f){ctx.globalAlpha=Math.min(1,f.life);ctx.font='900 16px sans-serif';ctx.textAlign='center';
+ parts.forEach(function(p){ctx.globalAlpha=Math.max(0,p.life/p.max);ctx.fillStyle=p.color;
+  if(p.shard){ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot);
+   ctx.fillRect(-p.len/2,-1.7,p.len,3.4);ctx.restore()}
+  else{ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,6.283);ctx.fill()}});
+ ctx.globalAlpha=1;
+ floaters.forEach(function(f){ctx.globalAlpha=Math.min(1,f.life);ctx.font='900 '+(f.size||16)+'px sans-serif';ctx.textAlign='center';
   ctx.strokeStyle='rgba(0,0,0,.65)';ctx.lineWidth=3;ctx.strokeText(f.txt,f.x,f.y);ctx.fillStyle=f.color;ctx.fillText(f.txt,f.x,f.y)});
  ctx.globalAlpha=1;
  if(flash>0){ctx.fillStyle='rgba(255,211,77,'+(flash*.28)+')';ctx.fillRect(-14,-14,428,668)}
  ctx.restore();
 }
 function updateFx(dt){
- parts=parts.filter(function(p){p.life-=dt;p.vy+=520*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;return p.life>0});
- floaters=floaters.filter(function(f){f.life-=dt;f.y-=42*dt;return f.life>0});
- shake*=Math.pow(.001,dt);if(shake<.1)shake=0;
+ parts=parts.filter(function(p){p.life-=dt;p.vy+=520*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;
+  if(p.shard)p.rot+=p.vr*dt;return p.life>0});
+ floaters=floaters.filter(function(f){f.life-=dt;f.y-=46*dt;return f.life>0});
+ rings=rings.filter(function(rg){rg.life-=dt;rg.r+=rg.vr*dt;rg.vr*=Math.pow(.02,dt);return rg.life>0&&rg.r<rg.maxR+30});
+ if(game.feverT>0&&state==='playing'&&parts.length<1000){
+  for(var ei=0;ei<3;ei++)parts.push({x:Math.random()*400,y:650,vx:(Math.random()-.5)*60,
+   vy:-160-Math.random()*220,life:.9+Math.random()*.7,max:1.6,
+   color:Math.random()<.5?'#ffb03d':'#ff5c3d',r:1.6+Math.random()*2.4,shard:false,rot:0,vr:0,len:0});}
+ shake*=Math.pow(.0006,dt);if(shake<.1)shake=0;
  if(flash>0)flash=Math.max(0,flash-dt*1.6);
+ if(launchKick>0)launchKick=Math.max(0,launchKick-dt*5.5);
+ if(chainPop>0)chainPop=Math.max(0,chainPop-dt*4.5);
 }
 /* input: drag to aim, release to launch; short tap while flying flips gate once */
 var downInfo=null;
@@ -921,11 +959,13 @@ reset();state='ready';
 if(best)$('startBest').textContent='自己ベスト '+fmt(best.score)+'点';
 var last=performance.now();
 function frame(now){
- var dt=Math.min(.033,(now-last)/1000);last=now;
+ var rawDt=Math.min(.033,(now-last)/1000);last=now;
+ var dt=rawDt;
+ if(hitStop>0){hitStop-=rawDt;dt=rawDt*.1} /* impact slow-motion */
  if(dt>0){
   if(state==='playing'&&pendingAim&&game.canLaunch()){game.launch(pendingAim.deg,pendingAim.power);pendingAim=null}
   if(state==='playing'||state==='result'){game.step(dt);handleEvents()}
-  updateFx(dt);
+  updateFx(rawDt);
   if(state==='playing'){updateHud();if(!last15Shown&&game.timeLeft<15&&game.timeLeft>0){last15Shown=true}}
  }
  draw(now);
@@ -937,7 +977,7 @@ requestAnimationFrame(frame);
 </script>
 <section class="seo-desc">
 <h2>超速！ボールパニッシャー</h2>
-<p>一発の鉄球から物理連鎖を設計する60秒ミニゲームです。画面をスワイプして狙いを定め、指を離すと鉄球を発射。鉄球はターゲットのコアに当たって跳ね返り続け、連続撃破でギュインギュインと音が駆け上がり、金コアではピキーんと鳴ります。「分」の分岐コアを壊すと鉄球が2個に増えて連鎖が加速し、「金」の金コアと「大」の大コアは高得点。発射後は画面タップを1回だけ使って分岐ゲートを反転でき、落ちてくる鉄球を跳ね返して連鎖を延ばすか、経路を変えて狙いのクラスターへ送り込むかは介入タイミング次第です。ターゲットの陣形と×1.25倍率ゾーンは毎射変わり、同じ角度の連射は威力が落ちるので、固定狙いの繰り返しは効きません。連鎖でフィーバーゲージが満タンになると小球16個が一斉射出され、画面いっぱいの鉄球がターゲットを吹き飛ばします。各陣形にはシールド付きの王コアがいて、鍵コア2個を壊すとシールドが割れ、王撃破で大爆発します。ゲート反転は球が接近した瞬間に決めるとジャスト判定で加速し、フィーバーはゲージ満タン後に自分のタイミングで解放できます。ラスト15秒は巨大王コアとの決戦で、それまでの最大連鎖が初期球数と威力に反映されます。フィーバーの瞬間は自動で動画録画され、結果画面からシェアできます。</p>
+<p>一発の鉄球から物理連鎖を設計する60秒ミニゲームです。画面をスワイプして狙いを定め、指を離すと鉄球を発射。鉄球はターゲットのコアに当たって跳ね返り続け、連続撃破で鐘のような金属音が音階を階段状に駆け上がり、金コアでは明るい鐘の音が長く響きます。「分」の分岐コアを壊すと鉄球が2個に増えて連鎖が加速し、「金」の金コアと「大」の大コアは高得点。発射後は画面タップを1回だけ使って分岐ゲートを反転でき、落ちてくる鉄球を跳ね返して連鎖を延ばすか、経路を変えて狙いのクラスターへ送り込むかは介入タイミング次第です。ターゲットの陣形と×1.25倍率ゾーンは毎射変わり、同じ角度の連射は威力が落ちるので、固定狙いの繰り返しは効きません。連鎖でフィーバーゲージが満タンになると小球16個が一斉射出され、画面いっぱいの鉄球がターゲットを吹き飛ばします。各陣形にはシールド付きの王コアがいて、鍵コア2個を壊すとシールドが割れ、王撃破で大爆発します。ゲート反転は球が接近した瞬間に決めるとジャスト判定で加速し、フィーバーはゲージ満タン後に自分のタイミングで解放できます。ラスト15秒は巨大王コアとの決戦で、それまでの最大連鎖が初期球数と威力に反映されます。フィーバーの瞬間は自動で動画録画され、結果画面からシェアできます。</p>
 </section>
 <script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "5cd1abeb64fa4990a39903d5bd7a2610"}'></script>
 </body>
