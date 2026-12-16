@@ -22,7 +22,7 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0;height:100%;overflow:hidden;overscroll-behavior:none;position:fixed;inset:0}
 body{font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP",system-ui,sans-serif;background:#1a1428;color:#fff6e8;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
-#app{height:100dvh;width:min(100%,520px);margin:0 auto;display:flex;flex-direction:column;padding-bottom:max(env(safe-area-inset-bottom,0px),0px);background:#1a1428;position:relative}
+#app{height:100%;height:100dvh;width:min(100%,520px);margin:0 auto;display:flex;flex-direction:column;padding-bottom:max(env(safe-area-inset-bottom,0px),0px);background:#1a1428;position:relative}
 #hud{flex:0 0 auto;padding:calc(env(safe-area-inset-top,0px) + 8px) 12px 7px;background:linear-gradient(180deg,#3a2440,#241631);border-bottom:1px solid #5c3a5e;z-index:3}
 #hudTop{display:flex;align-items:flex-end;justify-content:space-between;gap:8px}
 .lab{font-size:10px;letter-spacing:.18em;color:#e8b8d8;font-weight:700}
@@ -96,14 +96,15 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 'use strict';
 var $=function(id){return document.getElementById(id)};
 var cv=$('cv'),ctx=cv.getContext('2d');
-/* logical coords 390x640, scaled to fit stage */
-var LW=390,LH=640,scale=1,offX=0,offY=0,DPR=1;
+/* logical width 390; height stretches to stage aspect so no letterbox blank */
+var LW=390,LH=640,GROUND=616,scale=1,offX=0,offY=0,DPR=1;
 function resize(){var r=$('stage').getBoundingClientRect();DPR=Math.min(2,window.devicePixelRatio||1);
  cv.width=r.width*DPR;cv.height=r.height*DPR;
- scale=Math.min(r.width/LW,r.height/LH);offX=(r.width-LW*scale)/2;offY=(r.height-LH*scale)/2;}
+ scale=Math.min(r.width/LW,r.height/560);LH=r.height/scale;GROUND=LH-24;
+ offX=(r.width-LW*scale)/2;offY=0;}
 window.addEventListener('resize',resize);resize();
 
-var G=1400,PIV={x:86,y:42},BX=232,BW=124,D=BX-PIV.x,FH=36,GROUND=616;
+var G=1400,PIV={x:86,y:42},BX=232,BW=124,D=BX-PIV.x,FH=36;
 var VTHR=260,KD=0.12;
 var HP={normal:240,weak:90,steel:520,tono:160};
 var TITLES=[[0,'更地のまま'],[30000,'駐車場'],[80000,'コンビニ'],[150000,'ファミレス'],[250000,'タワマン'],[400000,'天下無双の解体バカ']];
@@ -501,12 +502,12 @@ function draw(now){
  g.addColorStop(0,'#2a1e4a');g.addColorStop(.55,'#7a3a5e');g.addColorStop(.82,'#e87a4a');g.addColorStop(1,'#f2a65a');
  ctx.fillStyle=g;ctx.fillRect(-14,-14,LW+28,LH+28);
  /* sun + skyline */
- ctx.fillStyle='#ffd9a0';ctx.beginPath();ctx.arc(320,470,34,0,6.283);ctx.fill();
+ ctx.fillStyle='#ffd9a0';ctx.beginPath();ctx.arc(320,GROUND-146,34,0,6.283);ctx.fill();
  ctx.fillStyle='rgba(46,30,66,.75)';
- [[0,430,44],[40,470,36],[150,455,30],[356,440,40]].forEach(function(b){
+ [[0,GROUND-186,44],[40,GROUND-146,36],[150,GROUND-161,30],[356,GROUND-176,40]].forEach(function(b){
   ctx.fillRect(b[0],b[1],b[2],GROUND-b[1]);});
  ctx.fillStyle='rgba(255,220,170,.5)';
- for(var i=0;i<26;i++){var sx=(i*53)%LW,sy=440+((i*37)%150);ctx.fillRect(sx,sy,3,4);}
+ for(var i=0;i<26;i++){var sx=(i*53)%LW,sy=GROUND-176+((i*37)%150);ctx.fillRect(sx,sy,3,4);}
  /* ground */
  ctx.fillStyle='#4a3628';ctx.fillRect(-14,GROUND,LW+28,LH-GROUND+14);
  ctx.fillStyle='#5e4632';ctx.fillRect(-14,GROUND,LW+28,6);
