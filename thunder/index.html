@@ -77,7 +77,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
         <p>スワイプで雷雲を動かし、タップで放電！</p>
         <p>電荷ゲージが光る瞬間に撃つと連鎖が伸びる</p>
         <p>同じ場所・同じ往復・連打は電流が弱る</p>
-        <p class="small">最高称号は8万6千点『天下無双の雷撃バカ』</p>
+        <p class="small">最高称号は9万2千点『天下無双の雷撃バカ』</p>
         <p class="small" id="startBest"></p>
         <p class="small" id="challengeLine"></p>
         <button class="btn btn-main" id="startBtn">放電開始</button>
@@ -110,13 +110,13 @@ function resize(){var r=$('stage').getBoundingClientRect();DPR=Math.min(2,window
 window.addEventListener('resize',resize);resize();
 function S(){return Math.min(W/420,H/640)||1} /* logical scale vs sim 420x640 */
 
-var state='ready',score=0,timeLeft=60,maxCombo=0,lastChain=0;
+var state='ready',score=0,timeLeft=60,maxCombo=0,lastChain=0,feverCount=0;
 var fever=0,feverT=0,shake=0,flash=0,elapsed=0;
 var enemies=[],parts=[],floaters=[],bolts=[],rain=[];
 var cloudX=210,cloudTX=210,chargeT=0,cooldown=0,lastShotX=null,sameCount=0,scatterT=0,shotHist=[],patStreak=0;
 var best=null;try{best=JSON.parse(localStorage.getItem('thunder-best-v1')||'null')}catch(e){}
 var muted=false;try{muted=localStorage.getItem('thunder-muted')==='1'}catch(e){}
-var TITLES=[[0,'静電気見習い'],[20000,'稲妻ハンター見習い'],[42000,'連鎖サンダー師'],[64000,'夜空の雷撃王'],[86000,'天下無双の雷撃バカ']];
+var TITLES=[[0,'静電気見習い'],[20000,'稲妻ハンター見習い'],[44000,'連鎖サンダー師'],[66000,'夜空の雷撃王'],[92000,'天下無双の雷撃バカ']];
 function fmt(n){return Math.floor(n).toLocaleString('ja-JP')}
 function titleFor(s){var t=TITLES[0][1];for(var i=0;i<TITLES.length;i++)if(s>=TITLES[i][0])t=TITLES[i][1];return t}
 function nextTitle(s){for(var i=0;i<TITLES.length;i++)if(s<TITLES[i][0])return TITLES[i];return null}
@@ -143,7 +143,7 @@ function spawnEnemy(){
  var x=30+Math.random()*360,y=150+Math.random()*430;
  /* 40% spawn near an existing enemy: clusters form, so reading
     where the flock is matters more than fixed-position shuttling */
- if(enemies.length&&Math.random()<.4){
+ if(enemies.length&&Math.random()<(timeLeft<15?.55:.4)){ /* last-15s flock rush */
    var c=enemies[Math.floor(Math.random()*enemies.length)];
    var gx=(Math.random()+Math.random()+Math.random()-1.5)*140;
    var gy=(Math.random()+Math.random()+Math.random()-1.5)*140;
@@ -152,7 +152,7 @@ function spawnEnemy(){
  enemies.push({x:x,y:y,vx:(Math.random()*2-1)*28,vy:(Math.random()*2-1)*10,type:type,r:type==='tower'?20:16,bob:Math.random()*6.28,age:0,dead:false});
 }
 function reset(){
- score=0;timeLeft=60;maxCombo=0;lastChain=0;fever=0;feverT=0;shake=0;flash=0;elapsed=0;
+ score=0;timeLeft=60;maxCombo=0;lastChain=0;fever=0;feverT=0;feverCount=0;shake=0;flash=0;elapsed=0;
  enemies=[];parts=[];floaters=[];bolts=[];cloudX=210;cloudTX=210;chargeT=0;cooldown=0;lastShotX=null;sameCount=0;shotHist=[];patStreak=0;
  for(var i=0;i<12;i++)spawnEnemy();
  updateHud();
@@ -233,7 +233,7 @@ function discharge(){
  hit.forEach(function(e,idx){
    e.dead=true;
    var base=e.type==='gold'?300:(e.type==='tower'?150:100);
-   var pts=base*(1+.25*(e._hop-1))*(perfect?1.5:1)*(feverT>0?2.3:1);
+   var pts=base*(1+.25*(e._hop-1))*(perfect?1.5:1)*(feverT>0?2.3:1)*(1+.025*Math.max(0,chain-5));
    score+=pts;
    (function(e,idx,pts){
      setTimeout(function(){
@@ -249,8 +249,8 @@ function discharge(){
  else if(patPen<1&&chain<=3)telop('同じ往復は電流が弱る！狙いを変えて',1100);
  else if(sameCount>=1&&chain<=2)telop('同じ場所は電流が弱る！雲を動かして',1100);
  if(feverT<=0){
-   fever+=(chain*2.4+(perfect&&chain>=4?6:0))*.85;
-   if(fever>=100){fever=0;feverT=6.5;flash=1;shake=10;thunder(true);telop('⚡サンダーフィーバー！⚡',2000);startRec();}
+   fever+=(chain*2.4+(perfect&&chain>=4?6:0))*.85/(1+.15*feverCount);
+   if(fever>=100){fever=0;feverT=6.5;feverCount++;flash=1;shake=10;thunder(true);telop('⚡サンダーフィーバー！⚡',2000);startRec();}
  }
  updateHud();
 }
