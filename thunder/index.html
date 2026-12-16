@@ -76,7 +76,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
         <h1>⚡ 雷撃連鎖！<br>サンダーチェーン</h1>
         <p>スワイプで雷雲を動かし、タップで放電！</p>
         <p>電荷ゲージが光る瞬間に撃つと連鎖が伸びる</p>
-        <p>同じ場所・連打は電流が散って連鎖が切れる</p>
+        <p>同じ場所・同じ往復・連打は電流が弱る</p>
         <p class="small">最高称号は8万点『天下無双の雷撃バカ』</p>
         <p class="small" id="startBest"></p>
         <p class="small" id="challengeLine"></p>
@@ -113,7 +113,7 @@ function S(){return Math.min(W/420,H/640)||1} /* logical scale vs sim 420x640 */
 var state='ready',score=0,timeLeft=60,maxCombo=0,lastChain=0;
 var fever=0,feverT=0,shake=0,flash=0,elapsed=0;
 var enemies=[],parts=[],floaters=[],bolts=[],rain=[];
-var cloudX=210,cloudTX=210,chargeT=0,cooldown=0,lastShotX=null,sameCount=0,scatterT=0;
+var cloudX=210,cloudTX=210,chargeT=0,cooldown=0,lastShotX=null,sameCount=0,scatterT=0,shotHist=[],patStreak=0;
 var best=null;try{best=JSON.parse(localStorage.getItem('thunder-best-v1')||'null')}catch(e){}
 var muted=false;try{muted=localStorage.getItem('thunder-muted')==='1'}catch(e){}
 var TITLES=[[0,'静電気見習い'],[20000,'稲妻ハンター見習い'],[40000,'連鎖サンダー師'],[60000,'夜空の雷撃王'],[80000,'天下無双の雷撃バカ']];
@@ -144,7 +144,7 @@ function spawnEnemy(){
 }
 function reset(){
  score=0;timeLeft=60;maxCombo=0;lastChain=0;fever=0;feverT=0;shake=0;flash=0;elapsed=0;
- enemies=[];parts=[];floaters=[];bolts=[];cloudX=210;cloudTX=210;chargeT=0;cooldown=0;lastShotX=null;sameCount=0;
+ enemies=[];parts=[];floaters=[];bolts=[];cloudX=210;cloudTX=210;chargeT=0;cooldown=0;lastShotX=null;sameCount=0;shotHist=[];patStreak=0;
  for(var i=0;i<12;i++)spawnEnemy();
  updateHud();
 }
@@ -178,6 +178,16 @@ function discharge(){
  var charge=chargeT/1.6;
  cooldown=.55;chargeT=0;
  if(lastShotX!==null&&Math.abs(cloudX-lastShotX)<28)sameCount++;else sameCount=0;
+ /* pattern guard: shuttling between the same spots (returning near
+    the position from 2-3 shots ago, repeatedly) weakens the current.
+    A single return is free; sustained shuttling is penalised. */
+ var patHit=false;
+ for(var back=2;back<=3;back++){
+   if(shotHist.length>=back&&Math.abs(cloudX-shotHist[shotHist.length-back])<40&&Math.abs(cloudX-shotHist[shotHist.length-1])>45)patHit=true;
+ }
+ patStreak=patHit?patStreak+1:0;
+ var patPen=(patStreak>=2)?(1-0.6*Math.min(1,0.45+0.28*(patStreak-2))):1;
+ shotHist.push(cloudX);if(shotHist.length>6)shotHist.shift();
  lastShotX=cloudX;
  var perfect=charge>=.60&&charge<=.88,over=charge>.93;
  var R;
@@ -187,6 +197,7 @@ function discharge(){
  else if(over)R=74;
  else R=92;
  if(sameCount>=1)R*=Math.max(.45,1-.28*sameCount);
+ R*=patPen;
  var cx=cloudX+(over?(Math.random()*2-1)*70:0);
  var cand=enemies.filter(function(e){return !e.dead&&Math.abs(e.x-cx)<175&&e.y>110});
  thunder(perfect||feverT>0);crackle();flash=Math.max(flash,perfect?.35:.18);shake=Math.min(9,shake+(perfect?5:2.5));
@@ -226,6 +237,7 @@ function discharge(){
  enemies=enemies.filter(function(e){return !e.dead});
  while(enemies.length<12)spawnEnemy();
  if(perfect&&chain>=5)telop('完璧チェーン！'+chain+'連鎖⚡',1400);
+ else if(patPen<1&&chain<=3)telop('同じ往復は電流が弱る！狙いを変えて',1100);
  else if(sameCount>=1&&chain<=2)telop('同じ場所は電流が弱る！雲を動かして',1100);
  if(feverT<=0){
    fever+=chain*2.4+(perfect&&chain>=4?6:0);
@@ -571,7 +583,7 @@ requestAnimationFrame(frame);
 </script>
 <section class="seo-desc">
 <h2>雷撃連鎖！サンダーチェーン</h2>
-<p>雷雲をスワイプで動かして敵の真上を狙い、タップで放電する60秒ミニゲームです。電荷ゲージは時間とともに溜まり、黄色く光るゾーンで撃つと雷の連鎖範囲が広がって得点もアップ。雷は近くの敵へ次々に飛び移り、連鎖が伸びるほど金属ベルの音程がキュインキュインと駆け上がります。金属の鉄塔は電流を遠くまで伝える中継点、金色ドローンは高得点。ただし連打すると電流が散って連鎖が切れ、同じ場所から撃ち続けても電流が弱るので、雲を動かしながらタイミングを測るのがコツです。フィーバーゲージが満タンになるとサンダーフィーバーが発生し、画面全体が青白く輝いて雷が乱舞、得点も2倍になります。称号は静電気見習いから天下無双の雷撃バカまで5段階。フィーバーの瞬間は自動で動画録画され、結果画面からシェアできます。</p>
+<p>雷雲をスワイプで動かして敵の真上を狙い、タップで放電する60秒ミニゲームです。電荷ゲージは時間とともに溜まり、黄色く光るゾーンで撃つと雷の連鎖範囲が広がって得点もアップ。雷は近くの敵へ次々に飛び移り、連鎖が伸びるほど金属ベルの音程がキュインキュインと駆け上がります。金属の鉄塔は電流を遠くまで伝える中継点、金色ドローンは高得点。ただし連打すると電流が散って連鎖が切れ、同じ場所や同じ往復で撃ち続けても電流が弱るので、雲を動かしながらタイミングを測るのがコツです。フィーバーゲージが満タンになるとサンダーフィーバーが発生し、画面全体が青白く輝いて雷が乱舞、得点も2倍になります。称号は静電気見習いから天下無双の雷撃バカまで5段階。フィーバーの瞬間は自動で動画録画され、結果画面からシェアできます。</p>
 </section>
 <script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "5cd1abeb64fa4990a39903d5bd7a2610"}'></script>
 </body>
