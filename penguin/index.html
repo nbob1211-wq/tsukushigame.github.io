@@ -378,6 +378,7 @@
         margin-top: 10px;
       }
       .btn-video[hidden] { display: none; }
+      .video-note { font-size: 12px; font-weight: 700; color: var(--ink-soft); margin-top: 8px; min-height: 16px; }
       #rec-note {
         font-size: 13px; font-weight: 700; color: var(--ink-soft);
         background: rgba(255,255,255,0.65); border-radius: 999px;
@@ -493,6 +494,7 @@
             <p id="result-best">ベスト 0m</p>
             <button class="btn" id="retry-btn" type="button">もう一回</button>
             <button class="btn btn-video" id="video-btn" type="button" hidden>見せ場動画をシェア</button>
+            <div class="video-note" id="video-note"></div>
             <a class="btn" id="share-btn" href="#" target="_blank" rel="noopener">
               <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.9 2.1h3.4l-7.4 8.5 8.7 11.4h-6.8l-5.3-7-6.1 7H2l7.9-9.1L1.5 2.1h7l4.8 6.4 5.6-6.4Zm-1.2 17.9h1.9L7.1 4H5.1l12.6 16Z" fill="#ffffff"/></svg>
               でシェア
@@ -511,6 +513,7 @@
             <p id="rr-best-line"></p>
             <button class="btn" id="rr-retry-btn" type="button">もう一回</button>
             <button class="btn btn-video" id="rr-video-btn" type="button" hidden>見せ場動画をシェア</button>
+            <div class="video-note" id="rr-video-note"></div>
             <a class="btn" id="rr-share-btn" href="#" target="_blank" rel="noopener">
               <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.9 2.1h3.4l-7.4 8.5 8.7 11.4h-6.8l-5.3-7-6.1 7H2l7.9-9.1L1.5 2.1h7l4.8 6.4 5.6-6.4Zm-1.2 17.9h1.9L7.1 4H5.1l12.6 16Z" fill="#ffffff"/></svg>
               でシェア
@@ -3087,15 +3090,15 @@
         var shareText;
         var titleBit = titleUnlocked ? "称号「" + displayTitle + "」解禁！ " : "";
         if (p.dnf) {
-          shareText = diffName + "CPUに負けた…ゴールまであと" + Math.max(0, Math.ceil(RACE_LEN - p.s)) + "mだった🐧 " + titleBit + " #ペンギンすべり #つくしゲーム #ブラウザゲーム";
+          shareText = diffName + "CPUに負けた…ゴールまであと" + Math.max(0, Math.ceil(RACE_LEN - p.s)) + "mだった🐧 " + titleBit + " #ペンギンすべり #つくしゲーム #個人開発 #ゲーム開発 #ブラウザゲーム";
         } else if (!win && raceStore.streak[raceDiff] >= 3) {
-          shareText = diffName + "CPUに" + raceStore.streak[raceDiff] + "連敗中。あの岩さえなければ…🐧 " + titleBit + " #ペンギンすべり #つくしゲーム #ブラウザゲーム";
+          shareText = diffName + "CPUに" + raceStore.streak[raceDiff] + "連敗中。あの岩さえなければ…🐧 " + titleBit + " #ペンギンすべり #つくしゲーム #個人開発 #ゲーム開発 #ブラウザゲーム";
         } else if (win && c.dnf) {
-          shareText = diffName + "CPUが脱落！500mを" + p.finishTime.toFixed(2) + "秒で滑走🐧 " + titleBit + " #ペンギンすべり #つくしゲーム #ブラウザゲーム";
+          shareText = diffName + "CPUが脱落！500mを" + p.finishTime.toFixed(2) + "秒で滑走🐧 " + titleBit + " #ペンギンすべり #つくしゲーム #個人開発 #ゲーム開発 #ブラウザゲーム";
         } else if (win) {
-          shareText = (anyEst ? "約" : "") + diffSec.toFixed(2) + "秒差で" + diffName + "CPUに勝った！500mを" + p.finishTime.toFixed(2) + "秒で滑走🐧 " + titleBit + " #ペンギンすべり #つくしゲーム #ブラウザゲーム";
+          shareText = (anyEst ? "約" : "") + diffSec.toFixed(2) + "秒差で" + diffName + "CPUに勝った！500mを" + p.finishTime.toFixed(2) + "秒で滑走🐧 " + titleBit + " #ペンギンすべり #つくしゲーム #個人開発 #ゲーム開発 #ブラウザゲーム";
         } else {
-          shareText = diffName + "CPUに" + (anyEst ? "約" : "") + diffSec.toFixed(2) + "秒差で負けた…あと一歩だった🐧 " + titleBit + " #ペンギンすべり #つくしゲーム #ブラウザゲーム";
+          shareText = diffName + "CPUに" + (anyEst ? "約" : "") + diffSec.toFixed(2) + "秒差で負けた…あと一歩だった🐧 " + titleBit + " #ペンギンすべり #つくしゲーム #個人開発 #ゲーム開発 #ブラウザゲーム";
         }
         if (shareText.length > 120) shareText = shareText.replace(titleBit, "");
         lastShareText = shareText;
@@ -3269,7 +3272,7 @@
         resultDist.innerHTML = d + "<small> m</small>";
         resultBest.textContent = "ベスト " + best + "m";
         resultNew.style.display = isNew ? "inline-block" : "none";
-        var text = "ペンギンが氷の坂を" + d + "m滑った！ #ペンギンすべり #つくしゲーム #ブラウザゲーム";
+        var text = "ペンギンが氷の坂を" + d + "m滑った！ #ペンギンすべり #つくしゲーム #個人開発 #ゲーム開発 #ブラウザゲーム";
         lastShareText = text;
         lastShareUrl = shareUrlFor(d, "dist");
         shareBtn.href = "https://x.com/intent/post?text=" + encodeURIComponent(text) + '&url=' + encodeURIComponent(lastShareUrl);
@@ -3887,24 +3890,25 @@
          魚コンボ4以上（レースはゴール手前462mからも）で自動録画し、
          コンボが切れて2.5秒後（または結果画面）で停止する。
          WebGL canvas＋速度線canvasを描画直後にオフスクリーンへ合成し、
-         音はマスター出力から分岐する。失敗は握りつぶし進行に影響させない。 */
+         音はマスター出力から分岐する。失敗は握りつぶし進行に影響させない。
+         録画コアはkaitai方式（mime mp4/webm・無指定フォールバック梯子・
+         ローカルchunks・世代管理・結果画面に診断注記）に統一。 */
       var recCanvas = document.createElement("canvas");
       recCanvas.width = 540; recCanvas.height = 960;
       var recCtx = null;
       try { recCtx = recCanvas.getContext("2d"); } catch (e) { recCtx = null; }
-      var recRecorder = null, recChunks = [], recMime = "", recFile = null;
-      var recPeak = -1, recCurPeak = 0, recAudioDest = null, recStopTimer = 0, recDiscard = false, recStopSoon = false;
+      var recRecorder = null, recFile = null, recGen = 0, recDiag = "", recTriggered = false, recRetryAfter = 0, recCleanup = null;
+      var recPeak = -1, recCurPeak = 0, recStopTimer = 0, recStopSoon = false;
       var recBadgeEl = document.getElementById("rec-badge");
       var videoBtnEls = [document.getElementById("video-btn"), document.getElementById("rr-video-btn")];
+      var videoNoteEls = [document.getElementById("video-note"), document.getElementById("rr-video-note")];
       function recSupported() {
         return !!(window.MediaRecorder && recCanvas.captureStream && recCtx);
       }
       function pickRecMime() {
-        var cands = ["video/mp4", "video/webm;codecs=vp9,opus", "video/webm"];
+        var cands = ["video/mp4", "video/webm"];
         for (var i = 0; i < cands.length; i++) {
-          try {
-            if (!MediaRecorder.isTypeSupported || MediaRecorder.isTypeSupported(cands[i])) return cands[i];
-          } catch (e) {}
+          try { if (MediaRecorder.isTypeSupported(cands[i])) return cands[i]; } catch (e) {}
         }
         return "";
       }
@@ -3914,12 +3918,12 @@
           try { show = !!navigator.canShare({ files: [recFile] }); } catch (e) { show = false; }
         }
         videoBtnEls.forEach(function (b) { if (b) b.hidden = !show; });
-      }
-      function cleanupRecAudio() {
-        if (recAudioDest) {
-          try { if (masterGain) masterGain.disconnect(recAudioDest); } catch (e) {}
-          recAudioDest = null;
-        }
+        var noteText = "";
+        if (show) noteText = "";
+        else if (recFile) noteText = "動画は録れたけど、この端末ではシェアできないみたい";
+        else if (recTriggered) noteText = "見せ場動画なし" + (recDiag ? "（" + recDiag + "）" : "");
+        else noteText = "魚コンボ4以上かゴール手前で動画が自動録画されるよ";
+        videoNoteEls.forEach(function (n) { if (n) n.textContent = noteText; });
       }
       function drawRecCover(src) {
         if (!src || !src.width || !src.height) return;
@@ -3952,62 +3956,107 @@
           recCtx.shadowBlur = 0;
         } catch (e) {}
       }
-      function finalizeRec(rec, stream) {
-        var wasDiscard = recDiscard; recDiscard = false;
-        if (recRecorder === rec) recRecorder = null;
-        cleanupRecAudio();
-        try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
-        recBadgeEl.hidden = true;
-        if (!wasDiscard && recChunks.length && recCurPeak >= recPeak) {
-          try {
-            var base = recMime.split(";")[0];
-            var blob = new Blob(recChunks, { type: base });
-            if (blob.size > 0) {
-              var ext = base.indexOf("mp4") >= 0 ? "mp4" : "webm";
-              recFile = new File([blob], "penguin-combo." + ext, { type: base });
-              recPeak = recCurPeak;
-            }
-          } catch (e) {}
-        }
-        recChunks = [];
-        updateRecBtn();
-      }
       function beginRec() {
-        try {
-          var mime = pickRecMime();
-          if (!mime) return;
-          drawRecFrame();
-          var stream = recCanvas.captureStream(30);
-          var tracks = stream.getVideoTracks().slice();
-          recAudioDest = null;
-          if (audioCtx && masterGain) {
-            try {
+        if (Date.now() < recRetryAfter) return;
+        var gen = ++recGen;
+        var mime = pickRecMime();
+        /* attempt ladder: (mime+audio) -> (no mime+audio) -> (mime, video only)
+           -> (no mime, video only). First that constructs and starts wins. */
+        var attempts = [
+          { mime: mime, audio: true },
+          { mime: "", audio: true },
+          { mime: mime, audio: false },
+          { mime: "", audio: false }
+        ];
+        for (var a = 0; a < attempts.length; a++) {
+          var att = attempts[a];
+          if (a > 0 && att.mime === attempts[a - 1].mime && att.audio === attempts[a - 1].audio) continue;
+          var audioDest = null, stream = null, rec = null;
+          try {
+            drawRecFrame();
+            stream = recCanvas.captureStream(30);
+            if (att.audio && audioCtx && masterGain) {
               if (audioCtx.state === "suspended") audioCtx.resume();
-              recAudioDest = audioCtx.createMediaStreamDestination();
-              masterGain.connect(recAudioDest);
-              recAudioDest.stream.getAudioTracks().forEach(function (t) { tracks.push(t); });
-            } catch (e) { cleanupRecAudio(); }
+              audioDest = audioCtx.createMediaStreamDestination();
+              masterGain.connect(audioDest);
+              var tracks = audioDest.stream.getAudioTracks();
+              for (var i = 0; i < tracks.length; i++) stream.addTrack(tracks[i]);
+            }
+            var opts = { videoBitsPerSecond: 2500000 };
+            if (att.mime) opts.mimeType = att.mime;
+            rec = new MediaRecorder(stream, opts);
+            var chunks = [];
+            var outMime = rec.mimeType || att.mime || "video/webm";
+            var cleanupFn = (function (rec, chunks, outMime, stream, audioDest, gen) {
+              var recErrored = false;
+              function cleanup() {
+                if (audioDest && masterGain) { try { masterGain.disconnect(audioDest); } catch (e) {} }
+                try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
+              }
+              rec.ondataavailable = function (e) { if (e.data && e.data.size > 0) chunks.push(e.data); };
+              rec.onstop = function () {
+                cleanup();
+                if (recCleanup === cleanup) recCleanup = null;
+                if (gen !== recGen) return;
+                if (recRecorder === rec) recRecorder = null;
+                recBadgeEl.hidden = true;
+                if (recCurPeak >= recPeak) {
+                  try {
+                    if (chunks.length > 0) {
+                      var blob = new Blob(chunks, { type: outMime });
+                      if (blob.size > 0) {
+                        var ext = outMime.indexOf("mp4") >= 0 ? "mp4" : "webm";
+                        recFile = new File([blob], "penguin-combo." + ext, { type: outMime });
+                        recPeak = recCurPeak;
+                        recDiag = "";
+                      } else if (!recFile) recDiag = recErrored ? "録画エラー" : "録画データが空だった";
+                    } else if (!recFile) recDiag = recErrored ? "録画エラー" : "録画データが空だった";
+                  } catch (e) { if (!recFile) recDiag = "動画ファイル化に失敗"; }
+                }
+                updateRecBtn();
+              };
+              rec.onerror = function () {
+                recErrored = true;
+                cleanup();
+                if (recCleanup === cleanup) recCleanup = null;
+                if (gen !== recGen) return;
+                if (recRecorder === rec) recRecorder = null;
+                recBadgeEl.hidden = true;
+                if (!recFile) recDiag = "録画エラー";
+                updateRecBtn();
+              };
+              return cleanup;
+            })(rec, chunks, outMime, stream, audioDest, gen);
+            recRecorder = rec;
+            rec.start(250);
+            recCleanup = cleanupFn;
+            recBadgeEl.hidden = false;
+            clearTimeout(recStopTimer);
+            recStopTimer = setTimeout(function () { stopRec(false); }, 30000);
+            return;
+          } catch (e) {
+            if (rec) {
+              rec.onstop = function () {};
+              rec.ondataavailable = function () {};
+              rec.onerror = function () {};
+            }
+            if (audioDest && masterGain) { try { masterGain.disconnect(audioDest); } catch (e2) {} }
+            if (stream) { try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e3) {} }
+            recRecorder = null;
+            recDiag = "録画開始に失敗";
           }
-          var combined = new MediaStream(tracks);
-          recChunks = []; recMime = mime; recDiscard = false;
-          var rec = new MediaRecorder(combined, {
-            mimeType: mime, videoBitsPerSecond: 2500000, audioBitsPerSecond: 128000
-          });
-          recRecorder = rec;
-          rec.ondataavailable = function (e) { if (e.data && e.data.size) recChunks.push(e.data); };
-          rec.onstop = function () { finalizeRec(rec, combined); };
-          rec.onerror = function () { try { rec.stop(); } catch (e) {} };
-          rec.start(250);
-          recBadgeEl.hidden = false;
-          clearTimeout(recStopTimer);
-          recStopTimer = setTimeout(function () { stopRec(false); }, 30000);
-        } catch (e) {
-          recRecorder = null; cleanupRecAudio(); recBadgeEl.hidden = true;
         }
+        recRetryAfter = Date.now() + 1000;
+        recBadgeEl.hidden = true;
+        updateRecBtn();
       }
       function startRec(peak) {
         try {
-          if (!recSupported()) return;
+          recTriggered = true;
+          if (!recSupported()) {
+            if (recDiag !== "このブラウザは録画非対応") { recDiag = "このブラウザは録画非対応"; updateRecBtn(); }
+            return;
+          }
           if (peak > recCurPeak || !recRecorder) recCurPeak = Math.max(recRecorder ? recCurPeak : 0, peak);
           if (recRecorder) { if (recStopSoon) { clearTimeout(recStopTimer); recStopTimer = 0; recStopSoon = false; } return; }
           beginRec();
@@ -4021,30 +4070,62 @@
       }
       function stopRec(discard) {
         clearTimeout(recStopTimer); recStopTimer = 0; recStopSoon = false;
-        if (discard) recDiscard = true;
+        if (discard) recGen++;
         if (recRecorder && recRecorder.state !== "inactive") {
           try { recRecorder.stop(); }
-          catch (e) { recRecorder = null; cleanupRecAudio(); }
+          catch (e) {
+            recRecorder = null;
+            if (recCleanup) { var c = recCleanup; recCleanup = null; c(); }
+            if (!discard && !recFile) { recDiag = "録画エラー"; updateRecBtn(); }
+          }
         }
         recBadgeEl.hidden = true;
       }
       function discardRec() {
-        recFile = null; recPeak = -1; recCurPeak = 0;
+        recGen++;
+        recFile = null; recPeak = -1; recCurPeak = 0; recDiag = ""; recTriggered = false; recRetryAfter = 0;
         stopRec(true);
+        recRecorder = null;
         updateRecBtn();
+      }
+      function downloadRec() {
+        try {
+          var url = URL.createObjectURL(recFile);
+          var a = document.createElement("a");
+          a.href = url; a.download = recFile.name;
+          document.body.appendChild(a); a.click(); a.remove();
+          setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+        } catch (e) {}
+      }
+      function shareRecVideo(text) {
+        if (!recFile) return;
+        if (!navigator.share) { downloadRec(); return; }
+        function filesOnly() {
+          try {
+            var pr2 = navigator.share({ files: [recFile] });
+            if (pr2 && pr2.catch) pr2.catch(function (e2) {
+              if (e2 && e2.name === "AbortError") return;
+              downloadRec();
+            });
+          } catch (e2) { downloadRec(); }
+        }
+        try {
+          var pr = navigator.share({ files: [recFile], text: text });
+          if (pr && pr.catch) pr.catch(function (e) {
+            if (e && e.name === "AbortError") return;
+            filesOnly();
+          });
+        } catch (e) { filesOnly(); }
       }
       videoBtnEls.forEach(function (b) {
         if (!b) return;
         b.addEventListener("click", function (e) {
           e.stopPropagation();
-          if (!recFile || !navigator.share) return;
-          try {
-            var pr = navigator.share({ files: [recFile], text: lastShareText + "\n" + lastShareUrl });
-            if (pr && pr.catch) pr.catch(function () {});
-          } catch (err) {}
+          shareRecVideo(lastShareText + "\n" + lastShareUrl);
         });
         b.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
       });
+      updateRecBtn();
       if (recSupported()) document.getElementById("rec-note").hidden = false;
 
       /* ---------------- Input ---------------- */
