@@ -183,7 +183,7 @@ function create(seed){
   var kicked=0;
   g.balls.forEach(function(b){
    for(var i=0;i<2;i++){var gt=GATES[i];var dx=b.x-gt.x,dy=b.y-gt.y;
-    if(dx*dx+dy*dy<82*82&&b.vy>60){b.vy=-Math.max(430,b.vy*.75);b.vx+=(b.x<gt.x?-150:150);kicked++;break}}
+    if(dx*dx+dy*dy<92*92&&b.vy>60){b.vy=-Math.max(580,b.vy*.85);b.vx+=(b.x<gt.x?-190:190);kicked++;break}}
   });
   ev('gate',{kicked:kicked});
   return true;
@@ -311,7 +311,7 @@ var W=0,H=0,DPR=1;
 function resize(){var r=$('stage').getBoundingClientRect();DPR=Math.min(2,window.devicePixelRatio||1);W=r.width;H=r.height;cv.width=W*DPR;cv.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0)}
 window.addEventListener('resize',resize);resize();
 
-var TITLES=[[0,'鉄球見習い'],[8000,'連鎖シューター'],[15000,'分岐の読み手'],[21000,'パニッシュマイスター'],[27000,'画面制圧の破壊王'],[34000,'天下無双のボールバカ']];
+var TITLES=[[0,'鉄球見習い'],[8000,'連鎖シューター'],[15000,'分岐の読み手'],[21000,'パニッシュマイスター'],[28000,'画面制圧の破壊王'],[36000,'天下無双のボールバカ']];
 function fmt(n){return Math.floor(n).toLocaleString('ja-JP')}
 function titleFor(s){var t=TITLES[0][1];for(var i=0;i<TITLES.length;i++)if(s>=TITLES[i][0])t=TITLES[i][1];return t}
 function nextTitle(s){for(var i=0;i<TITLES.length;i++)if(s<TITLES[i][0])return TITLES[i];return null}
