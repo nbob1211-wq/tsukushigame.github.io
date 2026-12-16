@@ -374,19 +374,18 @@ var recStopTimer=null;
 function startRec(){
 if(recording||!window.MediaRecorder||!recCanvas.captureStream)return;
 try{
-var scale=Math.min(DPR,1.5,720/Math.max(1,W));
-recCanvas.width=Math.round(W*scale);recCanvas.height=Math.round(H*scale);
+recCanvas.width=420;recCanvas.height=740;
 var stream=recCanvas.captureStream(30);
 if(recDest&&recDest.stream){
 recDest.stream.getAudioTracks().forEach(function(tr){stream.addTrack(tr);});
 }
-var mimes=['video/mp4','video/webm;codecs=vp9,opus','video/webm'];
+var mimes=['video/mp4','video/webm'];
 recMime='';
 for(var i=0;i<mimes.length;i++){
 if(MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(mimes[i])){recMime=mimes[i];break;}
 }
 recChunks=[];
-recorder=new MediaRecorder(stream,recMime?{mimeType:recMime,videoBitsPerSecond:6000000}:undefined);
+recorder=new MediaRecorder(stream,recMime?{mimeType:recMime,videoBitsPerSecond:2500000,audioBitsPerSecond:128000}:undefined);
 recorder.ondataavailable=function(e){if(e.data&&e.data.size)recChunks.push(e.data);};
 recorder.onstop=function(){
 recording=false;elRec.classList.remove('on');
@@ -1285,7 +1284,13 @@ $('videoBtn').addEventListener('click',function(){
 if(!recFile)return;
 var text=shareText();
 if(navigator.canShare&&navigator.canShare({files:[recFile]})&&navigator.share){
-navigator.share({files:[recFile],text:text}).catch(function(){});
+navigator.share({files:[recFile],text:text}).catch(function(e){
+if(e&&e.name==='AbortError')return;
+navigator.share({files:[recFile]}).catch(function(e2){
+if(e2&&e2.name==='AbortError')return;
+if(recBlob){var a=document.createElement('a');a.href=URL.createObjectURL(recBlob);a.download=recFile.name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href);},4000);}
+});
+});
 }else if(recBlob){
 var ext=(recBlob.type.indexOf('mp4')>=0)?'mp4':'webm';
 var a=document.createElement('a');
