@@ -1,0 +1,578 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta http-equiv="cache-control" content="no-cache">
+<link rel="icon" href="data:,">
+<title>雷撃連鎖！サンダーチェーン | tsukushigame.com</title>
+<meta name="description" content="雷雲をスワイプで狙い、タイミングよくタップで放電して敵を連鎖撃破する60秒ミニゲーム。連鎖で金属音がキュインと駆け上がり、サンダーフィーバーで画面全体が雷に包まれる。">
+<meta property="og:title" content="雷撃連鎖！サンダーチェーン | tsukushigame.com">
+<meta property="og:description" content="電荷ゲージが光る瞬間に放電！雷の連鎖でキュインキュイン、フィーバーで雷乱舞の60秒。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://tsukushigame.com/thunder/">
+<meta property="og:image" content="https://tsukushigame.com/thunder/image.jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="雷撃連鎖！サンダーチェーン | tsukushigame.com">
+<meta name="twitter:description" content="電荷ゲージが光る瞬間に放電！雷の連鎖でキュインキュイン、フィーバーで雷乱舞の60秒。">
+<meta name="twitter:image" content="https://tsukushigame.com/thunder/image.jpeg">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;height:100%;overflow:hidden;overscroll-behavior:none;position:fixed;inset:0}
+body{font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP",system-ui,sans-serif;background:#050816;color:#eef4ff;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
+#app{height:100dvh;width:min(100%,520px);margin:0 auto;display:flex;flex-direction:column;padding-bottom:max(env(safe-area-inset-bottom,0px),0px);background:#050816;position:relative}
+#hud{flex:0 0 auto;padding:calc(env(safe-area-inset-top,0px) + 8px) 12px 7px;background:linear-gradient(180deg,#101a4a,#070d2e);border-bottom:1px solid #2b3a8f;z-index:3}
+#hudTop{display:flex;align-items:flex-end;justify-content:space-between;gap:8px}
+.lab{font-size:10px;letter-spacing:.18em;color:#9db4ff;font-weight:700}
+#score{font-size:28px;font-weight:900;line-height:1.05;font-variant-numeric:tabular-nums}
+#mid{text-align:center;flex:1;min-width:0}
+#combo{font-size:19px;font-weight:900;color:#ffe93f;line-height:1.1;min-height:21px;white-space:nowrap}
+#wind{font-size:12px;font-weight:800;color:#9fd8ff;white-space:nowrap}
+#timeWrap{text-align:right}
+#time{font-size:28px;font-weight:900;line-height:1.05;font-variant-numeric:tabular-nums}
+#time.low{color:#ff6b6b}
+#feverBar{height:8px;background:#1c2660;border-radius:99px;margin-top:6px;overflow:hidden}
+#feverFill{height:100%;width:0%;background:linear-gradient(90deg,#38b6ff,#bfe9ff,#ffe93f);border-radius:99px;transition:width .15s}
+#muteBtn{position:absolute;right:10px;top:calc(env(safe-area-inset-top,0px) + 74px);z-index:6;width:40px;height:40px;border-radius:99px;border:1px solid #2b3a8f;background:rgba(10,16,48,.75);color:#fff;font-size:18px;cursor:pointer}
+#stage{flex:1;position:relative;min-height:0}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#telop{position:absolute;left:50%;top:12%;transform:translateX(-50%);font-size:clamp(18px,5.5vw,26px);font-weight:900;color:#ffe93f;text-shadow:0 2px 12px #000;pointer-events:none;white-space:nowrap;opacity:0;transition:opacity .2s;z-index:4}
+.overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;padding-top:calc(env(safe-area-inset-top,0px) + 16px);padding-bottom:calc(env(safe-area-inset-bottom,0px) + 16px);background:rgba(3,5,22,.55);z-index:5;overflow-y:auto}
+.card{background:rgba(10,16,52,.94);border:1px solid #33449e;border-radius:20px;padding:20px 18px;max-width:400px;width:100%;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.5);margin:auto}
+.card h1{margin:0 0 8px;font-size:clamp(24px,7vw,34px);line-height:1.2;color:#ffe93f}
+.card p{margin:6px 0;font-size:15px;line-height:1.55;color:#dfe8ff}
+.btn{display:block;width:100%;min-height:52px;border:0;border-radius:99px;font-size:18px;font-weight:900;cursor:pointer;margin-top:10px;font-family:inherit}
+.btn-main{background:linear-gradient(180deg,#ffd23f,#ff9a00);color:#4a2c00}
+.btn-gold{background:linear-gradient(180deg,#ffe27a,#ffb300);color:#4a2c00}
+.btn-sub{background:#1c2660;color:#dfe8ff}
+#resultScore{font-size:40px;font-weight:900;color:#ffe93f;line-height:1.1}
+.small{font-size:13px!important;color:#9db4ff!important}
+.hidden{display:none!important}
+#videoNote{font-size:12px;color:#9db4ff;margin-top:8px;font-weight:700;min-height:16px}
+#recBadge{position:absolute;left:12px;top:10px;z-index:4;pointer-events:none;display:none;background:rgba(120,10,20,.82);color:#fff;font-size:12px;font-weight:900;padding:3px 9px;border-radius:99px;letter-spacing:.08em}
+.seo-desc{max-width:720px;margin:0 auto;padding:24px 18px 40px;color:#cfd8ff;line-height:1.8;font-size:14px;background:#050816}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="hud">
+    <div id="hudTop">
+      <div><div class="lab">SCORE</div><div id="score">0</div></div>
+      <div id="mid"><div id="combo"></div><div id="wind">風 なし</div></div>
+      <div id="timeWrap"><div class="lab">TIME</div><div id="time">60</div></div>
+    </div>
+    <div id="feverBar"><div id="feverFill"></div></div>
+  </div>
+  <div id="stage">
+    <canvas id="cv"></canvas>
+    <button id="muteBtn" aria-label="音のオンオフ">🔊</button>
+    <div id="recBadge">●REC</div>
+    <div id="telop"></div>
+    <div class="overlay" id="startOv">
+      <div class="card">
+        <h1>⚡ 雷撃連鎖！<br>サンダーチェーン</h1>
+        <p>スワイプで雷雲を動かし、タップで放電！</p>
+        <p>電荷ゲージが光る瞬間に撃つと連鎖が伸びる</p>
+        <p>同じ場所・連打は電流が散って連鎖が切れる</p>
+        <p class="small">最高称号は8万点『天下無双の雷撃バカ』</p>
+        <p class="small" id="startBest"></p>
+        <p class="small" id="challengeLine"></p>
+        <button class="btn btn-main" id="startBtn">放電開始</button>
+      </div>
+    </div>
+    <div class="overlay hidden" id="resultOv">
+      <div class="card">
+        <p class="small">結果</p>
+        <div id="resultScore">0点</div>
+        <p id="resultTitle"></p>
+        <p class="small" id="resultNext"></p>
+        <p class="small" id="resultBest"></p>
+        <button class="btn btn-gold hidden" id="videoBtn">🎬 フィーバー動画をシェア</button>
+        <div id="videoNote"></div>
+        <button class="btn btn-main" id="shareBtn">Xでシェア</button>
+        <button class="btn btn-sub" id="retryBtn">もう一回</button>
+        <button class="btn btn-sub" id="portalBtn">ほかのゲームも遊ぶ</button>
+        <p class="small">好きなだけシェアしてね</p>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+'use strict';
+var $=function(id){return document.getElementById(id)};
+var cv=$('cv'),ctx=cv.getContext('2d');
+var W=0,H=0,DPR=1;
+function resize(){var r=$('stage').getBoundingClientRect();DPR=Math.min(2,window.devicePixelRatio||1);W=r.width;H=r.height;cv.width=W*DPR;cv.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0)}
+window.addEventListener('resize',resize);resize();
+function S(){return Math.min(W/420,H/640)||1} /* logical scale vs sim 420x640 */
+
+var state='ready',score=0,timeLeft=60,maxCombo=0,lastChain=0;
+var fever=0,feverT=0,shake=0,flash=0,elapsed=0;
+var enemies=[],parts=[],floaters=[],bolts=[],rain=[];
+var cloudX=210,cloudTX=210,chargeT=0,cooldown=0,lastShotX=null,sameCount=0,scatterT=0;
+var best=null;try{best=JSON.parse(localStorage.getItem('thunder-best-v1')||'null')}catch(e){}
+var muted=false;try{muted=localStorage.getItem('thunder-muted')==='1'}catch(e){}
+var TITLES=[[0,'静電気見習い'],[20000,'稲妻ハンター見習い'],[40000,'連鎖サンダー師'],[60000,'夜空の雷撃王'],[80000,'天下無双の雷撃バカ']];
+function fmt(n){return Math.floor(n).toLocaleString('ja-JP')}
+function titleFor(s){var t=TITLES[0][1];for(var i=0;i<TITLES.length;i++)if(s>=TITLES[i][0])t=TITLES[i][1];return t}
+function nextTitle(s){for(var i=0;i<TITLES.length;i++)if(s<TITLES[i][0])return TITLES[i];return null}
+function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
+
+/* audio: kin bell 1568Hz +2 semitones/hit, cap 36, over thunder low layer */
+var AC=null,master=null;
+function audio(){if(AC)return;try{AC=new (window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=muted?0:.85;master.connect(AC.destination)}catch(e){}}
+function bell(chain){if(!AC)return;var semis=Math.min(36,chain*2);var f=1568*Math.pow(2,semis/12);var t=AC.currentTime;
+ [1,2.76,5.4].forEach(function(m,i){var o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.value=f*m;g.gain.setValueAtTime(.20/(i+1),t);g.gain.exponentialRampToValueAtTime(.0001,t+.9);o.connect(g);g.connect(master);o.start(t);o.stop(t+1)});}
+function thunder(big){if(!AC)return;var t=AC.currentTime;
+ /* low don with audible harmonics for phone speakers */
+ [1,2,3].forEach(function(m,i){var o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.setValueAtTime(110*m,t);o.frequency.exponentialRampToValueAtTime(42*m,t+.5);g.gain.setValueAtTime((big?.5:.3)/(i+1),t);g.gain.exponentialRampToValueAtTime(.0001,t+(big?.8:.5));o.connect(g);g.connect(master);o.start(t);o.stop(t+.9);});
+ var len=big?.7:.4,buf=AC.createBuffer(1,AC.sampleRate*len,AC.sampleRate),d=buf.getChannelData(0);
+ for(var i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length);
+ var src=AC.createBufferSource();src.buffer=buf;var f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=big?700:1200;var g=AC.createGain();g.gain.value=big?.55:.3;src.connect(f);f.connect(g);g.connect(master);src.start();}
+function crackle(){if(!AC)return;var t=AC.currentTime;var o=AC.createOscillator(),g=AC.createGain();o.type='sawtooth';o.frequency.setValueAtTime(2400,t);o.frequency.exponentialRampToValueAtTime(500,t+.12);g.gain.setValueAtTime(.06,t);g.gain.exponentialRampToValueAtTime(.0001,t+.14);o.connect(g);g.connect(master);o.start(t);o.stop(t+.16);}
+$('muteBtn').textContent=muted?'🔇':'🔊';
+$('muteBtn').addEventListener('click',function(e){e.stopPropagation();muted=!muted;try{localStorage.setItem('thunder-muted',muted?'1':'0')}catch(err){}audio();if(master)master.gain.value=muted?0:.85;$('muteBtn').textContent=muted?'🔇':'🔊';});
+
+for(var i=0;i<70;i++)rain.push({x:Math.random(),y:Math.random(),sp:.5+Math.random()*.7});
+function spawnEnemy(){
+ var k=Math.random(),type=k<.07?'gold':(k<.22?'tower':'normal');
+ enemies.push({x:(30+Math.random()*360),y:150+Math.random()*430,vx:(Math.random()*2-1)*28,vy:(Math.random()*2-1)*10,type:type,r:type==='tower'?20:16,bob:Math.random()*6.28,age:0,dead:false});
+}
+function reset(){
+ score=0;timeLeft=60;maxCombo=0;lastChain=0;fever=0;feverT=0;shake=0;flash=0;elapsed=0;
+ enemies=[];parts=[];floaters=[];bolts=[];cloudX=210;cloudTX=210;chargeT=0;cooldown=0;lastShotX=null;sameCount=0;
+ for(var i=0;i<12;i++)spawnEnemy();
+ updateHud();
+}
+function telop(txt,ms){var el=$('telop');el.textContent=txt;el.style.opacity=1;clearTimeout(telop._t);telop._t=setTimeout(function(){el.style.opacity=0},ms||1600)}
+function windNow(){return Math.sin(elapsed/7)*12}
+function updateHud(){
+ $('score').textContent=fmt(score);
+ var sec=Math.ceil(Math.max(0,timeLeft));$('time').textContent=sec;$('time').className=sec<=10&&state==='playing'?'low':'';
+ $('combo').textContent=feverT>0?'⚡サンダーフィーバー！あと'+Math.ceil(feverT)+'秒':(lastChain>=2?lastChain+'連鎖！':'');
+ var w=windNow();$('wind').textContent='風 '+(Math.abs(w)<4?'なし':(w>0?'→':'←'));
+ $('feverFill').style.width=(feverT>0?Math.max(0,feverT/8*100):Math.min(100,fever))+'%';
+}
+function addBolt(x1,y1,x2,y2,big){
+ var pts=[[x1,y1]],n=7;
+ for(var i=1;i<n;i++){var f=i/n;pts.push([x1+(x2-x1)*f+(Math.random()*2-1)*16,y1+(y2-y1)*f+(Math.random()*2-1)*10]);}
+ pts.push([x2,y2]);bolts.push({pts:pts,life:big?.38:.28,max:big?.38:.28,big:!!big});
+}
+function burst(x,y,color,n){
+ for(var i=0;i<n;i++){var a=Math.random()*6.283,sp=40+Math.random()*190;
+  parts.push({x:x,y:y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-30,life:.5+Math.random()*.6,max:1.1,color:color,r:1.4+Math.random()*2.4});}
+ if(parts.length>800)parts.splice(0,parts.length-800);
+}
+function discharge(){
+ if(state!=='playing')return;
+ audio();if(AC&&AC.state==='suspended')AC.resume();
+ if(cooldown>0){ /* rapid tap: charge scatters, chain breaks */
+   chargeT=0;lastChain=0;
+   if(scatterT<=0){telop('連打で電流が散った！',900);scatterT=1.2;crackle();}
+   updateHud();return;
+ }
+ var charge=chargeT/1.6;
+ cooldown=.55;chargeT=0;
+ if(lastShotX!==null&&Math.abs(cloudX-lastShotX)<28)sameCount++;else sameCount=0;
+ lastShotX=cloudX;
+ var perfect=charge>=.60&&charge<=.88,over=charge>.93;
+ var R;
+ if(feverT>0){R=142;perfect=true;}
+ else if(perfect)R=118;
+ else if(charge<.35)R=60;
+ else if(over)R=74;
+ else R=92;
+ if(sameCount>=1)R*=Math.max(.45,1-.28*sameCount);
+ var cx=cloudX+(over?(Math.random()*2-1)*70:0);
+ var cand=enemies.filter(function(e){return !e.dead&&Math.abs(e.x-cx)<175&&e.y>110});
+ thunder(perfect||feverT>0);crackle();flash=Math.max(flash,perfect?.35:.18);shake=Math.min(9,shake+(perfect?5:2.5));
+ if(!cand.length){
+   addBolt(cloudX,86,cx,600,false);lastChain=0;
+   telop(over?'過充電で外れた！':'空振り…敵の真上を狙って',1000);updateHud();return;
+ }
+ cand.sort(function(a,b){return (Math.abs(a.x-cx)+a.y*.15)-(Math.abs(b.x-cx)+b.y*.15)});
+ var first=cand[0];
+ /* BFS chain, hop radius decays 0.9x per hop, towers conduct 1.3x */
+ var hit=[first],hop={},frontier=[first];hop[enemies.indexOf(first)]=1;first._hop=1;
+ while(frontier.length){
+   var cur=frontier.shift();
+   var r=R*(cur.type==='tower'?1.3:1)*Math.pow(.9,cur._hop-1);
+   enemies.forEach(function(e){
+     if(e.dead||hit.indexOf(e)>=0)return;
+     var dx=e.x-cur.x,dy=e.y-cur.y;
+     if(dx*dx+dy*dy<=r*r){e._hop=cur._hop+1;hit.push(e);frontier.push(e);}
+   });
+ }
+ addBolt(cloudX,86,first.x,first.y,perfect);
+ var chain=hit.length;lastChain=chain;maxCombo=Math.max(maxCombo,chain);
+ /* sequential visual: bolts + bells staggered by hop */
+ hit.forEach(function(e,idx){
+   e.dead=true;
+   var base=e.type==='gold'?300:(e.type==='tower'?150:100);
+   var pts=base*(1+.25*(e._hop-1))*(perfect?1.5:1)*(feverT>0?2:1);
+   score+=pts;
+   (function(e,idx,pts){
+     setTimeout(function(){
+       if(idx>0){var prev=hit[idx-1];addBolt(prev.x,prev.y,e.x,e.y,perfect);}
+       bell(e._hop);burst(e.x,e.y,e.type==='gold'?'#ffe93f':(e.type==='tower'?'#9fd8ff':'#bfe9ff'),perfect?22:14);
+       floaters.push({x:e.x,y:e.y-18,txt:'+'+fmt(pts),life:.8,color:perfect?'#ffe93f':'#fff'});
+     },idx*45);
+   })(e,idx,pts);
+ });
+ enemies=enemies.filter(function(e){return !e.dead});
+ while(enemies.length<12)spawnEnemy();
+ if(perfect&&chain>=5)telop('完璧チェーン！'+chain+'連鎖⚡',1400);
+ else if(sameCount>=1&&chain<=2)telop('同じ場所は電流が弱る！雲を動かして',1100);
+ if(feverT<=0){
+   fever+=chain*2.4+(perfect&&chain>=4?6:0);
+   if(fever>=100){fever=0;feverT=8;flash=1;shake=10;thunder(true);telop('⚡サンダーフィーバー！⚡',2000);startRec();}
+ }
+ updateHud();
+}
+function update(dt){
+ elapsed+=dt;
+ if(state==='playing'){
+   timeLeft-=dt;
+   if(timeLeft<=0){timeLeft=0;finish();}
+   cooldown-=dt;scatterT-=dt;
+   chargeT+=dt;
+   if(chargeT>1.75){chargeT=.25;crackle();burst(cloudX,80,'#9fd8ff',8);}
+   if(feverT>0){feverT-=dt;if(Math.random()<dt*6)addBolt(Math.random()*420,60,Math.random()*420,300+Math.random()*320,true);}
+ }
+ cloudX+=(cloudTX-cloudX)*Math.min(1,dt*10);
+ var w=windNow();
+ enemies.forEach(function(e){
+   e.age+=dt;e.x+=(e.vx+w)*dt;e.y+=e.vy*dt+Math.sin(elapsed*2+e.bob)*6*dt;
+   if(e.x<25||e.x>395){e.vx*=-1;e.x=clamp(e.x,25,395);}
+   if(e.y<140||e.y>580){e.vy*=-1;e.y=clamp(e.y,140,580);}
+ });
+ parts.forEach(function(p){p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=260*dt;});
+ parts=parts.filter(function(p){return p.life>0});
+ floaters.forEach(function(f){f.life-=dt;f.y-=34*dt;});
+ floaters=floaters.filter(function(f){return f.life>0});
+ bolts.forEach(function(b){b.life-=dt;});
+ bolts=bolts.filter(function(b){return b.life>0});
+ rain.forEach(function(r){r.y+=r.sp*dt;r.x+=w*.0006*dt*10;if(r.y>1){r.y=0;r.x=Math.random();}});
+ shake=Math.max(0,shake-dt*26);flash=Math.max(0,flash-dt*2.2);
+ if(state==='playing')updateHud();
+}
+function draw(){
+ var s=S(),ox=(W-420*s)/2,oy=(H-640*s)/2;
+ var g=ctx.createLinearGradient(0,0,0,H);
+ if(feverT>0){g.addColorStop(0,'#1b2a7a');g.addColorStop(1,'#0a1440');}
+ else{g.addColorStop(0,'#0a1030');g.addColorStop(.6,'#070d28');g.addColorStop(1,'#04061a');}
+ ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ ctx.save();
+ if(shake>0)ctx.translate((Math.random()*2-1)*shake,(Math.random()*2-1)*shake);
+ ctx.translate(ox,oy);ctx.scale(s,s);
+ /* rain */
+ ctx.strokeStyle='rgba(150,190,255,.28)';ctx.lineWidth=1.2;ctx.beginPath();
+ rain.forEach(function(r){var x=r.x*420,y=r.y*640;ctx.moveTo(x,y);ctx.lineTo(x-4,y+14);});
+ ctx.stroke();
+ /* ground silhouette */
+ ctx.fillStyle='#0b1233';ctx.beginPath();ctx.moveTo(0,640);
+ [0,60,120,190,260,330,420].forEach(function(x,i){ctx.lineTo(x,612-((i*37)%26));});
+ ctx.lineTo(420,640);ctx.closePath();ctx.fill();
+ /* enemies */
+ enemies.forEach(function(e){
+   var sc=Math.min(1,e.age*3),bobY=Math.sin(elapsed*3+e.bob)*3;
+   ctx.save();ctx.translate(e.x,e.y+bobY);ctx.scale(sc,sc);
+   if(e.type==='tower'){
+     ctx.strokeStyle='#8fb7ff';ctx.lineWidth=3;ctx.beginPath();
+     ctx.moveTo(-13,20);ctx.lineTo(0,-22);ctx.lineTo(13,20);ctx.moveTo(-9,4);ctx.lineTo(9,4);ctx.moveTo(-6,-9);ctx.lineTo(6,-9);ctx.stroke();
+     ctx.fillStyle='#bfe9ff';ctx.beginPath();ctx.arc(0,-24,6,0,6.283);ctx.fill();
+     ctx.fillStyle='rgba(140,220,255,.25)';ctx.beginPath();ctx.arc(0,-24,13+Math.sin(elapsed*5+e.bob)*2,0,6.283);ctx.fill();
+   }else{
+     var col=e.type==='gold'?'#ffd23f':'#ff7a9c';
+     ctx.fillStyle=col;ctx.beginPath();ctx.ellipse(0,0,17,12,0,0,6.283);ctx.fill();
+     ctx.fillStyle='#1a224e';ctx.beginPath();ctx.arc(-5,-2,3.4,0,6.283);ctx.arc(6,-2,3.4,0,6.283);ctx.fill();
+     ctx.strokeStyle='rgba(255,255,255,.8)';ctx.lineWidth=2.4;
+     var ra=elapsed*28+e.bob;
+     ctx.beginPath();ctx.moveTo(Math.cos(ra)*-20,-15);ctx.lineTo(Math.cos(ra)*20,-15);ctx.stroke();
+     ctx.fillStyle='rgba(255,255,255,.85)';ctx.fillRect(-2,-17,4,5);
+     if(e.type==='gold'){ctx.fillStyle='#fff3b0';ctx.font='900 13px sans-serif';ctx.textAlign='center';ctx.fillText('★',0,26);}
+   }
+   ctx.restore();
+ });
+ /* bolts */
+ bolts.forEach(function(b){
+   var a=Math.max(0,b.life/b.max);
+   [[7,'rgba(80,170,255,',.35],[3.2,'rgba(190,235,255,',.9],[1.4,'rgba(255,255,255,',1]].forEach(function(L){
+     ctx.strokeStyle=L[1]+(a*L[2])+')';ctx.lineWidth=b.big?L[0]*1.5:L[0];ctx.lineJoin='round';ctx.beginPath();
+     b.pts.forEach(function(p,i){if(i===0)ctx.moveTo(p[0],p[1]);else ctx.lineTo(p[0],p[1]);});
+     ctx.stroke();
+   });
+ });
+ /* particles / floaters */
+ parts.forEach(function(p){ctx.globalAlpha=Math.max(0,p.life/p.max);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,6.283);ctx.fill();});
+ ctx.globalAlpha=1;
+ ctx.font='900 15px sans-serif';ctx.textAlign='center';
+ floaters.forEach(function(f){ctx.globalAlpha=Math.min(1,f.life*2);ctx.fillStyle=f.color;ctx.fillText(f.txt,f.x,f.y);});
+ ctx.globalAlpha=1;
+ /* thundercloud */
+ var charge=chargeT/1.6,perfect=charge>=.60&&charge<=.88;
+ ctx.save();ctx.translate(cloudX,58);
+ ctx.fillStyle=feverT>0?'#3a4db8':(perfect?'#46579e':'#2c376e');
+ [[-42,6,30],[-16,-8,36],[16,-10,38],[44,6,28],[0,12,40]].forEach(function(c){ctx.beginPath();ctx.arc(c[0],c[1],c[2],0,6.283);ctx.fill();});
+ ctx.fillStyle='rgba(255,255,255,.14)';
+ [[-16,-16,26],[16,-18,28]].forEach(function(c){ctx.beginPath();ctx.arc(c[0],c[1],c[2],0,6.283);ctx.fill();});
+ if(perfect||feverT>0){ctx.strokeStyle='rgba(255,233,63,.9)';ctx.lineWidth=2.5;ctx.beginPath();ctx.ellipse(0,2,74,38,0,0,6.283);ctx.stroke();}
+ ctx.restore();
+ /* charge gauge with perfect zone */
+ var gx=cloudX-62,gy=104,gw=124;
+ ctx.fillStyle='rgba(10,16,48,.8)';ctx.fillRect(gx,gy,gw,10);
+ ctx.fillStyle='rgba(255,233,63,.55)';ctx.fillRect(gx+gw*.60,gy,gw*.28,10);
+ ctx.fillStyle=perfect?'#ffe93f':(charge>.93?'#ff6b6b':'#54c8ff');
+ ctx.fillRect(gx,gy,gw*clamp(charge,0,1),10);
+ ctx.strokeStyle='rgba(255,255,255,.5)';ctx.lineWidth=1;ctx.strokeRect(gx,gy,gw,10);
+ if(perfect){ctx.fillStyle='#ffe93f';ctx.font='900 13px sans-serif';ctx.textAlign='center';ctx.fillText('今だ！タップ！',cloudX,gy+26);}
+ ctx.restore();
+ if(flash>0){ctx.fillStyle='rgba(200,230,255,'+(flash*.45)+')';ctx.fillRect(0,0,W,H);}
+}
+/* input: swipe/drag moves cloud, quick tap discharges. Hold alone never fires. */
+var ptr=null;
+function toLogical(e){var r=cv.getBoundingClientRect(),s=S(),ox=(W-420*s)/2;return (e.clientX-r.left-ox)/s;}
+cv.addEventListener('pointerdown',function(e){
+ if(state!=='playing')return;e.preventDefault();audio();if(AC&&AC.state==='suspended')AC.resume();
+ ptr={id:e.pointerId,x:e.clientX,y:e.clientY,t:performance.now(),moved:false};
+ try{cv.setPointerCapture(e.pointerId)}catch(err){}
+});
+cv.addEventListener('pointermove',function(e){
+ if(!ptr||e.pointerId!==ptr.id||state!=='playing')return;e.preventDefault();
+ if(Math.abs(e.clientX-ptr.x)+Math.abs(e.clientY-ptr.y)>14)ptr.moved=true;
+ if(ptr.moved)cloudTX=clamp(toLogical(e),36,384);
+});
+function ptrEnd(e){
+ if(!ptr||e.pointerId!==ptr.id)return;
+ var quick=performance.now()-ptr.t<280&&!ptr.moved;
+ ptr=null;
+ if(state!=='playing')return;
+ if(quick){cloudTX=clamp(toLogical(e),36,384);cloudX+=(cloudTX-cloudX)*.35;discharge();}
+}
+cv.addEventListener('pointerup',function(e){e.preventDefault();ptrEnd(e);});
+cv.addEventListener('pointercancel',function(){ptr=null;});
+document.addEventListener('touchmove',function(e){e.preventDefault();},{passive:false});
+window.addEventListener('keydown',function(e){
+ if(state!=='playing')return;
+ if(e.code==='Space'){e.preventDefault();discharge();}
+ if(e.code==='ArrowLeft')cloudTX=clamp(cloudTX-36,36,384);
+ if(e.code==='ArrowRight')cloudTX=clamp(cloudTX+36,36,384);
+});
+/* video share */
+ /* recording core unified with kaitai (device-verified pattern):
+    offscreen 420x740 transfer, mime candidates mp4/webm with a
+    no-mimeType fallback, opts = videoBitsPerSecond only, local
+    chunks, fresh audio destination per recording, attempt ladder
+    (mime+audio) -> (no mime+audio) -> (mime, video only) ->
+    (no mime, video only), blob.size > 0, File type = full
+    recorder.mimeType, button shown by canShare({files}) alone,
+    recGen guards stale onstop, recDiag shown on the result screen. */
+ var recorder = null, recFile = null, recGen = 0, recDiag = '', recHappened = false;
+ var recCanvas = document.createElement('canvas');
+ recCanvas.width = 420; recCanvas.height = 740;
+ var recCtx = null;
+ try { recCtx = recCanvas.getContext('2d'); } catch (e) {}
+ function recSupported() {
+   return typeof MediaRecorder !== 'undefined' && !!recCtx &&
+     typeof recCanvas.captureStream === 'function';
+ }
+ function pickMime() {
+   var cands = ['video/mp4', 'video/webm'];
+   for (var i = 0; i < cands.length; i++) {
+     try { if (MediaRecorder.isTypeSupported(cands[i])) return cands[i]; } catch (e) {}
+   }
+   return '';
+ }
+ function drawRecFrame(){
+   if(!recCtx)return;
+   try{recCtx.drawImage(cv,0,0,420,740);}catch(e){}
+ }
+ function setRecBadge(on) {
+   var b=$('recBadge');
+   if(b)b.style.display=on?'block':'none';
+ }
+ function discardRecording() {
+   recGen++;
+   recFile = null; recDiag = ''; recHappened = false;
+   if (recorder) {
+     var old = recorder;
+     recorder = null;
+     old.onstop = function () {};
+     old.ondataavailable = function () {};
+     old.onerror = function () {};
+     if (old._recCleanup) old._recCleanup();
+     if (old.state !== 'inactive') { try { old.stop(); } catch (e) {} }
+   }
+   setRecBadge(false);
+   updateVideoButton();
+ }
+ function startRec() {
+   recHappened = true;
+   if (!recSupported()) { recDiag = 'このブラウザは録画非対応'; updateVideoButton(); return; }
+   /* previous clip tail still rolling: discard it, record this one */
+   if (recorder) {
+     var old = recorder;
+     recorder = null;
+     old.onstop = function () {};
+     old.ondataavailable = function () {};
+     old.onerror = function () {};
+     if (old._recCleanup) old._recCleanup();
+     if (old.state !== 'inactive') { try { old.stop(); } catch (e) {} }
+   }
+   var gen = ++recGen;
+   var mime = pickMime();
+   /* attempt ladder: (mime+audio) -> (no mime+audio) -> (mime, video only)
+      -> (no mime, video only). First that constructs and starts wins. */
+   var attempts = [
+     { mime: mime, audio: true },
+     { mime: '', audio: true },
+     { mime: mime, audio: false },
+     { mime: '', audio: false }
+   ];
+   for (var a = 0; a < attempts.length; a++) {
+     var att = attempts[a];
+     if (a > 0 && att.mime === attempts[a - 1].mime && att.audio === attempts[a - 1].audio) continue;
+     var audioDest = null, stream = null;
+     try {
+       drawRecFrame(true);
+       stream = recCanvas.captureStream(30);
+       if (att.audio && AC && master) {
+         if (AC.state === 'suspended') AC.resume();
+         audioDest = AC.createMediaStreamDestination();
+         master.connect(audioDest);
+         var tracks = audioDest.stream.getAudioTracks();
+         for (var i = 0; i < tracks.length; i++) stream.addTrack(tracks[i]);
+       }
+       var opts = { videoBitsPerSecond: 2500000 };
+       if (att.mime) opts.mimeType = att.mime;
+       var rec = new MediaRecorder(stream, opts);
+       var chunks = [];
+       var outMime = rec.mimeType || att.mime || 'video/webm';
+       (function (rec, chunks, outMime, stream, audioDest, gen) {
+         function cleanup() {
+           if (audioDest && master) { try { master.disconnect(audioDest); } catch (e) {} }
+           try { stream.getTracks().forEach(function (tr) { tr.stop(); }); } catch (e) {}
+         }
+         rec._recCleanup = cleanup;
+         rec.ondataavailable = function (e) { if (e.data && e.data.size > 0) chunks.push(e.data); };
+         rec.onstop = function () {
+           cleanup();
+           if (gen !== recGen) return;
+           if (recorder === rec) recorder = null;
+           setRecBadge(false);
+           try {
+             if (chunks.length > 0) {
+               var blob = new Blob(chunks, { type: outMime });
+               if (blob.size > 0) {
+                 var ext = outMime.indexOf('mp4') >= 0 ? 'mp4' : 'webm';
+                 recFile = new File([blob], 'thunder.' + ext, { type: outMime });
+                 recDiag = '';
+               } else recDiag = '録画データが空だった';
+             } else recDiag = '録画データが空だった';
+           } catch (e) { recDiag = '動画ファイル化に失敗'; }
+           updateVideoButton();
+         };
+         rec.onerror = function () {
+           cleanup();
+           if (gen !== recGen) return;
+           if (recorder === rec) recorder = null;
+           setRecBadge(false);
+           if (!recFile) recDiag = '録画エラー';
+           updateVideoButton();
+         };
+       })(rec, chunks, outMime, stream, audioDest, gen);
+       recorder = rec;
+       rec.start(250);
+       setRecBadge(true);
+      (function(r,g){setTimeout(function(){if(g===recGen&&recorder===r&&r.state!=='inactive')r.stop();},12000);})(rec,gen);
+       return;
+     } catch (e) {
+       if (audioDest && master) { try { master.disconnect(audioDest); } catch (e2) {} }
+       if (stream) { try { stream.getTracks().forEach(function (tr) { tr.stop(); }); } catch (e3) {} }
+       recorder = null;
+       recDiag = '録画開始に失敗';
+     }
+   }
+   setRecBadge(false);
+   updateVideoButton();
+ }
+ function stopRec() {
+   if (recorder && recorder.state !== 'inactive') {
+     try { recorder.stop(); } catch (e) { setRecBadge(false); }
+   } else setRecBadge(false);
+ }
+ function updateVideoButton() {
+   var btn=$('videoBtn');
+   var ok=false;
+   if(recFile&&navigator.canShare) {
+     try{ok=navigator.canShare({files:[recFile]});}catch(e){ok=false;}
+   }
+   btn.classList.toggle('hidden',!ok);
+   var note = document.getElementById('videoNote');
+   if (note) {
+     if (ok) note.textContent = '';
+     else if (recFile) note.textContent = '動画は録れたけど、この端末ではシェアできないみたい';
+     else if (state==='result') {
+       note.textContent = recHappened
+         ? ('フィーバー動画なし' + (recDiag ? '（' + recDiag + '）' : (recorder ? '（動画を準備中…）' : '')))
+         : 'フィーバーで動画が自動録画されるよ';
+     } else note.textContent = '';
+   }
+ }
+
+function shareText(){
+ return '雷撃連鎖！サンダーチェーンで '+fmt(score)+'点！称号『'+titleFor(score)+'』最大'+maxCombo+'連鎖⚡ #つくしゲーム #個人開発 #ゲーム開発\nhttps://tsukushigame.com/thunder/?score='+Math.floor(score);
+}
+function finish(){
+ state='result';updateHud();stopRec();
+ var isBest=!best||score>best.score;
+ if(isBest){best={score:Math.floor(score),combo:maxCombo};try{localStorage.setItem('thunder-best-v1',JSON.stringify(best))}catch(e){}}
+ $('resultScore').textContent=fmt(score)+'点';
+ $('resultTitle').textContent='称号『'+titleFor(score)+'』 最大'+maxCombo+'連鎖';
+ var nt=nextTitle(score);
+ $('resultNext').textContent=nt?('あと'+fmt(nt[0]-score)+'点で『'+nt[1]+'』'):'最高称号に到達！';
+ $('resultBest').textContent=(isBest?'NEW RECORD！ ':'')+'自己ベスト '+fmt(best.score)+'点';
+ setTimeout(updateVideoButton,600);
+ $('resultOv').classList.remove('hidden');
+ updateVideoButton();
+}
+$('startBtn').addEventListener('click',function(){audio();if(AC&&AC.state==='suspended')AC.resume();reset();state='playing';$('startOv').classList.add('hidden');discardRecording();telop('スワイプで狙って、光ったらタップ！',1800);});
+$('retryBtn').addEventListener('click',function(){audio();reset();state='playing';$('resultOv').classList.add('hidden');discardRecording();});
+$('portalBtn').addEventListener('click',function(){location.href='../';});
+$('shareBtn').addEventListener('click',function(){
+ var txt=shareText();
+ if(navigator.share){navigator.share({text:txt}).catch(function(){})}
+ else{window.open('https://twitter.com/intent/tweet?text='+encodeURIComponent(txt),'_blank');}
+});
+$('videoBtn').addEventListener('click',function(){
+  if(!recFile)return;
+  function downloadRec(){try{var url=URL.createObjectURL(recFile);var a=document.createElement('a');a.href=url;a.download=recFile.name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url)},4000)}catch(e){}}
+  if(!navigator.share){downloadRec();return;}
+  navigator.share({files:[recFile],text:shareText()}).catch(function(e){
+    if(e&&e.name==='AbortError')return;
+    navigator.share({files:[recFile]}).catch(function(e2){
+      if(e2&&e2.name==='AbortError')return;
+      downloadRec();
+    });
+  });
+});
+var qs=new URLSearchParams(location.search);
+if(qs.get('score')){$('challengeLine').textContent='挑戦状：'+fmt(+qs.get('score'))+'点を超えろ！';}
+reset();state='ready';
+if(best)$('startBest').textContent='自己ベスト '+fmt(best.score)+'点';
+var last=performance.now();
+function frame(now){var dt=Math.min(.033,(now-last)/1000);last=now;if(dt>0)update(dt);draw();if(recorder&&recorder.state==='recording')drawRecFrame();requestAnimationFrame(frame);}
+requestAnimationFrame(frame);
+})();
+</script>
+<section class="seo-desc">
+<h2>雷撃連鎖！サンダーチェーン</h2>
+<p>雷雲をスワイプで動かして敵の真上を狙い、タップで放電する60秒ミニゲームです。電荷ゲージは時間とともに溜まり、黄色く光るゾーンで撃つと雷の連鎖範囲が広がって得点もアップ。雷は近くの敵へ次々に飛び移り、連鎖が伸びるほど金属ベルの音程がキュインキュインと駆け上がります。金属の鉄塔は電流を遠くまで伝える中継点、金色ドローンは高得点。ただし連打すると電流が散って連鎖が切れ、同じ場所から撃ち続けても電流が弱るので、雲を動かしながらタイミングを測るのがコツです。フィーバーゲージが満タンになるとサンダーフィーバーが発生し、画面全体が青白く輝いて雷が乱舞、得点も2倍になります。称号は静電気見習いから天下無双の雷撃バカまで5段階。フィーバーの瞬間は自動で動画録画され、結果画面からシェアできます。</p>
+</section>
+<script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "5cd1abeb64fa4990a39903d5bd7a2610"}'></script>
+</body>
+</html>
