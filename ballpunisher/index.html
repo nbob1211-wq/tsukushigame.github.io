@@ -325,10 +325,30 @@ var COLORS={normal:'#ff8a3d',split:'#3dd6ff',gold:'#ffd34d',big:'#c792ff'};
 /* audio */
 var AC=null,master=null,lastBell=0;
 function audio(){if(AC)return;try{AC=new (window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=muted?0:.8;master.connect(AC.destination)}catch(e){}}
+/* Sound identity (vs the shared kin-bell of older games):
+   gyuin = pitch sweep that rockets up, faster/higher as the chain
+   grows (pachinko reach feeling); pikiin = high metallic ping with
+   long tail for gold/big/split; iron don stays as the low layer. */
+function gyuin(chain,strong){if(!AC||muted)return;var t=AC.currentTime;
+ var semis=Math.min(30,chain*1.7);var f0=620*Math.pow(2,semis/12);
+ var dur=Math.max(.07,.17-chain*.004);
+ var o=AC.createOscillator(),g=AC.createGain(),fl=AC.createBiquadFilter();
+ o.type='sawtooth';o.frequency.setValueAtTime(f0,t);
+ o.frequency.exponentialRampToValueAtTime(f0*(strong?3.1:2.3),t+dur);
+ fl.type='bandpass';fl.frequency.setValueAtTime(f0*2.2,t);
+ fl.frequency.exponentialRampToValueAtTime(f0*5,t+dur);fl.Q.value=2.2;
+ g.gain.setValueAtTime(strong?.16:.11,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur+.09);
+ o.connect(fl);fl.connect(g);g.connect(master);o.start(t);o.stop(t+dur+.12);
+ /* iron clank partials under the sweep */
+ [1,2.76].forEach(function(m,i){var o2=AC.createOscillator(),g2=AC.createGain();o2.type='triangle';
+  o2.frequency.value=f0*1.5*m;g2.gain.setValueAtTime(.07/(i+1),t);
+  g2.gain.exponentialRampToValueAtTime(.0001,t+.32);o2.connect(g2);g2.connect(master);o2.start(t);o2.stop(t+.36)});}
+function pikiin(base){if(!AC||muted)return;var t=AC.currentTime;
+ [1,2.99,4.16,5.43].forEach(function(m,i){var o=AC.createOscillator(),g=AC.createGain();o.type='sine';
+  o.frequency.value=base*m;g.gain.setValueAtTime(.14/(i+1),t);
+  g.gain.exponentialRampToValueAtTime(.0001,t+1.15-i*.14);o.connect(g);g.connect(master);o.start(t);o.stop(t+1.25)});}
 function bell(chain){if(!AC||muted)return;var now=performance.now();if(now-lastBell<42)return;lastBell=now;
- var semis=Math.min(36,chain*2);var f=1568*Math.pow(2,semis/12);var t=AC.currentTime;
- [1,2.76,5.4].forEach(function(m,i){var o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.value=f*m;
-  g.gain.setValueAtTime(.2/(i+1),t);g.gain.exponentialRampToValueAtTime(.0001,t+.85);o.connect(g);g.connect(master);o.start(t);o.stop(t+.95)});}
+ gyuin(chain,false);}
 function don(big){if(!AC||muted)return;var t=AC.currentTime;
  var o=AC.createOscillator(),g=AC.createGain();o.type='sine';
  o.frequency.setValueAtTime(big?190:150,t);o.frequency.exponentialRampToValueAtTime(52,t+(big?.32:.2));
@@ -347,7 +367,9 @@ function launchSnd(){if(!AC||muted)return;var t=AC.currentTime;
  o.frequency.setValueAtTime(240,t);o.frequency.exponentialRampToValueAtTime(1150,t+.22);
  g.gain.setValueAtTime(.045,t);g.gain.exponentialRampToValueAtTime(.0001,t+.26);
  o.connect(g);g.connect(master);o.start(t);o.stop(t+.3);don(true);}
-function feverSnd(){if(!AC||muted)return;for(var i=0;i<7;i++)(function(k){setTimeout(function(){bell(6+k*2)},k*95)})(i);don(true);}
+function feverSnd(){if(!AC||muted)return;don(true);
+ for(var i=0;i<6;i++)(function(k){setTimeout(function(){gyuin(10+k*3,true)},k*85)})(i);
+ setTimeout(function(){pikiin(3520);pikiin(4400);don(true)},520);}
 function setMute(m){muted=m;try{localStorage.setItem('ballpunisher-muted',m?'1':'0')}catch(e){}
  $('muteBtn').textContent=m?'🔇':'🔊';if(master)master.gain.value=m?0:.8;}
 $('muteBtn').addEventListener('click',function(){audio();setMute(!muted)});
@@ -368,6 +390,8 @@ function burst(x,y,color,n,sp){for(var i=0;i<n;i++){var a=Math.random()*6.283,s=
 function handleEvents(){
  for(var i=0;i<game.events.length;i++){var e=game.events[i];
   if(e.type==='hit'){bell(e.chain);don(e.kind==='big'||e.kind==='gold');
+   if(e.kind==='gold')pikiin(3300);else if(e.kind==='big'&&e.hp<=1)pikiin(2620);
+   if(e.chain===8||e.chain===14||e.chain===20){gyuin(e.chain+6,true);pikiin(2400+e.chain*60)} /* reach! */
    burst(e.x,e.y,COLORS[e.kind]||'#fff',e.kind==='big'?34:20,300);
    floaters.push({x:e.x,y:e.y-18,txt:'+'+fmt(e.pts),life:.9,color:COLORS[e.kind]||'#fff'});
    shake=Math.min(9,shake+(e.kind==='big'?4:1.6));
@@ -376,7 +400,7 @@ function handleEvents(){
    if(game.chain===10)telop('10連鎖！止まらない！',1300);
    if(game.chain===20)telop('20連鎖！！画面制圧！',1500);
   }
-  else if(e.type==='split'){burst(e.x,e.y,'#3dd6ff',26,340);telop('分岐！鉄球が増えた！',1000)}
+  else if(e.type==='split'){burst(e.x,e.y,'#3dd6ff',26,340);gyuin(16,true);pikiin(2960);telop('分岐！鉄球が増えた！',1000)}
   else if(e.type==='launch'){launchSnd();lastDeg=e.deg;
    if(e.repeat)telop('同じ角度は威力ダウン！',1200);
    else if(e.sectorHit)telop('倍率ゾーン命中 ×1.25！',1000);}
