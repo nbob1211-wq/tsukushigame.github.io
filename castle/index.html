@@ -1702,9 +1702,17 @@ body{position:static;display:block;min-height:0;overflow-y:auto;touch-action:aut
 
   /* ---------------- recording (video share) ---------------- */
   var recorder = null, recChunks = [], recFile = null, recId = 0;
+  /* offscreen 420x740 transfer recording (device-verified pattern, same as kaitai/glass/domino) */
+  var recCanvas = document.createElement('canvas');
+  recCanvas.width = 420; recCanvas.height = 740;
+  var recCtx = recCanvas.getContext('2d');
+  function drawRecFrame() {
+    if (!recCtx) return;
+    try { recCtx.drawImage(canvas, 0, 0, 420, 740); } catch (e) {}
+  }
   function pickMime() {
     if (typeof MediaRecorder === 'undefined') return null;
-    var cands = ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'];
+    var cands = ['video/mp4', 'video/webm'];
     for (var i = 0; i < cands.length; i++) {
       try { if (MediaRecorder.isTypeSupported(cands[i])) return cands[i]; } catch (e) {}
     }
@@ -1714,17 +1722,18 @@ body{position:static;display:block;min-height:0;overflow-y:auto;touch-action:aut
     recFile = null;
     $('videoBtn').style.display = 'none';
     var mime = pickMime();
-    if (!mime || !canvas.captureStream) return;
+    if (!mime || !recCanvas.captureStream) return;
     try {
-      var stream = canvas.captureStream(30);
+      drawRecFrame();
+      var stream = recCanvas.captureStream(30);
       if (streamDest) streamDest.stream.getAudioTracks().forEach(function (tr) { stream.addTrack(tr); });
       recChunks = [];
       var myId = ++recId;
-      recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 6000000 });
+      recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 2500000, audioBitsPerSecond: 128000 });
       recorder.ondataavailable = function (e) { if (e.data && e.data.size) recChunks.push(e.data); };
       recorder.onstop = function () {
         if (myId !== recId) return;
-        var type = mime.split(';')[0];
+        var type = (recorder.mimeType || mime).split(';')[0];
         var ext = type === 'video/mp4' ? 'mp4' : 'webm';
         var blob = new Blob(recChunks, { type: type });
         recFile = new File([blob], 'castle-catapult.' + ext, { type: type });
@@ -1828,13 +1837,26 @@ body{position:static;display:block;min-height:0;overflow-y:auto;touch-action:aut
       window.open('https://twitter.com/intent/tweet?text=' + encodeURIComponent(text), '_blank');
     }
   });
+  function downloadRec() {
+    try {
+      var url = URL.createObjectURL(recFile);
+      var a = document.createElement('a');
+      a.href = url; a.download = recFile.name;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+    } catch (e) {}
+  }
   $('videoBtn').addEventListener('click', function () {
-    if (!recFile || !navigator.share) return;
-    navigator.share({
-      files: [recFile],
-      title: '城攻め投石',
-      text: '城攻め投石で ' + score.toLocaleString('ja-JP') + '点！ #城攻め投石 #つくしゲーム\nhttps://tsukushigame.com/castle/?score=' + score + '\nhttps://x.com/tsukushi_game_/status/2132461944691196408'
-    }).catch(function () {});
+    if (!recFile) return;
+    var text = '城攻め投石で ' + score.toLocaleString('ja-JP') + '点！ #城攻め投石 #つくしゲーム\nhttps://tsukushigame.com/castle/?score=' + score + '\nhttps://x.com/tsukushi_game_/status/2132461944691196408';
+    if (!navigator.share) { downloadRec(); return; }
+    navigator.share({ files: [recFile], text: text }).catch(function (e) {
+      if (e && e.name === 'AbortError') return;
+      navigator.share({ files: [recFile] }).catch(function (e2) {
+        if (e2 && e2.name === 'AbortError') return;
+        downloadRec();
+      });
+    });
   });
 
   /* ---------------- input ---------------- */
@@ -3291,6 +3313,7 @@ body{position:static;display:block;min-height:0;overflow-y:auto;touch-action:aut
     if (steps === 3) accumulator = 0;
     checkCollapses();
     draw(t);
+    if (recorder && recorder.state === 'recording') drawRecFrame();
   }
 
   resize();
