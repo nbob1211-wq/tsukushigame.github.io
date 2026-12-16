@@ -59,7 +59,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
   <div id="hud">
     <div id="hudTop">
       <div><div class="lab">SCORE</div><div id="score">0</div></div>
-      <div id="mid"><div id="combo"></div><div id="info">倍率ゾーン 中央 ×1.4</div></div>
+      <div id="mid"><div id="combo"></div><div id="info">倍率ゾーン 中央 ×1.25</div></div>
       <div id="timeWrap"><div class="lab">TIME</div><div id="time">60</div></div>
       <button id="muteBtn" aria-label="ミュート切替">🔊</button>
     </div>
@@ -158,7 +158,7 @@ function create(seed){
   if(!g.canLaunch())return false;
   deg=clamp(deg,-56,56);power=clamp(power==null?.8:power,.3,1);
   var sec=deg<-18?-1:(deg>18?1:0);
-  var mult=(sec===g.sector)?1.4:1;
+  var mult=(sec===g.sector)?1.25:1;
   /* repeating a recent angle (incl. alternating two fixed angles)
      loses power: the formation must be read every shot */
   /* angle memory: repeating any of the last 3 angles (incl.
@@ -206,7 +206,7 @@ function create(seed){
   t.dead=true;
   if(g.feverT>0)g.respawns.push({t:.9+rng()*.7});
   else{
-   g.fever=Math.min(100,g.fever+(t.type==='gold'?8:(t.type==='split'?7:(t.type==='big'?6:2.6)))*(g.shotRepeat===1?.35:(g.shotRepeat?.6:1)));
+   g.fever=Math.min(100,g.fever+(t.type==='gold'?8:(t.type==='split'?7:(t.type==='big'?6:2.6)))*(g.shotRepeat===1?.35:(g.shotRepeat?.6:1))*(g.timeLeft<15?1.5:1)); /* last-15s fever rush */
    if(g.fever>=100&&g.feverT<=0&&!g.finished)startFever();
   }
   if(t.type==='split'){
@@ -311,14 +311,14 @@ var W=0,H=0,DPR=1;
 function resize(){var r=$('stage').getBoundingClientRect();DPR=Math.min(2,window.devicePixelRatio||1);W=r.width;H=r.height;cv.width=W*DPR;cv.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0)}
 window.addEventListener('resize',resize);resize();
 
-var TITLES=[[0,'鉄球見習い'],[8000,'連鎖シューター'],[15000,'分岐の読み手'],[21000,'パニッシュマイスター'],[28000,'画面制圧の破壊王'],[36000,'天下無双のボールバカ']];
+var TITLES=[[0,'鉄球見習い'],[9000,'連鎖シューター'],[17000,'分岐の読み手'],[24000,'パニッシュマイスター'],[33000,'画面制圧の破壊王'],[43000,'天下無双のボールバカ']];
 function fmt(n){return Math.floor(n).toLocaleString('ja-JP')}
 function titleFor(s){var t=TITLES[0][1];for(var i=0;i<TITLES.length;i++)if(s>=TITLES[i][0])t=TITLES[i][1];return t}
 function nextTitle(s){for(var i=0;i<TITLES.length;i++)if(s<TITLES[i][0])return TITLES[i];return null}
 var best=null;try{best=JSON.parse(localStorage.getItem('ballpunisher-best-v1')||'null')}catch(e){}
 var muted=false;try{muted=localStorage.getItem('ballpunisher-muted')==='1'}catch(e){}
 
-var state='ready',game=BP.create((Math.random()*1e9)|0);
+var state='ready',game=BP.create((Math.random()*1e9)|0),last15Shown=false;
 var parts=[],floaters=[],trails={},shake=0,aim=null,pendingAim=null,lastDeg=0,gateAnim=[0,0],flash=0;
 var COLORS={normal:'#ff8a3d',split:'#3dd6ff',gold:'#ffd34d',big:'#c792ff'};
 
@@ -359,7 +359,7 @@ function updateHud(){
  $('score').textContent=fmt(game.score);
  $('time').textContent=Math.ceil(Math.max(0,game.timeLeft));
  $('combo').textContent=game.feverT>0?'🔥フィーバー！あと'+Math.ceil(game.feverT)+'秒':(game.chain>=2?game.chain+'連鎖！':'');
- $('info').textContent='倍率ゾーン '+sectorName(game.sector)+' ×1.4 ／ ゲート'+(game.gateUsed?'使用済':'タップ可');
+ $('info').textContent='倍率ゾーン '+sectorName(game.sector)+' ×1.25 ／ ゲート'+(game.gateUsed?'使用済':'タップ可');
  $('feverFill').style.width=(game.feverT>0?Math.max(0,game.feverT/7.5*100):Math.min(100,game.fever))+'%';
 }
 function burst(x,y,color,n,sp){for(var i=0;i<n;i++){var a=Math.random()*6.283,s=(.3+Math.random()*.9)*sp;
@@ -379,7 +379,7 @@ function handleEvents(){
   else if(e.type==='split'){burst(e.x,e.y,'#3dd6ff',26,340);telop('分岐！鉄球が増えた！',1000)}
   else if(e.type==='launch'){launchSnd();lastDeg=e.deg;
    if(e.repeat)telop('同じ角度は威力ダウン！',1200);
-   else if(e.sectorHit)telop('倍率ゾーン命中 ×1.4！',1000);}
+   else if(e.sectorHit)telop('倍率ゾーン命中 ×1.25！',1000);}
   else if(e.type==='gate'){clank();if(e.kicked>0){telop('ゲート反転！跳ね返した！',1200);shake=Math.min(9,shake+3)}else telop('ゲート反転！',900)}
   else if(e.type==='gateHit'){clank()}
   else if(e.type==='fever'){feverSnd();flash=1;telop('🔥 フィーバー！小球一斉射出！',2100);startRec()}
@@ -389,6 +389,7 @@ function handleEvents(){
  game.events.length=0;
 }
 function reset(){
+ last15Shown=false;
  game=BP.create((Math.random()*1e9)|0);
  parts=[];floaters=[];trails={};shake=0;aim=null;flash=0;
  gateAnim=[game.gateAngle(0),game.gateAngle(1)];
@@ -418,7 +419,7 @@ function draw(now){
  ctx.arc(0,0,150,(secA[0]-90)*Math.PI/180,(secA[1]-90)*Math.PI/180);ctx.closePath();ctx.fill();
  ctx.fillStyle='#ffd34d';ctx.font='900 17px sans-serif';ctx.textAlign='center';
  var midA=((secA[0]+secA[1])/2-90)*Math.PI/180;
- ctx.fillText('×1.4',Math.cos(midA)*118,Math.sin(midA)*118+6);
+ ctx.fillText('×1.25',Math.cos(midA)*118,Math.sin(midA)*118+6);
  ctx.restore();
  /* pegs */
  game.pegs.forEach(function(p){
@@ -712,7 +713,7 @@ function frame(now){
   if(state==='playing'&&pendingAim&&game.canLaunch()){game.launch(pendingAim.deg,pendingAim.power);pendingAim=null}
   if(state==='playing'||state==='result'){game.step(dt);handleEvents()}
   updateFx(dt);
-  if(state==='playing')updateHud();
+  if(state==='playing'){updateHud();if(!last15Shown&&game.timeLeft<15&&game.timeLeft>0){last15Shown=true;telop('ラスト15秒！フィーバー加速！',1500)}}
  }
  draw(now);
  if(recorder&&recorder.state==='recording')drawRecFrame();
@@ -723,7 +724,7 @@ requestAnimationFrame(frame);
 </script>
 <section class="seo-desc">
 <h2>超速！ボールパニッシャー</h2>
-<p>一発の鉄球から物理連鎖を設計する60秒ミニゲームです。画面をスワイプして狙いを定め、指を離すと鉄球を発射。鉄球はターゲットのコアに当たって跳ね返り続け、連続撃破で金属ベルの音程がキュインと駆け上がります。「分」の分岐コアを壊すと鉄球が2個に増えて連鎖が加速し、「金」の金コアと「大」の大コアは高得点。発射後は画面タップを1回だけ使って分岐ゲートを反転でき、落ちてくる鉄球を跳ね返して連鎖を延ばすか、経路を変えて狙いのクラスターへ送り込むかは介入タイミング次第です。ターゲットの陣形と×1.4倍率ゾーンは毎射変わり、同じ角度の連射は威力が落ちるので、固定狙いの繰り返しは効きません。連鎖でフィーバーゲージが満タンになると小球16個が一斉射出され、画面いっぱいの鉄球がターゲットを吹き飛ばします。フィーバーの瞬間は自動で動画録画され、結果画面からシェアできます。</p>
+<p>一発の鉄球から物理連鎖を設計する60秒ミニゲームです。画面をスワイプして狙いを定め、指を離すと鉄球を発射。鉄球はターゲットのコアに当たって跳ね返り続け、連続撃破で金属ベルの音程がキュインと駆け上がります。「分」の分岐コアを壊すと鉄球が2個に増えて連鎖が加速し、「金」の金コアと「大」の大コアは高得点。発射後は画面タップを1回だけ使って分岐ゲートを反転でき、落ちてくる鉄球を跳ね返して連鎖を延ばすか、経路を変えて狙いのクラスターへ送り込むかは介入タイミング次第です。ターゲットの陣形と×1.25倍率ゾーンは毎射変わり、同じ角度の連射は威力が落ちるので、固定狙いの繰り返しは効きません。連鎖でフィーバーゲージが満タンになると小球16個が一斉射出され、画面いっぱいの鉄球がターゲットを吹き飛ばします。フィーバーの瞬間は自動で動画録画され、結果画面からシェアできます。</p>
 </section>
 <script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "5cd1abeb64fa4990a39903d5bd7a2610"}'></script>
 </body>
