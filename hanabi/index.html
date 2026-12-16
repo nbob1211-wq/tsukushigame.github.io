@@ -290,14 +290,19 @@ cv.addEventListener('pointercancel',function(){aim=null});
 
 /* video share */
 var rec=null,recChunks=[],recBlob=null,recMime='';
+/* offscreen 420x740 transfer recording (device-verified pattern) */
+var recCanvas=document.createElement('canvas');recCanvas.width=420;recCanvas.height=740;
+var recCtx=recCanvas.getContext('2d');
+function drawRecFrame(){if(!recCtx)return;try{recCtx.drawImage(cv,0,0,420,740);}catch(e){}}
 function startRec(){
- if(rec||!cv.captureStream||typeof MediaRecorder==='undefined')return;
+ if(rec||!recCanvas.captureStream||typeof MediaRecorder==='undefined')return;
  try{
-  var stream=cv.captureStream(30);
+  drawRecFrame();
+  var stream=recCanvas.captureStream(30);
   if(recDest)recDest.stream.getAudioTracks().forEach(function(tr){stream.addTrack(tr)});
   var mime=['video/mp4','video/webm'].filter(function(m){return MediaRecorder.isTypeSupported(m)})[0];
   if(!mime)return;recMime=mime;recChunks=[];
-  rec=new MediaRecorder(stream,{mimeType:mime});
+  rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:2500000,audioBitsPerSecond:128000});
   rec.ondataavailable=function(e){if(e.data.size)recChunks.push(e.data)};
   rec.onstop=function(){recBlob=new Blob(recChunks,{type:recMime});rec=null;};
   rec.start();
@@ -335,14 +340,23 @@ $('shareBtn').addEventListener('click',function(){
 $('videoBtn').addEventListener('click',function(){
  if(!recBlob)return;
  var f=new File([recBlob],'hanabi.'+(recMime.indexOf('mp4')>=0?'mp4':'webm'),{type:recMime});
- if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],text:shareText()}).catch(function(){})}
+ function downloadRec(){try{var url=URL.createObjectURL(recBlob);var a=document.createElement('a');a.href=url;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url)},4000)}catch(e){}}
+ if(navigator.share&&navigator.canShare&&navigator.canShare({files:[f]})){
+  navigator.share({files:[f],text:shareText()}).catch(function(e){
+   if(e&&e.name==='AbortError')return;
+   navigator.share({files:[f]}).catch(function(e2){
+    if(e2&&e2.name==='AbortError')return;
+    downloadRec();
+   });
+  });
+ }else{downloadRec()}
 });
 var qs=new URLSearchParams(location.search);
 if(qs.get('score'))telop('挑戦状：'+fmt(+qs.get('score'))+'点を超えろ！',3000);
 reset();state='ready';
 if(best)$('startBest').textContent='自己ベスト '+fmt(best.score)+'点';
 var last=performance.now();
-function frame(now){var dt=Math.min(.033,(now-last)/1000);last=now;if(dt>0)update(dt);draw(now);requestAnimationFrame(frame);}
+function frame(now){var dt=Math.min(.033,(now-last)/1000);last=now;if(dt>0)update(dt);draw(now);if(rec&&rec.state==='recording')drawRecFrame();requestAnimationFrame(frame);}
 requestAnimationFrame(frame);
 })();
 </script>
