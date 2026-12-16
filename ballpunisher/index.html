@@ -50,6 +50,8 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .small{font-size:13px!important;color:#9fb0e8!important}
 .hidden{display:none!important}
 #videoNote{font-size:12px;color:#9fb0e8;margin-top:8px;font-weight:700;min-height:16px}
+#feverBtn{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:4;border:0;border-radius:99px;padding:14px 26px;font-size:18px;font-weight:900;font-family:inherit;color:#4a2c00;background:linear-gradient(180deg,#ffe27a,#ff8a3d);box-shadow:0 8px 26px rgba(255,138,61,.55);cursor:pointer;animation:feverPulse .55s infinite alternate}
+@keyframes feverPulse{from{scale:1}to{scale:1.07}}
 #recBadge{position:absolute;left:12px;top:10px;z-index:4;pointer-events:none;display:none;background:rgba(120,10,20,.82);color:#fff;font-size:12px;font-weight:900;padding:3px 9px;border-radius:99px;letter-spacing:.08em}
 .seo-desc{max-width:720px;margin:0 auto;padding:24px 18px 40px;color:#cfd6ff;line-height:1.8;font-size:14px;background:#0b1020}
 </style>
@@ -68,13 +70,14 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
   <div id="stage">
     <canvas id="cv"></canvas>
     <div id="recBadge">●REC</div>
+    <button id="feverBtn" class="hidden">🔥 フィーバー解放！</button>
     <div id="telop"></div>
     <div class="overlay" id="startOv">
       <div class="card">
         <h1>⚙️ 超速！ボールパニッシャー</h1>
         <p>スワイプで狙って離すと鉄球を発射！</p>
-        <p>発射後のタップ1回で分岐ゲート反転</p>
-        <p>陣形と倍率ゾーンは毎射変わる／同じ角度は威力ダウン</p>
+        <p>鍵コア2個で王のシールドを割り、王を倒せ！</p>
+        <p>タップのジャスト反転＆手動フィーバーで決めろ！</p>
         <p class="small" id="startTitle"></p>
         <p class="small" id="challenge"></p>
         <p class="small" id="startBest"></p>
@@ -88,6 +91,8 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
         <p id="resultTitle"></p>
         <p class="small" id="resultNext"></p>
         <p class="small" id="resultBest"></p>
+        <p id="resultTech" style="font-weight:900;color:#9fd8ff"></p>
+        <p class="small" id="resultGoal"></p>
         <button class="btn btn-gold hidden" id="videoBtn">🎬 フィーバー動画をシェア</button>
         <div id="videoNote"></div>
         <button class="btn btn-main" id="shareBtn">Xでシェア</button>
@@ -113,13 +118,14 @@ function create(seed){
  var g={score:0,timeLeft:60,finished:false,chain:0,maxChain:0,totalHits:0,shots:0,
   fever:0,feverT:0,feverCount:0,reload:0,shotTime:0,launched:false,gateUsed:false,
   gateDir:0,sector:0,shotMult:1,lastAngle:null,balls:[],targets:[],pegs:[],events:[],
+  gateCharges:1,justCount:0,kingKills:0,feverReady:false,feverMult:1.8,finalPhase:false,finalMult:1,
   spawnQueue:[],respawns:[],feverLaunchCd:0,time:0,ballSeq:0,formation:0};
  var GATES=[{x:100,y:452,len:96},{x:300,y:452,len:96}];
  g.gates=GATES;
  function gateAngle(i){var base=(i===0?-0.6:0.6);return g.gateDir? -base:base}
  g.gateAngle=gateAngle;
  function ev(type,o){o=o||{};o.type=type;g.events.push(o)}
- function formation(){
+ function formation(keepShot){
   g.formation=Math.floor(rng()*7);
   var pts=[],j=function(v,a){return v+(rng()*2-1)*a};
   var f=g.formation,i,x,y;
@@ -136,14 +142,50 @@ function create(seed){
   for(i=0;i<2;i++){var s=pick(function(t){return t.y>115&&t.y<315});if(s>=0){g.targets[s].type='split';g.targets[s].r=16}}
   var gd=pick(function(t){return t.y<235});if(gd>=0){g.targets[gd].type='gold';g.targets[gd].r=15}
   var bg=pick(function(){return true});if(bg>=0){g.targets[bg].type='big';g.targets[bg].r=24;g.targets[bg].hp=2}
+  /* king + 2 keys: keys break the king's shield. Positions vary
+     per formation so the route must be read every time. */
+  var normals=g.targets.filter(function(t){return t.type==='normal'});
+  if(normals.length>=3){
+   var kx=200+((f%3)-1)*72;
+   var king=normals.slice().sort(function(a,b){
+    return (Math.abs(a.x-kx)+Math.abs(a.y-128))-(Math.abs(b.x-kx)+Math.abs(b.y-128))})[0];
+   king.type='king';king.r=26;king.hp=1;king.shield=true;
+   var rest=normals.filter(function(t){return t!==king});
+   function farKey(side){var c=rest.filter(function(t){
+     return (side<0?t.x<200:t.x>=200)&&Math.hypot(t.x-king.x,t.y-king.y)>135});
+    if(!c.length)c=rest.filter(function(t){return Math.hypot(t.x-king.x,t.y-king.y)>110});
+    if(!c.length)c=rest;
+    var k=c[Math.floor(rng()*c.length)];rest=rest.filter(function(t){return t!==k});return k}
+   [farKey(-1),farKey(1)].forEach(function(k){if(k){k.type='key';k.r=16;k.hp=1}});
+  }
   g.pegs=[];var off=(f%2)?22:-22;
   [52,132,212,292,362].forEach(function(xx){g.pegs.push({x:clamp(xx+off,26,374),y:394,r:9})});
   g.pegs.push({x:clamp(92-off,26,374),y:356,r:9});g.pegs.push({x:clamp(308+off,26,374),y:356,r:9});
   g.sector=Math.floor(rng()*3)-1;
   g.gateDir=rng()<.5?0:1;
-  g.gateUsed=false;g.chain=0;g.launched=false;g.shotTime=0;
+  if(!keepShot){g.gateUsed=false;g.chain=0;g.launched=false;g.shotTime=0}
  }
  g.formationFn=formation;
+ function finalFormation(){
+  /* last-15s showdown: giant shielded king, keys on both flanks,
+     opening balls scaled by the best chain so far (min guaranteed) */
+  g.finalPhase=true;
+  g.finalMult=Math.max(1.05,1+Math.min(g.maxChain,20)*.01);
+  function T(x,y,type,r){return{x:x,y:y,baseX:x,r:r,type:type,hp:1,dead:false,
+   phase:rng()*6.283,sway:type==='king'?3:8,swaySp:.5+rng()*.5}}
+  g.targets=[T(200,116,'king',38),T(66,214,'key',16),T(334,214,'key',16),
+   T(128,302,'split',16),T(272,302,'split',16),T(200,232,'gold',15),
+   T(66,110,'normal',17),T(334,110,'normal',17),T(128,180,'normal',17),
+   T(272,180,'normal',17),T(200,330,'big',24),T(66,318,'normal',17),T(334,318,'normal',17)];
+  g.targets[0].shield=true;g.targets[0].giant=true;g.targets[10].hp=2;
+  var n=clamp(3+Math.floor(g.maxChain/4),3,8);
+  for(var i=0;i<n;i++){var deg=n===1?0:-42+84*i/(n-1);
+   g.spawnQueue.push({t:i*.11,deg:deg,r:11,fever:false})}
+  g.gateCharges=(g.gateCharges||0)+1;
+  g.launched=true;g.shotTime=0;
+  ev('final',{balls:n,mult:g.finalMult});
+ }
+ g.finalFormation=finalFormation;
  function addBall(x,y,vx,vy,r,feverBall){
   if(g.balls.length>=44)return null;
   var b={id:++g.ballSeq,x:x,y:y,vx:vx,vy:vy,r:r,age:0,fever:!!feverBall,maxAge:feverBall?3.2:(r>10?3.6:2.8)};
@@ -170,7 +212,7 @@ function create(seed){
   if(repeat===1)mult*=0.2;else if(repeat)mult*=0.3;
   g.shotRepeat=repeat;
   g.shotMult=mult;hist.push(deg);g.prevAngle=g.lastAngle;g.lastAngle=deg;g.shots++;
-  g.launched=true;g.shotTime=0;g.chain=g.feverT>0?g.chain:0;g.gateUsed=false;
+  g.launched=true;g.shotTime=0;g.chain=g.feverT>0?g.chain:0;g.gateUsed=false;g.gateCharges=g.finalPhase?2:1;
   if(g.feverT>0)g.feverLaunchCd=2.4;
   var sp=820+power*220,a=deg*Math.PI/180;
   addBall(200,592,Math.sin(a)*sp,-Math.cos(a)*sp,13,false);
@@ -178,36 +220,79 @@ function create(seed){
   return true;
  };
  g.flipGate=function(){
-  if(g.finished||g.gateUsed||!g.launched)return false;
-  g.gateUsed=true;g.gateDir=g.gateDir?0:1;
+  if(g.finished||!g.launched||(g.gateCharges||0)<=0)return false;
+  g.gateCharges--;g.gateUsed=g.gateCharges<=0;g.gateDir=g.gateDir?0:1;
+  /* just-gate timing: flipping as a descending ball closes on a
+     gate is a just (boost + deflect); too late and the ball is
+     swatted away; early is a plain flip with the old kick. */
+  var best=null;
+  g.balls.forEach(function(b){if(b.vy<60)return;
+   GATES.forEach(function(gt){var d=Math.hypot(b.x-gt.x,b.y-gt.y);
+    if(!best||d<best.d)best={d:d,b:b,gt:gt}})});
+  var judge='normal';
+  if(best&&best.d>=42&&best.d<=145)judge='just';
+  else if(best&&best.d<42)judge='late';
   var kicked=0;
   g.balls.forEach(function(b){
-   for(var i=0;i<2;i++){var gt=GATES[i];var dx=b.x-gt.x,dy=b.y-gt.y;
-    if(dx*dx+dy*dy<92*92&&b.vy>60){b.vy=-Math.max(580,b.vy*.85);b.vx+=(b.x<gt.x?-190:190);kicked++;break}}
+   for(var i=0;i<2;i++){var gt=GATES[i];var dx=b.x-gt.x,dy=b.y-gt.y;var d2=dx*dx+dy*dy;
+    if(judge==='just'&&d2<140*140&&b.vy>40){
+     b.vy=-Math.max(720,b.vy*1.08);b.vx=b.vx*1.18+(b.x<200?150:-150);kicked++;break}
+    if(judge==='late'&&d2<78*78&&b.vy>40){
+     b.vy=Math.max(b.vy,300);b.vx+=(b.x<gt.x?-260:260);kicked++;break}
+    if(judge==='normal'&&d2<92*92&&b.vy>60){
+     b.vy=-Math.max(580,b.vy*.85);b.vx+=(b.x<gt.x?-190:190);kicked++;break}}
   });
-  ev('gate',{kicked:kicked});
+  if(judge==='just')g.justCount++;
+  ev('gate',{kicked:kicked,judge:judge});
   return true;
  };
  function startFever(){
-  g.feverT=7.5;g.fever=0;g.feverCount++;g.gateUsed=false;g.launched=true;
+  /* manual release: the fuller the board, the hotter the fever */
+  var alive=g.targets.filter(function(t){return !t.dead}).length;
+  g.feverMult=1.8+Math.min(alive,16)*.03;
+  g.feverReady=false;
+  g.feverT=7.5;g.fever=0;g.feverCount++;g.gateUsed=false;g.gateCharges=Math.max(g.gateCharges||0,1);g.launched=true;
   var angs=[];for(var i=0;i<16;i++)angs.push(-48+96*i/15+(rng()*10-5));
   for(var k=angs.length-1;k>0;k--){var m=Math.floor(rng()*(k+1));var tmp=angs[k];angs[k]=angs[m];angs[m]=tmp}
   angs.forEach(function(deg,i){g.spawnQueue.push({t:i*.09,deg:deg})});
-  ev('fever',{});
+  ev('fever',{mult:g.feverMult});
  }
+ g.activateFever=function(){
+  if(!g.feverReady||g.finished||g.feverT>0)return false;
+  startFever();return true;
+ };
  function hitTarget(b,t){
-  var base=t.type==='gold'?460:(t.type==='split'?280:(t.type==='big'?(t.hp>1?140:400):70));
+  var base=t.type==='king'?(t.giant?1500:750):(t.type==='key'?220:(t.type==='gold'?460:(t.type==='split'?280:(t.type==='big'?(t.hp>1?140:400):70))));
   g.chain++;g.maxChain=Math.max(g.maxChain,g.chain);g.totalHits++;
-  var mult=(g.feverT>0?1.8:g.shotMult);
-  var pts=Math.round(base*(1+Math.min(g.chain,18)*.13)*mult/10)*10;
+  var mult=(g.feverT>0?g.feverMult:g.shotMult)*(g.finalPhase?g.finalMult:1);
+  var pts=Math.round(base*(1+Math.min(g.chain,14)*.08)*mult/10)*10;
   if(!g.finished)g.score+=pts;
   ev('hit',{x:t.x,y:t.y,chain:g.chain,kind:t.type,pts:pts,hp:t.hp});
   if(t.type==='big'&&t.hp>1){t.hp--;return}
   t.dead=true;
+  if(t.type==='key'){
+   var keysLeft=g.targets.filter(function(u){return u.type==='key'&&!u.dead}).length;
+   ev('key',{x:t.x,y:t.y,left:keysLeft});
+   if(keysLeft===0){var kg=g.targets.filter(function(u){return u.type==='king'&&!u.dead})[0];
+    if(kg&&kg.shield){kg.shield=false;ev('shieldBreak',{x:kg.x,y:kg.y})}}
+  }
+  if(t.type==='king'){
+   g.kingKills++;
+   var rad=t.giant?150:115,blown=0;
+   g.targets.forEach(function(u){
+    if(u!==t&&!u.dead&&Math.hypot(u.x-t.x,u.y-t.y)<rad){
+     u.dead=true;blown++;g.chain++;g.maxChain=Math.max(g.maxChain,g.chain);
+     var ub=u.type==='gold'?460:(u.type==='split'?280:(u.type==='key'?220:70));
+     if(!g.finished)g.score+=Math.round(ub*mult*.5/10)*10;
+     ev('hit',{x:u.x,y:u.y,chain:g.chain,kind:u.type,pts:Math.round(ub*mult*.5/10)*10,hp:1});
+    }});
+   ev('king',{x:t.x,y:t.y,giant:!!t.giant,blown:blown});
+   if(g.feverT<=0&&!g.finished)formation(true);
+  }
   if(g.feverT>0)g.respawns.push({t:.9+rng()*.7});
   else{
-   g.fever=Math.min(100,g.fever+(t.type==='gold'?8:(t.type==='split'?7:(t.type==='big'?6:2.6)))*(g.shotRepeat===1?.35:(g.shotRepeat?.6:1))*(g.timeLeft<15?1.5:1)); /* last-15s fever rush */
-   if(g.fever>=100&&g.feverT<=0&&!g.finished)startFever();
+   g.fever=Math.min(100,g.fever+(t.type==='king'?10:(t.type==='key'?5:(t.type==='gold'?5:(t.type==='split'?4:(t.type==='big'?4:1.6)))))*(g.shotRepeat===1?.35:(g.shotRepeat?.6:1))*(g.timeLeft<15?1.5:1)); /* last-15s fever rush */
+   if(g.fever>=100&&g.feverT<=0&&!g.finished&&!g.feverReady){g.feverReady=true;ev('feverReady',{})}
   }
   if(t.type==='split'){
    var sp=Math.sqrt(b.vx*b.vx+b.vy*b.vy)||700;
@@ -251,6 +336,8 @@ function create(seed){
     var tx=b.x-t.x,ty=b.y-t.y;var tr=b.r+t.r;
     if(tx*tx+ty*ty<tr*tr){var td=Math.sqrt(tx*tx+ty*ty)||1;var tnx=tx/td,tny=ty/td;
      b.x=t.x+tnx*(tr+1);b.y=t.y+tny*(tr+1);
+     if(t.type==='king'&&t.shield){reflect(b,tnx,tny,.92,520);
+      if(!g.finished)g.score+=10;ev('shieldHit',{x:t.x,y:t.y});break}
      /* breakthrough physics: the iron ball plows through targets,
         deflecting tangentially instead of bouncing straight back.
         Entry angle therefore designs the whole chain path. */
@@ -274,11 +361,13 @@ function create(seed){
   if(g.reload>0)g.reload-=dt;
   if(g.feverLaunchCd>0)g.feverLaunchCd-=dt;
   if(g.feverT>0)g.feverT=Math.max(0,g.feverT-dt);
+  if(!g.finished&&!g.finalPhase&&g.timeLeft<=15&&g.timeLeft>0)finalFormation();
+  if(g.feverReady&&g.timeLeft<=8&&!g.finished)startFever();
   if(g.launched)g.shotTime+=dt;
   /* fever spawn queue */
   for(var i=g.spawnQueue.length-1;i>=0;i--){var s=g.spawnQueue[i];s.t-=dt;
    if(s.t<=0){var a=s.deg*Math.PI/180;var sp=900+rng()*180;
-    addBall(200,592,Math.sin(a)*sp,-Math.cos(a)*sp,8,true);g.spawnQueue.splice(i,1)}}
+    addBall(200,592,Math.sin(a)*sp,-Math.cos(a)*sp,s.r||8,s.fever!==false);g.spawnQueue.splice(i,1)}}
   for(var r=g.respawns.length-1;r>=0;r--){g.respawns[r].t-=dt;
    if(g.respawns[r].t<=0){g.respawns.splice(r,1);
     var roll=rng();var type=roll<.14?'split':(roll<.22?'gold':(roll<.3?'big':'normal'));
@@ -311,16 +400,16 @@ var W=0,H=0,DPR=1;
 function resize(){var r=$('stage').getBoundingClientRect();DPR=Math.min(2,window.devicePixelRatio||1);W=r.width;H=r.height;cv.width=W*DPR;cv.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0)}
 window.addEventListener('resize',resize);resize();
 
-var TITLES=[[0,'鉄球見習い'],[9000,'連鎖シューター'],[17000,'分岐の読み手'],[24000,'パニッシュマイスター'],[33000,'画面制圧の破壊王'],[43000,'天下無双のボールバカ']];
+var TITLES=[[0,'鉄球見習い'],[16000,'連鎖シューター'],[30000,'分岐の読み手'],[46000,'パニッシュマイスター'],[64000,'画面制圧の破壊王'],[88000,'天下無双のボールバカ']];
 function fmt(n){return Math.floor(n).toLocaleString('ja-JP')}
 function titleFor(s){var t=TITLES[0][1];for(var i=0;i<TITLES.length;i++)if(s>=TITLES[i][0])t=TITLES[i][1];return t}
 function nextTitle(s){for(var i=0;i<TITLES.length;i++)if(s<TITLES[i][0])return TITLES[i];return null}
-var best=null;try{best=JSON.parse(localStorage.getItem('ballpunisher-best-v1')||'null')}catch(e){}
+var best=null;try{best=JSON.parse(localStorage.getItem('ballpunisher-best-v2')||'null')}catch(e){}
 var muted=false;try{muted=localStorage.getItem('ballpunisher-muted')==='1'}catch(e){}
 
 var state='ready',game=BP.create((Math.random()*1e9)|0),last15Shown=false;
 var parts=[],floaters=[],trails={},shake=0,aim=null,pendingAim=null,lastDeg=0,gateAnim=[0,0],flash=0;
-var COLORS={normal:'#ff8a3d',split:'#3dd6ff',gold:'#ffd34d',big:'#c792ff'};
+var COLORS={normal:'#ff8a3d',split:'#3dd6ff',gold:'#ffd34d',big:'#c792ff',king:'#ff4d6d',key:'#7CFC9A'};
 
 /* audio */
 var AC=null,master=null,lastBell=0;
@@ -438,8 +527,10 @@ function updateHud(){
  $('score').textContent=fmt(game.score);
  $('time').textContent=Math.ceil(Math.max(0,game.timeLeft));
  $('combo').textContent=game.feverT>0?'🔥フィーバー！あと'+Math.ceil(game.feverT)+'秒':(game.chain>=2?game.chain+'連鎖！':'');
- $('info').textContent='倍率ゾーン '+sectorName(game.sector)+' ×1.25 ／ ゲート'+(game.gateUsed?'使用済':'タップ可');
+ $('info').textContent=(game.finalPhase?'決戦中！ ':'')+'倍率ゾーン '+sectorName(game.sector)+' ×1.25 ／ ゲート残'+game.gateCharges;
+ $('feverBtn').classList.toggle('hidden',!(game.feverReady&&state==='playing'));
  $('feverFill').style.width=(game.feverT>0?Math.max(0,game.feverT/7.5*100):Math.min(100,game.fever))+'%';
+ $('feverFill').style.filter=game.feverReady?'brightness(1.5)':'';
 }
 function burst(x,y,color,n,sp){for(var i=0;i<n;i++){var a=Math.random()*6.283,s=(.3+Math.random()*.9)*sp;
  parts.push({x:x,y:y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-60,life:.5+Math.random()*.5,max:1,color:Math.random()<.25?'#ffffff':color,r:1.6+Math.random()*2.4})}
@@ -453,6 +544,7 @@ function handleEvents(){
    floaters.push({x:e.x,y:e.y-18,txt:'+'+fmt(e.pts),life:.9,color:COLORS[e.kind]||'#fff'});
    shake=Math.min(9,shake+(e.kind==='big'?4:1.6));
    if(e.kind==='gold')telop('金コア撃破！',1100);
+   if(e.kind==='king'||e.kind==='key')burst(e.x,e.y,COLORS[e.kind],44,420);
    if(e.kind==='big'&&e.hp<=1)telop('大コア粉砕！',1100);
    if(game.chain===10)telop('10連鎖！止まらない！',1300);
    if(game.chain===20)telop('20連鎖！！画面制圧！',1500);
@@ -461,7 +553,19 @@ function handleEvents(){
   else if(e.type==='launch'){launchSnd();lastDeg=e.deg;
    if(e.repeat)telop('同じ角度は威力ダウン！',1200);
    else if(e.sectorHit)telop('倍率ゾーン命中 ×1.25！',1000);}
-  else if(e.type==='gate'){clank();if(e.kicked>0){telop('ゲート反転！跳ね返した！',1200);shake=Math.min(9,shake+3)}else telop('ゲート反転！',900)}
+  else if(e.type==='gate'){
+   if(e.judge==='just'){reachSnd(18);pikiin(4200);flash=Math.max(flash,.5);shake=Math.min(9,shake+3);telop('ジャストゲート！！',1200)}
+   else if(e.judge==='late'){clank();telop('遅い！弾かれた…',1000)}
+   else{clank();if(e.kicked>0){telop('ゲート反転！跳ね返した！',1200);shake=Math.min(9,shake+3)}else telop('ゲート反転！',900)}}
+  else if(e.type==='key'){pikiin(3600);telop(e.left>0?'鍵コア撃破！あと'+e.left+'個':'鍵コア撃破！',1100)}
+  else if(e.type==='shieldBreak'){clank();pikiin(3000);flash=Math.max(flash,.6);shake=Math.min(10,shake+4);telop('王のシールド破壊！今だ！',1500)}
+  else if(e.type==='shieldHit'){clank();telop('シールド！鍵を先に壊せ',800)}
+  else if(e.type==='king'){don(true);feverSnd();flash=1;shake=10;
+   burst(e.x,e.y,'#ff4d6d',70,460);burst(e.x,e.y,'#ffd34d',50,380);
+   telop(e.giant?'巨大王コア撃破！！！':'王コア撃破！！大爆発！',1800)}
+  else if(e.type==='feverReady'){pikiin(4400);reachSnd(14);telop('フィーバー解放OK！ボタンで発動！',1600)}
+  else if(e.type==='final'){don(true);reachSnd(20);flash=1;shake=8;
+   telop('ラスト15秒決戦！巨大王コア出現！',2000)}
   else if(e.type==='gateHit'){clank()}
   else if(e.type==='fever'){feverSnd();flash=1;telop('🔥 フィーバー！小球一斉射出！',2100);startRec()}
   else if(e.type==='formation'){trails={}}
@@ -514,7 +618,7 @@ function draw(now){
   var gt=game.gates[gi];
   gateAnim[gi]+=(game.gateAngle(gi)-gateAnim[gi])*.28;
   ctx.save();ctx.translate(gt.x,gt.y);ctx.rotate(gateAnim[gi]);
-  ctx.globalAlpha=game.gateUsed?.55:1;
+  ctx.globalAlpha=game.gateCharges>0?1:.55;
   for(var sx=-gt.len/2;sx<gt.len/2;sx+=16){ctx.fillStyle=((sx/16)|0)%2?'#ffd34d':'#232a44';ctx.fillRect(sx,-7,16,14)}
   ctx.strokeStyle='#fff3c4';ctx.lineWidth=2;ctx.strokeRect(-gt.len/2,-7,gt.len,14);
   ctx.restore();ctx.globalAlpha=1;
@@ -531,9 +635,18 @@ function draw(now){
   tg.addColorStop(0,'#ffffff');tg.addColorStop(.35,col);tg.addColorStop(1,'#40260f');
   ctx.fillStyle=tg;ctx.beginPath();ctx.arc(0,0,t.r,0,6.283);ctx.fill();
   ctx.shadowBlur=0;ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=2.5;ctx.stroke();
-  ctx.fillStyle='rgba(20,16,8,.92)';ctx.font='900 '+(t.type==='big'?17:14)+'px sans-serif';ctx.textAlign='center';
-  var label=t.type==='split'?'分':(t.type==='gold'?'金':(t.type==='big'?(t.hp>1?'大':'裂'):'核'));
+  ctx.fillStyle='rgba(20,16,8,.92)';ctx.font='900 '+(t.type==='king'?(t.giant?30:20):(t.type==='big'?17:14))+'px sans-serif';ctx.textAlign='center';
+  var label=t.type==='king'?'王':(t.type==='key'?'鍵':(t.type==='split'?'分':(t.type==='gold'?'金':(t.type==='big'?(t.hp>1?'大':'裂'):'核'))));
   ctx.fillText(label,0,5);
+  if(t.type==='king'&&t.shield){
+   ctx.strokeStyle='rgba(125,211,252,'+(.65+.3*Math.sin(now/140))+')';ctx.lineWidth=3.5;
+   ctx.beginPath();ctx.arc(0,0,t.r+8+Math.sin(now/180)*2,0,6.283);ctx.stroke();
+   ctx.fillStyle='#7dd3fc';ctx.font='900 12px sans-serif';
+   var kl=game.targets.filter(function(u){return u.type==='key'&&!u.dead}).length;
+   ctx.fillText('鍵×'+kl,0,-t.r-16);
+  }
+  if(t.type==='king'&&!t.shield){ctx.strokeStyle='rgba(255,77,109,'+(.6+.4*Math.sin(now/90))+')';ctx.lineWidth=3;
+   ctx.beginPath();ctx.arc(0,0,t.r+6,0,6.283);ctx.stroke()}
   if(t.type==='split'){ctx.fillStyle='#083344';ctx.beginPath();ctx.arc(-7,-9,3,0,6.283);ctx.arc(7,-9,3,0,6.283);ctx.fill()}
   ctx.restore();
  });
@@ -556,6 +669,18 @@ function draw(now){
  ctx.fillStyle='#33406e';ctx.beginPath();ctx.arc(200,600,21,0,6.283);ctx.fill();
  ctx.strokeStyle='#9fb0e8';ctx.lineWidth=2;ctx.stroke();
  if(game.reload>0&&state==='playing'){ctx.fillStyle='#ffd34d';ctx.font='900 13px sans-serif';ctx.textAlign='center';ctx.fillText('装填中…',200,556)}
+ /* lead ball (the one the just-gate judges) gets a ring */
+ var lead=null;
+ game.balls.forEach(function(b){if(b.vy<60)return;
+  game.gates.forEach(function(gt){var d=Math.hypot(b.x-gt.x,b.y-gt.y);
+   if(!lead||d<lead.d)lead={d:d,b:b}})});
+ if(lead&&game.gateCharges>0&&state==='playing'){
+  ctx.strokeStyle=lead.d>=42&&lead.d<=145?'#7CFC9A':'rgba(255,211,77,.85)';
+  ctx.lineWidth=3;ctx.beginPath();
+  ctx.arc(lead.b.x,lead.b.y,lead.b.r+7+Math.sin(now/70)*2,0,6.283);ctx.stroke();
+  if(lead.d>=42&&lead.d<=145){ctx.fillStyle='#7CFC9A';ctx.font='900 15px sans-serif';
+   ctx.textAlign='center';ctx.fillText('今！',lead.b.x,lead.b.y-lead.b.r-14)}
+ }
  /* balls + trails */
  game.balls.forEach(function(b){
   var tr=trails[b.id]||(trails[b.id]=[]);
@@ -614,8 +739,8 @@ cv.addEventListener('pointerup',function(e){
   var a=aim;aim=null;
   if(a.dist>26){if(!game.launch(a.deg,a.power)){pendingAim=a;telop('装填中…そのまま発射！',800)}}
  }else if(quick){
-  if(game.launched&&!game.gateUsed)game.flipGate();
-  else if(game.launched&&game.gateUsed)telop('ゲートは1射に1回だけ！',900);
+  if(game.launched&&game.gateCharges>0)game.flipGate();
+  else if(game.launched)telop('ゲート反転は使い切った！',900);
  }
  downInfo=null;handleEvents();updateHud();
 });
@@ -747,17 +872,24 @@ function finish(){
  if(state==='result')return;
  state='result';updateHud();stopRec();
  var isBest=!best||game.score>best.score;
- if(isBest){best={score:Math.floor(game.score),chain:game.maxChain};
-  try{localStorage.setItem('ballpunisher-best-v1',JSON.stringify(best))}catch(e){}}
+ if(isBest){best={score:Math.floor(game.score),chain:game.maxChain,just:game.justCount,kings:game.kingKills};
+  try{localStorage.setItem('ballpunisher-best-v2',JSON.stringify(best))}catch(e){}}
  $('resultScore').textContent=fmt(game.score)+'点';
  $('resultTitle').textContent='称号『'+titleFor(game.score)+'』 最大'+game.maxChain+'連鎖';
  var nt=nextTitle(game.score);
  $('resultNext').textContent=nt?('あと'+fmt(nt[0]-game.score)+'点で『'+nt[1]+'』'):'最高称号に到達！';
- $('resultBest').textContent=(isBest?'NEW RECORD！ ':'')+'自己ベスト '+fmt(best.score)+'点';
+ $('resultBest').textContent=(isBest?'NEW RECORD！ ':'')+'自己ベスト '+fmt(best.score)+'点（最大'+(best.chain||0)+'連鎖）';
+ $('resultTech').textContent='最大'+game.maxChain+'連鎖 ／ ジャスト'+game.justCount+'回 ／ 王撃破'+game.kingKills+'体';
+ $('resultGoal').textContent='次の目標：'+(game.kingKills===0?'鍵2個を壊して王を倒そう':
+   (game.justCount<3?'ジャストゲートを3回決めよう':
+   (game.maxChain<20?'20連鎖に届かせよう':
+   (nt?'あと'+fmt(nt[0]-game.score)+'点で『'+nt[1]+'』':'王を3体倒そう'))));
  $('resultOv').classList.remove('hidden');
  setTimeout(updateVideoButton,600);
  updateVideoButton();
 }
+$('feverBtn').addEventListener('click',function(){audio();if(AC&&AC.state==='suspended')AC.resume();
+ if(game.activateFever()){handleEvents();updateHud()}});
 $('startBtn').addEventListener('click',function(){audio();if(AC&&AC.state==='suspended')AC.resume();
  reset();state='playing';$('startOv').classList.add('hidden');discardRecording();
  telop('スワイプで狙って、離して発射！',1800);});
@@ -794,7 +926,7 @@ function frame(now){
   if(state==='playing'&&pendingAim&&game.canLaunch()){game.launch(pendingAim.deg,pendingAim.power);pendingAim=null}
   if(state==='playing'||state==='result'){game.step(dt);handleEvents()}
   updateFx(dt);
-  if(state==='playing'){updateHud();if(!last15Shown&&game.timeLeft<15&&game.timeLeft>0){last15Shown=true;telop('ラスト15秒！フィーバー加速！',1500)}}
+  if(state==='playing'){updateHud();if(!last15Shown&&game.timeLeft<15&&game.timeLeft>0){last15Shown=true}}
  }
  draw(now);
  if(recorder&&recorder.state==='recording')drawRecFrame();
@@ -805,7 +937,7 @@ requestAnimationFrame(frame);
 </script>
 <section class="seo-desc">
 <h2>超速！ボールパニッシャー</h2>
-<p>一発の鉄球から物理連鎖を設計する60秒ミニゲームです。画面をスワイプして狙いを定め、指を離すと鉄球を発射。鉄球はターゲットのコアに当たって跳ね返り続け、連続撃破でギュインギュインと音が駆け上がり、金コアではピキーんと鳴ります。「分」の分岐コアを壊すと鉄球が2個に増えて連鎖が加速し、「金」の金コアと「大」の大コアは高得点。発射後は画面タップを1回だけ使って分岐ゲートを反転でき、落ちてくる鉄球を跳ね返して連鎖を延ばすか、経路を変えて狙いのクラスターへ送り込むかは介入タイミング次第です。ターゲットの陣形と×1.25倍率ゾーンは毎射変わり、同じ角度の連射は威力が落ちるので、固定狙いの繰り返しは効きません。連鎖でフィーバーゲージが満タンになると小球16個が一斉射出され、画面いっぱいの鉄球がターゲットを吹き飛ばします。フィーバーの瞬間は自動で動画録画され、結果画面からシェアできます。</p>
+<p>一発の鉄球から物理連鎖を設計する60秒ミニゲームです。画面をスワイプして狙いを定め、指を離すと鉄球を発射。鉄球はターゲットのコアに当たって跳ね返り続け、連続撃破でギュインギュインと音が駆け上がり、金コアではピキーんと鳴ります。「分」の分岐コアを壊すと鉄球が2個に増えて連鎖が加速し、「金」の金コアと「大」の大コアは高得点。発射後は画面タップを1回だけ使って分岐ゲートを反転でき、落ちてくる鉄球を跳ね返して連鎖を延ばすか、経路を変えて狙いのクラスターへ送り込むかは介入タイミング次第です。ターゲットの陣形と×1.25倍率ゾーンは毎射変わり、同じ角度の連射は威力が落ちるので、固定狙いの繰り返しは効きません。連鎖でフィーバーゲージが満タンになると小球16個が一斉射出され、画面いっぱいの鉄球がターゲットを吹き飛ばします。各陣形にはシールド付きの王コアがいて、鍵コア2個を壊すとシールドが割れ、王撃破で大爆発します。ゲート反転は球が接近した瞬間に決めるとジャスト判定で加速し、フィーバーはゲージ満タン後に自分のタイミングで解放できます。ラスト15秒は巨大王コアとの決戦で、それまでの最大連鎖が初期球数と威力に反映されます。フィーバーの瞬間は自動で動画録画され、結果画面からシェアできます。</p>
 </section>
 <script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "5cd1abeb64fa4990a39903d5bd7a2610"}'></script>
 </body>
