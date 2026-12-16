@@ -124,43 +124,87 @@ function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
 
 /* audio: pachinko-style vocabulary, see pikiin/gyuinSweep below */
 var AC=null,master=null;
-function audio(){if(AC)return;try{AC=new (window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=muted?0:.85;master.connect(AC.destination)}catch(e){}}
+function audio(){if(AC)return;try{AC=new (window.AudioContext||window.webkitAudioContext)();
+ master=AC.createGain();master.gain.value=muted?0:.85;
+ /* compressor after master: many stacked layers, no clipping.
+    Recording taps master itself, so video audio keeps every layer. */
+ var comp=AC.createDynamicsCompressor();comp.threshold.value=-16;comp.knee.value=18;
+ comp.ratio.value=9;comp.attack.value=.002;comp.release.value=.16;
+ master.connect(comp);comp.connect(AC.destination)}catch(e){}}
 /* Sound identity: bachi-bachi discharge crackle + pikiin (high
    metallic ping, long tail) climbing with each hop; perfect shot
-   adds a gyuin pitch sweep; fever is a pikiin fanfare over thunder. */
-function pikiin(chain){if(!AC)return;var t=AC.currentTime;
- var semis=Math.min(24,chain*1.6);var f=1980*Math.pow(2,semis/12);
- [1,2.99,4.16,5.43].forEach(function(m,i){var o=AC.createOscillator(),g=AC.createGain();o.type='sine';
-  o.frequency.value=f*m;g.gain.setValueAtTime(.13/(i+1),t);
-  g.gain.exponentialRampToValueAtTime(.0001,t+1.05-i*.13);o.connect(g);g.connect(master);o.start(t);o.stop(t+1.15)});}
+   adds a gyuin pitch sweep; fever is a pikiin fanfare over thunder.
+   2026-12-16 kon: stack more layers, push highs toward the edge of
+   hearing. Ultra-high partials (up to ~17.5kHz) ride at strongly
+   reduced gain (hiRoll) so they shimmer instead of stabbing, and
+   audible-band harmonics always sound alongside so phone speakers
+   still read the pitch as sky-high. */
+function hiRoll(f){return f<=6000?1:Math.max(.06,Math.pow(6000/f,1.7))}
+function partial(freq,gain,dur,type,delay){if(freq>17500||freq<30)return;
+ var t=AC.currentTime+(delay||0),o=AC.createOscillator(),g=AC.createGain();
+ o.type=type||'sine';o.frequency.value=freq;
+ g.gain.setValueAtTime(gain*hiRoll(freq),t);
+ g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+ o.connect(g);g.connect(master);o.start(t);o.stop(t+dur+.05)}
+function noiseHit(dur,fType,f0,f1,gain,q,delay){var t=AC.currentTime+(delay||0);
+ var len=Math.max(.02,dur),buf=AC.createBuffer(1,AC.sampleRate*len,AC.sampleRate),d=buf.getChannelData(0);
+ for(var i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length);
+ var src=AC.createBufferSource();src.buffer=buf;
+ var f=AC.createBiquadFilter();f.type=fType;f.Q.value=q||.8;
+ f.frequency.setValueAtTime(f0,t);
+ if(f1&&f1!==f0)f.frequency.exponentialRampToValueAtTime(f1,t+dur);
+ var g=AC.createGain();g.gain.setValueAtTime(gain,t);
+ g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+ src.connect(f);f.connect(g);g.connect(master);src.start(t)}
+function pikiin(chain){if(!AC)return;
+ var semis=Math.min(30,chain*1.9);var f=1760*Math.pow(2,semis/12);
+ /* 5 metallic partials; at high chain the top lands ~15-17.5kHz */
+ [1,1.5,2.99,4.16,5.43].forEach(function(m,i){
+  partial(f*m,.125/(i+1),1.1-i*.12,'sine')});
+ /* detuned twin for chorus thickness */
+ partial(f*1.003,.065,.9,'sine');
+ /* electric tick riding each hop, brighter as chain grows */
+ noiseHit(.04,'highpass',4600+Math.min(6000,chain*420),4600+Math.min(6000,chain*420),.05,.7);
+ /* ultra-high sparkle once the chain gets serious */
+ if(chain>=7)partial(Math.min(16500,f*3.4),.045,.55,'sine',.015);
+ if(chain>=12)partial(Math.min(17300,f*4.4),.032,.7,'sine',.03);}
 function gyuinSweep(){if(!AC)return;var t=AC.currentTime;
- var o=AC.createOscillator(),g=AC.createGain(),fl=AC.createBiquadFilter();
- o.type='sawtooth';o.frequency.setValueAtTime(880,t);
- o.frequency.exponentialRampToValueAtTime(3520,t+.16);
- fl.type='bandpass';fl.Q.value=2.4;fl.frequency.setValueAtTime(1900,t);
- fl.frequency.exponentialRampToValueAtTime(6200,t+.16);
- g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.0001,t+.3);
- o.connect(fl);fl.connect(g);g.connect(master);o.start(t);o.stop(t+.34);}
+ /* main gyuin + octave twin reaching ~14kHz + air whoosh + sub */
+ [[880,7040,.11,'sawtooth'],[1760,14080,.04,'square'],[1320,10560,.045,'sawtooth']]
+ .forEach(function(s){var o=AC.createOscillator(),g=AC.createGain(),fl=AC.createBiquadFilter();
+  o.type=s[3];o.frequency.setValueAtTime(s[0],t);
+  o.frequency.exponentialRampToValueAtTime(s[1],t+.16);
+  fl.type='bandpass';fl.Q.value=2.4;fl.frequency.setValueAtTime(s[0]*2.1,t);
+  fl.frequency.exponentialRampToValueAtTime(Math.min(16000,s[1]*1.5),t+.16);
+  g.gain.setValueAtTime(s[2],t);g.gain.exponentialRampToValueAtTime(.0001,t+.3);
+  o.connect(fl);fl.connect(g);g.connect(master);o.start(t);o.stop(t+.34)});
+ noiseHit(.2,'bandpass',1600,12000,.05,1.3);
+ partial(440,.07,.3,'triangle');partial(15200,.035,.5,'sine',.1);}
 function bell(chain){pikiin(chain);}
 function thunder(big){if(!AC)return;var t=AC.currentTime;
  /* low don with audible harmonics for phone speakers */
- [1,2,3].forEach(function(m,i){var o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.setValueAtTime(110*m,t);o.frequency.exponentialRampToValueAtTime(42*m,t+.5);g.gain.setValueAtTime((big?.5:.3)/(i+1),t);g.gain.exponentialRampToValueAtTime(.0001,t+(big?.8:.5));o.connect(g);g.connect(master);o.start(t);o.stop(t+.9);});
- var len=big?.7:.4,buf=AC.createBuffer(1,AC.sampleRate*len,AC.sampleRate),d=buf.getChannelData(0);
- for(var i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length);
- var src=AC.createBufferSource();src.buffer=buf;var f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=big?700:1200;var g=AC.createGain();g.gain.value=big?.55:.3;src.connect(f);f.connect(g);g.connect(master);src.start();}
+ [1,2,3,4,5].forEach(function(m,i){var o=AC.createOscillator(),g=AC.createGain();o.type='sine';
+  o.frequency.setValueAtTime(110*m,t);o.frequency.exponentialRampToValueAtTime(42*m,t+.5);
+  g.gain.setValueAtTime((big?.5:.3)/(i+1),t);
+  g.gain.exponentialRampToValueAtTime(.0001,t+(big?.8:.5));
+  o.connect(g);g.connect(master);o.start(t);o.stop(t+.9)});
+ noiseHit(big?.7:.4,'lowpass',big?700:1200,big?700:1200,big?.5:.27,.8);
+ /* crack layer + distant rumble tail */
+ noiseHit(.14,'bandpass',2400,900,big?.22:.13,1);
+ if(big){noiseHit(1.1,'lowpass',320,140,.2,.7,.08);
+  partial(12400,.035,.8,'sine',.05);partial(15600,.025,.95,'sine',.12);}}
 function crackle(){if(!AC)return;var t0=AC.currentTime;
- /* bachi-bachi: three short noise snaps + a falling zap */
- for(var k=0;k<3;k++)(function(k){var t=t0+k*.045;
-  var len=.05,buf=AC.createBuffer(1,AC.sampleRate*len,AC.sampleRate),d=buf.getChannelData(0);
-  for(var i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length);
-  var src=AC.createBufferSource();src.buffer=buf;
-  var f=AC.createBiquadFilter();f.type='highpass';f.frequency.value=2600;
-  var g=AC.createGain();g.gain.setValueAtTime(.34-k*.07,t);g.gain.exponentialRampToValueAtTime(.0001,t+len);
-  src.connect(f);f.connect(g);g.connect(master);src.start(t);})(k);
- var o=AC.createOscillator(),g=AC.createGain();o.type='sawtooth';
- o.frequency.setValueAtTime(2900,t0);o.frequency.exponentialRampToValueAtTime(420,t0+.14);
- g.gain.setValueAtTime(.05,t0);g.gain.exponentialRampToValueAtTime(.0001,t0+.16);
- o.connect(g);g.connect(master);o.start(t0);o.stop(t0+.18);}
+ /* bachi-bachi: five noise snaps climbing brighter + falling zaps */
+ for(var k=0;k<5;k++)(function(k){
+  noiseHit(.05,'highpass',3400+k*900,3400+k*900,.3-k*.045,.7,k*.04)})(k);
+ [[5800,420,.05,'sawtooth'],[11600,840,.022,'square'],[2900,210,.04,'sawtooth']]
+ .forEach(function(s){var o=AC.createOscillator(),g=AC.createGain();o.type=s[3];
+  o.frequency.setValueAtTime(s[0],t0);
+  o.frequency.exponentialRampToValueAtTime(s[1],t0+.14);
+  g.gain.setValueAtTime(s[2]*hiRoll(s[0])*2,t0);
+  g.gain.exponentialRampToValueAtTime(.0001,t0+.16);
+  o.connect(g);g.connect(master);o.start(t0);o.stop(t0+.18)});
+ partial(9800,.04,.3,'sine');partial(14200,.028,.4,'sine',.03);}
 $('muteBtn').textContent=muted?'🔇':'🔊';
 $('muteBtn').addEventListener('click',function(e){e.stopPropagation();muted=!muted;try{localStorage.setItem('thunder-muted',muted?'1':'0')}catch(err){}audio();if(master)master.gain.value=muted?0:.85;$('muteBtn').textContent=muted?'🔇':'🔊';});
 
@@ -277,7 +321,7 @@ function discharge(){
  else if(sameCount>=1&&chain<=2)telop('同じ場所は電流が弱る！雲を動かして',1100);
  if(feverT<=0){
    fever+=(chain*2.4+(perfect&&chain>=4?6:0))*.85/(1+.15*feverCount);
-   if(fever>=100){fever=0;feverT=6.5;feverCount++;flash=1;shake=10;thunder(true);gyuinSweep();for(var fi=0;fi<5;fi++)(function(k){setTimeout(function(){pikiin(8+k*3)},120+k*95)})(fi);telop('⚡サンダーフィーバー！⚡',2000);startRec();}
+   if(fever>=100){fever=0;feverT=6.5;feverCount++;flash=1;shake=10;thunder(true);gyuinSweep();for(var fi=0;fi<7;fi++)(function(k){setTimeout(function(){pikiin(8+k*3);if(k===6)gyuinSweep()},120+k*85)})(fi);telop('⚡サンダーフィーバー！⚡',2000);startRec();}
  }
  updateHud();
 }
