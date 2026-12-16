@@ -430,16 +430,20 @@ function judgePop(text,color){
 
 /* ============ フィーバー ============ */
 var recorder=null,recChunks=[],recBlob=null,recExt="mp4",recStopAt=-1,recording=false;
+/* offscreen 420x740 transfer recording (device-verified pattern) */
+var recCanvas=document.createElement("canvas");recCanvas.width=420;recCanvas.height=740;
+var recCtx=recCanvas.getContext("2d");
+function drawRecFrame(){if(!recCtx)return;try{recCtx.drawImage(cv,0,0,420,740);}catch(e){}}
 function startRecording(){
-  if(recording||!window.MediaRecorder||!cv.captureStream)return;
+  if(recording||!window.MediaRecorder||!recCanvas.captureStream)return;
   try{
-    var stream=cv.captureStream(30);
+    drawRecFrame();
+    var stream=recCanvas.captureStream(30);
     if(recDest){
       var at=recDest.stream.getAudioTracks();
       for(var i=0;i<at.length;i++)stream.addTrack(at[i]);
     }
-    var mimes=["video/mp4;codecs=avc1,mp4a.40.2","video/mp4",
-               "video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm"];
+    var mimes=["video/mp4","video/webm"];
     var mime="";
     for(var j=0;j<mimes.length;j++){
       if(MediaRecorder.isTypeSupported(mimes[j])){mime=mimes[j];break;}
@@ -447,7 +451,7 @@ function startRecording(){
     if(!mime)return;
     recExt=mime.indexOf("mp4")>=0?"mp4":"webm";
     recChunks=[];
-    recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:6000000});
+    recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:2500000,audioBitsPerSecond:128000});
     recorder.ondataavailable=function(e){if(e.data&&e.data.size)recChunks.push(e.data);};
     recorder.onstop=function(){
       recording=false;
@@ -1035,6 +1039,7 @@ function frame(ts){
     });
   }
   draw();
+  if(recording)drawRecFrame();
 }
 requestAnimationFrame(frame);
 
@@ -1124,7 +1129,14 @@ document.getElementById("shareBtn").addEventListener("click",function(){
 document.getElementById("videoShareBtn").addEventListener("click",function(){
   var f=videoFile();
   if(!f)return;
-  navigator.share({files:[f],text:shareText()}).catch(function(){});
+  if(!navigator.share){document.getElementById("videoSaveBtn").click();return;}
+  navigator.share({files:[f],text:shareText()}).catch(function(e){
+    if(e&&e.name==="AbortError")return;
+    navigator.share({files:[f]}).catch(function(e2){
+      if(e2&&e2.name==="AbortError")return;
+      document.getElementById("videoSaveBtn").click();
+    });
+  });
 });
 document.getElementById("videoSaveBtn").addEventListener("click",function(){
   if(!recBlob)return;
