@@ -324,54 +324,111 @@ var COLORS={normal:'#ff8a3d',split:'#3dd6ff',gold:'#ffd34d',big:'#c792ff'};
 
 /* audio */
 var AC=null,master=null,lastBell=0;
-function audio(){if(AC)return;try{AC=new (window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=muted?0:.8;master.connect(AC.destination)}catch(e){}}
+function audio(){if(AC)return;try{AC=new (window.AudioContext||window.webkitAudioContext)();
+ master=AC.createGain();master.gain.value=muted?0:.85;
+ /* compressor after master: many stacked layers, no clipping.
+    Recording taps master itself, so video audio keeps every layer. */
+ var comp=AC.createDynamicsCompressor();comp.threshold.value=-16;comp.knee.value=18;
+ comp.ratio.value=9;comp.attack.value=.002;comp.release.value=.16;
+ master.connect(comp);comp.connect(AC.destination)}catch(e){}}
 /* Sound identity (vs the shared kin-bell of older games):
    gyuin = pitch sweep that rockets up, faster/higher as the chain
    grows (pachinko reach feeling); pikiin = high metallic ping with
-   long tail for gold/big/split; iron don stays as the low layer. */
-function gyuin(chain,strong){if(!AC||muted)return;var t=AC.currentTime;
- var semis=Math.min(30,chain*1.7);var f0=620*Math.pow(2,semis/12);
- var dur=Math.max(.07,.17-chain*.004);
+   long tail for gold/big/split; iron don stays as the low layer.
+   2026-12-16 kon: stack more layers, push highs toward the edge of
+   hearing. Ultra-high partials (up to ~17.5kHz) ride at strongly
+   reduced gain (hiRoll) so they shimmer instead of stabbing, and
+   audible-band harmonics always sound alongside so phone speakers
+   still read the pitch as sky-high. */
+function hiRoll(f){return f<=6000?1:Math.max(.06,Math.pow(6000/f,1.7))}
+function partial(freq,gain,dur,type,delay){if(freq>17500||freq<30)return;
+ var t=AC.currentTime+(delay||0),o=AC.createOscillator(),g=AC.createGain();
+ o.type=type||'sine';o.frequency.value=freq;
+ g.gain.setValueAtTime(gain*hiRoll(freq),t);
+ g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+ o.connect(g);g.connect(master);o.start(t);o.stop(t+dur+.05)}
+function noiseHit(dur,fType,f0,f1,gain,q,delay){var t=AC.currentTime+(delay||0);
+ var len=Math.max(.02,dur),buf=AC.createBuffer(1,AC.sampleRate*len,AC.sampleRate),d=buf.getChannelData(0);
+ for(var i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length);
+ var src=AC.createBufferSource();src.buffer=buf;
+ var f=AC.createBiquadFilter();f.type=fType;f.Q.value=q||.8;
+ f.frequency.setValueAtTime(f0,t);
+ if(f1&&f1!==f0)f.frequency.exponentialRampToValueAtTime(f1,t+dur);
+ var g=AC.createGain();g.gain.setValueAtTime(gain,t);
+ g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+ src.connect(f);f.connect(g);g.connect(master);src.start(t)}
+function sweep(f0,f1,dur,gain,type,delay){var t=AC.currentTime+(delay||0);
  var o=AC.createOscillator(),g=AC.createGain(),fl=AC.createBiquadFilter();
- o.type='sawtooth';o.frequency.setValueAtTime(f0,t);
- o.frequency.exponentialRampToValueAtTime(f0*(strong?3.1:2.3),t+dur);
- fl.type='bandpass';fl.frequency.setValueAtTime(f0*2.2,t);
- fl.frequency.exponentialRampToValueAtTime(f0*5,t+dur);fl.Q.value=2.2;
- g.gain.setValueAtTime(strong?.16:.11,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur+.09);
- o.connect(fl);fl.connect(g);g.connect(master);o.start(t);o.stop(t+dur+.12);
- /* iron clank partials under the sweep */
- [1,2.76].forEach(function(m,i){var o2=AC.createOscillator(),g2=AC.createGain();o2.type='triangle';
-  o2.frequency.value=f0*1.5*m;g2.gain.setValueAtTime(.07/(i+1),t);
-  g2.gain.exponentialRampToValueAtTime(.0001,t+.32);o2.connect(g2);g2.connect(master);o2.start(t);o2.stop(t+.36)});}
-function pikiin(base){if(!AC||muted)return;var t=AC.currentTime;
- [1,2.99,4.16,5.43].forEach(function(m,i){var o=AC.createOscillator(),g=AC.createGain();o.type='sine';
-  o.frequency.value=base*m;g.gain.setValueAtTime(.14/(i+1),t);
-  g.gain.exponentialRampToValueAtTime(.0001,t+1.15-i*.14);o.connect(g);g.connect(master);o.start(t);o.stop(t+1.25)});}
+ o.type=type||'sawtooth';o.frequency.setValueAtTime(f0,t);
+ o.frequency.exponentialRampToValueAtTime(Math.min(17500,f1),t+dur);
+ fl.type='bandpass';fl.Q.value=2.2;fl.frequency.setValueAtTime(Math.min(12000,f0*2.2),t);
+ fl.frequency.exponentialRampToValueAtTime(Math.min(16000,f1*1.6),t+dur);
+ g.gain.setValueAtTime(gain,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur+.09);
+ o.connect(fl);fl.connect(g);g.connect(master);o.start(t);o.stop(t+dur+.12)}
+function gyuin(chain,strong){if(!AC||muted)return;
+ var semis=Math.min(36,chain*1.9);var f0=620*Math.pow(2,semis/12);
+ var dur=Math.max(.06,.17-chain*.004),top=f0*(strong?3.1:2.3);
+ /* layer 1: main gyuin sweep (chain 20+ tops out ~11-15kHz) */
+ sweep(f0,top,dur,strong?.15:.105);
+ /* layer 2: octave-up twin, quieter, for the piercing edge */
+ sweep(f0*2,top*2,dur,.045,'square');
+ /* layer 3: detuned fifth shadowing the sweep */
+ sweep(f0*1.5,top*1.5,dur,.05);
+ /* layer 4: sub body under the sweep */
+ partial(f0*.5,.09,dur+.18,'triangle');
+ /* layer 5: iron clank partials, inharmonic, reaching ~17kHz */
+ [1,2.76,5.4,8.9].forEach(function(m,i){
+  partial(f0*1.5*m,.065/(i+1),.34-i*.05,'triangle')});
+ /* layer 6: air whoosh rising with the sweep */
+ noiseHit(dur+.05,'bandpass',f0*3,Math.min(14000,top*1.8),.05,1.4);
+ /* layer 7: ultra-high sparkle once the chain gets serious */
+ if(chain>=8)partial(Math.min(16800,top*1.45),.05,.5,'sine');
+ if(chain>=14)partial(Math.min(17400,top*1.9),.035,.65,'sine',.02);}
+function pikiin(base){if(!AC||muted)return;
+ /* 6 metallic partials; the top ones land 12-17.5kHz at low gain */
+ [1,2.99,4.16,5.43,7.9,11.3].forEach(function(m,i){
+  partial(base*m,.13/(i+1),1.2-i*.13,'sine')});
+ /* detuned twin of the fundamental for chorus thickness */
+ partial(base*1.003,.07,.95,'sine');
+ /* strike transient: short bright noise tick */
+ noiseHit(.05,'highpass',5200,5200,.06,.7);}
 function bell(chain){if(!AC||muted)return;var now=performance.now();if(now-lastBell<42)return;lastBell=now;
  gyuin(chain,false);}
 function don(big){if(!AC||muted)return;var t=AC.currentTime;
- var o=AC.createOscillator(),g=AC.createGain();o.type='sine';
- o.frequency.setValueAtTime(big?190:150,t);o.frequency.exponentialRampToValueAtTime(52,t+(big?.32:.2));
- g.gain.setValueAtTime(big?.65:.4,t);g.gain.exponentialRampToValueAtTime(.0001,t+(big?.38:.24));
- o.connect(g);g.connect(master);o.start(t);o.stop(t+.42);
- var len=big?.22:.12;var buf=AC.createBuffer(1,AC.sampleRate*len,AC.sampleRate);var d=buf.getChannelData(0);
- for(var i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length);
- var src=AC.createBufferSource();src.buffer=buf;var f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=big?620:900;
- var ng=AC.createGain();ng.gain.value=big?.5:.28;src.connect(f);f.connect(ng);ng.connect(master);src.start();}
-function clank(){if(!AC||muted)return;var t=AC.currentTime;
- [1180,1740,2630].forEach(function(fr,i){var o=AC.createOscillator(),g=AC.createGain();o.type='triangle';o.frequency.value=fr;
-  g.gain.setValueAtTime(.12/(i+1),t);g.gain.exponentialRampToValueAtTime(.0001,t+.28);o.connect(g);g.connect(master);o.start(t);o.stop(t+.3)});
+ /* low don with audible harmonics so phone speakers feel it */
+ [1,2,3].forEach(function(m,i){var o=AC.createOscillator(),g=AC.createGain();o.type='sine';
+  o.frequency.setValueAtTime((big?190:150)*m,t);
+  o.frequency.exponentialRampToValueAtTime(52*m,t+(big?.32:.2));
+  g.gain.setValueAtTime((big?.6:.38)/(i+1),t);
+  g.gain.exponentialRampToValueAtTime(.0001,t+(big?.38:.24));
+  o.connect(g);g.connect(master);o.start(t);o.stop(t+.42)});
+ noiseHit(big?.22:.12,'lowpass',big?620:900,big?620:900,big?.45:.25,.8);
+ /* iron click transient on top */
+ noiseHit(.04,'highpass',3400,3400,big?.1:.06,.7);
+ partial(big?5200:4200,.04,.18,'triangle');}
+function clank(){if(!AC||muted)return;
+ [1180,1740,2630,4210,6800,10400,14800].forEach(function(fr,i){
+  partial(fr,.11/(i+1),.3-i*.025,'triangle')});
+ noiseHit(.06,'bandpass',3800,7600,.07,1.2);
  don(false);}
-function launchSnd(){if(!AC||muted)return;var t=AC.currentTime;
- var o=AC.createOscillator(),g=AC.createGain();o.type='sawtooth';
- o.frequency.setValueAtTime(240,t);o.frequency.exponentialRampToValueAtTime(1150,t+.22);
- g.gain.setValueAtTime(.045,t);g.gain.exponentialRampToValueAtTime(.0001,t+.26);
- o.connect(g);g.connect(master);o.start(t);o.stop(t+.3);don(true);}
+function launchSnd(){if(!AC||muted)return;
+ sweep(240,2400,.24,.05);
+ sweep(480,4800,.24,.025,'square');
+ noiseHit(.26,'bandpass',700,5200,.045,1.1);
+ partial(6600,.03,.3,'sine',.18);
+ don(true);}
+function reachSnd(chain){if(!AC||muted)return;
+ /* pachinko reach: rising noise + gyuin + pikiin stack */
+ noiseHit(.5,'bandpass',900,11000,.06,1.6);
+ gyuin(chain+6,true);pikiin(2400+chain*70);
+ partial(13200,.04,.7,'sine',.06);partial(15800,.028,.85,'sine',.12);}
 function feverSnd(){if(!AC||muted)return;don(true);
- for(var i=0;i<6;i++)(function(k){setTimeout(function(){gyuin(10+k*3,true)},k*85)})(i);
- setTimeout(function(){pikiin(3520);pikiin(4400);don(true)},520);}
+ noiseHit(.9,'bandpass',600,13000,.07,1.5);
+ for(var i=0;i<8;i++)(function(k){setTimeout(function(){gyuin(10+k*3,true)},k*80)})(i);
+ setTimeout(function(){pikiin(3520);pikiin(4400);pikiin(5280);don(true)},520);
+ setTimeout(function(){pikiin(6600);partial(15800,.04,1,'sine');partial(17100,.03,1.1,'sine',.05);don(true)},760);}
 function setMute(m){muted=m;try{localStorage.setItem('ballpunisher-muted',m?'1':'0')}catch(e){}
- $('muteBtn').textContent=m?'🔇':'🔊';if(master)master.gain.value=m?0:.8;}
+ $('muteBtn').textContent=m?'🔇':'🔊';if(master)master.gain.value=m?0:.85;}
 $('muteBtn').addEventListener('click',function(){audio();setMute(!muted)});
 setMute(muted);
 
@@ -391,7 +448,7 @@ function handleEvents(){
  for(var i=0;i<game.events.length;i++){var e=game.events[i];
   if(e.type==='hit'){bell(e.chain);don(e.kind==='big'||e.kind==='gold');
    if(e.kind==='gold')pikiin(3300);else if(e.kind==='big'&&e.hp<=1)pikiin(2620);
-   if(e.chain===8||e.chain===14||e.chain===20){gyuin(e.chain+6,true);pikiin(2400+e.chain*60)} /* reach! */
+   if(e.chain===8||e.chain===14||e.chain===20){reachSnd(e.chain)} /* reach! */
    burst(e.x,e.y,COLORS[e.kind]||'#fff',e.kind==='big'?34:20,300);
    floaters.push({x:e.x,y:e.y-18,txt:'+'+fmt(e.pts),life:.9,color:COLORS[e.kind]||'#fff'});
    shake=Math.min(9,shake+(e.kind==='big'?4:1.6));
