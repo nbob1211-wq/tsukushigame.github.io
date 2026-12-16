@@ -68,7 +68,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
       <div class="card">
         <h1>🏗️ ビル解体クレーン</h1>
         <p>指でぐるぐる、鉄球をぶんぶん振り回せ</p>
-        <p>勢いよくぶつけると崩落連鎖、上手いと鉄球がメテオ化！</p>
+        <p>勢いよくぶつけると崩落連鎖、メテオ化したら上下の階も巻き込む！</p>
         <p>勢い不足は弾かれる。振りすぎは制御不能</p>
         <p class="small">最高称号は400,000点『天下無双の解体バカ』</p>
         <p class="small" id="startBest"></p>
@@ -109,8 +109,8 @@ var HP={normal:240,weak:90,steel:520,tono:160};
 var TITLES=[[0,'更地のまま'],[30000,'駐車場'],[80000,'コンビニ'],[150000,'ファミレス'],[250000,'タワマン'],[400000,'天下無双の解体バカ']];
 var state='ready',score=0,timeLeft=60,chain=0,maxChain=0,lastDestroy=-9,nowT=0;
 var fever=0,feverT=0,tier=1,demolished=0,shake=0,hitstop=0;
-var meteor=0,meteorOn=false,flash=0; /* メテオ演出のみ: 判定・得点には影響しない */
-var floors=[],parts=[],floaters=[],items=[],collapseQ=[],spawnT=0;
+var meteor=0,meteorOn=false,flash=0; /* メテオ: 衝突で上下2階まで巻き込む大ダメージ、衝突で消費 */
+var floors=[],parts=[],floaters=[],items=[],collapseQ=[],spawnT=0,rings=[];
 var ball={theta:-0.35,omega:0,L:360,mode:'hang',r:30,skin:'iron'};
 var drag=null,grabCd=0,lastBucket=null,sameBucket=0,trail=[];
 var gustT=8,gustDir=0,gustLeft=0;
@@ -247,7 +247,7 @@ function genBuilding(){
 }
 function reset(){
  score=0;timeLeft=60;chain=0;maxChain=0;lastDestroy=-9;fever=0;feverT=0;tier=1;demolished=0;
- shake=0;hitstop=0;meteor=0;meteorOn=false;flash=0;parts=[];floaters=[];items=[];collapseQ=[];spawnT=0;
+ shake=0;hitstop=0;meteor=0;meteorOn=false;flash=0;parts=[];floaters=[];items=[];collapseQ=[];spawnT=0;rings=[];
  ball={theta:-0.35,omega:0,L:360,mode:'hang',r:30,skin:'iron'};
  drag=null;grabCd=0;lastBucket=null;sameBucket=0;gustT=8;gustLeft=0;trail=[];
  helmet={y:0,vy:0,flying:false};
@@ -274,11 +274,13 @@ function spawnFlame(x,y,vx,vy,r,life){
   r:r,rot:0,vr:0});
  if(parts.length>700)parts.splice(0,parts.length-700);}
 function meteorExplosion(x,y){
- for(var i=0;i<42;i++){var a=Math.random()*6.283,sp=60+Math.random()*400;
-  spawnFlame(x+(Math.random()-.5)*16,y+(Math.random()-.5)*16,
-   Math.cos(a)*sp-60,Math.sin(a)*sp-90,9+Math.random()*17,.35+Math.random()*.5);}
- debris(x,y,22,['#ffe93f','#ffb020','#fff7ed'],420);
- flash=Math.max(flash,.7);shake=12;}
+ for(var i=0;i<90;i++){var a=Math.random()*6.283,sp=60+Math.random()*520;
+  spawnFlame(x+(Math.random()-.5)*20,y+(Math.random()-.5)*20,
+   Math.cos(a)*sp-60,Math.sin(a)*sp-90,11+Math.random()*22,.4+Math.random()*.6);}
+ debris(x,y,40,['#ffe93f','#ffb020','#fff7ed'],520);
+ rings.push({x:x,y:y,r:12,life:.45,max:.45});
+ rings.push({x:x,y:y,r:4,life:.6,max:.6});
+ flash=1;shake=16;}
 function addScore(pts,x,y,color){
  if(state!=='playing')return;
  score+=pts;floaters.push({x:x,y:y,txt:'+'+fmt(pts),life:1,color:color||'#ffd34d'});
@@ -291,10 +293,10 @@ function destroyFloor(idx){
  for(var i=idx;i<floors.length;i++)floors[i].yOff-=FH;
  var y=floorY(idx);
  if(state==='playing'){
-  chain=(nowT-lastDestroy<1.4)?chain+1:1;lastDestroy=nowT;maxChain=Math.max(maxChain,chain);
-  var mult=Math.min(3,1+.4*(chain-1));
-  var pts=700*mult+(f.type==='tono'?1500:0);
-  if(feverT>0)pts*=2;
+  chain=(nowT-lastDestroy<1.7)?chain+1:1;lastDestroy=nowT;maxChain=Math.max(maxChain,chain);
+  /* スペース版とスコアスケール統一: 連鎖mult上限なし、フィーバー2倍 */
+  var mult=(1+.3*(chain-1))*(feverT>0?2:1);
+  var pts=(700+(f.type==='tono'?1500:0))*mult;
   addScore(pts,BX+BW/2,y-10,f.type==='tono'?'#ffd34d':'#ffffff');
   bell(chain);
   if(chain>=3){telop(chain+'連鎖崩落！ヨシ！',1400);yoshi();}
@@ -313,7 +315,7 @@ function destroyFloor(idx){
  if(above)collapseQ.push({t:nowT+.28,floor:above,dmg:above.max*(f.type==='weak'?.75:.42)});
  if(below)collapseQ.push({t:nowT+.18,floor:below,dmg:below.max*.20});
  if(floors.length===0&&state==='playing'){
-  demolished++;var bonus=4000*tier*(feverT>0?2:1);
+  demolished++;var bonus=4000*demolished*(1+.3*Math.max(0,chain-1))*(feverT>0?2:1);
   addScore(bonus,BX+BW/2,GROUND-160,'#7CFC9A');
   telop('更地になった！ボーナス'+fmt(bonus),2000);dododo(1);
   tier++;spawnT=1.1;
@@ -337,19 +339,26 @@ function impact(v,by){
   telop('同じ階ばっかり！補強工事が入った！',1700);}
  if(v<VTHR){clang();telop('ガキン！勢い不足',1100);
   debris(BX,by,10,['#ffd34d','#ffffff'],180);ball.omega=-ball.omega*.55;grabCd=1.0;return;}
- var dmg=(Math.min(v,980)-VTHR)*KD*(feverT>0?2.2:1);
- don(Math.min(1,(v-VTHR)/420));
+ /* メテオ衝突: 主ダメージ900で鉄骨(520)も一撃、上下1階に75%・上下2階に50%を巻き込む。
+    衝突でメテオを消費し、再点火には振り回し続けて速度1500が必要(退化対策)。 */
+ var meteorHit=meteorOn&&v>=900;
+ if(meteorHit)meteorOn=false;
+ var dmg=meteorHit?900:(Math.min(v,980)-VTHR)*KD*(feverT>0?2.2:1);
+ don(meteorHit?1:Math.min(1,(v-VTHR)/420));
  hitstop=.05;shake=Math.min(12,shake+4+(v-VTHR)/60);
- /* メテオ衝突は演出のみ: dmg・得点は通常ヒットと同じ */
- if(meteorOn&&v>=900){meteorBoom();dododo(1.1);meteorExplosion(BX+10,by);
-  hitstop=.09;telop('メテオォン！',1300);}
- var range=FH*(feverT>0?1.6:.95),hits=[];
+ if(meteorHit){meteorBoom();dododo(1.3);meteorExplosion(BX+10,by);
+  hitstop=.13;telop('メテオォン！上下も巻き込んだ！',1500);}
+ var range=FH*(meteorHit?2.6:(feverT>0?1.6:.95)),hits=[];
  floors.forEach(function(f,i){if(Math.abs(floorY(i)-by)<range)hits.push(i)});
  if(!hits.length){ball.omega=-ball.omega*.4;grabCd=1.0;return;}
  var primary=hits[0];hits.forEach(function(i){if(Math.abs(floorY(i)-by)<Math.abs(floorY(primary)-by))primary=i});
  var primaryFloor=floors[primary],willDestroy=primaryFloor.hp<=dmg;
  /* apply secondary first so indices stay valid, primary last via object refs */
- var jobs=hits.map(function(i){return{f:floors[i],d:i===primary?dmg:dmg*.45}});
+ var jobs=hits.map(function(i){
+  if(i===primary)return{f:floors[i],d:dmg};
+  var dist=Math.abs(i-primary);
+  var ratio=meteorHit?(dist===1?.75:(dist===2?.5:.35)):.45;
+  return{f:floors[i],d:dmg*ratio};});
  jobs.sort(function(a,b){return a.d-b.d});
  jobs.forEach(function(j){damageFloor(j.f,j.d)});
  ball.omega=-ball.omega*(willDestroy?.16:.38);
@@ -411,7 +420,7 @@ function update(dt){
   ball.theta=Math.sin(nowT*1.1)*.045;whooshSet(0);
  }
  /* メテオ化: 速度1500で点火、1200未満で消火(ヒステリシス)。
-    振りすぎ(omega4.8超)の制御不能はそのまま残る。演出のみ。 */
+    振りすぎ(omega4.8超)の制御不能はそのまま残る。衝突で消費し再点火が必要。 */
  var swingSpd=(state==='playing'&&ball.mode==='free')?Math.abs(ball.omega)*ball.L:0;
  if(!meteorOn&&swingSpd>=1500){meteorOn=true;meteorIgnite();
   var mp=ballPos();floaters.push({x:mp.x,y:mp.y-ball.r-26,txt:'メテオ化！',life:1.1,color:'#ffb020'});}
@@ -439,7 +448,8 @@ function update(dt){
   else f.vy=0;
   f.flash=Math.max(0,f.flash-dt*5);
  });
- if(chain>0&&nowT-lastDestroy>1.4){chain=0;if(state==='playing')updateHud();}
+ if(chain>0&&nowT-lastDestroy>1.7){chain=0;if(state==='playing')updateHud();}
+ rings=rings.filter(function(rg){rg.life-=dt;rg.r+=520*dt;return rg.life>0});
  parts=parts.filter(function(p){p.life-=dt;p.vy+=(p.flame?-300:900)*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.rot+=p.vr*dt;
   if(!p.flame&&p.y>GROUND-2){p.y=GROUND-2;p.vy*=-.3;p.vx*=.7}return p.life>0});
  floaters=floaters.filter(function(f){f.life-=dt;f.y-=38*dt;return f.life>0});
@@ -607,6 +617,13 @@ function draw(now){
   ctx.save();ctx.translate(pt.x,pt.y);ctx.rotate(pt.rot);
   ctx.globalAlpha=Math.max(0,pt.life/pt.max);ctx.fillStyle=pt.color;
   ctx.fillRect(-pt.r,-pt.r*.7,pt.r*2,pt.r*1.4);ctx.restore();});
+ rings.forEach(function(rg){var a=Math.max(0,rg.life/rg.max);
+  ctx.globalCompositeOperation='lighter';
+  ctx.strokeStyle='rgba(255,160,40,'+(a*.85)+')';ctx.lineWidth=2+7*a;
+  ctx.beginPath();ctx.arc(rg.x,rg.y,rg.r,0,6.283);ctx.stroke();
+  ctx.strokeStyle='rgba(255,240,180,'+(a*.6)+')';ctx.lineWidth=1+3*a;
+  ctx.beginPath();ctx.arc(rg.x,rg.y,rg.r*.72,0,6.283);ctx.stroke();
+  ctx.globalCompositeOperation='source-over';});
  if(flash>0){ctx.fillStyle='rgba(255,220,90,'+(flash*.55)+')';ctx.fillRect(-14,-14,LW+28,LH+28);}
  ctx.globalAlpha=1;
  items.forEach(function(it){ctx.save();ctx.translate(it.x,it.y);ctx.rotate(it.rot);
@@ -697,7 +714,7 @@ requestAnimationFrame(frame);
 </script>
 <section class="seo-desc">
 <h2>ビル解体クレーン</h2>
-<p>クレーンに吊るした鉄球を指でぶんぶん振り回してビルを崩す60秒ミニゲームです。指を大きく回すほど鉄球の勢いが増し、指の位置でワイヤーの長さと狙う階が変わります。ただし勢いが足りないとガキンと弾かれ、振りすぎると制御が効かなくなります。脆いガラス階を壊すと上の階が落下して崩落連鎖が始まり、金属ベルの音程がキュインと駆け上がります。鉄骨階は頑丈で、同じ階ばかり狙うと補強工事が入って硬くなります。上手く大きく振り回すと鉄球が炎をまとってメテオ化し、衝突で大爆発します。連鎖でフィーバーゲージが満タンになると巨大鉄球フィーバーが発生し、得点も2倍。ビルを更地にすると次のビルが建ち、跡地の称号は駐車場からコンビニ、タワマン、そして天下無双の解体バカまで6段階。フィーバーの瞬間は自動で動画録画され、結果画面からシェアできます。</p>
+<p>クレーンに吊るした鉄球を指でぶんぶん振り回してビルを崩す60秒ミニゲームです。指を大きく回すほど鉄球の勢いが増し、指の位置でワイヤーの長さと狙う階が変わります。ただし勢いが足りないとガキンと弾かれ、振りすぎると制御が効かなくなります。脆いガラス階を壊すと上の階が落下して崩落連鎖が始まり、金属ベルの音程がキュインと駆け上がります。鉄骨階は頑丈で、同じ階ばかり狙うと補強工事が入って硬くなります。上手く大きく振り回すと鉄球が炎をまとってメテオ化し、衝突で上下の階も巻き込んで大爆発します。鉄骨階もメテオなら一撃です。連鎖でフィーバーゲージが満タンになると巨大鉄球フィーバーが発生し、得点も2倍。ビルを更地にすると次のビルが建ち、跡地の称号は駐車場からコンビニ、タワマン、そして天下無双の解体バカまで6段階。フィーバーの瞬間は自動で動画録画され、結果画面からシェアできます。</p>
 </section>
 <script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "5cd1abeb64fa4990a39903d5bd7a2610"}'></script>
 </body>
