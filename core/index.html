@@ -392,20 +392,25 @@ setTimeout(function(){kin(26,true);},240);
 
 /* ---------------- video recording ---------------- */
 var recorder=null,recChunks=[],recBlob=null,recMime='';
+/* offscreen 420x740 transfer recording (device-verified pattern) */
+var recCanvas=document.createElement('canvas');recCanvas.width=420;recCanvas.height=740;
+var recCtx=recCanvas.getContext('2d');
+function drawRecFrame(){if(!recCtx)return;try{recCtx.drawImage(cv,0,0,420,740);}catch(e){}}
 function startRec(){
 recBlob=null;recChunks=[];
-if(!window.MediaRecorder||!cv.captureStream)return;
+if(!window.MediaRecorder||!recCanvas.captureStream)return;
 try{
-var stream=cv.captureStream(30);
+drawRecFrame();
+var stream=recCanvas.captureStream(30);
 if(recDest&&recDest.stream){
 recDest.stream.getAudioTracks().forEach(function(tr){stream.addTrack(tr);});
 }
-var mimes=['video/mp4','video/webm;codecs=vp9,opus','video/webm'];
+var mimes=['video/mp4','video/webm'];
 recMime='';
 for(var i=0;i<mimes.length;i++){
 if(MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(mimes[i])){recMime=mimes[i];break;}
 }
-recorder=new MediaRecorder(stream,recMime?{mimeType:recMime,videoBitsPerSecond:6000000}:undefined);
+recorder=new MediaRecorder(stream,recMime?{mimeType:recMime,videoBitsPerSecond:2500000,audioBitsPerSecond:128000}:undefined);
 recorder.ondataavailable=function(e){if(e.data&&e.data.size)recChunks.push(e.data);};
 recorder.onstop=function(){
 if(recChunks.length)recBlob=new Blob(recChunks,{type:recMime||'video/webm'});
@@ -426,7 +431,16 @@ var file=null;
 try{file=new File([recBlob],'core-dig.'+ext,{type:recBlob.type});}catch(e){}
 var text='惑星の核心を突いた！ '+score.toLocaleString()+'点 #核心を突け #つくしゲーム\nhttps://tsukushigame.com/core/?score='+score;
 if(file&&navigator.canShare&&navigator.canShare({files:[file]})&&navigator.share){
-navigator.share({files:[file],text:text}).catch(function(){});
+navigator.share({files:[file],text:text}).catch(function(e){
+if(e&&e.name==='AbortError')return;
+navigator.share({files:[file]}).catch(function(e2){
+if(e2&&e2.name==='AbortError')return;
+var a=document.createElement('a');
+a.href=URL.createObjectURL(recBlob);a.download='core-dig.'+ext;
+document.body.appendChild(a);a.click();a.remove();
+setTimeout(function(){URL.revokeObjectURL(a.href);},4000);
+});
+});
 }else{
 var a=document.createElement('a');
 a.href=URL.createObjectURL(recBlob);a.download='core-dig.'+ext;
@@ -1669,6 +1683,7 @@ return p.t<p.life&&p.y<H+30;
 });
 pops=pops.filter(function(p){p.t+=dt;p.y+=p.vy*dt;p.vy*=.92;return p.t<p.life;});
 draw();
+if(recorder&&recorder.state==='recording')drawRecFrame();
 }
 reset();
 requestAnimationFrame(loop);
