@@ -172,6 +172,12 @@
     background: linear-gradient(180deg, #ffe08a, #f59e0b);
     box-shadow: 0 4px 0 #92400e, 0 10px 24px rgba(245,158,11,.45);
   }
+  #videoNote { margin-top: 8px; font-size: 12px; font-weight: 700; color: #9db1d8; min-height: 16px; }
+  #recBadge {
+    position: absolute; left: 12px; top: 12px; z-index: 6; pointer-events: none; display: none;
+    background: rgba(120,10,20,.82); color: #fff; font-size: 12px; font-weight: 900;
+    padding: 3px 9px; border-radius: 99px; letter-spacing: .08em;
+  }
   #shareNote { margin-top: 14px; font-size: 12px; font-weight: 700; color: #9db1d8; }
   #resultNext { margin-top: 6px; font-size: 13px; font-weight: 900; color: #a5f3fc; text-shadow: 0 2px 8px rgba(0,0,0,.7); }
   #resultBest { margin-top: 4px; font-size: 12px; font-weight: 800; color: #c9d7f5; }
@@ -260,6 +266,7 @@ body{position:static;display:block;min-height:0;overflow-y:auto;touch-action:aut
 
   <main id="stage">
     <canvas id="game"></canvas>
+    <div id="recBadge">●REC</div>
     <div id="combo"></div>
     <div id="banner"><div id="bannerMain"></div><div id="bannerSub"></div></div>
     <div id="telop"><div id="telopLabel">実況</div><div id="telopText"></div></div>
@@ -293,6 +300,7 @@ body{position:static;display:block;min-height:0;overflow-y:auto;touch-action:aut
         <button class="subBtn" id="shareBtn" type="button">Xでシェア</button>
         <button class="subBtn" id="retryBtn" type="button">もう一戦</button>
       </div>
+      <div id="videoNote"></div>
       <div id="shareNote">好きなだけシェアしてね</div>
       <div class="portal-link"><a href="https://tsukushigame.com/">ほかのゲームも遊ぶ</a></div>
     </section>
@@ -375,7 +383,7 @@ body{position:static;display:block;min-height:0;overflow-y:auto;touch-action:aut
   function rand(a, b) { return a + Math.random() * (b - a); }
 
   /* ---------------- audio ---------------- */
-  var AC = null, master = null, streamDest = null, noiseBuf = null, lastThudAt = 0, lastDodoAt = 0, lastKinAt = 0;
+  var AC = null, master = null, masterComp = null, noiseBuf = null, lastThudAt = 0, lastDodoAt = 0, lastKinAt = 0;
   function ensureAudio() {
     if (AC) { if (AC.state === 'suspended') AC.resume(); return; }
     var Ctor = window.AudioContext || window.webkitAudioContext;
@@ -392,7 +400,7 @@ body{position:static;display:block;min-height:0;overflow-y:auto;touch-action:aut
     comp.threshold.value = -12; comp.knee.value = 16; comp.ratio.value = 6;
     comp.attack.value = 0.003; comp.release.value = 0.22;
     master.connect(hp); hp.connect(lift); lift.connect(comp); comp.connect(AC.destination);
-    try { streamDest = AC.createMediaStreamDestination(); comp.connect(streamDest); } catch (e) { streamDest = null; }
+    masterComp = comp;
     noiseBuf = AC.createBuffer(1, AC.sampleRate * 1.2, AC.sampleRate);
     var d = noiseBuf.getChannelData(0);
     for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -1701,52 +1709,146 @@ body{position:static;display:block;min-height:0;overflow-y:auto;touch-action:aut
   }
 
   /* ---------------- recording (video share) ---------------- */
-  var recorder = null, recChunks = [], recFile = null, recId = 0;
-  /* offscreen 420x740 transfer recording (device-verified pattern, same as kaitai/glass/domino) */
+  /* recording core unified with kaitai (device-verified pattern):
+     offscreen 420x740 transfer, mime candidates mp4/webm with a
+     no-mimeType fallback, opts = videoBitsPerSecond only, local
+     chunks, fresh audio destination per recording, attempt ladder
+     (mime+audio) -> (no mime+audio) -> (mime, video only) ->
+     (no mime, video only), blob.size > 0, File type = full
+     recorder.mimeType, button shown by canShare({files}) alone,
+     recGen guards stale onstop, recDiag shown on the result screen. */
+  var recorder = null, recFile = null, recGen = 0, recDiag = '', recHappened = false;
   var recCanvas = document.createElement('canvas');
   recCanvas.width = 420; recCanvas.height = 740;
-  var recCtx = recCanvas.getContext('2d');
-  function drawRecFrame() {
-    if (!recCtx) return;
-    try { recCtx.drawImage(canvas, 0, 0, 420, 740); } catch (e) {}
+  var recCtx = null;
+  try { recCtx = recCanvas.getContext('2d'); } catch (e) {}
+  function recSupported() {
+    return typeof MediaRecorder !== 'undefined' && !!recCtx &&
+      typeof recCanvas.captureStream === 'function';
   }
   function pickMime() {
-    if (typeof MediaRecorder === 'undefined') return null;
     var cands = ['video/mp4', 'video/webm'];
     for (var i = 0; i < cands.length; i++) {
       try { if (MediaRecorder.isTypeSupported(cands[i])) return cands[i]; } catch (e) {}
     }
-    return null;
+    return '';
+  }
+  function drawRecFrame() {
+    if (!recCtx) return;
+    try { recCtx.drawImage(canvas, 0, 0, 420, 740); } catch (e) {}
+  }
+  function setRecBadge(on) {
+    var b = $('recBadge');
+    if (b) b.style.display = on ? 'block' : 'none';
+  }
+  function discardRecording() {
+    recGen++;
+    recFile = null; recDiag = ''; recHappened = false;
+    if (recorder) {
+      var old = recorder;
+      recorder = null;
+      old.onstop = function () {};
+      old.ondataavailable = function () {};
+      old.onerror = function () {};
+      if (old._recCleanup) old._recCleanup();
+      if (old.state !== 'inactive') { try { old.stop(); } catch (e) {} }
+    }
+    setRecBadge(false);
+    updateVideoButton();
   }
   function startRecording() {
-    recFile = null;
-    $('videoBtn').style.display = 'none';
+    recHappened = true;
+    if (!recSupported()) { recDiag = 'このブラウザは録画非対応'; updateVideoButton(); return; }
+    /* previous clip tail still rolling: discard it, record this one */
+    if (recorder) {
+      var old = recorder;
+      recorder = null;
+      old.onstop = function () {};
+      old.ondataavailable = function () {};
+      old.onerror = function () {};
+      if (old._recCleanup) old._recCleanup();
+      if (old.state !== 'inactive') { try { old.stop(); } catch (e) {} }
+    }
+    var gen = ++recGen;
     var mime = pickMime();
-    if (!mime || !recCanvas.captureStream) return;
-    try {
-      drawRecFrame();
-      var stream = recCanvas.captureStream(30);
-      if (streamDest) streamDest.stream.getAudioTracks().forEach(function (tr) { stream.addTrack(tr); });
-      recChunks = [];
-      var myId = ++recId;
-      recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 2500000, audioBitsPerSecond: 128000 });
-      recorder.ondataavailable = function (e) { if (e.data && e.data.size) recChunks.push(e.data); };
-      recorder.onstop = function () {
-        if (myId !== recId) return;
-        var type = (recorder.mimeType || mime).split(';')[0];
-        var ext = type === 'video/mp4' ? 'mp4' : 'webm';
-        var blob = new Blob(recChunks, { type: type });
-        recFile = new File([blob], 'castle-catapult.' + ext, { type: type });
-        updateVideoButton();
-      };
-      recorder.start(250);
-    } catch (e) { recorder = null; }
+    /* attempt ladder: (mime+audio) -> (no mime+audio) -> (mime, video only)
+       -> (no mime, video only). First that constructs and starts wins. */
+    var attempts = [
+      { mime: mime, audio: true },
+      { mime: '', audio: true },
+      { mime: mime, audio: false },
+      { mime: '', audio: false }
+    ];
+    for (var a = 0; a < attempts.length; a++) {
+      var att = attempts[a];
+      if (a > 0 && att.mime === attempts[a - 1].mime && att.audio === attempts[a - 1].audio) continue;
+      var audioDest = null, stream = null;
+      try {
+        drawRecFrame(true);
+        stream = recCanvas.captureStream(30);
+        if (att.audio && AC && masterComp) {
+          if (AC.state === 'suspended') AC.resume();
+          audioDest = AC.createMediaStreamDestination();
+          masterComp.connect(audioDest);
+          var tracks = audioDest.stream.getAudioTracks();
+          for (var i = 0; i < tracks.length; i++) stream.addTrack(tracks[i]);
+        }
+        var opts = { videoBitsPerSecond: 2500000 };
+        if (att.mime) opts.mimeType = att.mime;
+        var rec = new MediaRecorder(stream, opts);
+        var chunks = [];
+        var outMime = rec.mimeType || att.mime || 'video/webm';
+        (function (rec, chunks, outMime, stream, audioDest, gen) {
+          function cleanup() {
+            if (audioDest && masterComp) { try { masterComp.disconnect(audioDest); } catch (e) {} }
+            try { stream.getTracks().forEach(function (tr) { tr.stop(); }); } catch (e) {}
+          }
+          rec._recCleanup = cleanup;
+          rec.ondataavailable = function (e) { if (e.data && e.data.size > 0) chunks.push(e.data); };
+          rec.onstop = function () {
+            cleanup();
+            if (gen !== recGen) return;
+            if (recorder === rec) recorder = null;
+            setRecBadge(false);
+            try {
+              if (chunks.length > 0) {
+                var blob = new Blob(chunks, { type: outMime });
+                if (blob.size > 0) {
+                  var ext = outMime.indexOf('mp4') >= 0 ? 'mp4' : 'webm';
+                  recFile = new File([blob], 'castle-catapult.' + ext, { type: outMime });
+                  recDiag = '';
+                } else recDiag = '録画データが空だった';
+              } else recDiag = '録画データが空だった';
+            } catch (e) { recDiag = '動画ファイル化に失敗'; }
+            updateVideoButton();
+          };
+          rec.onerror = function () {
+            cleanup();
+            if (gen !== recGen) return;
+            if (recorder === rec) recorder = null;
+            setRecBadge(false);
+            if (!recFile) recDiag = '録画エラー';
+            updateVideoButton();
+          };
+        })(rec, chunks, outMime, stream, audioDest, gen);
+        recorder = rec;
+        rec.start(250);
+        setRecBadge(true);
+        return;
+      } catch (e) {
+        if (audioDest && masterComp) { try { masterComp.disconnect(audioDest); } catch (e2) {} }
+        if (stream) { try { stream.getTracks().forEach(function (tr) { tr.stop(); }); } catch (e3) {} }
+        recorder = null;
+        recDiag = '録画開始に失敗';
+      }
+    }
+    setRecBadge(false);
+    updateVideoButton();
   }
   function stopRecording() {
     if (recorder && recorder.state !== 'inactive') {
-      try { recorder.stop(); } catch (e) {}
-    }
-    recorder = null;
+      try { recorder.stop(); } catch (e) { setRecBadge(false); }
+    } else setRecBadge(false);
   }
   function updateVideoButton() {
     var btn = $('videoBtn');
@@ -1755,6 +1857,16 @@ body{position:static;display:block;min-height:0;overflow-y:auto;touch-action:aut
       try { ok = navigator.canShare({ files: [recFile] }); } catch (e) { ok = false; }
     }
     btn.style.display = ok ? 'inline-block' : 'none';
+    var note = document.getElementById('videoNote');
+    if (note) {
+      if (ok) note.textContent = '';
+      else if (recFile) note.textContent = '動画は録れたけど、この端末ではシェアできないみたい';
+      else if (state === 'result') {
+        note.textContent = recHappened
+          ? ('動画なし' + (recDiag ? '（' + recDiag + '）' : (recorder ? '（動画を準備中…）' : '')))
+          : 'プレイで動画が自動録画されるよ';
+      } else note.textContent = '';
+    }
   }
 
   /* ---------------- game flow ---------------- */
@@ -1776,6 +1888,7 @@ body{position:static;display:block;min-height:0;overflow-y:auto;touch-action:aut
     hintEl.style.display = 'block';
     updateHUD(); updateDestroy();
     showBanner('第1城 ' + castleName, castleSub);
+    discardRecording();
     startRecording();
   }
   var TITLES = [
@@ -1829,7 +1942,7 @@ body{position:static;display:block;min-height:0;overflow-y:auto;touch-action:aut
   $('shareBtn').addEventListener('click', function () {
     var text = '城攻め投石で ' + score.toLocaleString('ja-JP') + '点！「' + titleFor(score) + '」になりました\n' +
       '最大' + maxChain + '連鎖・' + castlesDown + '城陥落・殿様' + lordLaunched + '回吹っ飛び・ニワトリ' + chickensFired + '羽\n' +
-      '#城攻め投石 #つくしゲーム\n' +
+      '#城攻め投石 #つくしゲーム #個人開発 #ゲーム開発\n' +
       'https://tsukushigame.com/castle/?score=' + score + '\nhttps://x.com/tsukushi_game_/status/2132461944691196408';
     if (navigator.share) {
       navigator.share({ text: text }).catch(function () {});
@@ -1848,7 +1961,7 @@ body{position:static;display:block;min-height:0;overflow-y:auto;touch-action:aut
   }
   $('videoBtn').addEventListener('click', function () {
     if (!recFile) return;
-    var text = '城攻め投石で ' + score.toLocaleString('ja-JP') + '点！ #城攻め投石 #つくしゲーム\nhttps://tsukushigame.com/castle/?score=' + score + '\nhttps://x.com/tsukushi_game_/status/2132461944691196408';
+    var text = '城攻め投石で ' + score.toLocaleString('ja-JP') + '点！ #城攻め投石 #つくしゲーム #個人開発 #ゲーム開発\nhttps://tsukushigame.com/castle/?score=' + score + '\nhttps://x.com/tsukushi_game_/status/2132461944691196408';
     if (!navigator.share) { downloadRec(); return; }
     navigator.share({ files: [recFile], text: text }).catch(function (e) {
       if (e && e.name === 'AbortError') return;
