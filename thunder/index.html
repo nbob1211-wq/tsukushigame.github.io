@@ -122,18 +122,45 @@ function titleFor(s){var t=TITLES[0][1];for(var i=0;i<TITLES.length;i++)if(s>=TI
 function nextTitle(s){for(var i=0;i<TITLES.length;i++)if(s<TITLES[i][0])return TITLES[i];return null}
 function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
 
-/* audio: kin bell 1568Hz +2 semitones/hit, cap 36, over thunder low layer */
+/* audio: pachinko-style vocabulary, see pikiin/gyuinSweep below */
 var AC=null,master=null;
 function audio(){if(AC)return;try{AC=new (window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=muted?0:.85;master.connect(AC.destination)}catch(e){}}
-function bell(chain){if(!AC)return;var semis=Math.min(36,chain*2);var f=1568*Math.pow(2,semis/12);var t=AC.currentTime;
- [1,2.76,5.4].forEach(function(m,i){var o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.value=f*m;g.gain.setValueAtTime(.20/(i+1),t);g.gain.exponentialRampToValueAtTime(.0001,t+.9);o.connect(g);g.connect(master);o.start(t);o.stop(t+1)});}
+/* Sound identity: bachi-bachi discharge crackle + pikiin (high
+   metallic ping, long tail) climbing with each hop; perfect shot
+   adds a gyuin pitch sweep; fever is a pikiin fanfare over thunder. */
+function pikiin(chain){if(!AC)return;var t=AC.currentTime;
+ var semis=Math.min(24,chain*1.6);var f=1980*Math.pow(2,semis/12);
+ [1,2.99,4.16,5.43].forEach(function(m,i){var o=AC.createOscillator(),g=AC.createGain();o.type='sine';
+  o.frequency.value=f*m;g.gain.setValueAtTime(.13/(i+1),t);
+  g.gain.exponentialRampToValueAtTime(.0001,t+1.05-i*.13);o.connect(g);g.connect(master);o.start(t);o.stop(t+1.15)});}
+function gyuinSweep(){if(!AC)return;var t=AC.currentTime;
+ var o=AC.createOscillator(),g=AC.createGain(),fl=AC.createBiquadFilter();
+ o.type='sawtooth';o.frequency.setValueAtTime(880,t);
+ o.frequency.exponentialRampToValueAtTime(3520,t+.16);
+ fl.type='bandpass';fl.Q.value=2.4;fl.frequency.setValueAtTime(1900,t);
+ fl.frequency.exponentialRampToValueAtTime(6200,t+.16);
+ g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.0001,t+.3);
+ o.connect(fl);fl.connect(g);g.connect(master);o.start(t);o.stop(t+.34);}
+function bell(chain){pikiin(chain);}
 function thunder(big){if(!AC)return;var t=AC.currentTime;
  /* low don with audible harmonics for phone speakers */
  [1,2,3].forEach(function(m,i){var o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.setValueAtTime(110*m,t);o.frequency.exponentialRampToValueAtTime(42*m,t+.5);g.gain.setValueAtTime((big?.5:.3)/(i+1),t);g.gain.exponentialRampToValueAtTime(.0001,t+(big?.8:.5));o.connect(g);g.connect(master);o.start(t);o.stop(t+.9);});
  var len=big?.7:.4,buf=AC.createBuffer(1,AC.sampleRate*len,AC.sampleRate),d=buf.getChannelData(0);
  for(var i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length);
  var src=AC.createBufferSource();src.buffer=buf;var f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=big?700:1200;var g=AC.createGain();g.gain.value=big?.55:.3;src.connect(f);f.connect(g);g.connect(master);src.start();}
-function crackle(){if(!AC)return;var t=AC.currentTime;var o=AC.createOscillator(),g=AC.createGain();o.type='sawtooth';o.frequency.setValueAtTime(2400,t);o.frequency.exponentialRampToValueAtTime(500,t+.12);g.gain.setValueAtTime(.06,t);g.gain.exponentialRampToValueAtTime(.0001,t+.14);o.connect(g);g.connect(master);o.start(t);o.stop(t+.16);}
+function crackle(){if(!AC)return;var t0=AC.currentTime;
+ /* bachi-bachi: three short noise snaps + a falling zap */
+ for(var k=0;k<3;k++)(function(k){var t=t0+k*.045;
+  var len=.05,buf=AC.createBuffer(1,AC.sampleRate*len,AC.sampleRate),d=buf.getChannelData(0);
+  for(var i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length);
+  var src=AC.createBufferSource();src.buffer=buf;
+  var f=AC.createBiquadFilter();f.type='highpass';f.frequency.value=2600;
+  var g=AC.createGain();g.gain.setValueAtTime(.34-k*.07,t);g.gain.exponentialRampToValueAtTime(.0001,t+len);
+  src.connect(f);f.connect(g);g.connect(master);src.start(t);})(k);
+ var o=AC.createOscillator(),g=AC.createGain();o.type='sawtooth';
+ o.frequency.setValueAtTime(2900,t0);o.frequency.exponentialRampToValueAtTime(420,t0+.14);
+ g.gain.setValueAtTime(.05,t0);g.gain.exponentialRampToValueAtTime(.0001,t0+.16);
+ o.connect(g);g.connect(master);o.start(t0);o.stop(t0+.18);}
 $('muteBtn').textContent=muted?'🔇':'🔊';
 $('muteBtn').addEventListener('click',function(e){e.stopPropagation();muted=!muted;try{localStorage.setItem('thunder-muted',muted?'1':'0')}catch(err){}audio();if(master)master.gain.value=muted?0:.85;$('muteBtn').textContent=muted?'🔇':'🔊';});
 
@@ -209,7 +236,7 @@ function discharge(){
  R*=patPen;
  var cx=cloudX+(over?(Math.random()*2-1)*70:0);
  var cand=enemies.filter(function(e){return !e.dead&&Math.abs(e.x-cx)<175&&e.y>110});
- thunder(perfect||feverT>0);crackle();flash=Math.max(flash,perfect?.35:.18);shake=Math.min(9,shake+(perfect?5:2.5));
+ thunder(perfect||feverT>0);crackle();if(perfect)gyuinSweep();flash=Math.max(flash,perfect?.35:.18);shake=Math.min(9,shake+(perfect?5:2.5));
  if(!cand.length){
    addBolt(cloudX,86,cx,600,false);lastChain=0;
    telop(over?'過充電で外れた！':'空振り…敵の真上を狙って',1000);updateHud();return;
@@ -250,7 +277,7 @@ function discharge(){
  else if(sameCount>=1&&chain<=2)telop('同じ場所は電流が弱る！雲を動かして',1100);
  if(feverT<=0){
    fever+=(chain*2.4+(perfect&&chain>=4?6:0))*.85/(1+.15*feverCount);
-   if(fever>=100){fever=0;feverT=6.5;feverCount++;flash=1;shake=10;thunder(true);telop('⚡サンダーフィーバー！⚡',2000);startRec();}
+   if(fever>=100){fever=0;feverT=6.5;feverCount++;flash=1;shake=10;thunder(true);gyuinSweep();for(var fi=0;fi<5;fi++)(function(k){setTimeout(function(){pikiin(8+k*3)},120+k*95)})(fi);telop('⚡サンダーフィーバー！⚡',2000);startRec();}
  }
  updateHud();
 }
