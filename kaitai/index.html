@@ -70,7 +70,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
         <p>指でぐるぐる、鉄球をぶんぶん振り回せ</p>
         <p>勢いよくぶつけると崩落連鎖</p>
         <p>勢い不足は弾かれる。振りすぎは制御不能</p>
-        <p class="small">最高称号は65,000点『天下無双の解体バカ』</p>
+        <p class="small">最高称号は400,000点『天下無双の解体バカ』</p>
         <p class="small" id="startBest"></p>
         <button class="btn btn-main" id="startBtn">解体開始</button>
       </div>
@@ -106,7 +106,7 @@ window.addEventListener('resize',resize);resize();
 var G=1400,PIV={x:86,y:42},BX=232,BW=124,D=BX-PIV.x,FH=36,GROUND=616;
 var VTHR=260,KD=0.12;
 var HP={normal:240,weak:90,steel:520,tono:160};
-var TITLES=[[0,'更地のまま'],[6000,'駐車場'],[14000,'コンビニ'],[24000,'ファミレス'],[40000,'タワマン'],[65000,'天下無双の解体バカ']];
+var TITLES=[[0,'更地のまま'],[30000,'駐車場'],[80000,'コンビニ'],[150000,'ファミレス'],[250000,'タワマン'],[400000,'天下無双の解体バカ']];
 var state='ready',score=0,timeLeft=60,chain=0,maxChain=0,lastDestroy=-9,nowT=0;
 var fever=0,feverT=0,tier=1,demolished=0,shake=0,hitstop=0;
 var floors=[],parts=[],floaters=[],items=[],collapseQ=[],spawnT=0;
