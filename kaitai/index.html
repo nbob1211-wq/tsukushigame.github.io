@@ -68,7 +68,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
       <div class="card">
         <h1>🏗️ ビル解体クレーン</h1>
         <p>指でぐるぐる、鉄球をぶんぶん振り回せ</p>
-        <p>勢いよくぶつけると崩落連鎖</p>
+        <p>大きく振り回すとメテオ化して大爆発</p>
         <p>勢い不足は弾かれる。振りすぎは制御不能</p>
         <p class="small">最高称号は400,000点『天下無双の解体バカ』</p>
         <p class="small" id="startBest"></p>
@@ -113,7 +113,8 @@ var floors=[],parts=[],floaters=[],items=[],collapseQ=[],spawnT=0;
 var ball={theta:-0.35,omega:0,L:360,mode:'hang',r:30,skin:'iron'};
 var drag=null,grabCd=0,lastBucket=null,sameBucket=0,trail=[];
 var gustT=8,gustDir=0,gustLeft=0;
-var helmet={y:0,vy:0,flying:false};
+var helmet={y:0,vy:0,flying:false};meteor=false;
+var meteor=false; /* 振り回し速度が閾値を超えると炎をまとう */
 var best=null;try{best=JSON.parse(localStorage.getItem('kaitai-best')||'null')}catch(e){}
 function fmt(n){return Math.floor(n).toLocaleString('ja-JP')}
 function titleFor(s){var t=TITLES[0][1];for(var i=0;i<TITLES.length;i++)if(s>=TITLES[i][0])t=TITLES[i][1];return t}
@@ -300,8 +301,13 @@ function impact(v,by){
  if(v<VTHR){clang();telop('ガキン！勢い不足',1100);
   debris(BX,by,10,['#ffd34d','#ffffff'],180);ball.omega=-ball.omega*.55;grabCd=1.0;return;}
  var dmg=(Math.min(v,980)-VTHR)*KD*(feverT>0?2.2:1);
+ if(meteor)dmg*=1.15;
  don(Math.min(1,(v-VTHR)/420));
  hitstop=.05;shake=Math.min(12,shake+4+(v-VTHR)/60);
+ if(meteor){ /* メテオ直撃: 大爆発+シェイク+ドン強化 */
+  don(1);dododo(.9);hitstop=.09;shake=Math.min(18,shake+10);
+  debris(BX,by,46,['#fff3b0','#ffd34d','#ff8a3d','#ff5a2a','#ffffff'],420);
+  telop('☄️ メテオ直撃！',1300);}
  var range=FH*(feverT>0?1.6:.95),hits=[];
  floors.forEach(function(f,i){if(Math.abs(floorY(i)-by)<range)hits.push(i)});
  if(!hits.length){ball.omega=-ball.omega*.4;grabCd=1.0;return;}
@@ -364,10 +370,20 @@ function update(dt){
    }
   }
   trail.push({x:p.x,y:p.y});if(trail.length>16)trail.shift();
-  whooshSet(Math.abs(ball.omega)*ball.L);
+  var spdAll=Math.abs(ball.omega)*ball.L;
+  if(!meteor&&spdAll>1500){meteor=true;
+   if(nowT-(update._metT||0)>3){update._metT=nowT;telop('☄️ メテオ化！',1200);bell(10);}}
+  else if(meteor&&spdAll<1000)meteor=false;
+  if(meteor){var vy2=-ball.omega*ball.L*Math.sin(ball.theta);
+   for(var mi=0;mi<3;mi++)parts.push({x:p.x+(Math.random()-.5)*ball.r,y:p.y+(Math.random()-.5)*ball.r,
+    vx:-vx*.18+(Math.random()-.5)*90,vy:-vy2*.18+(Math.random()-.5)*90-40,
+    life:.3+Math.random()*.25,max:.55,color:['#fff3b0','#ffd34d','#ff8a3d','#ff5a2a'][mi%4],
+    r:3+Math.random()*5,rot:Math.random()*6.28,vr:(Math.random()-.5)*10});
+   if(parts.length>700)parts.splice(0,parts.length-700);}
+  whooshSet(spdAll);
   if(!drag&&Math.abs(ball.omega)<.08&&Math.abs(Math.sin(ball.theta))<.06&&Math.cos(ball.theta)>0)ball.mode='hang';
  }else if(ball.mode==='hang'){
-  ball.theta=Math.sin(nowT*1.1)*.045;whooshSet(0);
+  ball.theta=Math.sin(nowT*1.1)*.045;whooshSet(0);meteor=false;
  }
  /* collapse queue */
  collapseQ=collapseQ.filter(function(q){
@@ -464,18 +480,24 @@ function draw(now){
  var spd=Math.abs(ball.omega)*ball.L;
  if(trail.length>1&&spd>240){
   for(var ti=1;ti<trail.length;ti++){
-   ctx.strokeStyle='rgba(255,'+Math.max(90,220-ti*9)+',60,'+(ti/trail.length*.5)+')';
-   ctx.lineWidth=2+ti/trail.length*Math.min(20,spd/55);ctx.lineCap='round';
+   ctx.strokeStyle=meteor?('rgba(255,'+Math.max(60,170-ti*8)+',20,'+(ti/trail.length*.75)+')')
+    :('rgba(255,'+Math.max(90,220-ti*9)+',60,'+(ti/trail.length*.5)+')');
+   ctx.lineWidth=(meteor?5:2)+ti/trail.length*Math.min(meteor?30:20,spd/55);ctx.lineCap='round';
    ctx.beginPath();ctx.moveTo(trail[ti-1].x,trail[ti-1].y);ctx.lineTo(trail[ti].x,trail[ti].y);ctx.stroke();}
  }
  /* cable + ball */
+ if(meteor){var mg=ctx.createRadialGradient(p.x,p.y,ball.r*.4,p.x,p.y,ball.r*2.1);
+  mg.addColorStop(0,'rgba(255,220,120,.75)');mg.addColorStop(.55,'rgba(255,120,30,.35)');mg.addColorStop(1,'rgba(255,80,20,0)');
+  ctx.fillStyle=mg;ctx.beginPath();ctx.arc(p.x,p.y,ball.r*2.1,0,6.283);ctx.fill();}
  if(spd>VTHR){ctx.strokeStyle=spd>820?'rgba(255,92,92,.9)':'rgba(255,211,77,.85)';ctx.lineWidth=3;
   ctx.beginPath();ctx.arc(p.x,p.y,ball.r+6+Math.sin(now/70)*2,0,6.283);ctx.stroke();}
  ctx.strokeStyle='#e8e2d4';ctx.lineWidth=2.4;
  ctx.beginPath();ctx.moveTo(PIV.x,54);ctx.lineTo(PIV.x,PIV.y);ctx.lineTo(p.x,p.y-ball.r+4);ctx.stroke();
  ctx.save();ctx.translate(p.x,p.y);
  var bg;
- if(ball.skin==='gold'){bg=ctx.createRadialGradient(-12,-14,6,0,0,ball.r);
+ if(meteor){bg=ctx.createRadialGradient(-10,-12,4,0,0,ball.r);
+  bg.addColorStop(0,'#ffffff');bg.addColorStop(.35,'#ffe27a');bg.addColorStop(.7,'#ff8a3d');bg.addColorStop(1,'#d63c14');}
+ else if(ball.skin==='gold'){bg=ctx.createRadialGradient(-12,-14,6,0,0,ball.r);
   bg.addColorStop(0,'#fff3b0');bg.addColorStop(.6,'#ffd34d');bg.addColorStop(1,'#c78f1e');}
  else if(ball.skin==='suika'){bg=ctx.createRadialGradient(-12,-14,6,0,0,ball.r);
   bg.addColorStop(0,'#a8e063');bg.addColorStop(1,'#2e7d32');}
