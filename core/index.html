@@ -119,6 +119,10 @@ text-decoration:none;text-align:center;
 #xBtn{background:#000;color:#fff;border:1px solid #445}
 #videoBtn{background:linear-gradient(180deg,#ffe74d,#ffb03a);color:#4a2a00;box-shadow:0 6px 0 #a86e00;display:none}
 #shareNote{font-size:12px;color:#aebcf5;margin-top:10px;font-weight:700}
+#videoNote{font-size:12px;color:#aebcf5;margin-top:8px;font-weight:700;min-height:16px}
+#recBadge{position:absolute;left:12px;top:10px;z-index:4;pointer-events:none;display:none;
+background:rgba(120,10,20,.82);color:#fff;font-size:12px;font-weight:900;
+padding:3px 9px;border-radius:99px;letter-spacing:.08em}
 #rRecord{display:none;margin:8px auto 0;width:fit-content;background:linear-gradient(90deg,#ff5da2,#ffb03a);color:#fff;font-weight:900;font-size:14px;padding:5px 16px;border-radius:999px;box-shadow:0 0 18px rgba(255,150,40,.7)}
 #rJourney{margin:12px 0 2px;background:rgba(255,255,255,.06);border:1px solid rgba(140,160,255,.25);border-radius:12px;padding:10px 12px;text-align:left}
 #rJourney .jt{font-size:13px;font-weight:900;color:#ffd34d}
@@ -209,6 +213,7 @@ body{display:block;height:auto;overflow-y:auto;touch-action:auto}
 
 <div id="stage">
 <canvas id="cv"></canvas>
+<div id="recBadge">●REC</div>
 <div id="startMsg">
 <div class="big">核心を突け！<br>コア掘り</div>
 <div class="sub">長押しで連続掘り、指で方向チェンジ！<br>強化アイテムは左右2択、種類で育ち方が変わる<br>斜め掘り不可。選んだ方へ掘り進め！</div>
@@ -238,6 +243,7 @@ body{display:block;height:auto;overflow-y:auto;touch-action:auto}
 <button class="btn" id="againBtn" type="button">もう一回掘る</button>
 <a class="btn" id="xBtn" href="#" target="_blank" rel="noopener">Xでシェア</a>
 <button class="btn" id="videoBtn" type="button">動画をシェア</button>
+<div id="videoNote"></div>
 <div id="shareNote">好きなだけシェアしてね</div>
 <a class="portal-link" href="https://tsukushigame.com/">ほかのゲームも遊ぶ</a>
 </div>
@@ -284,13 +290,12 @@ function layerAt(frac){for(var i=0;i<LAYERS.length;i++)if(frac<LAYERS[i].to)retu
 function hash(x,y){var n=Math.sin(x*127.1+y*311.7)*43758.5453;return n-Math.floor(n);}
 
 /* ---------------- audio ---------------- */
-var AC=null,master=null,recDest=null;
+var AC=null,master=null;
 function audio(){
 if(AC){if(AC.state==='suspended')AC.resume();return;}
 try{
 AC=new (window.AudioContext||window.webkitAudioContext)();
 master=AC.createGain();master.gain.value=.9;master.connect(AC.destination);
-if(AC.createMediaStreamDestination){recDest=AC.createMediaStreamDestination();master.connect(recDest);}
 }catch(e){AC=null;}
 }
 function kin(step,big){
@@ -391,62 +396,185 @@ setTimeout(function(){kin(26,true);},240);
 }
 
 /* ---------------- video recording ---------------- */
-var recorder=null,recChunks=[],recBlob=null,recMime='';
-/* offscreen 420x740 transfer recording (device-verified pattern) */
-var recCanvas=document.createElement('canvas');recCanvas.width=420;recCanvas.height=740;
-var recCtx=recCanvas.getContext('2d');
-function drawRecFrame(){if(!recCtx)return;try{recCtx.drawImage(cv,0,0,420,740);}catch(e){}}
-function startRec(){
-recBlob=null;recChunks=[];
-if(!window.MediaRecorder||!recCanvas.captureStream)return;
-try{
-drawRecFrame();
-var stream=recCanvas.captureStream(30);
-if(recDest&&recDest.stream){
-recDest.stream.getAudioTracks().forEach(function(tr){stream.addTrack(tr);});
+/* recording core unified with kaitai (device-verified pattern):
+   offscreen 420x740 transfer, mime candidates mp4/webm with a
+   no-mimeType fallback, opts = videoBitsPerSecond only, local
+   chunks, fresh audio destination per recording, attempt ladder
+   (mime+audio) -> (no mime+audio) -> (mime, video only) ->
+   (no mime, video only), blob.size > 0, File type = full
+   recorder.mimeType, button shown by canShare({files}) alone,
+   recGen guards stale onstop, recDiag shown on the result screen. */
+var recorder = null, recFile = null, recGen = 0, recDiag = '', recHappened = false;
+var recCanvas = document.createElement('canvas');
+recCanvas.width = 420; recCanvas.height = 740;
+var recCtx = null;
+try { recCtx = recCanvas.getContext('2d'); } catch (e) {}
+function recSupported() {
+  return typeof MediaRecorder !== 'undefined' && !!recCtx &&
+    typeof recCanvas.captureStream === 'function';
 }
-var mimes=['video/mp4','video/webm'];
-recMime='';
-for(var i=0;i<mimes.length;i++){
-if(MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(mimes[i])){recMime=mimes[i];break;}
+function pickMime() {
+  var cands = ['video/mp4', 'video/webm'];
+  for (var i = 0; i < cands.length; i++) {
+    try { if (MediaRecorder.isTypeSupported(cands[i])) return cands[i]; } catch (e) {}
+  }
+  return '';
 }
-recorder=new MediaRecorder(stream,recMime?{mimeType:recMime,videoBitsPerSecond:2500000,audioBitsPerSecond:128000}:undefined);
-recorder.ondataavailable=function(e){if(e.data&&e.data.size)recChunks.push(e.data);};
-recorder.onstop=function(){
-if(recChunks.length)recBlob=new Blob(recChunks,{type:recMime||'video/webm'});
-updateVideoBtn();
-};
-recorder.start(250);
-}catch(e){recorder=null;}
+function drawRecFrame(){
+  if(!recCtx)return;
+  try{recCtx.drawImage(cv,0,0,420,740);}catch(e){}
 }
-function stopRec(){try{if(recorder&&recorder.state!=='inactive')recorder.stop();}catch(e){}}
-function updateVideoBtn(){
-var b=document.getElementById('videoBtn');
-b.style.display=recBlob?'block':'none';
+function setRecBadge(on) {
+  var b=document.getElementById('recBadge');
+  if(b)b.style.display=on?'block':'none';
+}
+function discardRecording() {
+  recGen++;
+  recFile = null; recDiag = ''; recHappened = false;
+  if (recorder) {
+    var old = recorder;
+    recorder = null;
+    old.onstop = function () {};
+    old.ondataavailable = function () {};
+    old.onerror = function () {};
+    if (old._recCleanup) old._recCleanup();
+    if (old.state !== 'inactive') { try { old.stop(); } catch (e) {} }
+  }
+  setRecBadge(false);
+  updateVideoBtn();
+}
+function startRec() {
+  recHappened = true;
+  if (!recSupported()) { recDiag = 'このブラウザは録画非対応'; updateVideoBtn(); return; }
+  /* previous clip tail still rolling: discard it, record this one */
+  if (recorder) {
+    var old = recorder;
+    recorder = null;
+    old.onstop = function () {};
+    old.ondataavailable = function () {};
+    old.onerror = function () {};
+    if (old._recCleanup) old._recCleanup();
+    if (old.state !== 'inactive') { try { old.stop(); } catch (e) {} }
+  }
+  var gen = ++recGen;
+  var mime = pickMime();
+  /* attempt ladder: (mime+audio) -> (no mime+audio) -> (mime, video only)
+     -> (no mime, video only). First that constructs and starts wins. */
+  var attempts = [
+    { mime: mime, audio: true },
+    { mime: '', audio: true },
+    { mime: mime, audio: false },
+    { mime: '', audio: false }
+  ];
+  for (var a = 0; a < attempts.length; a++) {
+    var att = attempts[a];
+    if (a > 0 && att.mime === attempts[a - 1].mime && att.audio === attempts[a - 1].audio) continue;
+    var audioDest = null, stream = null;
+    try {
+      drawRecFrame(true);
+      stream = recCanvas.captureStream(30);
+      if (att.audio && AC && master) {
+        if (AC.state === 'suspended') AC.resume();
+        audioDest = AC.createMediaStreamDestination();
+        master.connect(audioDest);
+        var tracks = audioDest.stream.getAudioTracks();
+        for (var i = 0; i < tracks.length; i++) stream.addTrack(tracks[i]);
+      }
+      var opts = { videoBitsPerSecond: 2500000 };
+      if (att.mime) opts.mimeType = att.mime;
+      var rec = new MediaRecorder(stream, opts);
+      var chunks = [];
+      var outMime = rec.mimeType || att.mime || 'video/webm';
+      (function (rec, chunks, outMime, stream, audioDest, gen) {
+        function cleanup() {
+          if (audioDest && master) { try { master.disconnect(audioDest); } catch (e) {} }
+          try { stream.getTracks().forEach(function (tr) { tr.stop(); }); } catch (e) {}
+        }
+        rec._recCleanup = cleanup;
+        rec.ondataavailable = function (e) { if (e.data && e.data.size > 0) chunks.push(e.data); };
+        rec.onstop = function () {
+          cleanup();
+          if (gen !== recGen) return;
+          if (recorder === rec) recorder = null;
+          setRecBadge(false);
+          try {
+            if (chunks.length > 0) {
+              var blob = new Blob(chunks, { type: outMime });
+              if (blob.size > 0) {
+                var ext = outMime.indexOf('mp4') >= 0 ? 'mp4' : 'webm';
+                recFile = new File([blob], 'core-dig.' + ext, { type: outMime });
+                recDiag = '';
+              } else recDiag = '録画データが空だった';
+            } else recDiag = '録画データが空だった';
+          } catch (e) { recDiag = '動画ファイル化に失敗'; }
+          updateVideoBtn();
+        };
+        rec.onerror = function () {
+          cleanup();
+          if (gen !== recGen) return;
+          if (recorder === rec) recorder = null;
+          setRecBadge(false);
+          if (!recFile) recDiag = '録画エラー';
+          updateVideoBtn();
+        };
+      })(rec, chunks, outMime, stream, audioDest, gen);
+      recorder = rec;
+      rec.start(250);
+      setRecBadge(true);
+      return;
+    } catch (e) {
+      if (audioDest && master) { try { master.disconnect(audioDest); } catch (e2) {} }
+      if (stream) { try { stream.getTracks().forEach(function (tr) { tr.stop(); }); } catch (e3) {} }
+      recorder = null;
+      recDiag = '録画開始に失敗';
+    }
+  }
+  setRecBadge(false);
+  updateVideoBtn();
+}
+function stopRec() {
+  if (recorder && recorder.state !== 'inactive') {
+    try { recorder.stop(); } catch (e) { setRecBadge(false); }
+  } else setRecBadge(false);
+}
+function updateVideoBtn() {
+  var b=document.getElementById('videoBtn');
+  var ok=false;
+  if(recFile&&navigator.canShare) {
+    try{ok=navigator.canShare({files:[recFile]});}catch(e){ok=false;}
+  }
+  b.style.display=ok?'block':'none';
+  var note = document.getElementById('videoNote');
+  if (note) {
+    if (ok) note.textContent = '';
+    else if (recFile) note.textContent = '動画は録れたけど、この端末ではシェアできないみたい';
+    else if (state==='end') {
+      note.textContent = recHappened
+        ? ('動画なし' + (recDiag ? '（' + recDiag + '）' : (recorder ? '（動画を準備中…）' : '')))
+        : 'プレイで動画が自動録画されるよ';
+    } else note.textContent = '';
+  }
+}
+function downloadRec(){
+  try{
+    var url=URL.createObjectURL(recFile);
+    var a=document.createElement('a');
+    a.href=url;a.download=recFile.name;
+    document.body.appendChild(a);a.click();a.remove();
+    setTimeout(function(){URL.revokeObjectURL(url);},4000);
+  }catch(e){}
 }
 document.getElementById('videoBtn').addEventListener('click',function(){
-if(!recBlob)return;
-var ext=(recBlob.type.indexOf('mp4')>=0)?'mp4':'webm';
-var file=null;
-try{file=new File([recBlob],'core-dig.'+ext,{type:recBlob.type});}catch(e){}
-var text='惑星の核心を突いた！ '+score.toLocaleString()+'点 #核心を突け #つくしゲーム\nhttps://tsukushigame.com/core/?score='+score;
-if(file&&navigator.canShare&&navigator.canShare({files:[file]})&&navigator.share){
-navigator.share({files:[file],text:text}).catch(function(e){
-if(e&&e.name==='AbortError')return;
-navigator.share({files:[file]}).catch(function(e2){
-if(e2&&e2.name==='AbortError')return;
-var a=document.createElement('a');
-a.href=URL.createObjectURL(recBlob);a.download='core-dig.'+ext;
-document.body.appendChild(a);a.click();a.remove();
-setTimeout(function(){URL.revokeObjectURL(a.href);},4000);
-});
-});
-}else{
-var a=document.createElement('a');
-a.href=URL.createObjectURL(recBlob);a.download='core-dig.'+ext;
-document.body.appendChild(a);a.click();a.remove();
-setTimeout(function(){URL.revokeObjectURL(a.href);},4000);
-}
+  if(!recFile)return;
+  var text='惑星の核心を突いた！ '+score.toLocaleString()+'点 #核心を突け #つくしゲーム #個人開発 #ゲーム開発\nhttps://tsukushigame.com/core/?score='+score;
+  if(!navigator.share){downloadRec();return;}
+  navigator.share({files:[recFile],text:text}).catch(function(e){
+    if(e&&e.name==='AbortError')return;
+    navigator.share({files:[recFile]}).catch(function(e2){
+      if(e2&&e2.name==='AbortError')return;
+      downloadRec();
+    });
+  });
 });
 
 /* ---------------- game state ---------------- */
@@ -639,6 +767,7 @@ elResult.classList.remove('show');
 elStart.style.display='block';elHint.style.display='block';
 elTime.classList.remove('low');
 updateHUD();
+discardRecording();
 }
 function fmt(n){return Math.round(n).toLocaleString('ja-JP');}
 function updateHUD(){
@@ -993,7 +1122,7 @@ depth<2000?'次の称号「岩盤クラッシャー」まで あと <b>'+fmt(200
 depth<3600?'次の称号「深層ドリラー」まで あと <b>'+fmt(3600-depth)+'m</b>':
 depth<5000?'次の称号「コア目前の掘削王」まで あと <b>'+fmt(5000-depth)+'m</b>':
 '核心を突けば次の称号「核心を突いた者」';
-var text='「核心を突け！コア掘り」で'+fmt(score)+'点！深さ'+fmt(depth)+'m、核心を突いた惑星'+planetsCleared+'個、ドリルLv.'+drillLv+'「'+DRILL_NAMES[drillLv]+'」（'+buildSummary()+'）、称号は「'+title+'」 #核心を突け #つくしゲーム\nhttps://tsukushigame.com/core/?score='+score;
+var text='「核心を突け！コア掘り」で'+fmt(score)+'点！深さ'+fmt(depth)+'m、核心を突いた惑星'+planetsCleared+'個、ドリルLv.'+drillLv+'「'+DRILL_NAMES[drillLv]+'」（'+buildSummary()+'）、称号は「'+title+'」 #核心を突け #つくしゲーム #個人開発 #ゲーム開発\nhttps://tsukushigame.com/core/?score='+score;
 document.getElementById('xBtn').href='https://x.com/intent/tweet?text='+encodeURIComponent(text);
 updateVideoBtn();
 setTimeout(function(){elResult.classList.add('show');updateVideoBtn();},650);
