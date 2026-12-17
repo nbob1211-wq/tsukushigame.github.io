@@ -1,0 +1,495 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta http-equiv="cache-control" content="no-cache">
+<link rel="icon" href="data:,">
+<title>八分目 | tsukushigame.com</title>
+<meta name="description" content="長押しで急須を傾けてお茶を注ぎ、湯呑みの八分目の線ぴったりで止める60秒ミニゲーム。杯を重ねるごとに線は細く、湯気で見えにくくなる。ぴったり止めると湯気がまっすぐ立ち、静かな鈴が鳴る。">
+<meta property="og:title" content="八分目 | tsukushigame.com">
+<meta property="og:description" content="注いで、止める。それだけの60秒。八分目の線ぴったりで湯気がまっすぐ立つ。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://tsukushigame.com/hachibunme/">
+<meta property="og:image" content="https://tsukushigame.com/hachibunme/image.jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="八分目 | tsukushigame.com">
+<meta name="twitter:description" content="注いで、止める。それだけの60秒。八分目の線ぴったりで湯気がまっすぐ立つ。">
+<meta name="twitter:image" content="https://tsukushigame.com/hachibunme/image.jpeg">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;height:100%;overflow:hidden;overscroll-behavior:none;position:fixed;inset:0}
+body{font-family:"Hiragino Mincho ProN","Noto Serif JP",serif;background:#171008;color:#f3e9d2;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
+#app{height:100dvh;width:min(100%,520px);margin:0 auto;display:flex;flex-direction:column;padding-bottom:max(env(safe-area-inset-bottom,0px),0px);background:#171008;position:relative}
+#hud{flex:0 0 auto;padding:calc(env(safe-area-inset-top,0px) + 8px) 14px 7px;background:linear-gradient(180deg,#241708,#171008);border-bottom:1px solid #4a3418;z-index:3}
+#hudTop{display:flex;align-items:flex-end;justify-content:space-between;gap:8px}
+.lab{font-size:10px;letter-spacing:.3em;color:#c9a86a;font-weight:700}
+#score{font-size:28px;font-weight:900;line-height:1.05;font-variant-numeric:tabular-nums}
+#mid{text-align:center;flex:1;min-width:0}
+#combo{font-size:17px;font-weight:900;color:#e8c87a;line-height:1.15;min-height:20px;white-space:nowrap}
+#cupInfo{font-size:12px;color:#c9a86a;white-space:nowrap}
+#timeWrap{text-align:right}
+#time{font-size:28px;font-weight:900;line-height:1.05;font-variant-numeric:tabular-nums}
+#time.low{color:#e07856}
+#koukiBar{height:5px;background:#33220f;border-radius:99px;margin-top:6px;overflow:hidden}
+#koukiFill{height:100%;width:0%;background:linear-gradient(90deg,#8a6a34,#e8c87a);border-radius:99px;transition:width .3s}
+#muteBtn{position:absolute;right:10px;top:calc(env(safe-area-inset-top,0px) + 74px);z-index:6;width:40px;height:40px;border-radius:99px;border:1px solid #4a3418;background:rgba(30,20,8,.75);color:#f3e9d2;font-size:18px;cursor:pointer}
+#stage{flex:1;position:relative;min-height:0}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#telop{position:absolute;left:50%;top:9%;transform:translateX(-50%);font-size:clamp(19px,5.5vw,27px);font-weight:900;color:#f3e9d2;text-shadow:0 2px 14px #000;pointer-events:none;white-space:nowrap;opacity:0;transition:opacity .35s;z-index:4;letter-spacing:.12em}
+.overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;padding-top:calc(env(safe-area-inset-top,0px) + 16px);padding-bottom:calc(env(safe-area-inset-bottom,0px) + 16px);background:rgba(12,8,3,.55);z-index:5;overflow-y:auto}
+.card{background:rgba(30,20,9,.95);border:1px solid #5a4020;border-radius:20px;padding:22px 18px;max-width:400px;width:100%;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.5);margin:auto}
+.card h1{margin:0 0 10px;font-size:clamp(34px,10vw,46px);line-height:1.2;color:#e8c87a;letter-spacing:.28em;text-indent:.28em}
+.card p{margin:6px 0;font-size:15px;line-height:1.6;color:#e6d9bc}
+.btn{display:block;width:100%;min-height:52px;border:0;border-radius:99px;font-size:17px;font-weight:900;cursor:pointer;margin-top:10px;font-family:inherit;letter-spacing:.1em}
+.btn-main{background:linear-gradient(180deg,#e8c87a,#b98a3e);color:#33200a}
+.btn-gold{background:linear-gradient(180deg,#f4dc9a,#c99a48);color:#33200a}
+.btn-sub{background:#33220f;color:#e6d9bc}
+#resultScore{font-size:40px;font-weight:900;color:#e8c87a;line-height:1.1}
+.small{font-size:13px!important;color:#c9a86a!important}
+.hidden{display:none!important}
+#videoNote{font-size:12px;color:#c9a86a;margin-top:8px;font-weight:700;min-height:16px}
+#recBadge{position:absolute;left:12px;top:10px;z-index:4;pointer-events:none;display:none;background:rgba(120,10,20,.82);color:#fff;font-size:12px;font-weight:900;padding:3px 9px;border-radius:99px;letter-spacing:.08em}
+.seo-desc{max-width:720px;margin:0 auto;padding:24px 18px 40px;color:#e6d9bc;line-height:1.8;font-size:14px;background:#171008}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="hud">
+    <div id="hudTop">
+      <div><div class="lab">SCORE</div><div id="score">0</div></div>
+      <div id="mid"><div id="combo"></div><div id="cupInfo">一杯目</div></div>
+      <div id="timeWrap"><div class="lab">TIME</div><div id="time">60</div></div>
+    </div>
+    <div id="koukiBar"><div id="koukiFill"></div></div>
+  </div>
+  <div id="stage">
+    <canvas id="cv"></canvas>
+    <button id="muteBtn" aria-label="音のオンオフ">🔊</button>
+    <div id="recBadge">●REC</div>
+    <div id="telop"></div>
+    <div class="overlay" id="startOv">
+      <div class="card">
+        <h1>八分目</h1>
+        <p>長押しで急須を傾けて注ぎ、離して止める</p>
+        <p>湯呑みの線ぴったりが八分目。溢れたら減点</p>
+        <p>杯を重ねるほど線は細く、湯気で見えにくい</p>
+        <p class="small">最高称号は1万6千点『天下無双の八分目バカ』</p>
+        <p class="small" id="startBest"></p>
+        <p class="small" id="challengeLine"></p>
+        <button class="btn btn-main" id="startBtn">淹れる</button>
+      </div>
+    </div>
+    <div class="overlay hidden" id="resultOv">
+      <div class="card">
+        <p class="small">結果</p>
+        <div id="resultScore">0点</div>
+        <p id="resultTitle"></p>
+        <p class="small" id="resultNext"></p>
+        <p class="small" id="resultBest"></p>
+        <button class="btn btn-gold hidden" id="videoBtn">🎬 香気の動画をシェア</button>
+        <div id="videoNote"></div>
+        <button class="btn btn-main" id="shareBtn">Xでシェア</button>
+        <button class="btn btn-sub" id="retryBtn">もう一回</button>
+        <button class="btn btn-sub" id="portalBtn">ほかのゲームも遊ぶ</button>
+        <p class="small">好きなだけシェアしてね</p>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+'use strict';
+var $=function(id){return document.getElementById(id)};
+var cv=$('cv'),ctx=cv.getContext('2d');
+var W=0,H=0,DPR=1;
+function resize(){var r=$('stage').getBoundingClientRect();DPR=Math.min(2,window.devicePixelRatio||1);W=r.width;H=r.height;cv.width=W*DPR;cv.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0)}
+window.addEventListener('resize',resize);resize();
+function S(){return Math.min(W/420,H/640)||1}
+function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
+function fmt(n){return Math.floor(n).toLocaleString('ja-JP')}
+var TITLES=[[0,'こぼし屋見習い'],[4500,'お茶汲み係'],[8000,'八分目職人'],[12000,'静寂の注ぎ手'],[16000,'天下無双の八分目バカ']];
+function titleFor(s){var t=TITLES[0][1];for(var i=0;i<TITLES.length;i++)if(s>=TITLES[i][0])t=TITLES[i][1];return t}
+function nextTitle(s){for(var i=0;i<TITLES.length;i++)if(s<TITLES[i][0])return TITLES[i];return null}
+var KAN=['一','二','三','四','五','六','七','八','九','十','十一','十二','十三','十四','十五','十六','十七','十八','十九','二十'];
+
+var state='ready',score=0,timeLeft=60,elapsed=0;
+var cup=0,level=0,target=80,rate=20,tilt=0,holding=false,presses=0,lastPressT=-9,lastReleaseT=-9,phase='pour',phaseT=0;
+var streak=0,perfects=0,kouki=false,graceUsed=false,lightBoost=0,straightSteam=0,chabashira=false,spilled=false;
+var steam=[],drops=[],floaters=[];
+var best=null;try{best=JSON.parse(localStorage.getItem('hachibunme-best-v1')||'null')}catch(e){}
+var muted=false;try{muted=localStorage.getItem('hachibunme-muted')==='1'}catch(e){}
+
+/* audio */
+var AC=null,master=null,pourGain=null,pourFilter=null;
+function audio(){
+ if(AC)return;
+ try{
+  AC=new (window.AudioContext||window.webkitAudioContext)();
+  master=AC.createGain();master.gain.value=muted?0:0.9;master.connect(AC.destination);
+  var len=AC.sampleRate*2,buf=AC.createBuffer(1,len,AC.sampleRate),d=buf.getChannelData(0);
+  for(var i=0;i<len;i++)d[i]=Math.random()*2-1;
+  var src=AC.createBufferSource();src.buffer=buf;src.loop=true;
+  pourFilter=AC.createBiquadFilter();pourFilter.type='bandpass';pourFilter.frequency.value=900;pourFilter.Q.value=0.8;
+  pourGain=AC.createGain();pourGain.gain.value=0;
+  src.connect(pourFilter);pourFilter.connect(pourGain);pourGain.connect(master);src.start();
+  AC._noise=buf;
+ }catch(e){}
+}
+function noiseBurst(dur,freq,type,vol){
+ if(!AC||muted)return;
+ var src=AC.createBufferSource();src.buffer=AC._noise;
+ var f=AC.createBiquadFilter();f.type=type;f.frequency.value=freq;
+ var g=AC.createGain();var t=AC.currentTime;
+ g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.001,t+dur);
+ src.connect(f);f.connect(g);g.connect(master);src.start();src.stop(t+dur+0.05);
+}
+function bell(){
+ if(!AC||muted)return;
+ var t=AC.currentTime+0.12; /* 無音の残心のあとに一打 */
+ (kouki?[[1568,0.10],[2093,0.16],[3136,0.09],[4186,0.04]]:[[2093,0.16],[3136,0.07],[4186,0.03]]).forEach(function(p){
+  var o=AC.createOscillator(),g=AC.createGain();
+  o.type='sine';o.frequency.value=p[0];
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(p[1],t+0.01);
+  g.gain.exponentialRampToValueAtTime(0.0005,t+1.9);
+  o.connect(g);g.connect(master);o.start(t);o.stop(t+2);
+ });
+}
+function clink(){if(!AC||muted)return;var t=AC.currentTime;var o=AC.createOscillator(),g=AC.createGain();o.type='triangle';o.frequency.value=1760;g.gain.setValueAtTime(0.05,t);g.gain.exponentialRampToValueAtTime(0.0005,t+0.35);o.connect(g);g.connect(master);o.start(t);o.stop(t+0.4)}
+
+var telopTimer=null;
+function telop(txt,ms){var el=$('telop');el.textContent=txt;el.style.opacity=1;clearTimeout(telopTimer);telopTimer=setTimeout(function(){el.style.opacity=0},ms||1400)}
+function updateHud(){
+ $('score').textContent=fmt(score);
+ $('time').textContent=Math.ceil(Math.max(0,timeLeft));
+ $('time').className=timeLeft<=10?'low':'';
+ $('combo').textContent=kouki?'香気':(streak>=2?streak+'杯連続':'');
+ $('cupInfo').textContent=(KAN[Math.min(cup,KAN.length-1)]||(cup+1))+'杯目';
+ $('koukiFill').style.width=(kouki?100:Math.min(100,streak/3*100))+'%';
+}
+function newCup(){
+ cup++;level=0;tilt=0;holding=false;presses=0;phase='pour';phaseT=0;
+ target=74+Math.random()*12;
+ rate=(17+Math.random()*6)*(1+Math.min(cup,12)*0.012);
+ straightSteam=0;chabashira=false;spilled=false;
+ lastReleaseT=-9;
+ updateHud();
+}
+function reset(){
+ score=0;timeLeft=60;elapsed=0;cup=0;streak=0;perfects=0;kouki=false;graceUsed=false;lightBoost=0;
+ steam=[];drops=[];floaters=[];
+ newCup();
+}
+function addFloater(txt,x,y,color){floaters.push({txt:txt,x:x,y:y,t:0,color:color||'#e8c87a'})}
+function judge(){
+ phase='judge';phaseT=0;
+ var err=level-target,pts=0,label='';
+ if(spilled){pts=-200;label='こぼれた…';streak=0;noiseBurst(0.5,500,'lowpass',0.25)}
+ else{
+  var a=Math.abs(err);
+  if(a<=1.2){pts=1000;label='ぴったり八分目';perfects++;streak++;pts+=streak*100;straightSteam=2.2;bell();
+   if(perfects%3===0){pts+=500;chabashira=true;label='茶柱が立った'}}
+  else if(a<=2.5){pts=800;label=err<0?'あと少し':'少し多め';streak++;pts+=streak*50;clink()}
+  else if(a<=4){pts=500;label=err<0?'少なめ':'多め';streak=0;clink()}
+  else if(a<=7){pts=300;label=err<0?'だいぶ少なめ':'だいぶ多め';streak=0}
+  else if(a<=12){pts=150;label=err<0?'足りない':'注ぎすぎ';streak=0}
+  else{pts=50;label=err<0?'ほとんど空':'あふれ寸前';streak=0}
+ }
+ if(presses>2&&!spilled){var extra=presses-2;if(!graceUsed){extra--;graceUsed=true;if(extra===0)label+='（一滴の余白）'}pts-=extra*60}
+ score=Math.max(0,score+pts);
+ telop(label,1500);
+ addFloater((pts>=0?'+':'')+fmt(pts),210,330,pts>=800?'#f4dc9a':'#c9a86a');
+ var wasKouki=kouki;
+ kouki=streak>=3;
+ if(kouki&&!wasKouki){lightBoost=1;startRec();telop('香気',1600)}
+ if(!kouki&&wasKouki){setTimeout(stopRec,1200)}
+ updateHud();
+}
+function press(){
+ if(state!=='playing'||phase!=='pour')return;
+ audio();if(AC&&AC.state==='suspended')AC.resume();
+ if(holding)return;
+ holding=true;presses++;
+ var now=elapsed;
+ if(presses>2){ /* 連打・継ぎ足し過ぎは飛沫 */
+   score=Math.max(0,score-0); /* 減点は判定時にまとめる */
+   noiseBurst(0.12,2400,'highpass',0.08);
+   for(var i=0;i<8;i++)drops.push({x:210+(Math.random()-0.5)*120,y:385,vx:(Math.random()-0.5)*90,vy:-40-Math.random()*70,t:0});
+   if(now-lastPressT<0.3)telop('飛沫…',700);
+ }
+ lastPressT=now;
+}
+function release(){
+ if(!holding)return;
+ holding=false;lastReleaseT=elapsed;
+}
+function update(dt){
+ if(state==='playing'){
+  elapsed+=dt;timeLeft-=dt;
+  if(timeLeft<=0){timeLeft=0;finish()}
+  if(phase==='pour'){
+   tilt=clamp(tilt+(holding?dt/0.35:-dt/0.28),0,1);
+   var flow=rate*Math.pow(tilt,1.2);
+   if(flow>0.05){
+    level+=flow*dt;
+    if(level>=100&&!spilled){level=100;spilled=true;judge()}
+   }
+   if(presses>0&&!holding&&tilt<0.02&&elapsed-lastReleaseT>1.1){judge()}
+  }else if(phase==='judge'){
+   phaseT+=dt;tilt=clamp(tilt-dt/0.28,0,1);
+   if(phaseT>1.15&&state==='playing')newCup();
+  }
+  if(pourGain){
+   var f=(phase==='pour')?rate*Math.pow(tilt,1.2):0;
+   pourGain.gain.value+= ((muted?0:clamp(f/22,0,1)*0.14)-pourGain.gain.value)*Math.min(1,dt*10);
+   pourFilter.frequency.value=650+level*10;
+  }
+  updateHud();
+ }
+ lightBoost=Math.max(0,lightBoost-dt*0.25);
+ straightSteam=Math.max(0,straightSteam-dt);
+ /* steam */
+ var steamAmt=state==='playing'?clamp(0.25+cup*0.09,0,1):0.4;
+ if(Math.random()<steamAmt*0.55&&level>4){
+  steam.push({x:210+(Math.random()-0.5)*70,y:372,t:0,life:2.4+Math.random()*1.4,ph:Math.random()*6.28,straight:straightSteam>0});
+ }
+ for(var i=steam.length-1;i>=0;i--){var p=steam[i];p.t+=dt;p.y-=dt*(p.straight?46:30);p.x+=Math.sin(p.t*2+p.ph)*dt*(p.straight?2:16);if(p.t>p.life)steam.splice(i,1)}
+ for(var j=drops.length-1;j>=0;j--){var d=drops[j];d.t+=dt;d.x+=d.vx*dt;d.y+=d.vy*dt;d.vy+=420*dt;if(d.t>0.7)drops.splice(j,1)}
+ for(var k=floaters.length-1;k>=0;k--){var fl=floaters[k];fl.t+=dt;fl.y-=dt*26;if(fl.t>1.4)floaters.splice(k,1)}
+}
+function draw(){
+ var s=S(),ox=(W-420*s)/2,oy=(H-640*s)/2;
+ ctx.save();ctx.translate(ox,oy);ctx.scale(s,s);
+ var g=ctx.createLinearGradient(0,0,0,640);
+ g.addColorStop(0,'#241708');g.addColorStop(0.62,'#1c1206');g.addColorStop(1,'#120b04');
+ ctx.fillStyle=g;ctx.fillRect(-ox/s,-oy/s,W/s,H/s);
+ /* shoji light */
+ var lg=ctx.createRadialGradient(110,190,20,110,190,340);
+ lg.addColorStop(0,'rgba(244,220,154,'+(0.20+lightBoost*0.16)+')');lg.addColorStop(1,'rgba(244,220,154,0)');
+ ctx.fillStyle=lg;ctx.fillRect(0,0,420,640);
+ ctx.strokeStyle='rgba(201,168,106,0.13)';ctx.lineWidth=3;
+ for(var i=0;i<4;i++){ctx.beginPath();ctx.moveTo(28+i*56,40);ctx.lineTo(28+i*56,330);ctx.stroke()}
+ for(var j=0;j<5;j++){ctx.beginPath();ctx.moveTo(20,40+j*72);ctx.lineTo(196,40+j*72);ctx.stroke()}
+ /* table */
+ ctx.fillStyle='#2c1c0c';ctx.fillRect(0,545,420,95);
+ ctx.fillStyle='rgba(232,200,122,0.16)';ctx.fillRect(0,545,420,2);
+ /* saucer */
+ ctx.fillStyle='#3a2812';ctx.beginPath();ctx.ellipse(210,548,118,15,0,0,6.29);ctx.fill();
+ ctx.fillStyle='#4a3418';ctx.beginPath();ctx.ellipse(210,544,104,12,0,0,6.29);ctx.fill();
+ /* cup */
+ var topY=388,botY=540,topW=196,botW=138,cx=210;
+ function cupPath(){ctx.beginPath();ctx.moveTo(cx-topW/2,topY);ctx.lineTo(cx-botW/2,botY-8);ctx.quadraticCurveTo(cx,botY+6,cx+botW/2,botY-8);ctx.lineTo(cx+topW/2,topY);ctx.closePath()}
+ cupPath();ctx.fillStyle='#e9e0cb';ctx.fill();
+ /* tea */
+ var surfY=botY-6-(level/100)*(botY-topY-14);
+ ctx.save();cupPath();ctx.clip();
+ if(level>0.3){
+  var tg=ctx.createLinearGradient(0,surfY,0,botY);
+  tg.addColorStop(0,'#a8b45a');tg.addColorStop(1,'#6d7a34');
+  ctx.fillStyle=tg;ctx.fillRect(cx-topW/2,surfY,topW,botY-surfY+8);
+  ctx.fillStyle='rgba(244,240,200,0.75)';
+  ctx.beginPath();ctx.ellipse(cx,surfY,topW/2-8,7,0,0,6.29);ctx.fill();
+  if(chabashira){ctx.strokeStyle='#4a5a22';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(cx+14,surfY+26);ctx.lineTo(cx+16,surfY-30);ctx.stroke();
+   ctx.fillStyle='#5d702c';ctx.beginPath();ctx.ellipse(cx+17,surfY-32,4,8,0.3,0,6.29);ctx.fill()}
+ }
+ /* pattern band */
+ ctx.fillStyle='rgba(90,64,32,0.85)';ctx.fillRect(cx-topW/2,topY+16,topW,7);
+ ctx.fillStyle='rgba(90,64,32,0.5)';ctx.fillRect(cx-topW/2,botY-34,topW,5);
+ ctx.restore();
+ cupPath();ctx.strokeStyle='rgba(60,42,18,0.65)';ctx.lineWidth=2;ctx.stroke();
+ ctx.beginPath();ctx.ellipse(cx,topY,topW/2,11,0,0,6.29);ctx.strokeStyle='rgba(60,42,18,0.5)';ctx.stroke();
+ /* target line */
+ var ty=botY-6-(target/100)*(botY-topY-14);
+ var frac=(ty-topY)/(botY-topY);
+ var halfW=(topW/2)*(1-frac)+(botW/2)*frac;
+ var lineW=Math.max(1,4-cup*0.35),lineA=clamp(1.05-cup*0.07,0.35,1);
+ ctx.save();ctx.strokeStyle='rgba(214,164,65,'+lineA+')';ctx.lineWidth=lineW;ctx.setLineDash([9,6]);
+ ctx.beginPath();ctx.moveTo(cx-halfW-14,ty);ctx.lineTo(cx+halfW+14,ty);ctx.stroke();ctx.restore();
+ ctx.fillStyle='rgba(232,200,122,'+lineA+')';ctx.font='700 13px serif';ctx.textAlign='left';
+ ctx.fillText('八分目',cx+halfW+20,ty+4);
+ /* spill */
+ if(spilled){ctx.fillStyle='rgba(140,155,80,0.8)';ctx.beginPath();ctx.ellipse(cx,550,128,10,0,0,6.29);ctx.fill()}
+ /* kyusu */
+ var kx=308,ky=238,ang=tilt*0.52;
+ ctx.save();ctx.translate(kx,ky);ctx.rotate(-ang);
+ ctx.strokeStyle='#5a4020';ctx.lineWidth=9;ctx.beginPath();ctx.arc(58,-6,30,-1.2,1.5);ctx.stroke();
+ ctx.fillStyle='#7a4a2c';ctx.beginPath();ctx.ellipse(0,0,64,46,0,0,6.29);ctx.fill();
+ ctx.fillStyle='#8a5a36';ctx.beginPath();ctx.ellipse(-8,-14,44,26,-0.2,0,6.29);ctx.fill();
+ ctx.fillStyle='#6b3f24';ctx.beginPath();ctx.moveTo(-52,-16);ctx.lineTo(-104,-34);ctx.lineTo(-98,-12);ctx.lineTo(-50,6);ctx.closePath();ctx.fill();
+ ctx.fillStyle='#5a3418';ctx.beginPath();ctx.ellipse(2,-42,30,10,0,0,6.29);ctx.fill();
+ ctx.beginPath();ctx.arc(2,-52,8,0,6.29);ctx.fill();
+ ctx.restore();
+ /* stream */
+ var flow=rate*Math.pow(tilt,1.2);
+ if(flow>0.4&&phase==='pour'){
+  var sx=kx-104*Math.cos(ang)-(-30)*Math.sin(ang)*0, sy=ky-30+tilt*36;
+  sx=216+tilt*10;sy=268+tilt*30;
+  ctx.strokeStyle='rgba(190,200,120,'+clamp(0.35+flow/30,0,0.9)+')';
+  ctx.lineWidth=clamp(flow*0.22,1.5,6);ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(sx,sy);ctx.quadraticCurveTo(sx-4,(sy+surfY)/2,cx,surfY-2);ctx.stroke();
+  if(Math.random()<0.5)drops.push({x:cx+(Math.random()-0.5)*26,y:surfY-4,vx:(Math.random()-0.5)*36,vy:-30-Math.random()*40,t:0});
+ }
+ /* steam (front, hides line a little as cups grow) */
+ for(var m=0;m<steam.length;m++){var p=steam[m];var a=Math.sin(Math.PI*p.t/p.life)*(p.straight?0.5:0.30);
+  ctx.fillStyle='rgba(243,233,210,'+a+')';
+  ctx.beginPath();ctx.ellipse(p.x,p.y,p.straight?7:15+p.t*7,p.straight?20:12+p.t*5,0,0,6.29);ctx.fill()}
+ /* drops */
+ ctx.fillStyle='rgba(200,210,140,0.9)';
+ for(var n=0;n<drops.length;n++){ctx.beginPath();ctx.arc(drops[n].x,drops[n].y,2.4,0,6.29);ctx.fill()}
+ /* floaters */
+ ctx.textAlign='center';
+ for(var q=0;q<floaters.length;q++){var fl=floaters[q];ctx.globalAlpha=1-fl.t/1.4;ctx.fillStyle=fl.color;ctx.font='900 26px serif';ctx.fillText(fl.txt,fl.x,fl.y)}
+ ctx.globalAlpha=1;
+ if(state==='playing'&&phase==='pour'&&presses===0){
+  ctx.fillStyle='rgba(230,217,188,0.75)';ctx.font='700 15px serif';
+  ctx.fillText('長押しで注ぐ',210,612);
+ }
+ ctx.restore();
+}
+
+/* video share (gen2, unified with kaitai/thunder) */
+ var recorder=null,recFile=null,recGen=0,recDiag='',recHappened=false;
+ var recCanvas=document.createElement('canvas');recCanvas.width=420;recCanvas.height=740;
+ var recCtx=null;try{recCtx=recCanvas.getContext('2d')}catch(e){}
+ function recSupported(){return typeof MediaRecorder!=='undefined'&&!!recCtx&&typeof recCanvas.captureStream==='function'}
+ function pickMime(){var cands=['video/mp4','video/webm'];for(var i=0;i<cands.length;i++){try{if(MediaRecorder.isTypeSupported(cands[i]))return cands[i]}catch(e){}}return ''}
+ function drawRecFrame(){if(!recCtx)return;try{recCtx.fillStyle='#171008';recCtx.fillRect(0,0,420,740);recCtx.drawImage(cv,0,50,420,640)}catch(e){}}
+ function setRecBadge(on){var b=$('recBadge');if(b)b.style.display=on?'block':'none'}
+ function discardRecording(){
+  recGen++;recFile=null;recDiag='';recHappened=false;
+  if(recorder){var old=recorder;recorder=null;old.onstop=function(){};old.ondataavailable=function(){};old.onerror=function(){};if(old._recCleanup)old._recCleanup();if(old.state!=='inactive'){try{old.stop()}catch(e){}}}
+  setRecBadge(false);updateVideoButton();
+ }
+ function startRec(){
+  recHappened=true;
+  if(!recSupported()){recDiag='このブラウザは録画非対応';updateVideoButton();return}
+  if(recorder){var old=recorder;recorder=null;old.onstop=function(){};old.ondataavailable=function(){};old.onerror=function(){};if(old._recCleanup)old._recCleanup();if(old.state!=='inactive'){try{old.stop()}catch(e){}}}
+  var gen=++recGen,mime=pickMime();
+  var attempts=[{mime:mime,audio:true},{mime:'',audio:true},{mime:mime,audio:false},{mime:'',audio:false}];
+  for(var a=0;a<attempts.length;a++){
+   var att=attempts[a];
+   if(a>0&&att.mime===attempts[a-1].mime&&att.audio===attempts[a-1].audio)continue;
+   var audioDest=null,stream=null;
+   try{
+    drawRecFrame();
+    stream=recCanvas.captureStream(30);
+    if(att.audio&&AC&&master){
+     if(AC.state==='suspended')AC.resume();
+     audioDest=AC.createMediaStreamDestination();master.connect(audioDest);
+     var tracks=audioDest.stream.getAudioTracks();
+     for(var i=0;i<tracks.length;i++)stream.addTrack(tracks[i]);
+    }
+    var opts={videoBitsPerSecond:2500000};
+    if(att.mime)opts.mimeType=att.mime;
+    var rec=new MediaRecorder(stream,opts);
+    var chunks=[],outMime=rec.mimeType||att.mime||'video/webm';
+    (function(rec,chunks,outMime,stream,audioDest,gen){
+     function cleanup(){if(audioDest&&master){try{master.disconnect(audioDest)}catch(e){}}try{stream.getTracks().forEach(function(tr){tr.stop()})}catch(e){}}
+     rec._recCleanup=cleanup;
+     rec.ondataavailable=function(e){if(e.data&&e.data.size>0)chunks.push(e.data)};
+     rec.onstop=function(){
+      cleanup();if(gen!==recGen)return;
+      if(recorder===rec)recorder=null;
+      setRecBadge(false);
+      try{
+       if(chunks.length>0){
+        var blob=new Blob(chunks,{type:outMime});
+        if(blob.size>0){var ext=outMime.indexOf('mp4')>=0?'mp4':'webm';recFile=new File([blob],'hachibunme.'+ext,{type:outMime});recDiag=''}
+        else recDiag='録画データが空だった';
+       }else recDiag='録画データが空だった';
+      }catch(e){recDiag='動画ファイル化に失敗'}
+      updateVideoButton();
+     };
+     rec.onerror=function(){cleanup();if(gen!==recGen)return;if(recorder===rec)recorder=null;setRecBadge(false);if(!recFile)recDiag='録画エラー';updateVideoButton()};
+    })(rec,chunks,outMime,stream,audioDest,gen);
+    recorder=rec;rec.start(250);setRecBadge(true);
+    (function(r,g){setTimeout(function(){if(g===recGen&&recorder===r&&r.state!=='inactive')r.stop()},12000)})(rec,gen);
+    return;
+   }catch(e){
+    if(audioDest&&master){try{master.disconnect(audioDest)}catch(e2){}}
+    if(stream){try{stream.getTracks().forEach(function(tr){tr.stop()})}catch(e3){}}
+    recorder=null;recDiag='録画開始に失敗';
+   }
+  }
+  setRecBadge(false);updateVideoButton();
+ }
+ function stopRec(){if(recorder&&recorder.state!=='inactive'){try{recorder.stop()}catch(e){setRecBadge(false)}}else setRecBadge(false)}
+ function updateVideoButton(){
+  var btn=$('videoBtn'),ok=false;
+  if(recFile&&navigator.canShare){try{ok=navigator.canShare({files:[recFile]})}catch(e){ok=false}}
+  btn.classList.toggle('hidden',!ok);
+  var note=$('videoNote');
+  if(note){
+   if(ok)note.textContent='';
+   else if(recFile)note.textContent='動画は録れたけど、この端末ではシェアできないみたい';
+   else if(state==='result'){
+    note.textContent=recHappened?('香気動画なし'+(recDiag?'（'+recDiag+'）':(recorder?'（動画を準備中…）':''))):'3杯連続で香気になると動画が自動録画されるよ';
+   }else note.textContent='';
+  }
+ }
+
+function shareText(){
+ return '八分目で '+fmt(score)+'点！称号『'+titleFor(score)+'』ぴったり'+perfects+'杯🍵 #つくしゲーム #個人開発 #ゲーム開発\nhttps://tsukushigame.com/hachibunme/?score='+Math.floor(score);
+}
+function finish(){
+ state='result';holding=false;
+ if(pourGain)pourGain.gain.value=0;
+ stopRec();updateHud();
+ var isBest=!best||score>best.score;
+ if(isBest){best={score:Math.floor(score),perfects:perfects};try{localStorage.setItem('hachibunme-best-v1',JSON.stringify(best))}catch(e){}}
+ $('resultScore').textContent=fmt(score)+'点';
+ $('resultTitle').textContent='称号『'+titleFor(score)+'』 ぴったり'+perfects+'杯';
+ var nt=nextTitle(score);
+ $('resultNext').textContent=nt?('あと'+fmt(nt[0]-score)+'点で『'+nt[1]+'』'):'最高称号に到達！';
+ $('resultBest').textContent=(isBest?'NEW RECORD！ ':'')+'自己ベスト '+fmt(best.score)+'点';
+ setTimeout(updateVideoButton,600);
+ $('resultOv').classList.remove('hidden');
+ updateVideoButton();
+}
+$('startBtn').addEventListener('click',function(){audio();if(AC&&AC.state==='suspended')AC.resume();reset();state='playing';$('startOv').classList.add('hidden');discardRecording();telop('長押しで注いで、線で止める',1800)});
+$('retryBtn').addEventListener('click',function(){audio();reset();state='playing';$('resultOv').classList.add('hidden');discardRecording()});
+$('portalBtn').addEventListener('click',function(){location.href='../'});
+$('shareBtn').addEventListener('click',function(){
+ var txt=shareText();
+ if(navigator.share){navigator.share({text:txt}).catch(function(){})}
+ else{window.open('https://twitter.com/intent/tweet?text='+encodeURIComponent(txt),'_blank')}
+});
+$('videoBtn').addEventListener('click',function(){
+ if(!recFile)return;
+ function downloadRec(){try{var url=URL.createObjectURL(recFile);var a=document.createElement('a');a.href=url;a.download=recFile.name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url)},4000)}catch(e){}}
+ if(!navigator.share){downloadRec();return}
+ navigator.share({files:[recFile],text:shareText()}).catch(function(e){
+  if(e&&e.name==='AbortError')return;
+  navigator.share({files:[recFile]}).catch(function(e2){
+   if(e2&&e2.name==='AbortError')return;
+   downloadRec();
+  });
+ });
+});
+$('muteBtn').textContent=muted?'🔇':'🔊';
+$('muteBtn').addEventListener('click',function(e){e.stopPropagation();muted=!muted;try{localStorage.setItem('hachibunme-muted',muted?'1':'0')}catch(err){}if(master)master.gain.value=muted?0:0.9;$('muteBtn').textContent=muted?'🔇':'🔊'});
+cv.addEventListener('pointerdown',function(e){e.preventDefault();press()});
+window.addEventListener('pointerup',function(){release()});
+window.addEventListener('pointercancel',function(){release()});
+document.addEventListener('touchmove',function(e){e.preventDefault()},{passive:false});
+window.addEventListener('keydown',function(e){if(e.code==='Space'){e.preventDefault();if(!e.repeat)press()}});
+window.addEventListener('keyup',function(e){if(e.code==='Space')release()});
+var qs=new URLSearchParams(location.search);
+if(qs.get('score')){$('challengeLine').textContent='挑戦状：'+fmt(+qs.get('score'))+'点を超えろ！'}
+reset();state='ready';
+if(best)$('startBest').textContent='自己ベスト '+fmt(best.score)+'点';
+var last=performance.now();
+function frame(now){var dt=Math.min(.033,(now-last)/1000);last=now;if(dt>0)update(dt);draw();if(recorder&&recorder.state==='recording')drawRecFrame();requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+})();
+</script>
+<section class="seo-desc">
+<h2>八分目</h2>
+<p>長押しで急須を傾けてお茶を注ぎ、離して止める60秒ミニゲームです。湯呑みに引かれた金色の線が八分目の目安で、ぴったり止めると湯気がまっすぐ立ち、静かな鈴が一打鳴ります。杯を重ねるごとに線は細くなり、湯気が濃くなって見えにくくなり、注ぐ勢いも毎杯少しずつ変わるので、時間の暗記では止められません。押しっぱなしにすると溢れて減点、連打や継ぎ足し過ぎは飛沫で減点されます。3杯連続でぴったり圏に入ると「香気」になって障子の光が澄み、その瞬間は自動で動画録画されて結果画面からシェアできます。ぴったり3杯ごとに茶柱が立つボーナスも。派手な演出は一切なし、注ぐ音と湯気だけの静かな60秒です。称号はこぼし屋見習いから天下無双の八分目バカまで5段階。</p>
+</section>
+<script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "5cd1abeb64fa4990a39903d5bd7a2610"}'></script>
+</body>
+</html>
