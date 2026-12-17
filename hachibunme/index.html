@@ -167,7 +167,7 @@ function updateHud(){
  $('time').textContent=Math.ceil(Math.max(0,timeLeft));
  $('time').className=timeLeft<=10?'low':'';
  $('combo').textContent=kouki?'香気':(streak>=2?streak+'杯連続':'');
- $('cupInfo').textContent=(KAN[Math.min(cup,KAN.length-1)]||(cup+1))+'杯目';
+ $('cupInfo').textContent=(KAN[Math.min(Math.max(cup-1,0),KAN.length-1)]||cup)+'杯目';
  $('koukiFill').style.width=(kouki?100:Math.min(100,streak/3*100))+'%';
 }
 function newCup(){
