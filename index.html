@@ -64,6 +64,7 @@
   --kaitai: #e87a1a;
   --ballpunisher: #0891b2;
   --thunder: #7c3aed;
+  --hachibunme: #8a6a34;
       }
       @media (prefers-color-scheme: dark) {
         :root {
@@ -273,6 +274,7 @@
       [data-game="kaitai"] .play { background: var(--kaitai); color: #fff; }
       [data-game="ballpunisher"] .play { background: var(--ballpunisher); color: #fff; }
       [data-game="thunder"] .play { background: var(--thunder); color: #fff; }
+      [data-game="hachibunme"] .play { background: var(--hachibunme); color: #fff; }
       @media (prefers-color-scheme: dark) {
         .card[data-game="gattai"] .play,
         .card[data-game="gyoza"] .play,
@@ -397,6 +399,16 @@
           <h2 class="sec-title">🆕 新作</h2>
           <p class="sec-sub">さいきん置いたもの</p>
           <div class="games featured">
+        <a class="card card-new" data-game="hachibunme" href="hachibunme/" target="_blank" rel="noopener">
+          <span class="badge">NEW</span>
+          <span class="thumb"><img src="hachibunme/image.jpeg" alt="八分目のサムネイル" width="256" height="134" /></span>
+          <span class="body">
+            <span class="title">八分目</span>
+            <span class="desc">急須を傾けて注ぎ、八分目の線ぴったりで止める。派手さなし、湯気と注ぐ音だけの静かな60秒。</span>
+            <span class="meta"><span class="chip">静寂</span><span class="chip">60秒</span></span>
+            <span class="play"><span class="tri">▶</span> <span class="label">あそぶ</span></span>
+          </span>
+        </a>
         <a class="card card-new" data-game="thunder" href="thunder/" target="_blank" rel="noopener">
           <span class="badge">NEW</span>
           <span class="thumb"><img src="thunder/image.jpeg" alt="雷撃連鎖！サンダーチェーンのサムネイル" width="256" height="134" /></span>
@@ -604,6 +616,15 @@
             <span class="play"><span class="tri">▶</span> <span class="label">あそぶ</span></span>
           </span>
         </a>
+        <a class="card" data-game="hachibunme" href="hachibunme/" target="_blank" rel="noopener">
+          <span class="thumb"><img src="hachibunme/image.jpeg" alt="八分目のサムネイル" width="256" height="134" /></span>
+          <span class="body">
+            <span class="title">八分目</span>
+            <span class="desc">急須を傾けて注ぎ、八分目の線ぴったりで止める。派手さなし、湯気と注ぐ音だけの静かな60秒。</span>
+            <span class="meta"><span class="chip">静寂</span><span class="chip">60秒</span></span>
+            <span class="play"><span class="tri">▶</span> <span class="label">あそぶ</span></span>
+          </span>
+        </a>
           </div>
         </section>
       </main>
@@ -642,6 +663,7 @@
           <a href="kaitai/">ビル解体クレーン</a>
           <a href="ballpunisher/">超速！ボールパニッシャー</a>
           <a href="thunder/">雷撃連鎖！サンダーチェーン</a>
+          <a href="hachibunme/">八分目</a>
         </nav>
         <nav class="f-nav" aria-label="サイト情報">
           <a href="about/">このサイトについて</a>
