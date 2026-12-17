@@ -287,9 +287,7 @@ function draw(){
   if(chabashira){ctx.strokeStyle='#4a5a22';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(cx+14,surfY+26);ctx.lineTo(cx+16,surfY-30);ctx.stroke();
    ctx.fillStyle='#5d702c';ctx.beginPath();ctx.ellipse(cx+17,surfY-32,4,8,0.3,0,6.29);ctx.fill()}
  }
- /* pattern band */
- ctx.fillStyle='rgba(90,64,32,0.85)';ctx.fillRect(cx-topW/2,topY+16,topW,7);
- ctx.fillStyle='rgba(90,64,32,0.5)';ctx.fillRect(cx-topW/2,botY-34,topW,5);
+ /* 装飾帯は置かない。点線が消えた後に液面の目安になってしまうため */
  ctx.restore();
  cupPath();ctx.strokeStyle='rgba(60,42,18,0.65)';ctx.lineWidth=2;ctx.stroke();
  ctx.beginPath();ctx.ellipse(cx,topY,topW/2,11,0,0,6.29);ctx.strokeStyle='rgba(60,42,18,0.5)';ctx.stroke();
