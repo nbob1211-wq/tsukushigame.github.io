@@ -74,6 +74,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
         <p>金色の線を覚えて、長押しで注ぐ</p>
         <p>注ぎ始めたら線は消える。離したら判定</p>
         <p>一杯だけ。継ぎ足しなしの一本勝負</p>
+        <p class="small">外しすぎると湯呑みが割れる</p>
         <p class="small">誤差0.0%で1000点。最高称号は950点『天下無双の八分目バカ』</p>
         <p class="small" id="startBest"></p>
         <p class="small" id="challengeLine"></p>
@@ -118,6 +119,7 @@ var state='ready',score=0,elapsed=0,errPct=null;
 var level=0,target=80,rate=20,tilt=0,holding=false,pressed=false,phase='aim',phaseT=0,lineAlpha=1;
 var lightBoost=0,straightSteam=0,chabashira=false,spilled=false,judged=false,steamFade=1;
 var steam=[],drops=[],floaters=[];
+var cracked=false,crackT=0,shards=[],puddle=0;
 var best=null;try{best=JSON.parse(localStorage.getItem('hachibunme-best-v2')||'null')}catch(e){}
 var muted=false;try{muted=localStorage.getItem('hachibunme-muted')==='1'}catch(e){}
 
@@ -156,6 +158,44 @@ function bell(){
   o.connect(g);g.connect(master);o.start(t);o.stop(t+2);
  });
 }
+function crash(){
+ if(!AC||muted)return;
+ noiseBurst(0.35,3200,'highpass',0.32);
+ noiseBurst(0.5,900,'bandpass',0.22);
+ noiseBurst(0.28,180,'lowpass',0.30);
+ for(var i=0;i<9;i++){
+  (function(i){
+   var t0=AC.currentTime+Math.random()*0.45;
+   var o=AC.createOscillator(),g=AC.createGain();
+   o.type='triangle';o.frequency.value=1700+Math.random()*2600;
+   g.gain.setValueAtTime(0.10-Math.random()*0.05,t0);
+   g.gain.exponentialRampToValueAtTime(0.0005,t0+0.22+Math.random()*0.25);
+   o.connect(g);g.connect(master);o.start(t0);o.stop(t0+0.55);
+  })(i);
+ }
+}
+function makeShards(){
+ shards=[];
+ var cols=5,rows=4,x0=116,x1=304,y0=390,y1=538;
+ var pts=[];
+ for(var r=0;r<=rows;r++){pts.push([]);for(var c=0;c<=cols;c++){
+  var x=x0+(x1-x0)*c/cols,y=y0+(y1-y0)*r/rows;
+  if(c>0&&c<cols)x+=(Math.random()-0.5)*22;
+  if(r>0&&r<rows)y+=(Math.random()-0.5)*20;
+  /* trapezoid: narrow toward bottom */
+  var f=(y-y0)/(y1-y0);x=210+(x-210)*(1-f*0.30);
+  pts[r].push([x,y]);
+ }}
+ for(var r2=0;r2<rows;r2++)for(var c2=0;c2<cols;c2++){
+  var quad=[pts[r2][c2],pts[r2][c2+1],pts[r2+1][c2+1],pts[r2+1][c2]];
+  var cx=0,cy=0;quad.forEach(function(q){cx+=q[0]/4;cy+=q[1]/4});
+  var dx=cx-210,dy=cy-455,dist=Math.sqrt(dx*dx+dy*dy)||1;
+  shards.push({pts:quad.map(function(q){return[q[0]-cx,q[1]-cy]}),x:cx,y:cy,
+   vx:dx/dist*(40+Math.random()*110),vy:-30-Math.random()*90+dy*0.25,
+   rot:0,vr:(Math.random()-0.5)*7,delay:dist/900,
+   tea:Math.random()<0.45});
+ }
+}
 function clink(){if(!AC||muted)return;var t=AC.currentTime;var o=AC.createOscillator(),g=AC.createGain();o.type='triangle';o.frequency.value=1760;g.gain.setValueAtTime(0.05,t);g.gain.exponentialRampToValueAtTime(0.0005,t+0.35);o.connect(g);g.connect(master);o.start(t);o.stop(t+0.4)}
 
 var telopTimer=null;
@@ -171,7 +211,7 @@ function reset(){
  phase='aim';phaseT=0;lineAlpha=1;lightBoost=0;straightSteam=0;chabashira=false;spilled=false;judged=false;steamFade=1;
  target=74+Math.random()*12;
  rate=17+Math.random()*6;
- steam=[];drops=[];floaters=[];
+ steam=[];drops=[];floaters=[];cracked=false;crackT=0;shards=[];puddle=0;
  updateHud();
 }
 function addFloater(txt,x,y,color){floaters.push({txt:txt,x:x,y:y,t:0,color:color||'#e8c87a'})}
@@ -181,24 +221,26 @@ function judge(){
  var err=level-target,a=Math.abs(err);
  errPct=spilled?null:a;
  var label='';
- if(spilled){score=0;label='こぼれた…';noiseBurst(0.5,500,'lowpass',0.25)}
+ if(spilled||a>=5){
+  cracked=true;crackT=0;makeShards();crash();
+  if(spilled)score=0;else score=Math.round(1000/(1+Math.pow(a/1.4,2)));
+  label=err<0?'少なすぎて割れた':'多すぎて割れた';
+ }
  else{
   score=Math.round(1000/(1+Math.pow(a/1.4,2)));
   if(a<=0.5){label='ぴったり八分目';straightSteam=2.6;lightBoost=1;bell();
    if(a<=0.2){chabashira=true;label='茶柱が立った'}}
   else if(a<=1.2){label='ほぼ八分目';bell()}
   else if(a<=2.5){label=err<0?'あと少し':'少し多め';clink()}
-  else if(a<=5){label=err<0?'少なめ':'多め';clink()}
-  else if(a<=10){label=err<0?'だいぶ少なめ':'だいぶ多め'}
-  else{label=err<0?'ほとんど空':'注ぎすぎ'}
+  else{label=err<0?'少なめ':'多め';clink()}
  }
  telop(label,1900);
- try{if(navigator.vibrate)navigator.vibrate(score>=700?[30,40,30]:15)}catch(e){}
+ try{if(navigator.vibrate)navigator.vibrate(cracked?[60,40,90]:score>=700?[30,40,30]:15)}catch(e){}
  addFloater(fmt(score)+'点',210,318,score>=700?'#f4dc9a':'#c9a86a');
  if(errPct!==null)addFloater('誤差 '+errPct.toFixed(1)+'%',210,352,'#e6d9bc');
  updateHud();
- setTimeout(stopRec,1500);
- setTimeout(function(){if(state==='playing')finish()},2100);
+ setTimeout(stopRec,cracked?2000:1500);
+ setTimeout(function(){if(state==='playing')finish()},cracked?2600:2100);
 }
 function press(){
  if(state!=='playing'||phase!=='aim'||pressed)return;
@@ -237,6 +279,10 @@ function update(dt){
  }else{
   lineAlpha=clamp(lineAlpha+dt*2.2,0,1);
  }
+ if(cracked){crackT+=dt;puddle=clamp(puddle+dt*0.9,0,1);
+  for(var si=0;si<shards.length;si++){var sh=shards[si];
+   if(crackT>0.28+sh.delay){var sdt=Math.min(dt,0.033);sh.x+=sh.vx*sdt;sh.y+=sh.vy*sdt;sh.vy+=640*sdt;sh.rot+=sh.vr*sdt;
+    if(sh.y>540){sh.y=540;sh.vy*=-0.25;sh.vx*=0.6;sh.vr*=0.4}}}}
  lightBoost=Math.max(0,lightBoost-dt*0.25);
  straightSteam=Math.max(0,straightSteam-dt);
  /* 判定後は湯気を短く見せてから消す。結果の文字に被らせない */
@@ -273,12 +319,17 @@ function draw(){
  ctx.fillStyle='#4a3418';ctx.beginPath();ctx.ellipse(210,544,104,12,0,0,6.29);ctx.fill();
  /* cup */
  var topY=388,botY=540,topW=196,botW=138,cx=210;
+ if(cracked&&puddle>0){ctx.fillStyle='rgba(140,155,80,'+(0.75*puddle)+')';
+  ctx.beginPath();ctx.ellipse(cx,552,60+95*puddle,7+7*puddle,0,0,6.29);ctx.fill()}
  function cupPath(){ctx.beginPath();ctx.moveTo(cx-topW/2,topY);ctx.lineTo(cx-botW/2,botY-8);ctx.quadraticCurveTo(cx,botY+6,cx+botW/2,botY-8);ctx.lineTo(cx+topW/2,topY);ctx.closePath()}
- cupPath();ctx.fillStyle='#e9e0cb';ctx.fill();
+ var cupGone=cracked&&crackT>0.28;
+ var shake=cracked&&crackT<=0.28?(Math.random()-0.5)*3:0;
+ ctx.save();ctx.translate(shake,0);
+ if(!cupGone){cupPath();ctx.fillStyle='#e9e0cb';ctx.fill();}
  /* tea */
  var surfY=botY-6-(level/100)*(botY-topY-14);
  ctx.save();cupPath();ctx.clip();
- if(level>0.3){
+ if(level>0.3&&!cupGone){
   var tg=ctx.createLinearGradient(0,surfY,0,botY);
   tg.addColorStop(0,'#a8b45a');tg.addColorStop(1,'#6d7a34');
   ctx.fillStyle=tg;ctx.fillRect(cx-topW/2,surfY,topW,botY-surfY+8);
@@ -289,8 +340,36 @@ function draw(){
  }
  /* 装飾帯は置かない。点線が消えた後に液面の目安になってしまうため */
  ctx.restore();
- cupPath();ctx.strokeStyle='rgba(60,42,18,0.65)';ctx.lineWidth=2;ctx.stroke();
- ctx.beginPath();ctx.ellipse(cx,topY,topW/2,11,0,0,6.29);ctx.strokeStyle='rgba(60,42,18,0.5)';ctx.stroke();
+ if(!cupGone){
+  cupPath();ctx.strokeStyle='rgba(60,42,18,0.65)';ctx.lineWidth=2;ctx.stroke();
+  ctx.beginPath();ctx.ellipse(cx,topY,topW/2,11,0,0,6.29);ctx.strokeStyle='rgba(60,42,18,0.5)';ctx.stroke();
+  if(cracked){ /* ひび */
+   ctx.strokeStyle='rgba(40,26,12,0.9)';ctx.lineWidth=2;
+   var prog=clamp(crackT/0.28,0,1);
+   var cracks=[[[210,440],[196,412],[204,390]],[[210,440],[238,420],[262,428],[292,408]],[[210,440],[182,462],[150,458],[124,478]],[[210,440],[224,478],[214,512],[228,538]],[[210,440],[176,430],[146,440]]];
+   cracks.forEach(function(line){
+    ctx.beginPath();ctx.moveTo(line[0][0],line[0][1]);
+    for(var ci=1;ci<line.length;ci++){
+     var px=line[ci-1][0]+(line[ci][0]-line[ci-1][0])*prog;
+     var py=line[ci-1][1]+(line[ci][1]-line[ci-1][1])*prog;
+     ctx.lineTo(px,py);if(prog<1)break;
+    }
+    ctx.stroke();
+   });
+  }
+ }
+ ctx.restore();
+ if(cupGone){
+  for(var qi=0;qi<shards.length;qi++){var sh2=shards[qi];
+   ctx.save();ctx.translate(sh2.x,sh2.y);ctx.rotate(sh2.rot);
+   ctx.beginPath();ctx.moveTo(sh2.pts[0][0],sh2.pts[0][1]);
+   for(var pi=1;pi<sh2.pts.length;pi++)ctx.lineTo(sh2.pts[pi][0],sh2.pts[pi][1]);
+   ctx.closePath();
+   ctx.fillStyle=sh2.tea?'#cdd0a8':'#e9e0cb';ctx.fill();
+   ctx.strokeStyle='rgba(60,42,18,0.7)';ctx.lineWidth=1.5;ctx.stroke();
+   ctx.restore();
+  }
+ }
  /* target line */
  var ty=botY-6-(target/100)*(botY-topY-14);
  var frac=(ty-topY)/(botY-topY);
@@ -425,7 +504,7 @@ function draw(){
  }
 
 function shareText(){
- var errTxt=errPct===null?'こぼした':'誤差'+errPct.toFixed(1)+'%';
+ var errTxt=cracked?'湯呑みが割れた':errPct===null?'こぼした':'誤差'+errPct.toFixed(1)+'%';
  return '八分目・一本勝負で '+fmt(score)+'点！称号『'+titleFor(score)+'』'+errTxt+'🍵 #つくしゲーム #個人開発 #ゲーム開発\nhttps://tsukushigame.com/hachibunme/?score='+Math.floor(score);
 }
 function finish(){
@@ -436,7 +515,7 @@ function finish(){
  if(isBest){best={score:Math.floor(score),err:errPct};try{localStorage.setItem('hachibunme-best-v2',JSON.stringify(best))}catch(e){}}
  $('resultScore').textContent=fmt(score)+'点';
  $('resultTitle').textContent='称号『'+titleFor(score)+'』';
- $('resultErr').textContent=errPct===null?'こぼれた…':('誤差 '+errPct.toFixed(1)+'%'+(level<target?'（少なめ）':level>target?'（多め）':''));
+ $('resultErr').textContent=(cracked?(level<target?'少なすぎて割れた':'多すぎて割れた')+'　':'')+(errPct===null?'こぼれた':('誤差 '+errPct.toFixed(1)+'%'+(level<target?'（少なめ）':level>target?'（多め）':'')));
  var nt=nextTitle(score);
  $('resultNext').textContent=nt?('あと'+fmt(nt[0]-score)+'点で『'+nt[1]+'』'):'最高称号に到達！';
  $('resultBest').textContent=(isBest?'NEW RECORD！ ':'')+'自己ベスト '+fmt(best.score)+'点';
@@ -483,7 +562,7 @@ requestAnimationFrame(frame);
 </script>
 <section class="seo-desc">
 <h2>八分目</h2>
-<p>一杯だけの一本勝負ミニゲームです。湯呑みに引かれた金色の線が八分目の目安で、まずその位置を覚えます。長押しで急須を傾けて注ぎ始めた瞬間に線は消え、あとは記憶と勘だけが頼りです。指を離したら即判定で、継ぎ足しはできません。判定後に線が戻ってきて、液面との誤差がパーセントで表示されます。スコアは精度だけで決まり、誤差0.0%で1000点、950点以上で最高称号『天下無双の八分目バカ』。線の位置も注ぐ勢いも毎回少しずつ変わるので、時間の暗記では止められません。ぴったり止まると湯気がまっすぐ立ち、静かな鈴が一打鳴ります。注ぎ始めから判定までは自動で動画録画され、結果画面からシェアできます。タイマーはありません。派手な演出もありません。注ぐ音と湯気だけの、静かな一本勝負です。</p>
+<p>一杯だけの一本勝負ミニゲームです。湯呑みに引かれた金色の線が八分目の目安で、まずその位置を覚えます。長押しで急須を傾けて注ぎ始めた瞬間に線は消え、あとは記憶と勘だけが頼りです。指を離したら即判定で、継ぎ足しはできません。判定後に線が戻ってきて、液面との誤差がパーセントで表示されます。スコアは精度だけで決まり、誤差0.0%で1000点、950点以上で最高称号『天下無双の八分目バカ』。線の位置も注ぐ勢いも毎回少しずつ変わるので、時間の暗記では止められません。ぴったり止まると湯気がまっすぐ立ち、静かな鈴が一打鳴ります。注ぎ始めから判定までは自動で動画録画され、結果画面からシェアできます。誤差5%以上外すと湯呑みがパリンと割れます。タイマーはありません。派手な演出もありません。注ぐ音と湯気だけの、静かな一本勝負です。</p>
 </section>
 <script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "5cd1abeb64fa4990a39903d5bd7a2610"}'></script>
 </body>
