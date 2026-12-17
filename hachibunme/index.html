@@ -38,8 +38,8 @@ body{font-family:"Hiragino Mincho ProN","Noto Serif JP",serif;background:#171008
 #stage{flex:1;position:relative;min-height:0}
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #telop{position:absolute;left:50%;top:9%;transform:translateX(-50%);font-size:clamp(19px,5.5vw,27px);font-weight:900;color:#f3e9d2;text-shadow:0 2px 14px #000;pointer-events:none;white-space:nowrap;opacity:0;transition:opacity .35s;z-index:4;letter-spacing:.12em}
-.overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;padding-top:calc(env(safe-area-inset-top,0px) + 16px);padding-bottom:calc(env(safe-area-inset-bottom,0px) + 16px);background:rgba(12,8,3,.55);z-index:5;overflow-y:auto}
-.card{background:rgba(30,20,9,.95);border:1px solid #5a4020;border-radius:20px;padding:22px 18px;max-width:400px;width:100%;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.5);margin:auto}
+.overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;padding-top:calc(env(safe-area-inset-top,0px) + 16px);padding-bottom:calc(env(safe-area-inset-bottom,0px) + 16px);background:rgba(12,8,3,.72);z-index:5;overflow-y:auto}
+.card{background:rgba(30,20,9,.98);border:1px solid #5a4020;border-radius:20px;padding:22px 18px;max-width:400px;width:100%;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.5);margin:auto}
 .card h1{margin:0 0 10px;font-size:clamp(34px,10vw,46px);line-height:1.2;color:#e8c87a;letter-spacing:.28em;text-indent:.28em}
 .card p{margin:6px 0;font-size:15px;line-height:1.6;color:#e6d9bc}
 .btn{display:block;width:100%;min-height:52px;border:0;border-radius:99px;font-size:17px;font-weight:900;cursor:pointer;margin-top:10px;font-family:inherit;letter-spacing:.1em}
@@ -116,7 +116,7 @@ var KAN=['一','二','三','四','五','六','七','八','九','十','十一','�
 
 var state='ready',score=0,elapsed=0,errPct=null;
 var level=0,target=80,rate=20,tilt=0,holding=false,pressed=false,phase='aim',phaseT=0,lineAlpha=1;
-var lightBoost=0,straightSteam=0,chabashira=false,spilled=false,judged=false;
+var lightBoost=0,straightSteam=0,chabashira=false,spilled=false,judged=false,steamFade=1;
 var steam=[],drops=[],floaters=[];
 var best=null;try{best=JSON.parse(localStorage.getItem('hachibunme-best-v2')||'null')}catch(e){}
 var muted=false;try{muted=localStorage.getItem('hachibunme-muted')==='1'}catch(e){}
@@ -168,7 +168,7 @@ function updateHud(){
 }
 function reset(){
  score=0;elapsed=0;errPct=null;level=0;tilt=0;holding=false;pressed=false;
- phase='aim';phaseT=0;lineAlpha=1;lightBoost=0;straightSteam=0;chabashira=false;spilled=false;judged=false;
+ phase='aim';phaseT=0;lineAlpha=1;lightBoost=0;straightSteam=0;chabashira=false;spilled=false;judged=false;steamFade=1;
  target=74+Math.random()*12;
  rate=17+Math.random()*6;
  steam=[];drops=[];floaters=[];
@@ -239,9 +239,13 @@ function update(dt){
  }
  lightBoost=Math.max(0,lightBoost-dt*0.25);
  straightSteam=Math.max(0,straightSteam-dt);
+ /* 判定後は湯気を短く見せてから消す。結果の文字に被らせない */
+ if(phase==='judge')steamFade=clamp(1-Math.max(0,phaseT-0.9)/0.8,0,1);
+ else if(state==='result')steamFade=Math.max(0,steamFade-dt*2.5);
+ if(steamFade<=0.01&&steam.length)steam=[];
  /* steam */
  var steamAmt=0.45;
- if(Math.random()<steamAmt*0.55&&level>4){
+ if(steamFade>0.02&&state!=='result'&&Math.random()<steamAmt*0.55&&level>4){
   steam.push({x:210+(Math.random()-0.5)*70,y:372,t:0,life:2.4+Math.random()*1.4,ph:Math.random()*6.28,straight:straightSteam>0});
  }
  for(var i=steam.length-1;i>=0;i--){var p=steam[i];p.t+=dt;p.y-=dt*(p.straight?46:30);p.x+=Math.sin(p.t*2+p.ph)*dt*(p.straight?2:16);if(p.t>p.life)steam.splice(i,1)}
@@ -324,7 +328,7 @@ function draw(){
   if(Math.random()<0.5)drops.push({x:cx+(Math.random()-0.5)*26,y:surfY-4,vx:(Math.random()-0.5)*36,vy:-30-Math.random()*40,t:0});
  }
  /* steam */
- for(var m=0;m<steam.length;m++){var p=steam[m];var a=Math.sin(Math.PI*p.t/p.life)*(p.straight?0.5:0.30);
+ for(var m=0;m<steam.length;m++){var p=steam[m];var a=Math.sin(Math.PI*p.t/p.life)*(p.straight?0.5:0.30)*steamFade;
   ctx.fillStyle='rgba(243,233,210,'+a+')';
   ctx.beginPath();ctx.ellipse(p.x,p.y,p.straight?7:15+p.t*7,p.straight?20:12+p.t*5,0,0,6.29);ctx.fill()}
  /* drops */
@@ -332,7 +336,7 @@ function draw(){
  for(var n=0;n<drops.length;n++){ctx.beginPath();ctx.arc(drops[n].x,drops[n].y,2.4,0,6.29);ctx.fill()}
  /* floaters */
  ctx.textAlign='center';
- for(var q=0;q<floaters.length;q++){var fl=floaters[q];ctx.globalAlpha=1-fl.t/1.4;ctx.fillStyle=fl.color;ctx.font='900 26px serif';ctx.fillText(fl.txt,fl.x,fl.y)}
+ for(var q=0;q<floaters.length;q++){var fl=floaters[q];ctx.globalAlpha=1-fl.t/1.4;ctx.font='900 26px serif';ctx.lineWidth=5;ctx.strokeStyle='rgba(18,11,4,0.85)';ctx.strokeText(fl.txt,fl.x,fl.y);ctx.fillStyle=fl.color;ctx.fillText(fl.txt,fl.x,fl.y)}
  ctx.globalAlpha=1;
  if(state==='playing'&&phase==='aim'){
   ctx.fillStyle='rgba(230,217,188,0.8)';ctx.font='700 15px serif';
