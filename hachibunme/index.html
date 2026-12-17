@@ -74,7 +74,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
         <p>金色の線を覚えて、長押しで注ぐ</p>
         <p>注ぎ始めたら線は消える。離したら判定</p>
         <p>一杯だけ。継ぎ足しなしの一本勝負</p>
-        <p class="small">外しすぎると湯呑みが割れる</p>
+        <p class="small">外しすぎると湯呑みが割れる。溢れても注ぎ続けると…？</p>
         <p class="small">誤差0.0%で1000点。最高称号は950点『天下無双の八分目バカ』</p>
         <p class="small" id="startBest"></p>
         <p class="small" id="challengeLine"></p>
@@ -120,6 +120,8 @@ var level=0,target=80,rate=20,tilt=0,holding=false,pressed=false,phase='aim',pha
 var lightBoost=0,straightSteam=0,chabashira=false,spilled=false,judged=false,steamFade=1;
 var steam=[],drops=[],floaters=[];
 var cracked=false,crackT=0,shards=[],puddle=0;
+var ura=false,floodErr=null;
+function floodPct(){return clamp(level-100,0,130)}
 var best=null;try{best=JSON.parse(localStorage.getItem('hachibunme-best-v2')||'null')}catch(e){}
 var muted=false;try{muted=localStorage.getItem('hachibunme-muted')==='1'}catch(e){}
 
@@ -211,7 +213,7 @@ function reset(){
  phase='aim';phaseT=0;lineAlpha=1;lightBoost=0;straightSteam=0;chabashira=false;spilled=false;judged=false;steamFade=1;
  target=74+Math.random()*12;
  rate=17+Math.random()*6;
- steam=[];drops=[];floaters=[];cracked=false;crackT=0;shards=[];puddle=0;
+ steam=[];drops=[];floaters=[];cracked=false;crackT=0;shards=[];puddle=0;ura=false;floodErr=null;
  updateHud();
 }
 function addFloater(txt,x,y,color){floaters.push({txt:txt,x:x,y:y,t:0,color:color||'#e8c87a'})}
@@ -219,14 +221,22 @@ function judge(){
  if(judged)return;
  judged=true;phase='judge';phaseT=0;
  var err=level-target,a=Math.abs(err);
- errPct=spilled?null:a;
+ var flood=floodPct();
+ errPct=a;
  var label='';
- if(spilled||a>=5){
+ if(flood>0&&Math.abs(flood-80)<=3){
+  /* 裏ルート: 画面の八分目 */
+  ura=true;floodErr=Math.abs(flood-80);
+  score=Math.round(980-floodErr*10);
+  label='画面の八分目！';
+  straightSteam=2.6;lightBoost=1;bell();
+ }else if(a>=5){
   cracked=true;crackT=0;makeShards();crash();
-  if(spilled)score=0;else score=Math.round(1000/(1+Math.pow(a/1.4,2)));
-  label=err<0?'少なすぎて割れた':'多すぎて割れた';
- }
- else{
+  score=Math.round(1000/(1+Math.pow(a/1.4,2)));
+  if(flood>=100)label='画面全部お茶になった';
+  else if(flood>0)label='溢れて割れた';
+  else label=err<0?'少なすぎて割れた':'多すぎて割れた';
+ }else{
   score=Math.round(1000/(1+Math.pow(a/1.4,2)));
   if(a<=0.5){label='ぴったり八分目';straightSteam=2.6;lightBoost=1;bell();
    if(a<=0.2){chabashira=true;label='茶柱が立った'}}
@@ -234,13 +244,14 @@ function judge(){
   else if(a<=2.5){label=err<0?'あと少し':'少し多め';clink()}
   else{label=err<0?'少なめ':'多め';clink()}
  }
- telop(label,1900);
- try{if(navigator.vibrate)navigator.vibrate(cracked?[60,40,90]:score>=700?[30,40,30]:15)}catch(e){}
+ telop(label,2200);
+ try{if(navigator.vibrate)navigator.vibrate(ura?[40,60,40,60,80]:cracked?[60,40,90]:score>=700?[30,40,30]:15)}catch(e){}
  addFloater(fmt(score)+'点',210,318,score>=700?'#f4dc9a':'#c9a86a');
- if(errPct!==null)addFloater('誤差 '+errPct.toFixed(1)+'%',210,352,'#e6d9bc');
+ if(ura)addFloater('画面誤差 '+floodErr.toFixed(1)+'%',210,352,'#e6d9bc');
+ else addFloater('誤差 '+errPct.toFixed(1)+'%',210,352,'#e6d9bc');
  updateHud();
- setTimeout(stopRec,cracked?2000:1500);
- setTimeout(function(){if(state==='playing')finish()},cracked?2600:2100);
+ setTimeout(stopRec,(cracked||ura)?2200:1500);
+ setTimeout(function(){if(state==='playing')finish()},(cracked||ura)?2800:2100);
 }
 function press(){
  if(state!=='playing'||phase!=='aim'||pressed)return;
@@ -265,7 +276,8 @@ function update(dt){
    var flow=rate*Math.pow(tilt,1.2);
    if(flow>0.05){
     level+=flow*dt;
-    if(level>=100&&!spilled){level=100;spilled=true;holding=false;judge()}
+    if(level>=100)spilled=true; /* 溢れても止まらない。押し続ける限り画面がお茶になる */
+    if(level>=230){holding=false;phase='settle'} /* 画面が完全にお茶で上限 */
    }
    if(phase==='settle'&&tilt<0.03&&!judged)judge();
   }else if(phase==='judge'){
@@ -274,7 +286,7 @@ function update(dt){
   if(pourGain){
    var f=(phase==='pour'||phase==='settle')?rate*Math.pow(tilt,1.2):0;
    pourGain.gain.value+= ((muted?0:clamp(f/22,0,1)*0.14)-pourGain.gain.value)*Math.min(1,dt*10);
-   pourFilter.frequency.value=650+level*10;
+   pourFilter.frequency.value=650+Math.min(level,110)*10-(floodPct()>0?250:0);
   }
  }else{
   lineAlpha=clamp(lineAlpha+dt*2.2,0,1);
@@ -327,7 +339,7 @@ function draw(){
  ctx.save();ctx.translate(shake,0);
  if(!cupGone){cupPath();ctx.fillStyle='#e9e0cb';ctx.fill();}
  /* tea */
- var surfY=botY-6-(level/100)*(botY-topY-14);
+ var surfY=botY-6-(Math.min(level,100)/100)*(botY-topY-14);
  ctx.save();cupPath();ctx.clip();
  if(level>0.3&&!cupGone){
   var tg=ctx.createLinearGradient(0,surfY,0,botY);
@@ -411,6 +423,33 @@ function draw(){
  /* drops */
  ctx.fillStyle='rgba(200,210,140,0.9)';
  for(var n=0;n<drops.length;n++){ctx.beginPath();ctx.arc(drops[n].x,drops[n].y,2.4,0,6.29);ctx.fill()}
+ /* 画面お茶: 溢れた分だけ画面下から茶が上がってくる。目安の線は出さない */
+ var flood=floodPct();
+ if(flood>0){
+  var fy=640-(Math.min(flood,100)/100)*640;
+  var fg=ctx.createLinearGradient(0,fy,0,640);
+  fg.addColorStop(0,'rgba(168,180,90,0.88)');fg.addColorStop(1,'rgba(93,112,44,0.96)');
+  ctx.fillStyle=fg;
+  ctx.beginPath();ctx.moveTo(-60,660);
+  for(var fx=-60;fx<=480;fx+=20){
+   ctx.lineTo(fx,fy+Math.sin(fx*0.045+elapsed*3.2)*3.5);
+  }
+  ctx.lineTo(480,660);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='rgba(244,240,200,0.8)';ctx.lineWidth=2.5;
+  ctx.beginPath();
+  for(var fx2=-60;fx2<=480;fx2+=20){
+   var wy=fy+Math.sin(fx2*0.045+elapsed*3.2)*3.5;
+   if(fx2===-60)ctx.moveTo(fx2,wy);else ctx.lineTo(fx2,wy);
+  }
+  ctx.stroke();
+  /* 泡 */
+  ctx.fillStyle='rgba(244,240,200,0.35)';
+  for(var bi=0;bi<26;bi++){
+   var bx=((bi*67)%440)-10;
+   var by=640-((elapsed*(14+bi%5*4)+bi*53)%Math.max(20,640-fy));
+   if(by>fy+6){ctx.beginPath();ctx.arc(bx,by,2+(bi%3),0,6.29);ctx.fill()}
+  }
+ }
  /* floaters */
  ctx.textAlign='center';
  for(var q=0;q<floaters.length;q++){var fl=floaters[q];ctx.globalAlpha=1-fl.t/1.4;ctx.font='900 26px serif';ctx.lineWidth=5;ctx.strokeStyle='rgba(18,11,4,0.85)';ctx.strokeText(fl.txt,fl.x,fl.y);ctx.fillStyle=fl.color;ctx.fillText(fl.txt,fl.x,fl.y)}
@@ -478,7 +517,7 @@ function draw(){
      rec.onerror=function(){cleanup();if(gen!==recGen)return;if(recorder===rec)recorder=null;setRecBadge(false);if(!recFile)recDiag='録画エラー';updateVideoButton()};
     })(rec,chunks,outMime,stream,audioDest,gen);
     recorder=rec;rec.start(250);setRecBadge(true);
-    (function(r,g){setTimeout(function(){if(g===recGen&&recorder===r&&r.state!=='inactive')r.stop()},12000)})(rec,gen);
+    (function(r,g){setTimeout(function(){if(g===recGen&&recorder===r&&r.state!=='inactive')r.stop()},25000)})(rec,gen);
     return;
    }catch(e){
     if(audioDest&&master){try{master.disconnect(audioDest)}catch(e2){}}
@@ -504,8 +543,9 @@ function draw(){
  }
 
 function shareText(){
- var errTxt=cracked?'湯呑みが割れた':errPct===null?'こぼした':'誤差'+errPct.toFixed(1)+'%';
- return '八分目・一本勝負で '+fmt(score)+'点！称号『'+titleFor(score)+'』'+errTxt+'🍵 #つくしゲーム #個人開発 #ゲーム開発\nhttps://tsukushigame.com/hachibunme/?score='+Math.floor(score);
+ var errTxt=ura?'裏ルート成功！画面の八分目で止めた':cracked?(floodPct()>=100?'画面全部お茶になった':'湯呑みが割れた'):'誤差'+errPct.toFixed(1)+'%';
+ var ttl=ura?'画面八分目の男':titleFor(score);
+ return '八分目・一本勝負で '+fmt(score)+'点！称号『'+ttl+'』'+errTxt+'🍵 #つくしゲーム #個人開発 #ゲーム開発\nhttps://tsukushigame.com/hachibunme/?score='+Math.floor(score);
 }
 function finish(){
  state='result';holding=false;
@@ -514,10 +554,10 @@ function finish(){
  var isBest=!best||score>best.score;
  if(isBest){best={score:Math.floor(score),err:errPct};try{localStorage.setItem('hachibunme-best-v2',JSON.stringify(best))}catch(e){}}
  $('resultScore').textContent=fmt(score)+'点';
- $('resultTitle').textContent='称号『'+titleFor(score)+'』';
- $('resultErr').textContent=(cracked?(level<target?'少なすぎて割れた':'多すぎて割れた')+'　':'')+(errPct===null?'こぼれた':('誤差 '+errPct.toFixed(1)+'%'+(level<target?'（少なめ）':level>target?'（多め）':'')));
+ $('resultTitle').textContent='称号『'+(ura?'画面八分目の男':titleFor(score))+'』';
+ $('resultErr').textContent=ura?('裏ルート成功！画面の八分目（誤差 '+floodErr.toFixed(1)+'%）'):((cracked?(floodPct()>=100?'画面全部お茶になった':floodPct()>0?'溢れて割れた':level<target?'少なすぎて割れた':'多すぎて割れた')+'　':'')+('誤差 '+errPct.toFixed(1)+'%'+(level<target?'（少なめ）':level>target?'（多め）':'')));
  var nt=nextTitle(score);
- $('resultNext').textContent=nt?('あと'+fmt(nt[0]-score)+'点で『'+nt[1]+'』'):'最高称号に到達！';
+ $('resultNext').textContent=ura?'裏ルートを制した':nt?('あと'+fmt(nt[0]-score)+'点で『'+nt[1]+'』'):'最高称号に到達！';
  $('resultBest').textContent=(isBest?'NEW RECORD！ ':'')+'自己ベスト '+fmt(best.score)+'点';
  setTimeout(updateVideoButton,600);
  $('resultOv').classList.remove('hidden');
@@ -562,7 +602,7 @@ requestAnimationFrame(frame);
 </script>
 <section class="seo-desc">
 <h2>八分目</h2>
-<p>一杯だけの一本勝負ミニゲームです。湯呑みに引かれた金色の線が八分目の目安で、まずその位置を覚えます。長押しで急須を傾けて注ぎ始めた瞬間に線は消え、あとは記憶と勘だけが頼りです。指を離したら即判定で、継ぎ足しはできません。判定後に線が戻ってきて、液面との誤差がパーセントで表示されます。スコアは精度だけで決まり、誤差0.0%で1000点、950点以上で最高称号『天下無双の八分目バカ』。線の位置も注ぐ勢いも毎回少しずつ変わるので、時間の暗記では止められません。ぴったり止まると湯気がまっすぐ立ち、静かな鈴が一打鳴ります。注ぎ始めから判定までは自動で動画録画され、結果画面からシェアできます。誤差5%以上外すと湯呑みがパリンと割れます。タイマーはありません。派手な演出もありません。注ぐ音と湯気だけの、静かな一本勝負です。</p>
+<p>一杯だけの一本勝負ミニゲームです。湯呑みに引かれた金色の線が八分目の目安で、まずその位置を覚えます。長押しで急須を傾けて注ぎ始めた瞬間に線は消え、あとは記憶と勘だけが頼りです。指を離したら即判定で、継ぎ足しはできません。判定後に線が戻ってきて、液面との誤差がパーセントで表示されます。スコアは精度だけで決まり、誤差0.0%で1000点、950点以上で最高称号『天下無双の八分目バカ』。線の位置も注ぐ勢いも毎回少しずつ変わるので、時間の暗記では止められません。ぴったり止まると湯気がまっすぐ立ち、静かな鈴が一打鳴ります。注ぎ始めから判定までは自動で動画録画され、結果画面からシェアできます。誤差5%以上外すと湯呑みがパリンと割れます。溢れても押し続ける限り注ぎ続けられ、茶が画面全体に広がっていきます。タイマーはありません。派手な演出もありません。注ぐ音と湯気だけの、静かな一本勝負です。</p>
 </section>
 <script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "5cd1abeb64fa4990a39903d5bd7a2610"}'></script>
 </body>
