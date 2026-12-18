@@ -1,0 +1,546 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta http-equiv="cache-control" content="no-cache">
+<link rel="icon" href="data:,">
+<title>泡八分目 | tsukushigame.com</title>
+<meta name="description" content="ビールを注ぐ一本勝負。金色の線を覚えて長押しで注ぐと線は消える。止めた後も泡が膨らむので、泡の勢いを読んで手前で止める。最終の高さと泡比率7:3の二重判定。">
+<meta property="og:title" content="泡八分目 | tsukushigame.com">
+<meta property="og:description" content="止めた後も泡は増える。勢いを読んで、手前で止める一本勝負。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://tsukushigame.com/awahachibunme/">
+<meta property="og:image" content="https://tsukushigame.com/awahachibunme/image.jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="泡八分目 | tsukushigame.com">
+<meta name="twitter:description" content="止めた後も泡は増える。勢いを読んで、手前で止める一本勝負。">
+<meta name="twitter:image" content="https://tsukushigame.com/awahachibunme/image.jpeg">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;height:100%;overflow:hidden;overscroll-behavior:none;position:fixed;inset:0}
+body{font-family:"Hiragino Mincho ProN","Noto Serif JP",serif;background:#160d04;color:#f7ecd2;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
+#app{height:100dvh;width:min(100%,520px);margin:0 auto;display:flex;flex-direction:column;padding-bottom:max(env(safe-area-inset-bottom,0px),0px);background:#160d04;position:relative}
+#hud{flex:0 0 auto;padding:calc(env(safe-area-inset-top,0px) + 8px) 14px 7px;background:linear-gradient(180deg,#2a1a06,#160d04);border-bottom:1px solid #5a3c14;z-index:3}
+#hudTop{display:flex;align-items:flex-end;justify-content:space-between;gap:8px}
+.lab{font-size:10px;letter-spacing:.3em;color:#d9a84e;font-weight:700}
+#score{font-size:28px;font-weight:900;line-height:1.05;font-variant-numeric:tabular-nums}
+#mid{text-align:center;flex:1;min-width:0}
+#combo{font-size:17px;font-weight:900;color:#f0c35c;line-height:1.15;min-height:20px;white-space:nowrap}
+#cupInfo{font-size:12px;color:#d9a84e;white-space:nowrap}
+#timeWrap{text-align:right}
+#time{font-size:28px;font-weight:900;line-height:1.05;font-variant-numeric:tabular-nums}
+#muteBtn{position:absolute;right:10px;top:calc(env(safe-area-inset-top,0px) + 74px);z-index:6;width:40px;height:40px;border-radius:99px;border:1px solid #5a3c14;background:rgba(36,22,6,.78);color:#f7ecd2;font-size:18px;cursor:pointer}
+#stage{flex:1;position:relative;min-height:0}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#telop{position:absolute;left:50%;top:9%;transform:translateX(-50%);font-size:clamp(19px,5.5vw,27px);font-weight:900;color:#fff6dd;text-shadow:0 2px 14px #000,0 0 3px #000;pointer-events:none;white-space:nowrap;opacity:0;transition:opacity .35s;z-index:4;letter-spacing:.12em}
+.overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;padding-top:calc(env(safe-area-inset-top,0px) + 16px);padding-bottom:calc(env(safe-area-inset-bottom,0px) + 16px);background:rgba(14,8,2,.72);z-index:5;overflow-y:auto}
+.card{background:rgba(34,21,7,.98);border:1px solid #6b4a1c;border-radius:20px;padding:22px 18px;max-width:400px;width:100%;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.5);margin:auto}
+.card h1{margin:0 0 10px;font-size:clamp(34px,10vw,46px);line-height:1.2;color:#f0c35c;letter-spacing:.28em;text-indent:.28em}
+.card p{margin:6px 0;font-size:15px;line-height:1.6;color:#f0e2c2}
+.btn{display:block;width:100%;min-height:52px;border:0;border-radius:99px;font-size:17px;font-weight:900;cursor:pointer;margin-top:10px;font-family:inherit;letter-spacing:.1em}
+.btn-main{background:linear-gradient(180deg,#f0c35c,#c07f1e);color:#3a2204}
+.btn-gold{background:linear-gradient(180deg,#f7dc94,#d19a34);color:#3a2204}
+.btn-sub{background:#3d2708;color:#f0e2c2}
+#resultScore{font-size:40px;font-weight:900;color:#f0c35c;line-height:1.1}
+.small{font-size:13px!important;color:#d9a84e!important}
+.hidden{display:none!important}
+#videoNote{font-size:12px;color:#d9a84e;margin-top:8px;font-weight:700;min-height:16px}
+#recBadge{position:absolute;left:12px;top:10px;z-index:4;pointer-events:none;display:none;background:rgba(120,10,20,.82);color:#fff;font-size:12px;font-weight:900;padding:3px 9px;border-radius:99px;letter-spacing:.08em}
+.seo-desc{max-width:720px;margin:0 auto;padding:24px 18px 40px;color:#f0e2c2;line-height:1.8;font-size:14px;background:#160d04}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="hud">
+    <div id="hudTop">
+      <div><div class="lab">SCORE</div><div id="score">—</div></div>
+      <div id="mid"><div id="combo">一本勝負</div><div id="cupInfo">線を覚えて、注ぐ</div></div>
+      <div id="timeWrap"><div class="lab">BEST</div><div id="time">—</div></div>
+    </div>
+  </div>
+  <div id="stage">
+    <canvas id="cv"></canvas>
+    <button id="muteBtn" aria-label="音のオンオフ">🔊</button>
+    <div id="recBadge">●REC</div>
+    <div id="telop"></div>
+    <div class="overlay" id="startOv">
+      <div class="card">
+        <h1>泡八分目</h1>
+        <p>金色の線を覚えて、長押しで注ぐ</p>
+        <p>止めた後も泡は膨らむ。勢いを読んで手前で止める</p>
+        <p>一杯だけ。継ぎ足しなしの一本勝負</p>
+        <p class="small">判定は最終の高さ＋泡比率7:3。溢れても注ぎ続けると…？</p>
+        <p class="small">最高称号は950点『天下無双の泡バカ』</p>
+        <p class="small" id="startBest"></p>
+        <p class="small" id="challengeLine"></p>
+        <button class="btn btn-main" id="startBtn">線を見る</button>
+      </div>
+    </div>
+    <div class="overlay hidden" id="resultOv">
+      <div class="card">
+        <p class="small">結果</p>
+        <div id="resultScore">0点</div>
+        <p id="resultTitle"></p>
+        <p id="resultErr"></p>
+        <p class="small" id="resultNext"></p>
+        <p class="small" id="resultBest"></p>
+        <button class="btn btn-gold hidden" id="videoBtn">🎬 一本勝負の動画をシェア</button>
+        <div id="videoNote"></div>
+        <button class="btn btn-sub" id="shareBtn">Xでシェア</button>
+        <button class="btn btn-main" id="retryBtn">もう一杯</button>
+        <button class="btn btn-sub" id="portalBtn">ほかのゲームも遊ぶ</button>
+        <p class="small">好きなだけシェアしてね</p>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+'use strict';
+var $=function(id){return document.getElementById(id)};
+var cv=$('cv'),ctx=cv.getContext('2d');
+var W=0,H=0,DPR=1;
+function resize(){var r=$('stage').getBoundingClientRect();DPR=Math.min(2,window.devicePixelRatio||1);W=r.width;H=r.height;cv.width=W*DPR;cv.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0)}
+window.addEventListener('resize',resize);resize();
+function S(){return Math.min(W/420,H/640)||1}
+function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
+function fmt(n){return Math.floor(n).toLocaleString('ja-JP')}
+var TITLES=[[0,'泡まみれ見習い'],[200,'注ぎ手見習い'],[450,'泡八分目職人'],[700,'黄金比率の注ぎ手'],[950,'天下無双の泡バカ']];
+function titleFor(s){var t=TITLES[0][1];for(var i=0;i<TITLES.length;i++)if(s>=TITLES[i][0])t=TITLES[i][1];return t}
+function nextTitle(s){for(var i=0;i<TITLES.length;i++)if(s<TITLES[i][0])return TITLES[i];return null}
+
+var state='ready',score=0,elapsed=0;
+var level=0,target=91,rate=23,vigor=0.5,expand=6,tilt=0,holding=false,pressed=false,phase='aim',phaseT=0,lineAlpha=1;
+var judged=false,spilled=false,collapsed=false,ura=false,floodErr=null,errPct=null,ratioPct=null,expandShown=0,lightBoost=0;
+var bubbles=[],drops=[],floaters=[],spillFoam=[];
+function floodPct(){return clamp(level-100,0,130)}
+function finalLevel(){return level+expandShown}
+var best=null;try{best=JSON.parse(localStorage.getItem('awahachibunme-best-v1')||'null')}catch(e){}
+var muted=false;try{muted=localStorage.getItem('awahachibunme-muted')==='1'}catch(e){}
+
+/* audio: シュワシュワの炭酸音。八分目の静かな鈴とは性格を分ける */
+var AC=null,master=null,pourGain=null,pourFilter=null;
+function audio(){
+ if(AC)return;
+ try{
+  AC=new (window.AudioContext||window.webkitAudioContext)();
+  master=AC.createGain();master.gain.value=muted?0:0.9;master.connect(AC.destination);
+  var len=AC.sampleRate*2,buf=AC.createBuffer(1,len,AC.sampleRate),d=buf.getChannelData(0);
+  for(var i=0;i<len;i++)d[i]=Math.random()*2-1;
+  var src=AC.createBufferSource();src.buffer=buf;src.loop=true;
+  pourFilter=AC.createBiquadFilter();pourFilter.type='bandpass';pourFilter.frequency.value=2600;pourFilter.Q.value=0.6;
+  pourGain=AC.createGain();pourGain.gain.value=0;
+  src.connect(pourFilter);pourFilter.connect(pourGain);pourGain.connect(master);src.start();
+  AC._noise=buf;
+ }catch(e){}
+}
+function noiseBurst(dur,freq,type,vol){
+ if(!AC||muted)return;
+ var src=AC.createBufferSource();src.buffer=AC._noise;
+ var f=AC.createBiquadFilter();f.type=type;f.frequency.value=freq;
+ var g=AC.createGain();var t=AC.currentTime;
+ g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.001,t+dur);
+ src.connect(f);f.connect(g);g.connect(master);src.start();src.stop(t+dur+0.05);
+}
+function pop(){ /* 泡のパチパチ */
+ if(!AC||muted)return;
+ var t=AC.currentTime+Math.random()*0.05;
+ var o=AC.createOscillator(),g=AC.createGain();
+ o.type='sine';o.frequency.setValueAtTime(900+Math.random()*1400,t);
+ o.frequency.exponentialRampToValueAtTime(300,t+0.05);
+ g.gain.setValueAtTime(0.045,t);g.gain.exponentialRampToValueAtTime(0.0005,t+0.07);
+ o.connect(g);g.connect(master);o.start(t);o.stop(t+0.09);
+}
+function clink(){ /* グラスの乾杯音 */
+ if(!AC||muted)return;
+ var t=AC.currentTime+0.1;
+ [[2349,0.14],[3520,0.06],[4698,0.025]].forEach(function(p){
+  var o=AC.createOscillator(),g=AC.createGain();
+  o.type='sine';o.frequency.value=p[0];
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(p[1],t+0.008);
+  g.gain.exponentialRampToValueAtTime(0.0005,t+1.4);
+  o.connect(g);g.connect(master);o.start(t);o.stop(t+1.5);
+ });
+}
+function collapseSound(){
+ noiseBurst(0.7,1800,'bandpass',0.30);
+ noiseBurst(0.9,500,'lowpass',0.26);
+ for(var i=0;i<14;i++)setTimeout(pop,i*55);
+}
+
+var telopTimer=null;
+function telop(txt,ms){var el=$('telop');el.textContent=txt;el.style.opacity=1;clearTimeout(telopTimer);telopTimer=setTimeout(function(){el.style.opacity=0},ms||1400)}
+function updateHud(){
+ $('score').textContent=judged?fmt(score):'—';
+ $('time').textContent=best?fmt(best.score):'—';
+ $('combo').textContent='一本勝負';
+ $('cupInfo').textContent=phase==='aim'?'線を覚えて、注ぐ':phase==='pour'?'泡の勢いを読んで止める':phase==='expand'?'泡が膨らんでる…':'判定';
+}
+function reset(){
+ score=0;elapsed=0;level=0;tilt=0;holding=false;pressed=false;
+ phase='aim';phaseT=0;lineAlpha=1;judged=false;spilled=false;collapsed=false;ura=false;floodErr=null;errPct=null;ratioPct=null;expandShown=0;lightBoost=0;
+ target=88+Math.random()*6;
+ rate=20+Math.random()*7;
+ vigor=Math.random();
+ expand=1+10*vigor;
+ bubbles=[];drops=[];floaters=[];spillFoam=[];
+ updateHud();
+}
+function addFloater(txt,x,y,color){floaters.push({txt:txt,x:x,y:y,t:0,color:color||'#f0c35c'})}
+function judge(){
+ if(judged)return;
+ judged=true;phase='judge';phaseT=0;
+ var Tf=level+expand;
+ var foam=0.25*level+expand;
+ var ratio=Tf>0?foam/Tf:0;
+ ratioPct=ratio*100;
+ var err=Tf-target,a=Math.abs(err);
+ errPct=a;
+ var flood=floodPct();
+ var label='';
+ if(flood>0&&Math.abs(flood-80)<=3){
+  ura=true;floodErr=Math.abs(flood-80);
+  score=Math.round(980-floodErr*10);
+  label='画面の泡八分目！';lightBoost=1;clink();
+ }else if(Tf>100.5){
+  collapsed=true;collapseSound();
+  score=Math.max(30,Math.round(220-(Tf-100)*14));
+  label=flood>=100?'画面全部泡になった':'泡が決壊した';
+  for(var i=0;i<34;i++)spillFoam.push({x:120+Math.random()*180,y:392+Math.random()*20,r:8+Math.random()*20,vy:30+Math.random()*70,t:0});
+ }else{
+  var base=1000/(1+Math.pow(a/1.6,2));
+  var rf=1-Math.min(0.3,Math.abs(ratio-0.30)*2.5);
+  score=Math.round(base*rf);
+  if(a<=0.6&&Math.abs(ratio-0.30)<=0.035){label='黄金比率！';lightBoost=1;clink()}
+  else if(a<=1.4){label='ほぼ泡八分目';clink()}
+  else if(ratio<0.21){label='気が抜けた…'}
+  else if(a<=3){label=err<0?'あと少し':'少し多め'}
+  else{label=err<0?'少なめ':'多め'}
+ }
+ telop(label,2200);
+ try{if(navigator.vibrate)navigator.vibrate(ura?[40,60,40,60,80]:collapsed?[60,40,90]:score>=700?[30,40,30]:15)}catch(e){}
+ addFloater(fmt(score)+'点',210,300,score>=700?'#f7dc94':'#d9a84e');
+ if(ura)addFloater('画面誤差 '+floodErr.toFixed(1)+'%',210,334,'#f0e2c2');
+ else addFloater('誤差 '+errPct.toFixed(1)+'%　泡'+Math.round(ratioPct)+'%',210,334,'#f0e2c2');
+ updateHud();
+ setTimeout(stopRec,(collapsed||ura)?2400:1700);
+ setTimeout(function(){if(state==='playing')finish()},(collapsed||ura)?3000:2300);
+}
+function press(){
+ if(state!=='playing'||phase!=='aim'||pressed)return;
+ audio();if(AC&&AC.state==='suspended')AC.resume();
+ pressed=true;holding=true;phase='pour';
+ startRec();
+ updateHud();
+}
+function release(){
+ if(!holding)return;
+ holding=false;
+ if(state==='playing'&&phase==='pour')phase='settle';
+}
+function update(dt){
+ if(state==='playing'){
+  elapsed+=dt;phaseT+=dt;
+  var lineGoal=(phase==='aim'||phase==='judge')?1:0;
+  lineAlpha=clamp(lineAlpha+(lineGoal>lineAlpha?dt*2.2:-dt*5),0,1);
+  if(phase==='pour'||phase==='settle'){
+   tilt=clamp(tilt+(holding?dt/0.3:-dt/0.24),0,1);
+   var flow=rate*Math.pow(tilt,1.2);
+   if(flow>0.05){
+    level+=flow*dt;
+    if(level>=100)spilled=true;
+    if(level>=230){holding=false;phase='settle'}
+    if(Math.random()<0.35+vigor*0.5)pop();
+   }
+   if(phase==='settle'&&tilt<0.03){
+    if(floodPct()>0){expandShown=expand;judge()}
+    else{phase='expand';phaseT=0;updateHud()}
+   }
+  }else if(phase==='expand'){
+   /* 止めた後に泡が膨らむ。ここが読み合いの答え合わせ */
+   var p=clamp(phaseT/1.35,0,1);
+   expandShown=expand*(1-Math.pow(1-p,2));
+   if(Math.random()<0.5)pop();
+   if(p>=1)judge();
+  }else if(phase==='judge'){
+   tilt=clamp(tilt-dt/0.24,0,1);
+  }
+  if(pourGain){
+   var f=(phase==='pour'||phase==='settle')?rate*Math.pow(tilt,1.2):0;
+   var fizz=(phase==='expand')?0.05*(1-clamp(phaseT/1.35,0,1)):0;
+   pourGain.gain.value+=((muted?0:clamp(f/26,0,1)*0.16+fizz)-pourGain.gain.value)*Math.min(1,dt*10);
+   pourFilter.frequency.value=2100+vigor*1600-(floodPct()>0?900:0);
+  }
+ }else{
+  lineAlpha=clamp(lineAlpha+dt*2.2,0,1);
+ }
+ lightBoost=Math.max(0,lightBoost-dt*0.25);
+ /* bubbles in liquid: 大きい泡=よく膨らむ、細かい泡=膨らまない */
+ if(level>3&&Math.random()<0.8){
+  bubbles.push({x:210+(Math.random()-0.5)*120,y:536,t:0,r:1.2+vigor*3.4+Math.random()*1.6,sp:26+vigor*46+Math.random()*20});
+ }
+ for(var i=bubbles.length-1;i>=0;i--){var b=bubbles[i];b.t+=dt;b.y-=b.sp*dt;b.x+=Math.sin(b.t*6+i)*dt*8;if(b.y<surfY()+6||b.t>4)bubbles.splice(i,1)}
+ for(var j=drops.length-1;j>=0;j--){var d=drops[j];d.t+=dt;d.x+=d.vx*dt;d.y+=d.vy*dt;d.vy+=420*dt;if(d.t>0.7)drops.splice(j,1)}
+ for(var k=floaters.length-1;k>=0;k--){var fl=floaters[k];fl.t+=dt;fl.y-=dt*26;if(fl.t>1.5)floaters.splice(k,1)}
+ for(var m=spillFoam.length-1;m>=0;m--){var sf=spillFoam[m];sf.t+=dt;sf.y+=sf.vy*dt;sf.vy*=0.96;if(sf.y>548){sf.y=548;sf.vy=0} }
+}
+var topY=378,botY=540,topW=172,botW=128,cx=210;
+function surfY(){return botY-6-(clamp(finalLevel(),0,100)/100)*(botY-topY-12)}
+function draw(){
+ var s=S(),ox=(W-420*s)/2,oy=(H-640*s)/2;
+ ctx.save();ctx.translate(ox,oy);ctx.scale(s,s);
+ var g=ctx.createLinearGradient(0,0,0,640);
+ g.addColorStop(0,'#2a1a06');g.addColorStop(0.62,'#1e1205');g.addColorStop(1,'#120a03');
+ ctx.fillStyle=g;ctx.fillRect(-ox/s,-oy/s,W/s,H/s);
+ var lg=ctx.createRadialGradient(210,300,30,210,300,360);
+ lg.addColorStop(0,'rgba(240,195,92,'+(0.16+lightBoost*0.18)+')');lg.addColorStop(1,'rgba(240,195,92,0)');
+ ctx.fillStyle=lg;ctx.fillRect(0,0,420,640);
+ /* counter */
+ ctx.fillStyle='#33200c';ctx.fillRect(0,545,420,95);
+ ctx.fillStyle='rgba(240,195,92,0.18)';ctx.fillRect(0,545,420,2);
+ /* coaster */
+ ctx.fillStyle='#4a3418';ctx.beginPath();ctx.ellipse(cx,548,104,13,0,0,6.29);ctx.fill();
+ function glassPath(){ctx.beginPath();ctx.moveTo(cx-topW/2,topY);ctx.lineTo(cx-botW/2,botY-6);ctx.quadraticCurveTo(cx,botY+4,cx+botW/2,botY-6);ctx.lineTo(cx+topW/2,topY);ctx.closePath()}
+ /* handle */
+ ctx.strokeStyle='rgba(220,230,240,0.55)';ctx.lineWidth=10;
+ ctx.beginPath();ctx.arc(cx+topW/2+22,(topY+botY)/2,44,-1.15,1.15);ctx.stroke();
+ /* liquid + foam */
+ var Tf=clamp(finalLevel(),0,104);
+ var sy=botY-6-(Math.min(Tf,100)/100)*(botY-topY-12);
+ var foamH=Tf>0?((0.25*level+expandShown)/Math.max(Tf,1))*(botY-6-sy):0;
+ ctx.save();glassPath();ctx.clip();
+ if(Tf>0.3){
+  var lg2=ctx.createLinearGradient(0,sy,0,botY);
+  lg2.addColorStop(0,'#f2b63c');lg2.addColorStop(0.5,'#dd9420');lg2.addColorStop(1,'#b06f10');
+  ctx.fillStyle=lg2;ctx.fillRect(cx-topW/2,sy+foamH,topW,botY-sy-foamH+8);
+  /* foam cap */
+  ctx.fillStyle='#fff6dd';
+  ctx.fillRect(cx-topW/2,sy+4,topW,foamH);
+  for(var fi=0;fi<15;fi++){
+   var fx=cx-topW/2+8+fi*(topW-16)/14;
+   var fr=7+((fi*37)%5)+vigor*4;
+   ctx.beginPath();ctx.arc(fx,sy+5,fr,0,6.29);ctx.fill();
+  }
+  /* bubbles */
+  ctx.fillStyle='rgba(255,246,221,0.55)';
+  for(var bi=0;bi<bubbles.length;bi++){ctx.beginPath();ctx.arc(bubbles[bi].x,bubbles[bi].y,bubbles[bi].r,0,6.29);ctx.fill()}
+ }
+ ctx.restore();
+ /* glass outline only. 装飾帯は液面の目安になるので置かない */
+ glassPath();ctx.strokeStyle='rgba(220,230,240,0.65)';ctx.lineWidth=3;ctx.stroke();
+ ctx.beginPath();ctx.ellipse(cx,topY,topW/2,9,0,0,6.29);ctx.strokeStyle='rgba(220,230,240,0.5)';ctx.lineWidth=2;ctx.stroke();
+ /* collapsed foam */
+ for(var ci=0;ci<spillFoam.length;ci++){var sf=spillFoam[ci];ctx.fillStyle='rgba(255,246,221,0.92)';ctx.beginPath();ctx.arc(sf.x,sf.y,sf.r,0,6.29);ctx.fill()}
+ if(collapsed){ctx.fillStyle='rgba(255,246,221,0.9)';ctx.beginPath();ctx.ellipse(cx,552,130,11,0,0,6.29);ctx.fill()}
+ /* target line */
+ var ty=botY-6-(target/100)*(botY-topY-12);
+ var frac=(ty-topY)/(botY-topY);
+ var halfW=(topW/2)*(1-frac)+(botW/2)*frac;
+ var lineA=lineAlpha*(phase==='aim'?0.85+0.15*Math.sin(elapsed*3):1);
+ if(lineA>0.01){
+  ctx.save();ctx.strokeStyle='rgba(240,195,92,'+lineA+')';ctx.lineWidth=3;ctx.setLineDash([9,6]);
+  ctx.beginPath();ctx.moveTo(cx-halfW-14,ty);ctx.lineTo(cx+halfW+14,ty);ctx.stroke();ctx.restore();
+  ctx.fillStyle='rgba(240,195,92,'+lineA+')';ctx.font='700 13px serif';ctx.textAlign='left';
+  ctx.fillText('泡八分目',cx+halfW+20,ty+4);
+ }
+ /* beer server tap */
+ var tapX=210,tapY=196;
+ ctx.fillStyle='#8a8f96';ctx.fillRect(tapX-16,84,32,86);
+ ctx.fillStyle='#6d7278';ctx.fillRect(tapX-24,160,48,20);
+ ctx.fillStyle='#565b61';ctx.fillRect(tapX-9,178,18,26);
+ ctx.save();ctx.translate(tapX+30,120);ctx.rotate(tilt*0.7);
+ ctx.fillStyle='#3d2708';ctx.fillRect(-6,-52,12,58);
+ ctx.fillStyle='#c07f1e';ctx.beginPath();ctx.arc(0,-58,13,0,6.29);ctx.fill();
+ ctx.restore();
+ ctx.fillStyle='rgba(240,195,92,0.9)';ctx.font='900 15px serif';ctx.textAlign='center';
+ ctx.fillText('つくしビール',tapX,72);
+ /* stream */
+ var flow=rate*Math.pow(tilt,1.2);
+ if(flow>0.4&&(phase==='pour'||phase==='settle')){
+  ctx.strokeStyle='rgba(242,182,60,'+clamp(0.4+flow/32,0,0.95)+')';
+  ctx.lineWidth=clamp(flow*0.3,2,8);ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(tapX,204);ctx.lineTo(cx,sy+4);ctx.stroke();
+  if(Math.random()<0.6)drops.push({x:cx+(Math.random()-0.5)*40,y:sy,vx:(Math.random()-0.5)*50,vy:-40-Math.random()*50,t:0});
+ }
+ ctx.fillStyle='rgba(255,246,221,0.9)';
+ for(var n=0;n<drops.length;n++){ctx.beginPath();ctx.arc(drops[n].x,drops[n].y,2.6,0,6.29);ctx.fill()}
+ /* 画面泡: 溢れた分だけ画面下から泡が上がる。目安の線は出さない */
+ var flood=floodPct();
+ if(flood>0){
+  var fy=640-(Math.min(flood,100)/100)*640;
+  ctx.fillStyle='rgba(255,246,221,0.94)';
+  ctx.beginPath();ctx.moveTo(-60,660);
+  for(var fx2=-60;fx2<=480;fx2+=20)ctx.lineTo(fx2,fy+Math.sin(fx2*0.05+elapsed*3.4)*4);
+  ctx.lineTo(480,660);ctx.closePath();ctx.fill();
+  for(var fi2=0;fi2<22;fi2++){
+   var bx=((fi2*53)%450)-15;
+   ctx.beginPath();ctx.arc(bx,fy+2+((fi2*29)%14),8+(fi2%4)*3,0,6.29);ctx.fill();
+  }
+  ctx.fillStyle='rgba(221,148,32,0.35)';
+  for(var bi2=0;bi2<20;bi2++){
+   var bx2=((bi2*67)%440)-10;
+   var by2=640-((elapsed*(16+bi2%5*5)+bi2*53)%Math.max(20,640-fy));
+   if(by2>fy+8){ctx.beginPath();ctx.arc(bx2,by2,2.5+(bi2%3),0,6.29);ctx.fill()}
+  }
+ }
+ /* floaters */
+ ctx.textAlign='center';
+ for(var q=0;q<floaters.length;q++){var fl=floaters[q];ctx.globalAlpha=1-fl.t/1.5;ctx.font='900 26px serif';ctx.lineWidth=5;ctx.strokeStyle='rgba(18,10,3,0.88)';ctx.strokeText(fl.txt,fl.x,fl.y);ctx.fillStyle=fl.color;ctx.fillText(fl.txt,fl.x,fl.y)}
+ ctx.globalAlpha=1;
+ if(state==='playing'&&phase==='aim'){
+  ctx.fillStyle='rgba(240,226,194,0.85)';ctx.font='700 15px serif';
+  ctx.fillText('線を覚えたら、長押しで注ぐ',210,614);
+ }
+ ctx.restore();
+}
+
+/* video share (gen2, unified with hachibunme) */
+ var recorder=null,recFile=null,recGen=0,recDiag='',recHappened=false;
+ var recCanvas=document.createElement('canvas');recCanvas.width=420;recCanvas.height=740;
+ var recCtx=null;try{recCtx=recCanvas.getContext('2d')}catch(e){}
+ function recSupported(){return typeof MediaRecorder!=='undefined'&&!!recCtx&&typeof recCanvas.captureStream==='function'}
+ function pickMime(){var cands=['video/mp4','video/webm'];for(var i=0;i<cands.length;i++){try{if(MediaRecorder.isTypeSupported(cands[i]))return cands[i]}catch(e){}}return ''}
+ function drawRecFrame(){if(!recCtx)return;try{recCtx.fillStyle='#160d04';recCtx.fillRect(0,0,420,740);recCtx.drawImage(cv,0,50,420,640)}catch(e){}}
+ function setRecBadge(on){var b=$('recBadge');if(b)b.style.display=on?'block':'none'}
+ function discardRecording(){
+  recGen++;recFile=null;recDiag='';recHappened=false;
+  if(recorder){var old=recorder;recorder=null;old.onstop=function(){};old.ondataavailable=function(){};old.onerror=function(){};if(old._recCleanup)old._recCleanup();if(old.state!=='inactive'){try{old.stop()}catch(e){}}}
+  setRecBadge(false);updateVideoButton();
+ }
+ function startRec(){
+  recHappened=true;
+  if(!recSupported()){recDiag='このブラウザは録画非対応';updateVideoButton();return}
+  if(recorder){var old=recorder;recorder=null;old.onstop=function(){};old.ondataavailable=function(){};old.onerror=function(){};if(old._recCleanup)old._recCleanup();if(old.state!=='inactive'){try{old.stop()}catch(e){}}}
+  var gen=++recGen,mime=pickMime();
+  var attempts=[{mime:mime,audio:true},{mime:'',audio:true},{mime:mime,audio:false},{mime:'',audio:false}];
+  for(var a=0;a<attempts.length;a++){
+   var att=attempts[a];
+   if(a>0&&att.mime===attempts[a-1].mime&&att.audio===attempts[a-1].audio)continue;
+   var audioDest=null,stream=null;
+   try{
+    drawRecFrame();
+    stream=recCanvas.captureStream(30);
+    if(att.audio&&AC&&master){
+     if(AC.state==='suspended')AC.resume();
+     audioDest=AC.createMediaStreamDestination();master.connect(audioDest);
+     var tracks=audioDest.stream.getAudioTracks();
+     for(var i=0;i<tracks.length;i++)stream.addTrack(tracks[i]);
+    }
+    var opts={videoBitsPerSecond:2500000};
+    if(att.mime)opts.mimeType=att.mime;
+    var rec=new MediaRecorder(stream,opts);
+    var chunks=[],outMime=rec.mimeType||att.mime||'video/webm';
+    (function(rec,chunks,outMime,stream,audioDest,gen){
+     function cleanup(){if(audioDest&&master){try{master.disconnect(audioDest)}catch(e){}}try{stream.getTracks().forEach(function(tr){tr.stop()})}catch(e){}}
+     rec._recCleanup=cleanup;
+     rec.ondataavailable=function(e){if(e.data&&e.data.size>0)chunks.push(e.data)};
+     rec.onstop=function(){
+      cleanup();if(gen!==recGen)return;
+      if(recorder===rec)recorder=null;
+      setRecBadge(false);
+      try{
+       if(chunks.length>0){
+        var blob=new Blob(chunks,{type:outMime});
+        if(blob.size>0){var ext=outMime.indexOf('mp4')>=0?'mp4':'webm';recFile=new File([blob],'awahachibunme.'+ext,{type:outMime});recDiag=''}
+        else recDiag='録画データが空だった';
+       }else recDiag='録画データが空だった';
+      }catch(e){recDiag='動画ファイル化に失敗'}
+      updateVideoButton();
+     };
+     rec.onerror=function(){cleanup();if(gen!==recGen)return;if(recorder===rec)recorder=null;setRecBadge(false);if(!recFile)recDiag='録画エラー';updateVideoButton()};
+    })(rec,chunks,outMime,stream,audioDest,gen);
+    recorder=rec;rec.start(250);setRecBadge(true);
+    (function(r,g){setTimeout(function(){if(g===recGen&&recorder===r&&r.state!=='inactive')r.stop()},25000)})(rec,gen);
+    return;
+   }catch(e){
+    if(audioDest&&master){try{master.disconnect(audioDest)}catch(e2){}}
+    if(stream){try{stream.getTracks().forEach(function(tr){tr.stop()})}catch(e3){}}
+    recorder=null;recDiag='録画開始に失敗';
+   }
+  }
+  setRecBadge(false);updateVideoButton();
+ }
+ function stopRec(){if(recorder&&recorder.state!=='inactive'){try{recorder.stop()}catch(e){setRecBadge(false)}}else setRecBadge(false)}
+ function updateVideoButton(){
+  var btn=$('videoBtn'),ok=false;
+  if(recFile&&navigator.canShare){try{ok=navigator.canShare({files:[recFile]})}catch(e){ok=false}}
+  btn.classList.toggle('hidden',!ok);
+  var note=$('videoNote');
+  if(note){
+   if(ok)note.textContent='';
+   else if(recFile)note.textContent='動画は録れたけど、この端末ではシェアできないみたい';
+   else if(state==='result'){
+    note.textContent=recHappened?('動画なし'+(recDiag?'（'+recDiag+'）':(recorder?'（動画を準備中…）':''))):'注ぎ始めから自動録画されるよ';
+   }else note.textContent='';
+  }
+ }
+
+function shareText(){
+ var errTxt=ura?'裏ルート成功！画面の泡八分目で止めた':collapsed?(floodPct()>=100?'画面全部泡になった':'泡が決壊した'):'誤差'+errPct.toFixed(1)+'%・泡'+Math.round(ratioPct)+'%';
+ var ttl=ura?'画面泡八分目の男':titleFor(score);
+ return '泡八分目・一本勝負で '+fmt(score)+'点！称号『'+ttl+'』'+errTxt+'🍺 #つくしゲーム #個人開発 #ゲーム開発\nhttps://tsukushigame.com/awahachibunme/?score='+Math.floor(score);
+}
+function finish(){
+ state='result';holding=false;
+ if(pourGain)pourGain.gain.value=0;
+ stopRec();updateHud();
+ var isBest=!best||score>best.score;
+ if(isBest){best={score:Math.floor(score)};try{localStorage.setItem('awahachibunme-best-v1',JSON.stringify(best))}catch(e){}}
+ $('resultScore').textContent=fmt(score)+'点';
+ $('resultTitle').textContent='称号『'+(ura?'画面泡八分目の男':titleFor(score))+'』';
+ $('resultErr').textContent=ura?('裏ルート成功！画面の泡八分目（誤差 '+floodErr.toFixed(1)+'%）'):((collapsed?(floodPct()>=100?'画面全部泡になった':'泡が決壊した')+'　':'')+('誤差 '+errPct.toFixed(1)+'%　泡比率 '+Math.round(ratioPct)+'%（黄金比は30%）'));
+ var nt=nextTitle(score);
+ $('resultNext').textContent=ura?'裏ルートを制した':nt?('あと'+fmt(nt[0]-score)+'点で『'+nt[1]+'』'):'最高称号に到達！';
+ $('resultBest').textContent=(isBest?'NEW RECORD！ ':'')+'自己ベスト '+fmt(best.score)+'点';
+ setTimeout(updateVideoButton,600);
+ $('resultOv').classList.remove('hidden');
+ updateVideoButton();
+}
+$('startBtn').addEventListener('click',function(){audio();if(AC&&AC.state==='suspended')AC.resume();reset();state='playing';$('startOv').classList.add('hidden');discardRecording();telop('線を覚えて、長押しで注ぐ',1800)});
+$('retryBtn').addEventListener('click',function(){audio();reset();state='playing';$('resultOv').classList.add('hidden');discardRecording()});
+$('portalBtn').addEventListener('click',function(){location.href='../'});
+$('shareBtn').addEventListener('click',function(){
+ var txt=shareText();
+ if(navigator.share){navigator.share({text:txt}).catch(function(){})}
+ else{window.open('https://twitter.com/intent/tweet?text='+encodeURIComponent(txt),'_blank')}
+});
+$('videoBtn').addEventListener('click',function(){
+ if(!recFile)return;
+ function downloadRec(){try{var url=URL.createObjectURL(recFile);var a=document.createElement('a');a.href=url;a.download=recFile.name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url)},4000)}catch(e){}}
+ if(!navigator.share){downloadRec();return}
+ navigator.share({files:[recFile],text:shareText()}).catch(function(e){
+  if(e&&e.name==='AbortError')return;
+  navigator.share({files:[recFile]}).catch(function(e2){
+   if(e2&&e2.name==='AbortError')return;
+   downloadRec();
+  });
+ });
+});
+$('muteBtn').textContent=muted?'🔇':'🔊';
+$('muteBtn').addEventListener('click',function(e){e.stopPropagation();muted=!muted;try{localStorage.setItem('awahachibunme-muted',muted?'1':'0')}catch(err){}if(master)master.gain.value=muted?0:0.9;$('muteBtn').textContent=muted?'🔇':'🔊'});
+cv.addEventListener('pointerdown',function(e){e.preventDefault();press()});
+window.addEventListener('pointerup',function(){release()});
+window.addEventListener('pointercancel',function(){release()});
+document.addEventListener('touchmove',function(e){e.preventDefault()},{passive:false});
+window.addEventListener('keydown',function(e){if(e.code==='Space'){e.preventDefault();if(!e.repeat)press()}});
+window.addEventListener('keyup',function(e){if(e.code==='Space')release()});
+var qs=new URLSearchParams(location.search);
+if(qs.get('score')){$('challengeLine').textContent='挑戦状：'+fmt(+qs.get('score'))+'点を超えろ！'}
+reset();state='ready';
+if(best)$('startBest').textContent='自己ベスト '+fmt(best.score)+'点';
+var last=performance.now();
+function frame(now){var dt=Math.min(.033,(now-last)/1000);last=now;if(dt>0)update(dt);draw();if(recorder&&recorder.state==='recording')drawRecFrame();requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+})();
+</script>
+<section class="seo-desc">
+<h2>泡八分目</h2>
+<p>ビールを一杯だけ注ぐ一本勝負ミニゲームです。グラスに引かれた金色の線が目標で、まずその位置を覚えます。長押しでサーバーから注ぎ始めた瞬間に線は消え、指を離したら継ぎ足しはできません。ビールの意地悪なところは、止めた後も泡が膨らむこと。膨らみ方は毎回違い、注いでいる間の泡の大きさと勢いで読めます。大きい泡がボコボコ上がる時はよく膨らむので手前で止め、細かい泡の時は線の近くまで攻める。判定は泡が落ち着いた後の最終の高さと、泡比率が黄金比の7:3にどれだけ近いかの二重判定で、1000点満点、950点以上で最高称号『天下無双の泡バカ』。線の位置も注ぐ勢いも毎回変わるので、時間や位置の暗記では止められません。溢れると泡が決壊してテーブルが泡の海になります。溢れても押し続ける限り注ぎ続けられ、泡が画面全体に広がっていきます。タイマーはありません。注ぎ始めから判定までは自動で動画録画され、結果画面からシェアできます。</p>
+</section>
+<script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "5cd1abeb64fa4990a39903d5bd7a2610"}'></script>
+</body>
+</html>
