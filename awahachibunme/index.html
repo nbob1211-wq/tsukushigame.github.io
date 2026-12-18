@@ -492,7 +492,7 @@ function finish(){
  if(isBest){best={score:Math.floor(score)};try{localStorage.setItem('awahachibunme-best-v1',JSON.stringify(best))}catch(e){}}
  $('resultScore').textContent=fmt(score)+'点';
  $('resultTitle').textContent='称号『'+(ura?'画面泡八分目の男':titleFor(score))+'』';
- $('resultErr').textContent=ura?('裏ルート成功！画面の泡八分目（誤差 '+floodErr.toFixed(1)+'%）'):((collapsed?(floodPct()>=100?'画面全部泡になった':'泡が決壊した')+'　':'')+('誤差 '+errPct.toFixed(1)+'%　泡比率 '+Math.round(ratioPct)+'%（黄金比は30%）'));
+ $('resultErr').textContent=ura?('裏ルート成功！画面の泡八分目（誤差 '+floodErr.toFixed(1)+'%）'):((collapsed?(floodPct()>=100?'画面全部泡になった':'泡が決壊した')+'　':'')+('泡は+'+expand.toFixed(1)+'%膨らんだ　誤差 '+errPct.toFixed(1)+'%　泡比率 '+Math.round(ratioPct)+'%（黄金比は30%）'));
  var nt=nextTitle(score);
  $('resultNext').textContent=ura?'裏ルートを制した':nt?('あと'+fmt(nt[0]-score)+'点で『'+nt[1]+'』'):'最高称号に到達！';
  $('resultBest').textContent=(isBest?'NEW RECORD！ ':'')+'自己ベスト '+fmt(best.score)+'点';
