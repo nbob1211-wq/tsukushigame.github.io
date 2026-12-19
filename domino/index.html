@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
 <meta name="color-scheme" content="light dark" />
 <link rel="icon" href="data:," />
+<link rel="canonical" href="https://tsukushigame.com/domino/">
 <title>ドミノアート</title>
 <style>
 :root{
@@ -1386,7 +1387,7 @@ function finishRun(){
   });
   $("commentBody").textContent = bossComment(r);
   markRecResult(r.total, lastRank);
-  recShareText = "ドミノアートで芸術点" + r.total + "点！" + (lastPristine ? "（下絵そのまま）" : "") + "連鎖の瞬間 #ドミノアート #つくしゲーム #ブラウザゲーム\n" +
+  recShareText = "ドミノアートで芸術点" + r.total + "点！" + (lastPristine ? "（下絵そのまま）" : "") + "連鎖の瞬間 #ドミノアート #つくしゲーム #個人開発 #ゲーム開発 #ブラウザゲーム\n" +
     "https://tsukushigame.com/domino/?score=" + r.total;
   scheduleDominoRecStop();
   updateVideoShareBtn();
@@ -1403,7 +1404,7 @@ function shareText(){
   else if(lastFallen > 0) main = "ドミノ" + lastFallen + "個が倒れた！";
   else main = "ドミノが1個も倒れなかった…";
   return main + "芸術点は" + lastScore + "点" +
-    (lastRank ? "（" + lastRank + "）" : "") + " #ドミノアート #つくしゲーム #ブラウザゲーム\nhttps://tsukushigame.com/domino/?score=" + lastScore;
+    (lastRank ? "（" + lastRank + "）" : "") + " #ドミノアート #つくしゲーム #個人開発 #ゲーム開発 #ブラウザゲーム\nhttps://tsukushigame.com/domino/?score=" + lastScore;
 }
 function makeShareImage(){
   return new Promise(function(resolve){
@@ -1675,6 +1676,7 @@ hint("渦巻きの下絵を用意しました。倒れる瞬間は自動で録�
 <li><a href="/glass/">ガラス粉砕ローリング</a></li>
 </ul>
 <p><a href="/">← つくしゲーム トップへ戻る</a></p>
+<h3 data-devnote="20261220">開発メモ</h3><p>並べ方そのものを楽しむ創作系です。直線だけでなく曲線や分岐も作れるので、倒れる連鎖の設計図を考える時間が面白さの中心です。倒し始めたら自動で録画されるので、うまくいった作品は動画で残せます。間隔を詰めすぎると曲がりで止まりやすいので、少し余裕を持たせるのがコツです。</p><p>カテゴリ：創作・連鎖。あわせて遊ぶなら <a href="/kamihikouki/">紙ヒコーキ飛距離勝負</a>・<a href="/hanabi/">花火打ち上げ連鎖</a>・<a href="/desk/">デスクタワー</a> もおすすめです。ほかのゲームは<a href="/">つくしゲームのトップ</a>、制作の記録は<a href="/diary/">開発日記</a>、サイトについては<a href="/about/">このサイトについて</a>をご覧ください。</p>
 </section>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "5cd1abeb64fa4990a39903d5bd7a2610"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
