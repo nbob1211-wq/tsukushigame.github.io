@@ -214,9 +214,10 @@ function compat(){
 }
 function updateFoldPanel(){
  var c=compat();
- $('compatIcon').textContent=c.icon;
- $('compatIcon').style.color=c.icon==='◎'?'#e06a00':c.icon==='○'?'#14507e':'#b23a1e';
- $('compatTitle').textContent='対風相性 '+c.icon;
+ /* ◎○×の採点は出さない（答え合わせ作業になるため）。ヒント文だけ残す */
+ $('compatIcon').textContent='風';
+ $('compatIcon').style.color='#14507e';
+ $('compatTitle').textContent='風読みメモ';
  $('compatHint').textContent=c.hint;
  var pct=Math.round(Math.abs(build.B)*50);
  $('bDisp').textContent=build.B===0?'左右対称':(build.B>0?'右翼 −'+pct+'%':'左翼 −'+pct+'%');
@@ -253,7 +254,7 @@ function noiseBurst(dur,f0,f1,type,vol){
  var g=AC.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.001,t+dur);
  src.connect(f);f.connect(g);g.connect(master);src.start();src.stop(t+dur+0.05);
 }
-var lastFoldSnd=0;
+var lastFoldSnd=0,lastCreak=0;
 function foldSound(){var n=performance.now();if(n-lastFoldSnd<90)return;lastFoldSnd=n;noiseBurst(0.09,3200,1800,'bandpass',0.10)}
 function shuSound(power){noiseBurst(0.45,700,3400,'bandpass',0.10+power*0.16)}
 function kyuin(step){ /* 距離マイルストーンで音階駆け上がり */
@@ -506,26 +507,25 @@ function drawThrow(){
  ctx.font='900 14px sans-serif';ctx.textAlign='center';ctx.fillStyle='#5a7d94';
  ctx.fillText('校舎の屋上',92,438);
  var px=118,py=392+Math.sin(tG*2.2)*3;
- drawPlaneSide(px,py,0.18,1.15,build.Dh*0.3,0);
+ var td0=throwDrag?throwInfo():null;
+ /* 過負荷の限界に近づくと機体が震える（安全ゾーン表示の代わりの身体感覚フィードバック） */
+ var limShake=td0?clamp((td0.v-(vcritOf()-2))*3,0,7):0;
+ drawPlaneSide(px,py,0.18,1.15,build.Dh*0.3,limShake);
  if(throwDrag){
-  var td=throwInfo();
+  var td=td0;
   var alen=46+118*td.power,a=td.ang*Math.PI/180;
-  ctx.strokeStyle=td.power>0.92?'#e03a1e':'#f07f13';ctx.lineWidth=6;ctx.lineCap='round';
+  ctx.strokeStyle=td.v>vcritOf()+0.8?'#e03a1e':'#f07f13';ctx.lineWidth=6;ctx.lineCap='round';
   ctx.beginPath();ctx.moveTo(px+34,py-6);ctx.lineTo(px+34+Math.cos(a)*alen,py-6-Math.sin(a)*alen);ctx.stroke();
   var hx=px+34+Math.cos(a)*alen,hy=py-6-Math.sin(a)*alen;
-  ctx.fillStyle=td.power>0.92?'#e03a1e':'#f07f13';
+  ctx.fillStyle=td.v>vcritOf()+0.8?'#e03a1e':'#f07f13';
   ctx.save();ctx.translate(hx,hy);ctx.rotate(-a);
   ctx.beginPath();ctx.moveTo(14,0);ctx.lineTo(-6,-9);ctx.lineTo(-6,9);ctx.closePath();ctx.fill();ctx.restore();
   /* power gauge */
   var gx=382,gy0=470,gh=250;
   ctx.fillStyle='rgba(255,255,255,0.8)';ctx.strokeStyle='rgba(23,50,74,0.3)';ctx.lineWidth=1.5;
   ctx.beginPath();ctx.roundRect(gx-13,gy0-gh,26,gh,13);ctx.fill();ctx.stroke();
-  if(learnedOver){
-   var lo=clamp((vcritOf()-2.5-10)/12,0,1),hi=clamp((vcritOf()+0.8-10)/12,0,1);
-   ctx.fillStyle='rgba(70,190,110,0.45)';
-   ctx.fillRect(gx-11,gy0-hi*gh,22,(hi-lo)*gh);
-  }
-  ctx.fillStyle=td.power>0.92?'#e03a1e':'#f07f13';
+  /* 緑の安全ゾーンは出さない（線合わせの退化戦略になるため）。限界接近は震えと色で伝える */
+  ctx.fillStyle=td.v>vcritOf()+0.8?'#e03a1e':td.v>vcritOf()-2?'#f06414':'#f07f13';
   ctx.beginPath();ctx.roundRect(gx-11,gy0-td.power*gh,22,td.power*gh,11);ctx.fill();
   ctx.font='900 13px sans-serif';ctx.fillStyle='#17324a';
   ctx.fillText('パワー',gx,gy0+22);
@@ -617,6 +617,20 @@ function drawFly(){
   ctx.lineWidth=3;ctx.strokeStyle='rgba(255,255,255,0.85)';
   ctx.strokeText(m+'m',mx,gy+20);ctx.fillText(m+'m',mx,gy+20);
  }
+ /* 称号ライン（あと少しで届く感覚と着地の悔しさを視覚化） */
+ if(gy<660){
+  for(var ti=1;ti<TITLES.length;ti++){
+   var tx=SX(TITLES[ti][0]);if(tx<-60||tx>480)continue;
+   ctx.strokeStyle='rgba(224,58,30,0.85)';ctx.lineWidth=3;
+   ctx.beginPath();ctx.moveTo(tx,gy);ctx.lineTo(tx,gy-54);ctx.stroke();
+   ctx.fillStyle='#e03a1e';
+   ctx.beginPath();ctx.moveTo(tx,gy-54);ctx.lineTo(tx+20,gy-47);ctx.lineTo(tx,gy-40);ctx.closePath();ctx.fill();
+   ctx.font='900 11px sans-serif';ctx.fillStyle='#c22e12';
+   ctx.lineWidth=3;ctx.strokeStyle='rgba(255,255,255,0.9)';
+   ctx.strokeText(TITLES[ti][0]+'m『'+TITLES[ti][1]+'』',tx,gy-62);
+   ctx.fillText(TITLES[ti][0]+'m『'+TITLES[ti][1]+'』',tx,gy-62);
+  }
+ }
  /* wind streaks */
  streaks.forEach(function(s){
   ctx.strokeStyle=s.color;ctx.lineWidth=2.4;ctx.lineCap='round';
@@ -663,7 +677,8 @@ function update(dt){
   }
   trail.push({x:plane.x,y:plane.y});if(trail.length>90)trail.shift();
   [30,60,90,120].forEach(function(m,idx){
-   if(plane.x>=m&&!milestonesHit[m]){milestonesHit[m]=1;kyuin(idx);telop(m+'m突破！',1300);
+   if(plane.x>=m&&!milestonesHit[m]){milestonesHit[m]=1;kyuin(idx);
+    telop(m===60?('60m突破！後半は'+WIND_JA[wind[1].type]+'！'):(m+'m突破！'),m===60?1600:1300);
     try{if(navigator.vibrate)navigator.vibrate(15)}catch(e){}}
   });
   if(plane.stall){
@@ -720,7 +735,10 @@ window.addEventListener('pointermove',function(e){
  if(!drag&&!throwDrag)return;
  var p=toLogical(e);
  if(drag&&state==='fold')applyDrag(p);
- if(throwDrag&&state==='throw'){throwDrag.cx=p.x;throwDrag.cy=p.y;}
+ if(throwDrag&&state==='throw'){throwDrag.cx=p.x;throwDrag.cy=p.y;
+  var td2=throwInfo(),now2=performance.now();
+  if(td2.v>vcritOf()-1.5&&now2-lastCreak>200){lastCreak=now2;flutterSound();}
+ }
 });
 function applyDrag(p){
  if(drag.id==='S')build.S=clamp((218-p.y)/68,0,1);
