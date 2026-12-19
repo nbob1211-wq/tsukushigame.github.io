@@ -624,6 +624,9 @@ function toThrow(){
 function launch(v0,ang){
  throwV=v0;stallTime=0;maxRoll=0;
  plane=newPlane(v0,ang);flightT=0;state='fly';trail=[];milestonesHit={};stallShown=false;
+ camK=7+clamp((v0-8)/13,0,1)*3.0;
+ for(var bi=0;bi<14;bi++)streaks.push({x:180+Math.random()*280,y:60+Math.random()*480,
+  vx:-(320+v0*30),vy:(Math.random()-0.5)*50,t:0,len:34+v0*4.6,alpha:0.65});
  shuSound(clamp((v0-7)/15,0,1));
  startRec();updateHud();
  if(v0>vcritOf()+1.2){
@@ -698,7 +701,7 @@ function finish(){
 }
 
 /* ===== 描画 ===== */
-var tG=0,camX=-16,camY=3,drawStroke=null,traceStroke=null,throwDrag=null,flutterT=0;
+var tG=0,camX=-16,camY=3,camK=7,drawStroke=null,traceStroke=null,throwDrag=null,flutterT=0;
 var PAPER={cx:210,cy:258,sc:130};
 function paperXY(p){return [PAPER.cx+p[0]*PAPER.sc,PAPER.cy-p[1]*PAPER.sc]}
 function toPaper(x,y){return [(x-PAPER.cx)/PAPER.sc,(PAPER.cy-y)/PAPER.sc]}
@@ -744,10 +747,17 @@ function drawPaperScene(mode){
  ctx.fillStyle='#2b6ea3';ctx.font='900 13px sans-serif';ctx.textAlign='center';
  ctx.fillText('▲ 先端',210,86);
  if(mirror&&mode==='draw'){
-  ctx.strokeStyle='rgba(224,106,0,0.55)';ctx.lineWidth=2;ctx.setLineDash([8,7]);
+  ctx.fillStyle='rgba(224,106,0,0.05)';ctx.fillRect(38,64,344,342);
+  ctx.strokeStyle='rgba(224,106,0,0.85)';ctx.lineWidth=3;ctx.setLineDash([10,6]);
   ctx.beginPath();ctx.moveTo(PAPER.cx,76);ctx.lineTo(PAPER.cx,398);ctx.stroke();ctx.setLineDash([]);
-  ctx.fillStyle='rgba(163,77,0,0.9)';ctx.font='800 12px sans-serif';
-  ctx.fillText('左半分を描くと右もできる',210,394);
+  ctx.fillStyle='rgba(224,106,0,0.9)';
+  ctx.beginPath();ctx.moveTo(PAPER.cx-26,104);ctx.lineTo(PAPER.cx-8,96);ctx.lineTo(PAPER.cx-8,112);ctx.closePath();ctx.fill();
+  ctx.beginPath();ctx.moveTo(PAPER.cx+26,104);ctx.lineTo(PAPER.cx+8,96);ctx.lineTo(PAPER.cx+8,112);ctx.closePath();ctx.fill();
+  ctx.font='800 13px sans-serif';ctx.textAlign='center';
+  ctx.lineWidth=4;ctx.strokeStyle='rgba(255,255,255,0.9)';
+  ctx.strokeText('片側を描くと反対側にも映る',210,394);
+  ctx.fillStyle='rgba(163,77,0,0.95)';
+  ctx.fillText('片側を描くと反対側にも映る',210,394);
  }
  if(contour){
   ctx.fillStyle='rgba(90,140,180,0.16)';
@@ -875,29 +885,37 @@ function throwInfo(){
 }
 function drawFly(){
  var pl=plane;
- var targetCamX=pl.x-17,targetCamY=clamp(pl.y-15,0,27);
- camX+=(targetCamX-camX)*0.12;camY+=(targetCamY-camY)*0.06;
- var K=7;
+ var spd=pl.V||0;
+ var targetK=7+clamp((spd-8)/13,0,1)*3.6;
+ camK+=(targetK-camK)*0.045;
+ var K=camK;
+ var targetCamX=pl.x-128/K,targetCamY=clamp(pl.y-105/K,0,27);
+ camX+=(targetCamX-camX)*0.16;camY+=(targetCamY-camY)*0.08;
  function SX(x){return (x-camX)*K}
  function SY(y){return 556-(y-camY)*K}
  drawSky(camY);
  for(var i=0;i<9;i++){
   var cxw=i*23+((i*37)%13),cyw=24+((i*29)%17);
-  var sx=((cxw-camX*0.45)%190+190)%190*2.6-60;
+  var sx=((cxw-camX*0.62)%190+190)%190*2.6-60;
   cloud(sx,SY(cyw)+camY*2,0.55+((i*13)%10)/22,0.75);
  }
  ctx.fillStyle='rgba(120,160,190,0.5)';
- var off=-(camX*K*0.35)%56;
+ var off=-(camX*K*0.55)%56;
  for(var b=-1;b<9;b++){
-  var bh=34+(((b*53+Math.floor(camX*0.35/8)*29)%44)+44)%44;
+  var bh=34+(((b*53+Math.floor(camX*0.55/8)*29)%44)+44)%44;
   ctx.fillRect(off+b*56,SY(0)-bh-6,44,bh+6);
  }
  var gy=SY(0);
  if(gy<660){
   ctx.fillStyle='#7ec850';ctx.fillRect(0,gy,420,660-gy);
   ctx.fillStyle='#68b53e';ctx.fillRect(0,gy,420,9);
-  ctx.fillStyle='rgba(255,255,255,0.5)';
-  for(var gx2=0;gx2<420;gx2+=46)ctx.fillRect(gx2-((camX*K)%46),gy+26,22,4);
+  ctx.fillStyle='rgba(255,255,255,0.55)';
+  for(var gx2=0;gx2<420;gx2+=34)ctx.fillRect(gx2-((camX*K)%34),gy+24,18,4);
+  ctx.fillStyle='rgba(46,110,52,0.55)';
+  for(var fg=-1;fg<12;fg++){
+   var fx=fg*44-((camX*K*1.7)%44);
+   ctx.beginPath();ctx.moveTo(fx,640);ctx.lineTo(fx+7,640-26-((fg*37)%22));ctx.lineTo(fx+15,640);ctx.closePath();ctx.fill();
+  }
  }
  if(camX<24){
   var bx=SX(-13),bw=13*K,roofY=SY(17);
@@ -961,8 +979,11 @@ function drawFly(){
   }
  }
  streaks.forEach(function(s){
-  ctx.strokeStyle=s.color;ctx.lineWidth=2.4;ctx.lineCap='round';
-  ctx.beginPath();ctx.moveTo(s.x,s.y);ctx.lineTo(s.x-s.vx*0.14,s.y-s.vy*0.14);ctx.stroke();
+  var fade=clamp(1.15-s.t*1.4,0,1);
+  ctx.strokeStyle='rgba(255,255,255,'+((s.alpha||0.5)*fade)+')';
+  ctx.lineWidth=2.6;ctx.lineCap='round';
+  var sl=s.len||40,sm=Math.hypot(s.vx,s.vy)||1;
+  ctx.beginPath();ctx.moveTo(s.x,s.y);ctx.lineTo(s.x-s.vx/sm*sl,s.y-s.vy/sm*sl);ctx.stroke();
  });
  if(trail.length>1){
   ctx.strokeStyle='rgba(255,255,255,0.75)';ctx.lineWidth=3;ctx.lineCap='round';ctx.setLineDash([2,9]);
@@ -975,7 +996,7 @@ function drawFly(){
   ctx.beginPath();ctx.arc(SX(d.x),SY(d.y),5+d.t*10,0,6.29);ctx.fill();
  });
  var shake=(pl.stall?5:(pl.over>1.2&&flightT<1.4?4:0));
- drawPlaneShape(SX(pl.x),SY(pl.y),pl.theta,1.0,pl.roll,shake);
+ drawPlaneShape(SX(pl.x),SY(pl.y),pl.theta,0.92+camK*0.035,pl.roll,shake);
  ctx.font='800 12px sans-serif';ctx.textAlign='left';ctx.fillStyle='rgba(23,50,74,0.8)';
  ctx.fillText('高度 '+Math.max(0,pl.y).toFixed(0)+'m',12,26);
 }
@@ -995,7 +1016,7 @@ var acc=0;
 function update(dt){
  tG+=dt;
  if(state==='fly'&&plane){
-  acc+=dt*0.85;
+  acc+=dt;
   var step=0.004,guard=0;
   while(acc>=step&&guard<40){
    physStep(plane,step);flightT+=step;acc-=step;guard++;
@@ -1012,13 +1033,19 @@ function update(dt){
    if(flutterT<=0){flutterT=0.16;flutterSound()}
    if(!stallShown){stallShown=true;telop('失速！頭が落ちてる',1400)}
   }else stallShown=false;
-  if(Math.random()<0.5){
-   streaks.push({x:Math.random()*440-10,y:Math.random()*520+30,
-    vx:-40-plane.V*3.2,vy:0,t:0,color:'rgba(255,255,255,0.5)'});
+  var spdN=plane.V>16?3:plane.V>12?2:plane.V>8.5?1:0;
+  for(var sn=0;sn<spdN;sn++){
+   if(Math.random()<0.85){
+    var pyScr=556-(plane.y-camY)*camK;
+    streaks.push({x:430+Math.random()*60,
+     y:clamp(pyScr+(Math.random()-0.5)*430,24,600),
+     vx:-(260+plane.V*30),vy:(Math.random()-0.5)*36,t:0,
+     len:26+plane.V*4.6,alpha:clamp(0.16+plane.V*0.026,0.16,0.72)});
+   }
   }
   if(airGain&&!muted){
-   airGain.gain.value+=(clamp(plane.V/22,0,1)*0.13-airGain.gain.value)*Math.min(1,dt*6);
-   airFilter.frequency.value=600+plane.V*55;
+   airGain.gain.value+=(clamp(plane.V/21,0,1)*0.20-airGain.gain.value)*Math.min(1,dt*7);
+   airFilter.frequency.value=520+plane.V*78;
   }
   updateHud();
   if((plane.y<=0&&flightT>0.5&&plane.vy<0)||flightT>24||plane.x>230)land();
@@ -1033,7 +1060,7 @@ function update(dt){
   updateHud();
   if((plane.vx<0.7&&slideT>0.7)||slideT>2.2){finalDist=Math.max(0,plane.x);setTimeout(stopRec,500);finish()}
  }
- for(var i=streaks.length-1;i>=0;i--){var s=streaks[i];s.t+=dt;s.x+=s.vx*dt;s.y+=s.vy*dt;if(s.t>1.6||s.x<-40||s.x>470)streaks.splice(i,1)}
+ for(var i=streaks.length-1;i>=0;i--){var s=streaks[i];s.t+=dt;s.x+=s.vx*dt;s.y+=s.vy*dt;if(s.t>1.2||s.x<-90)streaks.splice(i,1)}
  for(var j=dust.length-1;j>=0;j--){var d=dust[j];d.t+=dt;d.x+=d.vx*dt;d.y+=d.vy*dt;d.vy-=2.2*dt;if(d.y<0)d.y=0;if(d.t>0.9)dust.splice(j,1)}
 }
 
@@ -1043,14 +1070,57 @@ function toLogical(e){
  return {x:((e.clientX-r.left)-(W-420*s)/2)/s,y:((e.clientY-r.top)-(H-640*s)/2)/s};
 }
 function strokeLength(pts){var s=0;for(var i=1;i<pts.length;i++)s+=dist(pts[i],pts[i-1]);return s}
+/* ミラー描画: 片側描きは折り畳んで鏡写し。大きく中心線をまたいだら幅プロファイルから対称形を作る */
+function mirrorContourFromStroke(stroke){
+ var maxPos=0,maxNeg=0;
+ stroke.forEach(function(p){if(p[0]>maxPos)maxPos=p[0];if(-p[0]>maxNeg)maxNeg=-p[0]});
+ if(Math.min(maxPos,maxNeg)<=0.08){
+  var half=stroke.map(function(p){return [-Math.abs(p[0]),p[1]]});
+  var full=half.concat(half.slice().reverse().map(function(p){return [-p[0],p[1]]}));
+  var cand=processContour(full);
+  if(cand)return cand;
+ }
+ var ys=stroke.map(function(p){return p[1]});
+ var yMin=Math.min.apply(null,ys),yMax=Math.max.apply(null,ys);
+ if(yMax-yMin<0.3)return null;
+ var NB=72,width=[];
+ for(var i=0;i<NB;i++)width.push(-1);
+ for(var j=0;j<stroke.length-1;j++){
+  var a=stroke[j],b=stroke[j+1],steps=Math.max(1,Math.ceil(dist(a,b)/0.01));
+  for(var t=0;t<=steps;t++){
+   var x=a[0]+(b[0]-a[0])*t/steps,y=a[1]+(b[1]-a[1])*t/steps;
+   var bi=clamp(Math.floor((y-yMin)/(yMax-yMin)*NB),0,NB-1);
+   if(Math.abs(x)>width[bi])width[bi]=Math.abs(x);
+  }
+ }
+ /* 空きbinは線形補間、端は最寄りで埋める */
+ var last=-1;
+ for(var k=0;k<NB;k++){
+  if(width[k]>=0){
+   if(last>=0&&k-last>1)for(var m=last+1;m<k;m++)width[m]=width[last]+(width[k]-width[last])*(m-last)/(k-last);
+   last=k;
+  }
+ }
+ if(last<0)return null;
+ for(var e=last+1;e<NB;e++)width[e]=width[last];
+ var first=width.findIndex(function(v){return v>=0});
+ for(var f2=0;f2<first;f2++)width[f2]=width[first];
+ for(var pass=0;pass<2;pass++){
+  var sm=width.slice();
+  for(var q=1;q<NB-1;q++)sm[q]=width[q]*0.5+(width[q-1]+width[q+1])*0.25;
+  width=sm;
+ }
+ var poly=[];
+ for(var r=NB-1;r>=0;r-=2)poly.push([width[r],yMin+(yMax-yMin)*(r+0.5)/NB]);
+ for(var l=0;l<NB;l+=2)poly.push([-width[l],yMin+(yMax-yMin)*(l+0.5)/NB]);
+ return processContour(poly);
+}
 function finishDrawStroke(){
  var stroke=drawStroke;drawStroke=null;
  if(!stroke||stroke.length<3||strokeLength(stroke)<0.25)return;
  var cand=null,custom=isCustom,base=baseName;
  if(mirror){
-  var left=stroke.map(function(p){return [Math.min(p[0],0.02),p[1]]});
-  var full=left.concat(left.slice().reverse().map(function(p){return [-p[0],p[1]]}));
-  cand=processContour(full);
+  cand=mirrorContourFromStroke(stroke);
   if(cand){base='自由描画';custom=false}
  }else if(contour){
   cand=spliceContour(contour,stroke);
@@ -1096,7 +1166,6 @@ cv.addEventListener('pointerdown',function(e){
  var p=toLogical(e);
  if(state==='draw'){
   var pp=toPaper(p.x,p.y);
-  if(mirror)pp[0]=Math.min(pp[0],0.02);
   drawStroke=[pp];
  }else if(state==='finish'){
   traceStroke=[toPaper(p.x,p.y)];
@@ -1109,7 +1178,6 @@ window.addEventListener('pointermove',function(e){
  var p=toLogical(e);
  if(drawStroke&&state==='draw'){
   var pp=toPaper(p.x,p.y);
-  if(mirror)pp[0]=Math.min(pp[0],0.02);
   if(dist(pp,drawStroke[drawStroke.length-1])>0.006)drawStroke.push(pp);
   foldSound();
  }
@@ -1305,7 +1373,7 @@ requestAnimationFrame(frame);
 </script>
 <section class="seo-desc">
 <h2>紙ヒコーキ飛距離勝負</h2>
-<p>指で上面から見た輪郭を一筆で描いて、紙ヒコーキを作る飛距離勝負のミニゲームです。描いた輪郭がそのまま機体の形になります。型紙は「やり」「標準」「後退翼」「イカ」「へそ」「幅広グライダー」の6種で、選んでから描き直したり描き足したりもできますし、白紙から自由に描くこともできます。左右ミラーをオンにすれば左半分だけ描いて対称な形が作れます。形が決まったら中心線を指でなぞって折り目をつける仕上げ工程があり、なぞりのずれが折りの精度として飛行に効きます。翼の反りもつまみで調整できます。投げる強さと角度は引いて離す操作で決まり、形に対して速すぎると翼が震えて傷み、浅すぎたり強く上向きに投げすぎたりすると失速します。先端の鋭さ、翼の広さ、左右の対称さ、輪郭のなめらかさで飛び方が変わるので、純粋に職人魂でどこまで伸ばせるか勝負です。飛行中は距離マーカーを越えるたびに音が高く駆け上がり、着地では滑走して最後の一伸びがあります。95m以上で最高称号『天下無双の紙ヒコーキバカ』。投げた瞬間から着地までは自動で動画録画され、結果画面では描いた形と一緒にシェアできます。</p>
+<p>指で上面から見た輪郭を一筆で描いて、紙ヒコーキを作る飛距離勝負のミニゲームです。描いた輪郭がそのまま機体の形になります。型紙は「やり」「標準」「後退翼」「イカ」「へそ」「幅広グライダー」の6種で、選んでから描き直したり描き足したりもできますし、白紙から自由に描くこともできます。左右ミラーをオンにすれば片側だけ描いて対称な形が作れます。形が決まったら中心線を指でなぞって折り目をつける仕上げ工程があり、なぞりのずれが折りの精度として飛行に効きます。翼の反りもつまみで調整できます。投げる強さと角度は引いて離す操作で決まり、形に対して速すぎると翼が震えて傷み、浅すぎたり強く上向きに投げすぎたりすると失速します。先端の鋭さ、翼の広さ、左右の対称さ、輪郭のなめらかさで飛び方が変わるので、純粋に職人魂でどこまで伸ばせるか勝負です。飛行中は距離マーカーを越えるたびに音が高く駆け上がり、着地では滑走して最後の一伸びがあります。95m以上で最高称号『天下無双の紙ヒコーキバカ』。投げた瞬間から着地までは自動で動画録画され、結果画面では描いた形と一緒にシェアできます。</p>
 </section>
 <script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "5cd1abeb64fa4990a39903d5bd7a2610"}'></script>
 </body>
