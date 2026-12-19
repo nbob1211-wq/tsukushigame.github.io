@@ -234,7 +234,7 @@ function judge(){
 }
 function press(){
  if(state==='playing'&&(phase==='wait'||phase==='expand'||phase==='hold')){
-  if(performance.now()/1000-releaseAt>0.5)fastForward=true;
+  if(performance.now()/1000-releaseAt>0.5&&!fastForward){fastForward=true;pop();try{if(navigator.vibrate)navigator.vibrate(12)}catch(e){}}
   return;
  }
  if(state!=='playing'||phase!=='aim'||pressed)return;
@@ -408,7 +408,7 @@ function draw(){
  if(Tf>100.15&&domeH>0.5){
   var apexY=topY-domeH;
   var dg=ctx.createLinearGradient(0,apexY,0,topY+10);
-  dg.addColorStop(0,'#fffdf4');dg.addColorStop(1,'#f0dcb2');
+  dg.addColorStop(0,trembling?'#fff0c8':'#fffdf4');dg.addColorStop(1,trembling?'#f5cf8e':'#f0dcb2');
   ctx.fillStyle=dg;
   ctx.beginPath();
   ctx.moveTo(cx-domeHalf,topY+3);
@@ -505,6 +505,10 @@ function draw(){
  if(state==='playing'&&phase==='aim'){
   ctx.fillStyle='rgba(240,226,194,0.85)';ctx.font='700 15px serif';
   ctx.fillText('長押しで注いで、縁の上にこんもり',210,614);
+ }
+ if(state==='playing'&&(phase==='wait'||phase==='expand'||phase==='hold')){
+  ctx.fillStyle='rgba(240,226,194,0.7)';ctx.font='700 14px serif';
+  ctx.fillText(fastForward?'早送り中…':'タップで早送り',210,614);
  }
  ctx.restore();
 }
