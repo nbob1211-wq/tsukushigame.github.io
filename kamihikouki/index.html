@@ -399,6 +399,9 @@ function computeAero(f,Dhv,Qv,sign){
  if(f.noseAng>120){wnM*=0.75;damp*=0.8}
  flutterK+=0.55*rough+0.3*jag;
  stallAdd-=7*noncv;wnM*=1-0.35*noncv;damp*=1-0.3*noncv;
+ /* 大きくて鋭い形は構造が弱く、速い投げで翼がたわむ */
+ var bigSharp=Sgeo*Math.max(0,A-0.55);
+ flutterK+=1.2*bigSharp;capAdd-=3.0*bigSharp;cdM+=0.15*bigSharp;
  /* 重心が後ろすぎる形は頭が安定しない（先端の重さが要る） */
  var cgBack=Math.max(0,f.cg-0.46);
  wnM*=1-2.2*cgBack;damp*=1-1.8*cgBack;flutterK+=1.2*cgBack+Math.max(0,0.22-f.taper)*0.8;cdM+=0.5*cgBack;
