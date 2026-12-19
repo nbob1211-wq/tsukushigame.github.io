@@ -7,9 +7,9 @@
 <meta http-equiv="cache-control" content="no-cache">
 <link rel="icon" href="data:,">
 <title>生一つで | tsukushigame.com</title>
-<meta name="description" content="ビールを注ぐ一本勝負。長押しで注いで、泡のてっぺんがジョッキの縁すり切りギリギリを狙う。止めた後も泡が膨らむので、泡の勢いを読んで止める。泡比率7:3の黄金比も判定。">
+<meta name="description" content="ビールを注ぐ一本勝負。長押しで注いで、細長いジョッキの縁の上に泡をこんもり盛る。止めた後も泡はゆっくり膨らむので、どれだけ増えるか読んで止める。盛りすぎると限界を超えて溢れる。泡比率7:3の黄金比も判定。">
 <meta property="og:title" content="生一つで | tsukushigame.com">
-<meta property="og:description" content="止めた後も泡は増える。縁すり切りギリギリを狙う一本勝負。">
+<meta property="og:description" content="止めた後も泡は増える。縁の上にこんもり盛る一本勝負。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://tsukushigame.com/awahachibunme/">
 <meta property="og:image" content="https://tsukushigame.com/awahachibunme/image.jpeg">
@@ -17,7 +17,7 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="生一つで | tsukushigame.com">
-<meta name="twitter:description" content="止めた後も泡は増える。縁すり切りギリギリを狙う一本勝負。">
+<meta name="twitter:description" content="止めた後も泡は増える。縁の上にこんもり盛る一本勝負。">
 <meta name="twitter:image" content="https://tsukushigame.com/awahachibunme/image.jpeg">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -58,7 +58,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
   <div id="hud">
     <div id="hudTop">
       <div><div class="lab">SCORE</div><div id="score">—</div></div>
-      <div id="mid"><div id="combo">一本勝負</div><div id="cupInfo">縁すり切りを狙って注ぐ</div></div>
+      <div id="mid"><div id="combo">一本勝負</div><div id="cupInfo">縁の上にこんもり盛る</div></div>
       <div id="timeWrap"><div class="lab">BEST</div><div id="time">—</div></div>
     </div>
   </div>
@@ -70,9 +70,9 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
     <div class="overlay" id="startOv">
       <div class="card">
         <h1>生一つで</h1>
-        <p>長押しで注いで、縁すり切りギリギリを狙う</p>
-        <p>止めた後も泡は膨らむ。勢いを読んで止める</p>
-        <p>一杯だけ。継ぎ足しなしの一本勝負</p>
+        <p>長押しで注いで、縁の上にこんもり</p>
+        <p>止めた後も泡はゆっくり膨らむ</p>
+        <p>限界を超えると溢れる。一本勝負</p>
         <p class="small">最高称号は950点『天下無双の生バカ』</p>
         <p class="small" id="startBest"></p>
         <p class="small" id="challengeLine"></p>
@@ -108,17 +108,18 @@ window.addEventListener('resize',resize);resize();
 function S(){return Math.min(W/420,H/640)||1}
 function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
 function fmt(n){return Math.floor(n).toLocaleString('ja-JP')}
-var TITLES=[[0,'泡まみれ見習い'],[200,'注ぎ手見習い'],[450,'すり切り職人'],[700,'黄金比率の注ぎ手'],[950,'天下無双の生バカ']];
+var TITLES=[[0,'泡まみれ見習い'],[200,'注ぎ手見習い'],[450,'こんもり職人'],[700,'黄金比率の注ぎ手'],[950,'天下無双の生バカ']];
 function titleFor(s){var t=TITLES[0][1];for(var i=0;i<TITLES.length;i++)if(s>=TITLES[i][0])t=TITLES[i][1];return t}
 function nextTitle(s){for(var i=0;i<TITLES.length;i++)if(s<TITLES[i][0])return TITLES[i];return null}
 
 var state='ready',score=0,elapsed=0;
 var level=0,rate=23,vigor=0.5,expand=6,tilt=0,holding=false,pressed=false,phase='aim',phaseT=0;
 var judged=false,spilled=false,collapsed=false,ura=false,floodErr=null,errPct=null,ratioPct=null,expandShown=0,lightBoost=0;
+var releaseAt=-9,fastForward=false,collapseT=0,collapseShown=false,expandVel=0;
 var bubbles=[],drops=[],floaters=[],spillFoam=[];
-function floodPct(){return clamp(level-100,0,130)}
+function floodPct(){return clamp(level-108,0,130)}
 function finalLevel(){return level+expandShown}
-var best=null;try{best=JSON.parse(localStorage.getItem('nama-hitotsu-best-v1')||'null')}catch(e){}
+var best=null;try{best=JSON.parse(localStorage.getItem('nama-hitotsu-best-v2')||'null')}catch(e){}
 var muted=false;try{muted=localStorage.getItem('awahachibunme-muted')==='1'}catch(e){}
 
 /* audio: シュワシュワの炭酸音。静かな鈴のゲームとは性格を分ける */
@@ -177,14 +178,15 @@ function updateHud(){
  $('score').textContent=judged?fmt(score):'—';
  $('time').textContent=best?fmt(best.score):'—';
  $('combo').textContent='一本勝負';
- $('cupInfo').textContent=phase==='aim'?'縁すり切りを狙って注ぐ':phase==='pour'?'泡の勢いを読んで止める':phase==='expand'?'泡が膨らんでる…':'判定';
+ $('cupInfo').textContent=phase==='aim'?'縁の上にこんもり盛る':phase==='pour'?'泡の勢いを読んで止める':phase==='wait'?'泡の様子を見守る':phase==='expand'?'泡がこんもり膨らんでる…':phase==='hold'?'こんもり、限界か…':'判定';
 }
 function reset(){
  score=0;elapsed=0;level=0;tilt=0;holding=false;pressed=false;
  phase='aim';phaseT=0;judged=false;spilled=false;collapsed=false;ura=false;floodErr=null;errPct=null;ratioPct=null;expandShown=0;lightBoost=0;
  rate=20+Math.random()*7;
  vigor=Math.random();
- expand=1+10*vigor;
+ expand=1+11*vigor;
+ releaseAt=-9;fastForward=false;collapseT=0;collapseShown=false;expandVel=0;
  bubbles=[];drops=[];floaters=[];spillFoam=[];
  updateHud();
 }
@@ -196,7 +198,7 @@ function judge(){
  var foam=0.25*level+expand;
  var ratio=Tf>0?foam/Tf:0;
  ratioPct=ratio*100;
- var err=Tf-100; /* 縁=100%。101〜103%の盛り上がりが満点圏 */
+ var err=Tf-100; /* 縁=100%。理想ピーク106%、こんもり成立圏104〜108%、108%超で決壊 */
  errPct=err;
  var flood=floodPct();
  var label='';
@@ -204,33 +206,37 @@ function judge(){
   ura=true;floodErr=Math.abs(flood-80);
   score=Math.round(980-floodErr*10);
   label='泡の海を制した！';lightBoost=1;clink();
- }else if(Tf>103){
-  collapsed=true;collapseSound();
-  score=Math.max(30,Math.round(140-(Tf-103)*40));
-  label=flood>=100?'画面全部泡になった':'溢れた！泡決壊';
-  for(var i=0;i<34;i++)spillFoam.push({x:110+Math.random()*180,y:392+Math.random()*20,r:8+Math.random()*20,vy:30+Math.random()*70,t:0});
+ }else if(Tf>108){
+  collapsed=true;
+  if(!collapseShown){collapseShown=true;collapseSound()}
+  score=Math.max(30,Math.round(140-(Tf-108)*40));
+  label=flood>=100?'画面全部泡になった':'こんもり限界突破…溢れた！';
+  for(var i=0;i<34;i++)spillFoam.push({x:cx-70+Math.random()*140,y:topY+6+Math.random()*20,r:8+Math.random()*20,vy:30+Math.random()*70,t:0});
  }else{
-  var d=Math.max(0,101-Tf);
-  var base=1000/(1+Math.pow(d/3.0,2));
+  var sc=Tf<106?4.8:3.6;
+  var base=1000/(1+Math.pow((Tf-106)/sc,2));
   var rf=1-Math.min(0.3,Math.abs(ratio-0.30)*2.5);
   score=Math.round(base*rf);
-  if(Tf>=101&&Math.abs(ratio-0.30)<=0.035){label='すり切り！黄金比率';lightBoost=1;clink()}
-  else if(Tf>=101){label='盛り上がった！';clink()}
-  else if(ratio<0.21&&Tf>=95){label='気が抜けた…'}
-  else if(Tf>=99){label='あと少し…'}
-  else if(Tf>=95){label='もう少し注げた'}
-  else{label='少なめ'}
+  if(Tf<100)label='縁に届いてない';
+  else if(Tf<102)label='すり切り止まり';
+  else if(Tf<104)label='もう少しこんもり';
+  else if(Math.abs(ratio-0.30)<=0.035){label='こんもり！黄金比率';lightBoost=1;clink()}
+  else{label='こんもり盛れた！';clink()}
  }
  telop(label,2200);
  try{if(navigator.vibrate)navigator.vibrate(ura?[40,60,40,60,80]:collapsed?[60,40,90]:score>=700?[30,40,30]:15)}catch(e){}
- addFloater(fmt(score)+'点',210,300,score>=700?'#f7dc94':'#d9a84e');
- if(ura)addFloater('画面誤差 '+floodErr.toFixed(1)+'%',210,334,'#f0e2c2');
- else addFloater((errPct>=0?'縁から+'+errPct.toFixed(1)+'%':'縁まであと'+Math.abs(errPct).toFixed(1)+'%')+'　泡'+Math.round(ratioPct)+'%',210,334,'#f0e2c2');
+ addFloater(fmt(score)+'点',210,224,score>=700?'#f7dc94':'#d9a84e');
+ if(ura)addFloater('画面誤差 '+floodErr.toFixed(1)+'%',210,254,'#f0e2c2');
+ else addFloater((errPct>=0?'縁から+'+errPct.toFixed(1)+'%こんもり':'縁まであと'+Math.abs(errPct).toFixed(1)+'%')+'　泡'+Math.round(ratioPct)+'%',210,254,'#f0e2c2');
  updateHud();
  setTimeout(stopRec,(collapsed||ura)?2400:1700);
  setTimeout(function(){if(state==='playing')finish()},(collapsed||ura)?3000:2300);
 }
 function press(){
+ if(state==='playing'&&(phase==='wait'||phase==='expand'||phase==='hold')){
+  if(performance.now()/1000-releaseAt>0.5)fastForward=true;
+  return;
+ }
  if(state!=='playing'||phase!=='aim'||pressed)return;
  audio();if(AC&&AC.state==='suspended')AC.resume();
  pressed=true;holding=true;phase='pour';
@@ -239,37 +245,58 @@ function press(){
 }
 function release(){
  if(!holding)return;
- holding=false;
- if(state==='playing'&&phase==='pour')phase='settle';
+ holding=false;releaseAt=performance.now()/1000;
+ if(state==='playing'&&phase==='pour'){phase='settle';phaseT=0}
 }
 function update(dt){
  if(state==='playing'){
-  elapsed+=dt;phaseT+=dt;
+  elapsed+=dt;
+  var pdt=dt*((phase==='wait'||phase==='expand'||phase==='hold')&&fastForward?3.5:1);
+  phaseT+=pdt;
   if(phase==='pour'||phase==='settle'){
    tilt=clamp(tilt+(holding?dt/0.3:-dt/0.24),0,1);
    var flow=rate*Math.pow(tilt,1.2);
    if(flow>0.05){
     level+=flow*dt;
-    if(level>=100)spilled=true;
-    if(level>=230){holding=false;phase='settle'}
+    if(level>108)spilled=true;
+    if(level>=230){holding=false;phase='settle';phaseT=0}
     if(Math.random()<0.35+vigor*0.5)pop();
    }
    if(phase==='settle'&&tilt<0.03){
     if(floodPct()>0){expandShown=expand;judge()}
-    else{phase='expand';phaseT=0;updateHud()}
+    else{phase='wait';phaseT=0;updateHud()}
    }
+  }else if(phase==='wait'){
+   /* 間：泡は静止。炭酸ポップだけ疎らに */
+   expandShown=0;expandVel=0;
+   if(Math.random()<dt*1.6)pop();
+   if(phaseT>=0.55){phase='expand';phaseT=0;updateHud()}
   }else if(phase==='expand'){
-   /* 止めた後に泡が膨らむ。ここが読み合いの答え合わせ */
-   var p=clamp(phaseT/1.35,0,1);
-   expandShown=expand*(1-Math.pow(1-p,2));
-   if(Math.random()<0.5)pop();
-   if(p>=1)judge();
+   /* ゆっくり膨らむ。ここが読み合いの答え合わせ。%は見せない */
+   var prevTf=level+expandShown;
+   var p=clamp(phaseT/1.90,0,1);
+   var sm=p*p*(3-2*p);
+   expandShown=expand*sm;
+   expandVel=expand*(6*p*(1-p))/1.90;
+   var newTf=level+expandShown;
+   if(prevTf<=108&&newTf>108&&!collapseShown){
+    collapseShown=true;collapseT=0;collapseSound();
+    for(var i=0;i<26;i++)spillFoam.push({x:cx-70+Math.random()*140,y:topY+6+Math.random()*16,r:7+Math.random()*18,vy:26+Math.random()*64,t:0});
+    try{if(navigator.vibrate)navigator.vibrate([60,40,90])}catch(e){}
+   }
+   if(Math.random()<dt*(2+expandVel*2.2))pop();
+   if(p>=1){phase='hold';phaseT=0;expandShown=expand;expandVel=0;updateHud()}
+  }else if(phase==='hold'){
+   expandShown=expand;expandVel=0;
+   if(Math.random()<dt*2.5)pop();
+   if(phaseT>=0.30)judge();
   }else if(phase==='judge'){
    tilt=clamp(tilt-dt/0.24,0,1);
   }
+  if(collapseShown)collapseT=Math.min(1,collapseT+dt/0.7);
   if(pourGain){
    var f=(phase==='pour'||phase==='settle')?rate*Math.pow(tilt,1.2):0;
-   var fizz=(phase==='expand')?0.05*(1-clamp(phaseT/1.35,0,1)):0;
+   var fizz=(phase==='expand')?clamp(0.012+expandVel*0.012,0,0.075):(phase==='wait'||phase==='hold')?0.008:0;
    pourGain.gain.value+=((muted?0:clamp(f/26,0,1)*0.16+fizz)-pourGain.gain.value)*Math.min(1,dt*10);
    pourFilter.frequency.value=2100+vigor*1600-(floodPct()>0?900:0);
   }
@@ -277,29 +304,29 @@ function update(dt){
  lightBoost=Math.max(0,lightBoost-dt*0.25);
  /* bubbles in liquid: 大きい泡=よく膨らむ、細かい泡=膨らまない */
  if(level>3&&Math.random()<0.8){
-  bubbles.push({x:198+(Math.random()-0.5)*130,y:518,t:0,r:1.2+vigor*3.4+Math.random()*1.6,sp:26+vigor*46+Math.random()*20});
+  bubbles.push({x:cx+(Math.random()-0.5)*104,y:innerBot-6,t:0,r:1.2+vigor*3.4+Math.random()*1.6,sp:26+vigor*46+Math.random()*20});
  }
  for(var i=bubbles.length-1;i>=0;i--){var b=bubbles[i];b.t+=dt;b.y-=b.sp*dt;b.x+=Math.sin(b.t*6+i)*dt*8;if(b.y<surfY()+6||b.t>4)bubbles.splice(i,1)}
  for(var j=drops.length-1;j>=0;j--){var d=drops[j];d.t+=dt;d.x+=d.vx*dt;d.y+=d.vy*dt;d.vy+=420*dt;if(d.t>0.7)drops.splice(j,1)}
  for(var k=floaters.length-1;k>=0;k--){var fl=floaters[k];fl.t+=dt;fl.y-=dt*26;if(fl.t>1.5)floaters.splice(k,1)}
  for(var m=spillFoam.length-1;m>=0;m--){var sf=spillFoam[m];sf.t+=dt;sf.y+=sf.vy*dt;sf.vy*=0.96;if(sf.y>548){sf.y=548;sf.vy=0} }
 }
-var topY=372,botY=542,topW=196,botW=176,cx=198,innerBot=524;
-function surfY(){return innerBot-(clamp(finalLevel(),0,106)/100)*(innerBot-topY)}
+var topY=300,botY=542,topW=154,botW=136,cx=184,innerBot=524;
+function surfY(){return innerBot-(clamp(finalLevel(),0,100)/100)*(innerBot-topY)}
 function draw(){
  var s=S(),ox=(W-420*s)/2,oy=(H-640*s)/2;
  ctx.save();ctx.translate(ox,oy);ctx.scale(s,s);
  var g=ctx.createLinearGradient(0,0,0,640);
  g.addColorStop(0,'#2a1a06');g.addColorStop(0.62,'#1e1205');g.addColorStop(1,'#120a03');
  ctx.fillStyle=g;ctx.fillRect(-ox/s,-oy/s,W/s,H/s);
- var lg=ctx.createRadialGradient(210,300,30,210,300,360);
+ var lg=ctx.createRadialGradient(cx,380,30,cx,380,360);
  lg.addColorStop(0,'rgba(240,195,92,'+(0.16+lightBoost*0.18)+')');lg.addColorStop(1,'rgba(240,195,92,0)');
  ctx.fillStyle=lg;ctx.fillRect(0,0,420,640);
  /* counter */
  ctx.fillStyle='#33200c';ctx.fillRect(0,545,420,95);
  ctx.fillStyle='rgba(240,195,92,0.18)';ctx.fillRect(0,545,420,2);
  /* coaster */
- ctx.fillStyle='#4a3418';ctx.beginPath();ctx.ellipse(cx,548,104,13,0,0,6.29);ctx.fill();
+ ctx.fillStyle='#4a3418';ctx.beginPath();ctx.ellipse(cx,548,88,13,0,0,6.29);ctx.fill();
  function mugPath(inset){
   var tw=topW/2-inset,bw=botW/2-inset*0.8,ty=topY+inset*0.4,by=botY-inset*0.6;
   ctx.beginPath();
@@ -324,7 +351,7 @@ function draw(){
  ctx.beginPath();ctx.ellipse(cx,topY,topW/2,10,0,Math.PI,6.29);
  ctx.strokeStyle='rgba(225,242,252,0.55)';ctx.lineWidth=4;ctx.stroke();
  /* liquid + foam (inner) */
- var Tf=clamp(finalLevel(),0,106);
+ var Tf=clamp(finalLevel(),0,112);
  var sy=surfY();
  var foamH=Tf>0?((0.25*level+expandShown)/Math.max(Tf,1))*(innerBot-sy):0;
  var foamBot=sy+foamH;
@@ -333,14 +360,13 @@ function draw(){
   var lg2=ctx.createLinearGradient(0,foamBot,0,innerBot);
   lg2.addColorStop(0,'#f6c34a');lg2.addColorStop(0.45,'#e39a22');lg2.addColorStop(1,'#b06f10');
   ctx.fillStyle=lg2;ctx.fillRect(cx-topW/2,foamBot,topW,innerBot-foamBot+4);
-  /* foam: てっぺんが sy。縁(100%)を超えるとドーム状に盛り上がる */
-  var dome=Math.max(0,Tf-100)*2.4;
+  /* foam inside: 縁(100%)までは内側。超えた分はクリップ外のドームで描く */
   var fg=ctx.createLinearGradient(0,sy,0,foamBot);
   fg.addColorStop(0,'#fffdf4');fg.addColorStop(1,'#f3e3bc');
   ctx.fillStyle=fg;
   ctx.beginPath();
-  ctx.moveTo(cx-topW/2,sy+9+dome*0.4);
-  ctx.quadraticCurveTo(cx,sy-dome,cx+topW/2,sy+9+dome*0.4);
+  ctx.moveTo(cx-topW/2,sy+6);
+  ctx.quadraticCurveTo(cx,sy-2,cx+topW/2,sy+6);
   ctx.lineTo(cx+topW/2,foamBot+4);ctx.lineTo(cx-topW/2,foamBot+4);ctx.closePath();ctx.fill();
   /* foam texture bubbles */
   for(var fi=0;fi<26;fi++){
@@ -355,7 +381,7 @@ function draw(){
  }
  /* vertical ribs: 縦の溝。水平の目安線は作らない */
  for(var ri=-4;ri<=4;ri++){
-  var rxTop=cx+ri*20,rxBot=cx+ri*17.5;
+  var rxTop=cx+ri*15,rxBot=cx+ri*13.5;
   ctx.strokeStyle='rgba(255,255,255,0.10)';ctx.lineWidth=7;
   ctx.beginPath();ctx.moveTo(rxTop,topY+10);ctx.lineTo(rxBot,innerBot);ctx.stroke();
   ctx.strokeStyle='rgba(90,50,5,0.10)';ctx.lineWidth=2;
@@ -363,7 +389,7 @@ function draw(){
  }
  /* condensation droplets */
  for(var ci2=0;ci2<34;ci2++){
-  var dx=cx-84+((ci2*53)%168),dy=topY+34+((ci2*67)%150);
+  var dx=cx-62+((ci2*53)%124),dy=topY+40+((ci2*67)%170);
   if(dy>sy+16){
    ctx.fillStyle='rgba(235,248,255,0.28)';
    ctx.beginPath();ctx.arc(dx,dy,1.6+(ci2%3),0,6.29);ctx.fill();
@@ -372,6 +398,51 @@ function draw(){
   }
  }
  ctx.restore();
+ /* dome: クリップで切らない別パス。両端は縁にピン留め、頂点は Tf-100 に比例 */
+ var domeH=Math.max(0,Tf-100)*4.2;
+ if(collapseShown)domeH*=1-0.68*collapseT;
+ var domeHalf=67+Math.max(0,Tf-104)*1.6+(collapseShown?collapseT*9:0);
+ var finalTf=level+expand;
+ var trembling=(phase==='expand'||phase==='hold')&&finalTf>106.5&&!collapseShown;
+ var tremX=trembling?Math.sin(elapsed*46)*1.5:0;
+ if(Tf>100.15&&domeH>0.5){
+  var apexY=topY-domeH;
+  var dg=ctx.createLinearGradient(0,apexY,0,topY+10);
+  dg.addColorStop(0,'#fffdf4');dg.addColorStop(1,'#f0dcb2');
+  ctx.fillStyle=dg;
+  ctx.beginPath();
+  ctx.moveTo(cx-domeHalf,topY+3);
+  ctx.bezierCurveTo(cx-domeHalf,apexY+domeH*0.48,cx-domeHalf*0.52+tremX,apexY,cx+tremX,apexY);
+  ctx.bezierCurveTo(cx+domeHalf*0.52+tremX,apexY,cx+domeHalf,apexY+domeH*0.48,cx+domeHalf,topY+3);
+  ctx.quadraticCurveTo(cx,topY+1,cx-domeHalf,topY+3);
+  ctx.closePath();ctx.fill();
+  ctx.save();ctx.clip();
+  for(var di=0;di<20;di++){
+   var ddx=cx-domeHalf+10+((di*41)%Math.max(20,domeHalf*2-20));
+   var ddy=apexY+5+((di*23)%Math.max(8,domeH));
+   ctx.fillStyle='rgba(255,255,255,'+(0.35+(di%3)*0.18)+')';
+   ctx.beginPath();ctx.arc(ddx,ddy,2+(di%4)*1.1,0,6.29);ctx.fill();
+  }
+  ctx.restore();
+  /* 垂れそうなしずく */
+  if(trembling){
+   var dr=2.4+Math.min(3.2,(finalTf-106.5)*1.4)+Math.sin(elapsed*9)*0.5;
+   ctx.fillStyle='rgba(255,250,230,0.95)';
+   ctx.beginPath();ctx.arc(cx+domeHalf-3,topY+7+dr*0.6,dr,0,6.29);ctx.fill();
+   ctx.beginPath();ctx.arc(cx-domeHalf+3,topY+6+dr*0.4,dr*0.75,0,6.29);ctx.fill();
+  }
+  /* 決壊：側面を流れ落ちる泡 */
+  if(collapseShown&&collapseT>0){
+   ctx.fillStyle='rgba(255,246,221,0.92)';
+   var flowH=collapseT*190;
+   [-1,1].forEach(function(sgn){
+    var fx3=cx+sgn*(topW/2-4);
+    ctx.beginPath();
+    ctx.ellipse(fx3,topY+8+flowH/2,8,Math.max(8,flowH/2),0,0,6.29);ctx.fill();
+    ctx.beginPath();ctx.arc(fx3-sgn*4,topY+14+flowH,8,0,6.29);ctx.fill();
+   });
+  }
+ }
  /* thick base: 底の厚み(境界はぼかして目安にしない) */
  var bg2=ctx.createLinearGradient(0,innerBot-16,0,botY);
  bg2.addColorStop(0,'rgba(220,238,248,0)');bg2.addColorStop(1,'rgba(220,238,248,0.30)');
@@ -386,9 +457,9 @@ function draw(){
  ctx.beginPath();ctx.moveTo(cx-topW/2+22,topY+26);ctx.lineTo(cx-botW/2+24,botY-42);ctx.stroke();
  /* collapsed foam */
  for(var ci=0;ci<spillFoam.length;ci++){var sf=spillFoam[ci];ctx.fillStyle='rgba(255,246,221,0.92)';ctx.beginPath();ctx.arc(sf.x,sf.y,sf.r,0,6.29);ctx.fill()}
- if(collapsed){ctx.fillStyle='rgba(255,246,221,0.9)';ctx.beginPath();ctx.ellipse(cx,552,140,11,0,0,6.29);ctx.fill()}
+ if(collapsed){ctx.fillStyle='rgba(255,246,221,0.9)';ctx.beginPath();ctx.ellipse(cx,552,112,11,0,0,6.29);ctx.fill()}
  /* beer server tap */
- var tapX=210,tapY=196;
+ var tapX=184,tapY=196;
  ctx.fillStyle='#8a8f96';ctx.fillRect(tapX-16,84,32,86);
  ctx.fillStyle='#6d7278';ctx.fillRect(tapX-24,160,48,20);
  ctx.fillStyle='#565b61';ctx.fillRect(tapX-9,178,18,26);
@@ -397,13 +468,13 @@ function draw(){
  ctx.fillStyle='#c07f1e';ctx.beginPath();ctx.arc(0,-58,13,0,6.29);ctx.fill();
  ctx.restore();
  ctx.fillStyle='rgba(240,195,92,0.9)';ctx.font='900 15px serif';ctx.textAlign='center';
- ctx.fillText('つくしビール',tapX,72);
+ ctx.fillText('つくしビール',58,322);
  /* stream */
  var flow=rate*Math.pow(tilt,1.2);
  if(flow>0.4&&(phase==='pour'||phase==='settle')){
   ctx.strokeStyle='rgba(242,182,60,'+clamp(0.4+flow/32,0,0.95)+')';
   ctx.lineWidth=clamp(flow*0.3,2,8);ctx.lineCap='round';
-  ctx.beginPath();ctx.moveTo(tapX,204);ctx.lineTo(cx,sy+4);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(tapX,204);ctx.lineTo(cx,(Tf>100?topY-Math.max(0,Tf-100)*4.2:sy)+4);ctx.stroke();
   if(Math.random()<0.6)drops.push({x:cx+(Math.random()-0.5)*40,y:sy,vx:(Math.random()-0.5)*50,vy:-40-Math.random()*50,t:0});
  }
  ctx.fillStyle='rgba(255,246,221,0.9)';
@@ -433,7 +504,7 @@ function draw(){
  ctx.globalAlpha=1;
  if(state==='playing'&&phase==='aim'){
   ctx.fillStyle='rgba(240,226,194,0.85)';ctx.font='700 15px serif';
-  ctx.fillText('長押しで注いで、縁ギリギリで止める',210,614);
+  ctx.fillText('長押しで注いで、縁の上にこんもり',210,614);
  }
  ctx.restore();
 }
@@ -520,7 +591,7 @@ function draw(){
  }
 
 function shareText(){
- var errTxt=ura?'裏ルート成功！画面の泡で止めた':collapsed?(floodPct()>=100?'画面全部泡になった':'溢れて泡決壊'):(errPct>=0?'縁から+'+errPct.toFixed(1)+'%盛り上がった':'縁まであと'+Math.abs(errPct).toFixed(1)+'%')+'・泡'+Math.round(ratioPct)+'%';
+ var errTxt=ura?'裏ルート成功！画面の泡で止めた':collapsed?(floodPct()>=100?'画面全部泡になった':'こんもり限界突破で溢れた'):(errPct>=0?'縁から+'+errPct.toFixed(1)+'%こんもり':'縁まであと'+Math.abs(errPct).toFixed(1)+'%')+'・泡'+Math.round(ratioPct)+'%';
  var ttl=ura?'泡の海を制した男':titleFor(score);
  return '生一つで・一本勝負で '+fmt(score)+'点！称号『'+ttl+'』'+errTxt+'🍺 #つくしゲーム #個人開発 #ゲーム開発\nhttps://tsukushigame.com/awahachibunme/?score='+Math.floor(score);
 }
@@ -529,10 +600,12 @@ function finish(){
  if(pourGain)pourGain.gain.value=0;
  stopRec();updateHud();
  var isBest=!best||score>best.score;
- if(isBest){best={score:Math.floor(score)};try{localStorage.setItem('nama-hitotsu-best-v1',JSON.stringify(best))}catch(e){}}
+ if(isBest){best={score:Math.floor(score)};try{localStorage.setItem('nama-hitotsu-best-v2',JSON.stringify(best))}catch(e){}}
  $('resultScore').textContent=fmt(score)+'点';
  $('resultTitle').textContent='称号『'+(ura?'泡の海を制した男':titleFor(score))+'』';
- $('resultErr').textContent=ura?('裏ルート成功！画面の泡で止めた（誤差 '+floodErr.toFixed(1)+'%）'):((collapsed?(floodPct()>=100?'画面全部泡になった':'溢れて泡決壊')+'　':'')+('泡は+'+expand.toFixed(1)+'%膨らんだ　'+(errPct>=0?'縁から+'+errPct.toFixed(1)+'%':'縁まであと'+Math.abs(errPct).toFixed(1)+'%')+'　泡比率 '+Math.round(ratioPct)+'%（黄金比は30%）'));
+ var TfR=level+expand;
+ var mainTxt=errPct>=0?('縁から+'+errPct.toFixed(1)+'%こんもり（理想+6%）／'+(collapsed?('決壊ライン108%を'+(TfR-108).toFixed(1)+'%超過'):('決壊まであと'+(108-TfR).toFixed(1)+'%'))):('縁まであと'+Math.abs(errPct).toFixed(1)+'%（理想は縁から+6%こんもり）');
+ $('resultErr').textContent=ura?('裏ルート成功！画面の泡で止めた（誤差 '+floodErr.toFixed(1)+'%）'):((collapsed&&floodPct()>=100?'画面全部泡になった　':'')+mainTxt+'　泡は+'+expand.toFixed(1)+'%膨らんだ　泡比率 '+Math.round(ratioPct)+'%（黄金比は30%）');
  var nt=nextTitle(score);
  $('resultNext').textContent=ura?'裏ルートを制した':nt?('あと'+fmt(nt[0]-score)+'点で『'+nt[1]+'』'):'最高称号に到達！';
  $('resultBest').textContent=(isBest?'NEW RECORD！ ':'')+'自己ベスト '+fmt(best.score)+'点';
@@ -540,7 +613,7 @@ function finish(){
  $('resultOv').classList.remove('hidden');
  updateVideoButton();
 }
-$('startBtn').addEventListener('click',function(){audio();if(AC&&AC.state==='suspended')AC.resume();reset();state='playing';$('startOv').classList.add('hidden');discardRecording();telop('長押しで注いで、縁ギリギリを狙え',1800)});
+$('startBtn').addEventListener('click',function(){audio();if(AC&&AC.state==='suspended')AC.resume();reset();state='playing';$('startOv').classList.add('hidden');discardRecording();telop('縁の上にこんもり',1800)});
 $('retryBtn').addEventListener('click',function(){audio();reset();state='playing';$('resultOv').classList.add('hidden');discardRecording()});
 $('portalBtn').addEventListener('click',function(){location.href='../'});
 $('shareBtn').addEventListener('click',function(){
@@ -579,7 +652,7 @@ requestAnimationFrame(frame);
 </script>
 <section class="seo-desc">
 <h2>生一つで</h2>
-<p>ビールを一杯だけ注ぐ一本勝負ミニゲームです。長押しでサーバーから注ぎ、指を離したら継ぎ足しはできません。狙うのは泡のてっぺんがジョッキの縁すり切り、ちょっと盛り上がるくらい。ビールの意地悪なところは、止めた後も泡が膨らむこと。膨らみ方は毎回違い、注いでいる間の泡の大きさと勢いで読めます。大きい泡がボコボコ上がる時はよく膨らむので手前で止め、細かい泡の時は縁ギリギリまで攻める。判定は泡が落ち着いた後の最終の高さと、泡比率が黄金比の7:3にどれだけ近いかの二重判定で、1000点満点、950点以上で最高称号『天下無双の生バカ』。注ぐ勢いも膨らみ方も毎回変わるので、時間や位置の暗記では止められません。盛り上がりすぎると溢れて泡が決壊し、テーブルが泡の海になります。溢れても押し続ける限り注ぎ続けられ、泡が画面全体に広がっていきます。タイマーはありません。注ぎ始めから判定までは自動で動画録画され、結果画面からシェアできます。</p>
+<p>ビールを一杯だけ注ぐ一本勝負ミニゲームです。長押しでサーバーから細長いジョッキに注ぎ、指を離したら継ぎ足しはできません。狙うのはジョッキの縁の上に泡がこんもり盛れた姿で、理想は縁から+6%の盛り上がり。ビールの意地悪なところは、止めた後も泡がゆっくり膨らむこと。膨らみ方は毎回違い、注いでいる間の泡の大きさと勢いで読めます。大きい泡がボコボコ上がる時はよく膨らむので手前で止め、細かい泡の時は縁の上まで攻める。判定は泡が落ち着いた後の最終の高さと、泡比率が黄金比の7:3にどれだけ近いかの二重判定で、1000点満点、950点以上で最高称号『天下無双の生バカ』。注ぐ勢いも膨らみ方も毎回変わるので、時間や位置の暗記では止められません。こんもり盛りすぎて限界を超えると泡が決壊して溢れ、テーブルが泡の海になります。溢れても押し続ける限り注ぎ続けられ、泡が画面全体に広がっていきます。タイマーはありません。注ぎ始めから判定までは自動で動画録画され、結果画面からシェアできます。</p>
 </section>
 <script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "5cd1abeb64fa4990a39903d5bd7a2610"}'></script>
 </body>
