@@ -1928,7 +1928,7 @@ document.getElementById('toTitleBtn').addEventListener('click',function(){
 });
 function shareText(){
   var info=rankFor(score);
-  return 'ピンボールで'+fmt(score)+'点！称号は『'+info.rank.name+'』 #キュインピンボールフィーバー #つくしゲーム';
+  return 'ピンボールで'+fmt(score)+'点！称号は『'+info.rank.name+'』 #キュインピンボールフィーバー #つくしゲーム #個人開発 #ゲーム開発';
 }
 function shareUrl(){
   var base='https://tsukushigame.com/pinball/';
@@ -1938,7 +1938,7 @@ document.getElementById('shareVideo').addEventListener('click',function(){
   if(!recFile || !navigator.share) return;
   var msg=document.getElementById('copyMsg');
   var info=rankFor(score);
-  var text='キュイン・ピンボールフィーバーで'+fmt(score)+'点！称号は『'+info.rank.name+'』フィーバーの瞬間🎰 #キュインピンボールフィーバー #つくしゲーム '+shareUrl();
+  var text='キュイン・ピンボールフィーバーで'+fmt(score)+'点！称号は『'+info.rank.name+'』フィーバーの瞬間🎰 #キュインピンボールフィーバー #つくしゲーム #個人開発 #ゲーム開発 '+shareUrl();
   try{
     var p=navigator.share({files:[recFile],text:text});
     if(p && p.catch) p.catch(function(err){
@@ -2004,6 +2004,7 @@ requestAnimationFrame(frame);
     <li><a href="/">つくしゲームのポータル</a></li>
   <li>フィーバー中は自動で動画が録画され、結果画面から音入りのフィーバー動画をそのままシェアできます。</li>
 </ul>
+<h3 data-devnote="20261220">開発メモ</h3><p>パチンコのキュイン音のような、コンボで高音が駆け上がる快感をピンボールに持ち込みました。ヒットごとに音程が上がり、フィーバー中は自動録画されるので見せ場をそのままシェアできます。フリッパーの判定範囲は実機で何度も確認して調整しています。</p><p>カテゴリ：ピンボール。あわせて遊ぶなら <a href="/ballpunisher/">超速！ボールパニッシャー</a>・<a href="/thunder/">雷撃連鎖！サンダーチェーン</a>・<a href="/hanabi/">花火打ち上げ連鎖</a> もおすすめです。ほかのゲームは<a href="/">つくしゲームのトップ</a>、制作の記録は<a href="/diary/">開発日記</a>、サイトについては<a href="/about/">このサイトについて</a>をご覧ください。</p>
 </section>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "5cd1abeb64fa4990a39903d5bd7a2610"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
