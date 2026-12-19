@@ -624,7 +624,7 @@ function toThrow(){
 function launch(v0,ang){
  throwV=v0;stallTime=0;maxRoll=0;
  plane=newPlane(v0,ang);flightT=0;state='fly';trail=[];milestonesHit={};stallShown=false;
- camK=7+clamp((v0-8)/13,0,1)*3.0;
+ camK=7+clamp((v0-8)/13,0,1)*3.0;launchShake=clamp((v0-9)/13,0,1);
  for(var bi=0;bi<14;bi++)streaks.push({x:180+Math.random()*280,y:60+Math.random()*480,
   vx:-(320+v0*30),vy:(Math.random()-0.5)*50,t:0,len:34+v0*4.6,alpha:0.65});
  shuSound(clamp((v0-7)/15,0,1));
@@ -701,7 +701,7 @@ function finish(){
 }
 
 /* ===== 描画 ===== */
-var tG=0,camX=-16,camY=3,camK=7,drawStroke=null,traceStroke=null,throwDrag=null,flutterT=0;
+var tG=0,camX=-16,camY=3,camK=7,launchShake=0,drawStroke=null,traceStroke=null,throwDrag=null,flutterT=0;
 var PAPER={cx:210,cy:258,sc:130};
 function paperXY(p){return [PAPER.cx+p[0]*PAPER.sc,PAPER.cy-p[1]*PAPER.sc]}
 function toPaper(x,y){return [(x-PAPER.cx)/PAPER.sc,(PAPER.cy-y)/PAPER.sc]}
@@ -891,6 +891,7 @@ function drawFly(){
  var K=camK;
  var targetCamX=pl.x-128/K,targetCamY=clamp(pl.y-105/K,0,27);
  camX+=(targetCamX-camX)*0.16;camY+=(targetCamY-camY)*0.08;
+ if(launchShake>0.01&&flightT<0.22){camX+=(Math.random()-0.5)*0.35*launchShake;camY+=(Math.random()-0.5)*0.3*launchShake}
  function SX(x){return (x-camX)*K}
  function SY(y){return 556-(y-camY)*K}
  drawSky(camY);
@@ -1033,6 +1034,7 @@ function update(dt){
    if(flutterT<=0){flutterT=0.16;flutterSound()}
    if(!stallShown){stallShown=true;telop('失速！頭が落ちてる',1400)}
   }else stallShown=false;
+  if(streaks.length>90)streaks.splice(0,streaks.length-90);
   var spdN=plane.V>16?3:plane.V>12?2:plane.V>8.5?1:0;
   for(var sn=0;sn<spdN;sn++){
    if(Math.random()<0.85){
