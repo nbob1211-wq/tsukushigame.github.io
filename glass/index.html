@@ -1435,10 +1435,10 @@
         $("resChain").textContent = chainCount;
         $("copyFeedback").textContent = "";
 
-        var shareText = "ガラスを" + broken + "個粉砕！称号は『" + titleName + "』 #ガラス粉砕ローリング #つくしゲーム";
+        var shareText = "ガラスを" + broken + "個粉砕！称号は『" + titleName + "』 #ガラス粉砕ローリング #つくしゲーム #個人開発 #ゲーム開発";
         var shareUrl = location.origin + location.pathname + "?score=" + s;
         var shareTextWithUrl = shareText + "\n" + shareUrl;
-        feverShareText = "ガラス粉砕ローリングで" + s + "点！称号は『" + titleName + "』フィーバーの瞬間 #ガラス粉砕ローリング #つくしゲーム\n" + shareUrl;
+        feverShareText = "ガラス粉砕ローリングで" + s + "点！称号は『" + titleName + "』フィーバーの瞬間 #ガラス粉砕ローリング #つくしゲーム #個人開発 #ゲーム開発\n" + shareUrl;
         stopFeverRec();
         updateFeverShareBtn();
         $("shareX").href = "https://twitter.com/intent/tweet?text=" + encodeURIComponent(shareText) + "&url=" + encodeURIComponent(shareUrl);
@@ -1656,6 +1656,7 @@
 <li><a href="/suika/">スイカ割りチェーン</a></li>
 </ul>
 <p><a href="/">← つくしゲーム トップへ戻る</a></p>
+<h3 data-devnote="20261220">開発メモ</h3><p>スマホの傾きで重力を変え、鉄球でガラスの塔を粉砕する45秒ゲームです。傾けすぎると鉄球が暴れるので、細かい角度調整で狙った階を崩すのがコツです。ガラスが割れる高い音が連鎖で駆け上がる、音の気持ちよさを重視して作りました。</p><p>カテゴリ：物理・破壊。あわせて遊ぶなら <a href="/kaitai/">ビル解体クレーン</a>・<a href="/castle/">城攻め投石</a>・<a href="/tornado/">竜巻で全部吸い込め！</a> もおすすめです。ほかのゲームは<a href="/">つくしゲームのトップ</a>、制作の記録は<a href="/diary/">開発日記</a>、サイトについては<a href="/about/">このサイトについて</a>をご覧ください。</p>
 </section>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "5cd1abeb64fa4990a39903d5bd7a2610"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
