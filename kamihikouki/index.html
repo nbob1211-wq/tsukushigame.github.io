@@ -183,7 +183,7 @@ var mirror=false,Dh=0.30,Q=null,traceSign=1,tracePts=null;
 var feat=null,aero=null;
 var plane=null,flightT=0,milestonesHit={},stallShown=false,slideT=0,finalDist=0,stallTime=0,maxRoll=0,throwV=0;
 var trail=[],streaks=[],dust=[];
-var best=null;try{best=JSON.parse(localStorage.getItem('kamihikouki-best-v2')||'null')}catch(e){}
+var best=null;try{best=JSON.parse(localStorage.getItem('kamihikouki-best-v3')||'null')}catch(e){}
 var muted=false;try{muted=localStorage.getItem('kamihikouki-muted')==='1'}catch(e){}
 
 /* ===== 輪郭処理: 間引き→自己交差は最大面積ループ→スムージング ===== */
@@ -529,7 +529,7 @@ function physStep(pl,dt){
   -1.4*pl.rollv+(Dhv<0?-Dhv*pl.roll*2.2:0);
  pl.rollv+=rollAcc*dt;pl.roll=clamp(pl.roll+pl.rollv*dt,-1.25,1.25);
  var liftRaw=0.5*V*V*A*CL*0.5*(1.25-0.45*S)*Math.cos(pl.roll)*Math.cos(Dhv*0.5)*p.liftM;
- var cap=7.5+4*S-2*A+p.capAdd;
+ var cap=8.3+4*S-2*A+p.capAdd;
  var lift=cap*Math.tanh(liftRaw/cap)/((1+p.flutterK*over*over*0.035)*(1+pl.dmg*1.4));
  var cd=pl.dmg*0.025+((0.06-0.015*S)+0.055*A+0.34*p.indM*A*CL*CL)*p.cdM+p.cdAdd;
  if(stall)cd+=0.12+0.005*(adeg-stallDeg);
@@ -539,7 +539,7 @@ function physStep(pl,dt){
  var ay=-6.2-drag*Math.sin(gamma)+lift*Math.cos(gamma);
  ax=clamp(ax,-60,60);ay=clamp(ay,-60,60);
  pl.vx+=ax*dt;pl.vy+=ay*dt;pl.x+=pl.vx*dt;pl.y+=pl.vy*dt;
- var trim=(8-5.5*S-2.5*(A-0.6)+p.trimAdd)*Math.PI/180;
+ var trim=(9.5-3.0*S-2.5*(A-0.6)+p.trimAdd)*Math.PI/180;
  var target=gamma+trim+over*0.02*(0.5+A)*(1.25-S)*p.overPitchM;
  var wn=(5.5+2.5*S)*p.wnM;
  pl.omega+=(wn*wn*(target-pl.theta)-2*p.damp*wn*pl.omega)*dt;
@@ -686,7 +686,7 @@ function finish(){
  if(airGain)airGain.gain.value=0;
  stopRec();updateHud();
  var isBest=!best||finalDist>best.dist;
- if(isBest){best={dist:Math.round(finalDist*10)/10};try{localStorage.setItem('kamihikouki-best-v2',JSON.stringify(best))}catch(e){}}
+ if(isBest){best={dist:Math.round(finalDist*10)/10};try{localStorage.setItem('kamihikouki-best-v3',JSON.stringify(best))}catch(e){}}
  $('resultScore').textContent=finalDist.toFixed(1)+'m';
  drawResultShape();
  $('resultTitle').textContent='称号『'+titleFor(finalDist)+'』';
@@ -1044,7 +1044,7 @@ function update(dt){
    if(!stallShown){stallShown=true;telop('失速！頭が落ちてる',1400)}
   }else stallShown=false;
   if(streaks.length>90)streaks.splice(0,streaks.length-90);
-  var spdN=plane.V>16?3:plane.V>12?2:plane.V>8.5?1:0;
+  var spdN=plane.V>16?3:plane.V>12?2:plane.V>9.5?1:0;
   for(var sn=0;sn<spdN;sn++){
    if(Math.random()<0.85){
     var pyScr=556-(plane.y-camY)*camK;
@@ -1055,7 +1055,7 @@ function update(dt){
    }
   }
   if(airGain&&!muted){
-   airGain.gain.value+=(clamp(plane.V/21,0,1)*0.20-airGain.gain.value)*Math.min(1,dt*7);
+   airGain.gain.value+=(Math.pow(clamp(plane.V/21,0,1),1.5)*0.20-airGain.gain.value)*Math.min(1,dt*7);
    airFilter.frequency.value=520+plane.V*78;
   }
   updateHud();
