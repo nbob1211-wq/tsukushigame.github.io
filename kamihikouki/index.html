@@ -1,0 +1,867 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta http-equiv="cache-control" content="no-cache">
+<link rel="icon" href="data:,">
+<title>紙ヒコーキ飛距離勝負 | tsukushigame.com</title>
+<meta name="description" content="紙ヒコーキを折って、校舎の屋上から投げる飛距離勝負。風予報を読んで先端の鋭さ・翼の大きさ・反りを調整しよう。向かい風には細く鋭く、追い風と上昇気流には大きくふわりと。折り方で飛距離が変わる。">
+<meta property="og:title" content="紙ヒコーキ飛距離勝負 | tsukushigame.com">
+<meta property="og:description" content="折り方で飛距離が変わる。風を読んで折って、投げて、どこまで飛ぶか。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://tsukushigame.com/kamihikouki/">
+<meta property="og:image" content="https://tsukushigame.com/kamihikouki/image.jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="紙ヒコーキ飛距離勝負 | tsukushigame.com">
+<meta name="twitter:description" content="折り方で飛距離が変わる。風を読んで折って、投げて、どこまで飛ぶか。">
+<meta name="twitter:image" content="https://tsukushigame.com/kamihikouki/image.jpeg">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;overflow-x:hidden;overscroll-behavior:none}
+body{font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic UI",system-ui,sans-serif;background:#7ec8f2;color:#17324a;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#app{height:100dvh;width:min(100%,520px);margin:0 auto;display:flex;flex-direction:column;padding-bottom:max(env(safe-area-inset-bottom,0px),0px);background:#aee1fb;position:relative;touch-action:none}
+#hud{flex:0 0 auto;padding:calc(env(safe-area-inset-top,0px) + 8px) 14px 6px;background:linear-gradient(180deg,rgba(255,255,255,.92),rgba(230,246,255,.88));border-bottom:1px solid rgba(23,50,74,.16);z-index:3}
+#hudTop{display:flex;align-items:flex-end;justify-content:space-between;gap:8px}
+.lab{font-size:10px;letter-spacing:.28em;color:#2b6ea3;font-weight:800}
+#score{font-size:28px;font-weight:900;line-height:1.05;font-variant-numeric:tabular-nums;min-width:92px}
+#mid{text-align:center;flex:1;min-width:0}
+#combo{font-size:17px;font-weight:900;color:#14507e;line-height:1.15;min-height:20px;white-space:nowrap}
+#cupInfo{font-size:12px;color:#2b6ea3;white-space:nowrap;font-weight:700}
+#timeWrap{text-align:right}
+#time{font-size:28px;font-weight:900;line-height:1.05;font-variant-numeric:tabular-nums;min-width:92px}
+#windBar{flex:0 0 auto;display:flex;gap:8px;padding:7px 12px;background:rgba(255,255,255,.75);border-bottom:1px solid rgba(23,50,74,.12);z-index:3}
+.zone{flex:1;display:flex;align-items:center;gap:8px;border-radius:14px;padding:6px 10px;min-height:44px;border:2px solid transparent;background:#fff}
+.zone .zlab{font-size:11px;font-weight:800;color:#5a7d94;white-space:nowrap}
+.zone .zname{font-size:15px;font-weight:900;white-space:nowrap}
+.zone .zarrows{font-size:15px;font-weight:900;letter-spacing:1px;white-space:nowrap}
+.zone.active{border-color:#17324a;box-shadow:0 2px 10px rgba(23,50,74,.22)}
+.zone.head{background:#e3f0ff;color:#1450a0}.zone.tail{background:#ffe9e4;color:#b23a1e}
+.zone.cross{background:#fff6d8;color:#8a6400}.zone.up{background:#e4f7e8;color:#177245}
+#muteBtn{position:absolute;right:10px;top:calc(env(safe-area-inset-top,0px) + 128px);z-index:6;width:44px;height:44px;border-radius:99px;border:1px solid rgba(23,50,74,.25);background:rgba(255,255,255,.85);color:#17324a;font-size:18px;cursor:pointer}
+#stage{flex:1;position:relative;min-height:0}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#telop{position:absolute;left:50%;top:8%;transform:translateX(-50%);font-size:clamp(20px,6vw,30px);font-weight:900;color:#fff;text-shadow:0 2px 14px rgba(10,50,90,.75),0 0 3px rgba(10,50,90,.8);pointer-events:none;white-space:nowrap;opacity:0;transition:opacity .3s;z-index:4;letter-spacing:.08em}
+.overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(16,52,84,.48);z-index:7;overflow-y:auto}
+.card{background:rgba(255,253,248,.98);border:1px solid #bcd9ee;border-radius:22px;padding:22px 18px;max-width:400px;width:100%;text-align:center;box-shadow:0 18px 50px rgba(10,50,90,.4);margin:auto}
+.card h1{margin:0 0 10px;font-size:clamp(27px,8vw,38px);line-height:1.25;color:#14507e;letter-spacing:.06em}
+.card p{margin:6px 0;font-size:15px;line-height:1.6;color:#2c4a63;font-weight:700}
+.btn{display:block;width:100%;min-height:52px;border:0;border-radius:99px;font-size:17px;font-weight:900;cursor:pointer;margin-top:10px;font-family:inherit;letter-spacing:.06em}
+.btn:active{transform:scale(.97)}
+.btn-main{background:linear-gradient(180deg,#ffb03a,#f07f13);color:#fff;text-shadow:0 1px 2px rgba(120,50,0,.4)}
+.btn-gold{background:linear-gradient(180deg,#ffd76e,#f5a623);color:#5a3400}
+.btn-sub{background:#e8f3fb;color:#14507e}
+#resultScore{font-size:42px;font-weight:900;color:#e06a00;line-height:1.1;font-variant-numeric:tabular-nums}
+.small{font-size:13px!important;color:#5a7d94!important}
+.hidden{display:none!important}
+#videoNote{font-size:12px;color:#5a7d94;margin-top:8px;font-weight:700;min-height:16px}
+#recBadge{position:absolute;left:12px;top:10px;z-index:4;pointer-events:none;display:none;background:rgba(190,30,40,.88);color:#fff;font-size:12px;font-weight:900;padding:3px 9px;border-radius:99px;letter-spacing:.08em}
+#foldPanel{position:absolute;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);z-index:5;background:rgba(255,253,248,.94);border:1px solid #bcd9ee;border-radius:18px;padding:10px 12px;box-shadow:0 10px 30px rgba(10,50,90,.25)}
+#compatRow{display:flex;align-items:center;gap:10px}
+#compatIcon{font-size:30px;font-weight:900;width:44px;height:44px;line-height:44px;text-align:center;border-radius:99px;background:#e8f3fb;color:#14507e;flex:0 0 auto}
+#compatText{flex:1;min-width:0;text-align:left}
+#compatTitle{font-size:14px;font-weight:900;color:#17324a}
+#compatHint{font-size:12px;font-weight:700;color:#5a7d94;line-height:1.35}
+#bRow{display:flex;align-items:center;gap:8px;margin-top:8px}
+.bbtn{flex:1;min-height:44px;border:1px solid #bcd9ee;border-radius:99px;background:#fff;color:#14507e;font-size:13px;font-weight:900;font-family:inherit;cursor:pointer;padding:4px 2px}
+.bbtn:active{transform:scale(.96)}
+#bDisp{flex:1.1;text-align:center;font-size:13px;font-weight:900;color:#17324a;background:#e8f3fb;border-radius:99px;min-height:44px;line-height:44px;padding:0 4px;white-space:nowrap}
+#foldPanel .btn{margin-top:8px}
+.seo-desc{max-width:720px;margin:0 auto;padding:24px 18px 40px;color:#17324a;line-height:1.8;font-size:14px;background:#eaf6ff}
+.seo-desc h2{color:#14507e}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="hud">
+    <div id="hudTop">
+      <div><div class="lab">DISTANCE</div><div id="score">—</div></div>
+      <div id="mid"><div id="combo">紙ヒコーキ飛距離勝負</div><div id="cupInfo">風を読んで折ろう</div></div>
+      <div id="timeWrap"><div class="lab">BEST</div><div id="time">—</div></div>
+    </div>
+  </div>
+  <div id="windBar">
+    <div class="zone" id="zone0"><span class="zlab">前半<br>0〜60m</span><span class="zname" id="zname0"></span><span class="zarrows" id="zarrows0"></span></div>
+    <div class="zone" id="zone1"><span class="zlab">後半<br>60m〜</span><span class="zname" id="zname1"></span><span class="zarrows" id="zarrows1"></span></div>
+  </div>
+  <div id="stage">
+    <canvas id="cv"></canvas>
+    <button id="muteBtn" aria-label="音のオンオフ">🔊</button>
+    <div id="recBadge">●REC</div>
+    <div id="telop"></div>
+    <div id="foldPanel" class="hidden">
+      <div id="compatRow">
+        <div id="compatIcon">○</div>
+        <div id="compatText"><div id="compatTitle">対風相性</div><div id="compatHint"></div></div>
+      </div>
+      <div id="bRow">
+        <button class="bbtn" id="bLeft">左翼を小さく</button>
+        <div id="bDisp">左右対称</div>
+        <button class="bbtn" id="bRight">右翼を小さく</button>
+      </div>
+      <button class="btn btn-main" id="toThrowBtn">折れた！投げにいく</button>
+    </div>
+    <div class="overlay" id="startOv">
+      <div class="card">
+        <h1>紙ヒコーキ<br>飛距離勝負</h1>
+        <p>風予報を読んで、紙ヒコーキを折ろう</p>
+        <p>つまみを引いて先端・翼・反りを調整</p>
+        <p>校舎の屋上から投げて、飛距離勝負</p>
+        <p class="small">最高称号は95m『天下無双の紙ヒコーキバカ』</p>
+        <p class="small" id="startBest"></p>
+        <p class="small" id="challengeLine"></p>
+        <button class="btn btn-main" id="startBtn">折り始める</button>
+        <button class="btn btn-sub" id="portalBtn0">ほかのゲームも遊ぶ</button>
+      </div>
+    </div>
+    <div class="overlay hidden" id="resultOv">
+      <div class="card">
+        <p class="small">飛距離</p>
+        <div id="resultScore">0.0m</div>
+        <p id="resultTitle"></p>
+        <p id="resultFeature"></p>
+        <p class="small" id="resultNext"></p>
+        <p class="small" id="resultBest"></p>
+        <button class="btn btn-gold hidden" id="videoBtn">🎬 飛行の動画をシェア</button>
+        <div id="videoNote"></div>
+        <button class="btn btn-sub" id="shareBtn">Xでシェア</button>
+        <button class="btn btn-main" id="retryBtn">もう一機折る</button>
+        <button class="btn btn-sub" id="portalBtn">ほかのゲームも遊ぶ</button>
+        <p class="small">好きなだけシェアしてね</p>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+'use strict';
+var $=function(id){return document.getElementById(id)};
+var cv=$('cv'),ctx=cv.getContext('2d');
+var W=0,H=0,DPR=1;
+function resize(){var r=$('stage').getBoundingClientRect();DPR=Math.min(2,window.devicePixelRatio||1);W=r.width;H=r.height;cv.width=W*DPR;cv.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0)}
+window.addEventListener('resize',resize);resize();
+function S_(){return Math.min(W/420,H/640)||1}
+function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
+function lerp(a,b,t){return a+(b-a)*t}
+var TITLES=[[0,'よく飛ぶチラシ'],[35,'文房具の翼'],[55,'風を掴む折り手'],[75,'空の支配者'],[95,'天下無双の紙ヒコーキバカ']];
+function titleFor(d){var t=TITLES[0][1];for(var i=0;i<TITLES.length;i++)if(d>=TITLES[i][0])t=TITLES[i][1];return t}
+function nextTitle(d){for(var i=0;i<TITLES.length;i++)if(d<TITLES[i][0])return TITLES[i];return null}
+
+/* ===== 物理定数 人間ペースsimで調整済み ===== */
+var P={g:6.2,liftK:0.5,dragK:0.35,cd0:0.06,cdS:0.015,cdInd:0.34,clBase:4.6,clS:0.35,trim0:8,trimS:5.5,dhCos:0.5,overK:0.008,y0:17};
+var build={S:0.55,A:0.65,Dh:0.35,B:0};
+var wind=null; /* [{type,str,dir,wx,wy,cross} x2] forecast; actual factor applied */
+var state='ready'; /* ready fold throw fly slide result */
+var plane=null,flightT=0,milestonesHit={},stallShown=false,overShown=false,slideT=0,finalDist=0;
+var trail=[],streaks=[],dust=[];
+var best=null;try{best=JSON.parse(localStorage.getItem('kamihikouki-best-v1')||'null')}catch(e){}
+var muted=false;try{muted=localStorage.getItem('kamihikouki-muted')==='1'}catch(e){}
+var learnedOver=false;try{learnedOver=localStorage.getItem('kamihikouki-over')==='1'}catch(e){}
+
+function genWind(){
+ var types=['head','tail','cross','up'];
+ var out=[];
+ for(var i=0;i<2;i++){
+  var type=types[Math.floor(Math.random()*4)];
+  var r=Math.random(),str=r<0.3?1:(r<0.75?2:3);
+  var dir=Math.random()<0.5?-1:1;
+  var f=0.9+Math.random()*0.2; /* 予報のブレ±10% */
+  var wx=0,wy=0,cross=0;
+  if(type==='head')wx=-(1.7+1.25*str)*f;
+  else if(type==='tail')wx=(1.5+1.15*str)*f;
+  else if(type==='up')wy=(0.35+0.30*str)*f;
+  else cross=dir*(0.32+0.30*str)*f;
+  out.push({type:type,str:str,dir:dir,wx:wx,wy:wy,cross:cross});
+ }
+ return out;
+}
+var WIND_JA={head:'向かい風',tail:'追い風',cross:'横風',up:'上昇気流'};
+function windArrows(z){
+ var a=z.type==='head'?'◀':z.type==='tail'?'▶':z.type==='up'?'▲':(z.dir>0?'▶':'◀');
+ var s='';for(var i=0;i<z.str;i++)s+=a;return s;
+}
+function updateWindBar(){
+ for(var i=0;i<2;i++){
+  var el=$('zone'+i);el.className='zone '+wind[i].type+((state==='fly'||state==='slide')&&((plane&&plane.x>=60)===(i===1))?' active':'');
+  $('zname'+i).textContent=WIND_JA[wind[i].type];
+  $('zarrows'+i).textContent=windArrows(wind[i]);
+ }
+}
+function compat(){
+ /* 風ごとの理想ビルドへの近さ。軌道は出さない */
+ var tS=0,tA=0,tDh=0.25,tB=0,wsum=0;
+ wind.forEach(function(z,idx){
+  var w=z.str*(idx===0?1.15:1);wsum+=w;
+  if(z.type==='head'){tS+=1*w;tA+=0.3*w;}
+  else if(z.type==='tail'){tS+=0.25*w;tA+=0.9*w;}
+  else if(z.type==='up'){tS+=0.45*w;tA+=1*w;}
+  else{tS+=0.8*w;tA+=0.5*w;tDh=Math.max(tDh,0.55+0.15*z.str);tB+=-z.dir*0.12*z.str*w;}
+ });
+ tS/=wsum;tA/=wsum;
+ var pen=Math.abs(build.S-tS)*38+Math.abs(build.A-tA)*38+Math.max(0,tDh-build.Dh)*30+Math.abs(build.B-tB)*26;
+ if(build.Dh<0)pen+=10;
+ var score=clamp(100-pen,0,100);
+ var hint='';
+ if(Math.abs(build.S-tS)>0.32)hint=tS>build.S?'もっと先端を鋭くすると風を切れそう':'先端を丸くするとふわりと浮きそう';
+ else if(Math.abs(build.A-tA)>0.32)hint=tA>build.A?'翼を大きくすると風に乗れそう':'翼を小さくすると風に負けなさそう';
+ else if(tDh-build.Dh>0.3)hint='翼を反らせると横風に強くなる';
+ else if(Math.abs(build.B-tB)>0.22)hint='左右差で横風の傾きを打ち消せる';
+ else hint='いい折り方。あとは投げ方次第';
+ return {score:score,icon:score>=78?'◎':score>=52?'○':'×',hint:hint};
+}
+function updateFoldPanel(){
+ var c=compat();
+ $('compatIcon').textContent=c.icon;
+ $('compatIcon').style.color=c.icon==='◎'?'#e06a00':c.icon==='○'?'#14507e':'#b23a1e';
+ $('compatTitle').textContent='対風相性 '+c.icon;
+ $('compatHint').textContent=c.hint;
+ var pct=Math.round(Math.abs(build.B)*50);
+ $('bDisp').textContent=build.B===0?'左右対称':(build.B>0?'右翼 −'+pct+'%':'左翼 −'+pct+'%');
+}
+function featureText(){
+ var s=build.S>0.72?'細く鋭い':build.S<0.32?'丸くふわり': 'バランス型';
+ var a=build.A>0.78?'大きな翼':build.A<0.42?'小さな翼':'ほどよい翼';
+ var w0=WIND_JA[wind[0].type],w1=WIND_JA[wind[1].type];
+ var tail=wind[0].type==='head'?'向かい風仕様':wind[0].type==='tail'||wind[1].type==='tail'?'追い風仕様':wind[0].type==='up'||wind[1].type==='up'?'上昇気流仕様':wind[0].type==='cross'||wind[1].type==='cross'?'横風仕様':'風まかせ仕様';
+ return s+'、'+a+'の'+tail+'（前半'+w0+'・後半'+w1+'）';
+}
+
+/* ===== 音: 紙のシュッと風切り中心 ===== */
+var AC=null,master=null,windGain=null,windFilter=null;
+function audio(){
+ if(AC)return;
+ try{
+  AC=new (window.AudioContext||window.webkitAudioContext)();
+  master=AC.createGain();master.gain.value=muted?0:0.9;master.connect(AC.destination);
+  var len=AC.sampleRate*2,buf=AC.createBuffer(1,len,AC.sampleRate),d=buf.getChannelData(0);
+  for(var i=0;i<len;i++)d[i]=Math.random()*2-1;
+  var src=AC.createBufferSource();src.buffer=buf;src.loop=true;
+  windFilter=AC.createBiquadFilter();windFilter.type='bandpass';windFilter.frequency.value=900;windFilter.Q.value=0.7;
+  windGain=AC.createGain();windGain.gain.value=0;
+  src.connect(windFilter);windFilter.connect(windGain);windGain.connect(master);src.start();
+  AC._noise=buf;
+ }catch(e){}
+}
+function noiseBurst(dur,f0,f1,type,vol){
+ if(!AC||muted)return;
+ var src=AC.createBufferSource();src.buffer=AC._noise;
+ var f=AC.createBiquadFilter();f.type=type;var t=AC.currentTime;
+ f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(Math.max(40,f1),t+dur);
+ var g=AC.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.001,t+dur);
+ src.connect(f);f.connect(g);g.connect(master);src.start();src.stop(t+dur+0.05);
+}
+var lastFoldSnd=0;
+function foldSound(){var n=performance.now();if(n-lastFoldSnd<90)return;lastFoldSnd=n;noiseBurst(0.09,3200,1800,'bandpass',0.10)}
+function shuSound(power){noiseBurst(0.45,700,3400,'bandpass',0.10+power*0.16)}
+function kyuin(step){ /* 距離マイルストーンで音階駆け上がり */
+ if(!AC||muted)return;
+ var base=1568*Math.pow(2,step*2/12),t=AC.currentTime;
+ [[1,0.16],[2,0.07],[3.01,0.035],[4.16,0.018]].forEach(function(p){
+  var o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.value=base*p[0];
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(p[1],t+0.012);
+  g.gain.exponentialRampToValueAtTime(0.0005,t+0.85);
+  o.connect(g);g.connect(master);o.start(t);o.stop(t+0.9);
+ });
+ noiseBurst(0.25,2400,4200,'bandpass',0.05);
+}
+function donSound(){
+ if(!AC||muted)return;
+ var t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();
+ o.type='sine';o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(55,t+0.28);
+ g.gain.setValueAtTime(0.32,t);g.gain.exponentialRampToValueAtTime(0.0005,t+0.34);
+ o.connect(g);g.connect(master);o.start(t);o.stop(t+0.4);
+ noiseBurst(0.3,900,300,'lowpass',0.14);
+}
+function flutterSound(){noiseBurst(0.07,1500,900,'bandpass',0.10)}
+
+var telopTimer=null;
+function telop(txt,ms){var el=$('telop');el.textContent=txt;el.style.opacity=1;clearTimeout(telopTimer);telopTimer=setTimeout(function(){el.style.opacity=0},ms||1400)}
+function updateHud(){
+ var d=(state==='fly'||state==='slide')&&plane?Math.max(0,plane.x):(state==='result'?finalDist:null);
+ $('score').textContent=d===null?'—':d.toFixed(1)+'m';
+ $('time').textContent=best?best.dist.toFixed(1)+'m':'—';
+ $('combo').textContent=state==='fold'?'折る':state==='throw'?'投げる':state==='fly'||state==='slide'?'飛んでる！':'紙ヒコーキ飛距離勝負';
+ $('cupInfo').textContent=state==='fold'?'つまみを引いて形を変えよう':state==='throw'?'引いて離して投げよう':state==='fly'?'風に乗れ…！':'風を読んで折ろう';
+}
+
+/* ===== 飛行物理 simと同一モデル ===== */
+function newPlane(v0,angDeg){
+ var a=angDeg*Math.PI/180;
+ return {x:0,y:P.y0,vx:v0*Math.cos(a),vy:v0*Math.sin(a),theta:(angDeg+3)*Math.PI/180,omega:0,roll:0,rollv:0,V:v0,alpha:0,stall:false,over:0,gamma:a};
+}
+function physStep(pl,dt){
+ var S=build.S,A=build.A,Dh=build.Dh,B=build.B;
+ var z=pl.x<60?wind[0]:wind[1];
+ var wx=z.wx,wy=z.wy,cross=z.cross;
+ if(wy>0){wy*=Math.max(0,1-Math.max(0,pl.y-11)/7)*Math.max(0,1-Math.max(0,pl.x-100)/30);if(flightT>9)wy*=Math.max(0,1-(flightT-9)/2.5);}
+ var gust=Math.sin(flightT*7.3+pl.x*0.35)*0.35+Math.sin(flightT*13.1)*0.2;
+ var avx=pl.vx-wx,avy=pl.vy-wy,V=Math.hypot(avx,avy),gamma=Math.atan2(avy,avx);
+ var alpha=pl.theta-gamma,adeg=alpha*180/Math.PI;
+ var slope=P.clBase*(1.05-P.clS*S),CL0=0.26-0.16*S;
+ var stallDeg=22-7.5*Math.max(0,(A-0.2)/0.8);
+ var CL,stall=false;
+ if(adeg>stallDeg){CL=(CL0+slope*stallDeg*Math.PI/180)*Math.max(0.22,1-(adeg-stallDeg)*0.07);stall=true;}
+ else if(adeg<-8){CL=CL0+slope*(-8*Math.PI/180)+(adeg+8)*0.01;}
+ else CL=CL0+slope*alpha;
+ var rollAcc=cross*0.62+B*2.7+gust*(0.25+0.95*A)*(1.25-0.75*Math.max(Dh,0))-(0.55+3.4*Math.max(Dh,-0.2))*pl.roll*Math.min(1,V/10)-1.4*pl.rollv;
+ if(Dh<0)rollAcc+=-Dh*pl.roll*2.2;
+ pl.rollv+=rollAcc*dt;pl.roll=clamp(pl.roll+pl.rollv*dt,-1.25,1.25);
+ var liftRaw=0.5*V*V*A*CL*P.liftK*(1.25-0.45*S)*Math.cos(pl.roll)*Math.cos(Dh*P.dhCos);
+ var liftCap=7.5+4*S-2*A;
+ var lift=liftCap*Math.tanh(liftRaw/liftCap)+(wy>0?wy*A*0.12:0);
+ var cd=(P.cd0-P.cdS*S)+0.055*A+P.cdInd*A*CL*CL;
+ if(stall)cd+=0.12+0.005*(adeg-stallDeg);
+ var vcrit=12+5*S-2.5*A;
+ var over=Math.max(0,V-vcrit);
+ cd+=over*over*P.overK*(0.6+A)*(1.25-0.55*Math.max(Dh,0));
+ cd+=Math.abs(Math.sin(pl.roll))*0.04;
+ var drag=0.5*V*V*cd*P.dragK;
+ var ax=-drag*Math.cos(gamma)-lift*Math.sin(gamma)-Math.abs(Math.sin(pl.roll))*V*0.18;
+ var ay=-P.g-drag*Math.sin(gamma)+lift*Math.cos(gamma);
+ pl.vx+=ax*dt;pl.vy+=ay*dt;pl.x+=pl.vx*dt;pl.y+=pl.vy*dt;
+ var alphaTrim=(P.trim0-P.trimS*S-2.5*(A-0.6))*Math.PI/180;
+ var target=gamma+alphaTrim+over*0.02*(0.5+A)*(1.25-S);
+ var wn=5.5+2.5*S;
+ pl.omega+=(wn*wn*(target-pl.theta)-2*0.75*wn*pl.omega)*dt;
+ pl.theta+=pl.omega*dt;
+ pl.V=V;pl.alpha=alpha;pl.stall=stall;pl.over=over;pl.gamma=gamma;pl.wyNow=wy;
+}
+function vcritOf(){return 12+5*build.S-2.5*build.A}
+
+function reset(newWind){
+ if(newWind||!wind)wind=genWind();
+ plane=null;flightT=0;milestonesHit={};stallShown=false;overShown=false;finalDist=0;trail=[];dust=[];
+ updateWindBar();updateHud();
+}
+function toFold(){
+ reset(true);state='fold';
+ $('startOv').classList.add('hidden');$('resultOv').classList.add('hidden');
+ $('foldPanel').classList.remove('hidden');
+ discardRecording();updateWindBar();updateFoldPanel();updateHud();
+ telop('風を読んで折ろう',1500);
+}
+function toThrow(){
+ state='throw';$('foldPanel').classList.add('hidden');
+ updateHud();telop('引いて離して投げよう',1500);
+}
+function launch(v0,ang){
+ plane=newPlane(v0,ang);flightT=0;state='fly';trail=[];milestonesHit={};
+ shuSound(clamp((v0-10)/12,0,1));
+ startRec();updateWindBar();updateHud();
+ if(v0>vcritOf()+1.2&&build.A>0.55){
+  overShown=true;telop('過負荷！翼が震えてる',1700);flutterSound();
+  if(!learnedOver){learnedOver=true;try{localStorage.setItem('kamihikouki-over','1')}catch(e){}}
+  try{if(navigator.vibrate)navigator.vibrate([30,40,30])}catch(e){}
+ }
+}
+function land(){
+ state='slide';slideT=0;plane.y=0;
+ donSound();
+ for(var i=0;i<16;i++)dust.push({x:plane.x,y:0.2,vx:(Math.random()-0.3)*3,vy:Math.random()*1.6,t:0});
+ try{if(navigator.vibrate)navigator.vibrate(25)}catch(e){}
+}
+function finish(){
+ state='result';finalDist=Math.max(0,plane.x);
+ if(windGain)windGain.gain.value=0;
+ stopRec();updateHud();updateWindBar();
+ var isBest=!best||finalDist>best.dist;
+ if(isBest){best={dist:Math.round(finalDist*10)/10};try{localStorage.setItem('kamihikouki-best-v1',JSON.stringify(best))}catch(e){}}
+ $('resultScore').textContent=finalDist.toFixed(1)+'m';
+ $('resultTitle').textContent='称号『'+titleFor(finalDist)+'』';
+ $('resultFeature').textContent=featureText();
+ var nt=nextTitle(finalDist);
+ $('resultNext').textContent=nt?('あと'+(nt[0]-finalDist).toFixed(1)+'mで『'+nt[1]+'』'):'最高称号に到達！';
+ $('resultBest').textContent=(isBest?'NEW RECORD！ ':'')+'自己ベスト '+best.dist.toFixed(1)+'m';
+ if(finalDist>=75)kyuin(5);
+ setTimeout(updateVideoButton,600);
+ $('resultOv').classList.remove('hidden');
+ updateVideoButton();
+}
+
+/* ===== 描画 ===== */
+var tG=0,camX=-16,camY=3,drag=null,throwDrag=null,flutterT=0,upSndT=0;
+function foldGeom(){
+ var noseY=218-68*build.S,tailY=408,wingY=338;
+ var half=58+98*build.A;
+ var leftTip=210-half*(1+build.B*0.42),rightTip=210+half*(1-build.B*0.42);
+ return {noseY:noseY,tailY:tailY,wingY:wingY,leftTip:leftTip,rightTip:rightTip,
+  handles:[
+   {id:'S',x:210,y:noseY,label:'先端',word:build.S>0.72?'鋭い':build.S<0.32?'丸い':'ほどほど'},
+   {id:'A',x:rightTip,y:wingY+16,label:'翼',word:build.A>0.78?'大きい':build.A<0.42?'小さい':'ほどほど'},
+   {id:'A',x:leftTip,y:wingY+16,label:'翼',word:build.A>0.78?'大きい':build.A<0.42?'小さい':'ほどほど'},
+   {id:'Dh',x:210+half*0.45,y:wingY+58-build.Dh*54,label:'反り',word:build.Dh>0.65?'強い':build.Dh<0.05?'平ら':'ほどほど'}
+  ]};
+}
+function drawSky(camYv){
+ var g=ctx.createLinearGradient(0,0,0,640);
+ var hi=clamp(camYv/24,0,1);
+ g.addColorStop(0,hi>0.5?'#3f9be0':'#5db4ef');
+ g.addColorStop(0.55,'#aee1fb');g.addColorStop(1,'#e8f7ff');
+ ctx.fillStyle=g;ctx.fillRect(0,0,420,640);
+ /* sun */
+ var sg=ctx.createRadialGradient(362,74,6,362,74,90);
+ sg.addColorStop(0,'rgba(255,244,190,0.95)');sg.addColorStop(0.25,'rgba(255,230,150,0.55)');sg.addColorStop(1,'rgba(255,230,150,0)');
+ ctx.fillStyle=sg;ctx.fillRect(250,0,170,190);
+ ctx.fillStyle='#fff3b0';ctx.beginPath();ctx.arc(362,74,26,0,6.29);ctx.fill();
+}
+function cloud(x,y,s,alpha){
+ ctx.fillStyle='rgba(255,255,255,'+alpha+')';
+ ctx.beginPath();
+ ctx.ellipse(x,y,44*s,17*s,0,0,6.29);ctx.ellipse(x-30*s,y+6*s,30*s,13*s,0,0,6.29);
+ ctx.ellipse(x+32*s,y+6*s,32*s,14*s,0,0,6.29);ctx.ellipse(x+2*s,y-12*s,30*s,15*s,0,0,6.29);
+ ctx.fill();
+}
+function drawFold(){
+ drawSky(4);
+ cloud(70,90,0.9,0.9);cloud(330,140,0.7,0.8);cloud(180,60,0.55,0.7);
+ /* desk */
+ ctx.fillStyle='#c98d54';ctx.fillRect(0,452,420,188);
+ ctx.fillStyle='#b57a42';for(var i=0;i<6;i++)ctx.fillRect(0,478+i*28,420,3);
+ ctx.fillStyle='rgba(255,255,255,0.35)';ctx.beginPath();ctx.ellipse(210,330,168,150,0,0,6.29);ctx.fill();
+ var gm=foldGeom();
+ var dhLift=build.Dh*16;
+ /* wing shadow offset by dihedral */
+ ctx.fillStyle='rgba(90,60,30,0.20)';
+ ctx.beginPath();ctx.moveTo(210,gm.noseY+14);ctx.lineTo(gm.rightTip+8,gm.wingY+34-dhLift);ctx.lineTo(228,gm.tailY+10);ctx.lineTo(192,gm.tailY+10);ctx.lineTo(gm.leftTip-8,gm.wingY+34-dhLift);ctx.closePath();ctx.fill();
+ /* wings */
+ function wing(side){
+  var tipX=side>0?gm.rightTip:gm.leftTip;
+  var grad=ctx.createLinearGradient(210,gm.noseY,tipX,gm.wingY);
+  grad.addColorStop(0,'#ffffff');grad.addColorStop(1,side>0?'#dbeaf6':'#c9dff2');
+  ctx.fillStyle=grad;ctx.strokeStyle='#8fb6d4';ctx.lineWidth=2;
+  ctx.beginPath();
+  ctx.moveTo(210,gm.noseY);
+  ctx.lineTo(tipX,gm.wingY+16-dhLift);
+  ctx.lineTo(210+side*20,gm.tailY-14);
+  ctx.lineTo(210,gm.tailY-44);
+  ctx.closePath();ctx.fill();ctx.stroke();
+  /* fold crease */
+  ctx.strokeStyle='rgba(120,165,200,0.65)';ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.moveTo(210,gm.noseY+8);ctx.lineTo(210+side*(Math.abs(tipX-210)*0.55),gm.wingY+22-dhLift*0.6);ctx.stroke();
+ }
+ wing(-1);wing(1);
+ /* body keel */
+ var bg=ctx.createLinearGradient(192,0,228,0);
+ bg.addColorStop(0,'#eef6fc');bg.addColorStop(0.5,'#ffffff');bg.addColorStop(1,'#d5e7f4');
+ ctx.fillStyle=bg;ctx.strokeStyle='#8fb6d4';ctx.lineWidth=2;
+ ctx.beginPath();ctx.moveTo(210,gm.noseY);ctx.lineTo(226,gm.tailY);ctx.lineTo(210,gm.tailY-22);ctx.lineTo(194,gm.tailY);ctx.closePath();ctx.fill();ctx.stroke();
+ ctx.strokeStyle='rgba(120,165,200,0.8)';
+ ctx.beginPath();ctx.moveTo(210,gm.noseY+6);ctx.lineTo(210,gm.tailY-24);ctx.stroke();
+ /* handles */
+ ctx.textAlign='center';
+ gm.handles.forEach(function(h,idx){
+  var active=drag&&drag.id===h.id;
+  var pulse=1+Math.sin(tG*4+idx)*0.06;
+  ctx.fillStyle=active?'#f07f13':'rgba(255,255,255,0.95)';
+  ctx.strokeStyle='#e06a00';ctx.lineWidth=3;
+  ctx.beginPath();ctx.arc(h.x,h.y,(active?17:15)*pulse,0,6.29);ctx.fill();ctx.stroke();
+  ctx.fillStyle=active?'#fff':'#e06a00';
+  ctx.beginPath();ctx.arc(h.x,h.y,5,0,6.29);ctx.fill();
+  if(idx!==2){ /* left wing handle shares label with right */
+   ctx.font='900 14px sans-serif';
+   var ly=h.id==='S'?h.y-26:h.id==='Dh'?h.y+34:h.y-24;
+   ctx.lineWidth=4;ctx.strokeStyle='rgba(255,255,255,0.9)';
+   var txt=h.label+'・'+h.word;
+   ctx.strokeText(txt,h.x,ly);ctx.fillStyle='#17324a';ctx.fillText(txt,h.x,ly);
+  }
+ });
+ ctx.font='800 14px sans-serif';ctx.fillStyle='rgba(23,50,74,0.75)';
+ ctx.fillText('つまみを引いて折り方を変えよう',210,120);
+}
+function drawPlaneSide(x,y,theta,scale,roll,shake){
+ ctx.save();ctx.translate(x,y);ctx.rotate(-theta);
+ if(shake)ctx.translate((Math.random()-0.5)*shake,(Math.random()-0.5)*shake);
+ var L=(56+26*build.S)*scale,wingH=(16+30*build.A)*scale*Math.max(0.25,Math.cos(roll||0));
+ var dhTilt=build.Dh*7*scale;
+ /* far wing */
+ ctx.fillStyle='#c9dff2';ctx.strokeStyle='#8fb6d4';ctx.lineWidth=1.6;
+ ctx.beginPath();ctx.moveTo(L*0.5,0);ctx.lineTo(-L*0.34,-wingH*0.72-dhTilt);ctx.lineTo(-L*0.42,2*scale);ctx.closePath();ctx.fill();ctx.stroke();
+ /* body */
+ var g=ctx.createLinearGradient(0,-8*scale,0,10*scale);
+ g.addColorStop(0,'#ffffff');g.addColorStop(1,'#d5e7f4');
+ ctx.fillStyle=g;
+ ctx.beginPath();ctx.moveTo(L*0.55,0);ctx.lineTo(-L*0.48,-7*scale);ctx.lineTo(-L*0.38,0);ctx.lineTo(-L*0.48,9*scale);ctx.closePath();ctx.fill();ctx.stroke();
+ /* near wing */
+ ctx.fillStyle='#ffffff';
+ ctx.beginPath();ctx.moveTo(L*0.5,0);ctx.lineTo(-L*0.30,wingH-dhTilt);ctx.lineTo(-L*0.44,4*scale);ctx.closePath();ctx.fill();ctx.stroke();
+ ctx.strokeStyle='rgba(120,165,200,0.7)';
+ ctx.beginPath();ctx.moveTo(L*0.5,0);ctx.lineTo(-L*0.38,0);ctx.stroke();
+ ctx.restore();
+}
+function drawThrow(){
+ drawSky(6);
+ cloud(80,100,0.9,0.9);cloud(320,80,0.7,0.85);cloud(240,170,0.55,0.7);
+ /* school rooftop */
+ ctx.fillStyle='#e8ddcb';ctx.fillRect(0,452,190,188);
+ ctx.fillStyle='#c9b896';ctx.fillRect(0,452,190,14);
+ ctx.fillStyle='#9db8c9';
+ for(var r=0;r<3;r++)for(var c=0;c<3;c++)ctx.fillRect(22+c*56,492+r*46,36,28);
+ ctx.strokeStyle='#7a8b96';ctx.lineWidth=4;
+ ctx.beginPath();ctx.moveTo(6,452);ctx.lineTo(6,414);ctx.lineTo(186,414);ctx.lineTo(186,452);ctx.stroke();
+ ctx.fillStyle='#7ec850';ctx.fillRect(190,560,230,80);
+ ctx.fillStyle='#68b53e';ctx.fillRect(190,560,230,10);
+ ctx.font='900 14px sans-serif';ctx.textAlign='center';ctx.fillStyle='#5a7d94';
+ ctx.fillText('校舎の屋上',92,438);
+ var px=118,py=392+Math.sin(tG*2.2)*3;
+ drawPlaneSide(px,py,0.18,1.15,build.Dh*0.3,0);
+ if(throwDrag){
+  var td=throwInfo();
+  var alen=46+118*td.power,a=td.ang*Math.PI/180;
+  ctx.strokeStyle=td.power>0.92?'#e03a1e':'#f07f13';ctx.lineWidth=6;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(px+34,py-6);ctx.lineTo(px+34+Math.cos(a)*alen,py-6-Math.sin(a)*alen);ctx.stroke();
+  var hx=px+34+Math.cos(a)*alen,hy=py-6-Math.sin(a)*alen;
+  ctx.fillStyle=td.power>0.92?'#e03a1e':'#f07f13';
+  ctx.save();ctx.translate(hx,hy);ctx.rotate(-a);
+  ctx.beginPath();ctx.moveTo(14,0);ctx.lineTo(-6,-9);ctx.lineTo(-6,9);ctx.closePath();ctx.fill();ctx.restore();
+  /* power gauge */
+  var gx=382,gy0=470,gh=250;
+  ctx.fillStyle='rgba(255,255,255,0.8)';ctx.strokeStyle='rgba(23,50,74,0.3)';ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.roundRect(gx-13,gy0-gh,26,gh,13);ctx.fill();ctx.stroke();
+  if(learnedOver){
+   var lo=clamp((vcritOf()-2.5-10)/12,0,1),hi=clamp((vcritOf()+0.8-10)/12,0,1);
+   ctx.fillStyle='rgba(70,190,110,0.45)';
+   ctx.fillRect(gx-11,gy0-hi*gh,22,(hi-lo)*gh);
+  }
+  ctx.fillStyle=td.power>0.92?'#e03a1e':'#f07f13';
+  ctx.beginPath();ctx.roundRect(gx-11,gy0-td.power*gh,22,td.power*gh,11);ctx.fill();
+  ctx.font='900 13px sans-serif';ctx.fillStyle='#17324a';
+  ctx.fillText('パワー',gx,gy0+22);
+  ctx.font='900 16px sans-serif';
+  ctx.fillText(Math.round(td.ang)+'°',px+70,py+44);
+ }else{
+  ctx.font='900 16px sans-serif';ctx.fillStyle='#17324a';
+  ctx.lineWidth=4;ctx.strokeStyle='rgba(255,255,255,0.9)';
+  ctx.strokeText('引いて、離して投げよう',250,392);
+  ctx.fillText('引いて、離して投げよう',250,392);
+  ctx.strokeStyle='rgba(224,106,0,0.75)';ctx.lineWidth=4;ctx.lineCap='round';
+  var bob=Math.sin(tG*3.4)*7;
+  ctx.beginPath();ctx.moveTo(300,424);ctx.lineTo(252+bob,462-bob);ctx.stroke();
+  ctx.fillStyle='rgba(224,106,0,0.85)';
+  ctx.beginPath();ctx.arc(248+bob,466-bob,8,0,6.29);ctx.fill();
+ }
+}
+function throwInfo(){
+ var dx=throwDrag.sx-throwDrag.cx,dy=throwDrag.cy-throwDrag.sy;
+ var power=clamp(Math.hypot(dx,dy)/175,0,1);
+ var ang=clamp(Math.atan2(dy,Math.max(18,dx))*180/Math.PI,-5,45);
+ if(dx<8)ang=clamp(ang,-5,45);
+ return {power:power,ang:ang,v:10+12*power};
+}
+function drawFly(){
+ var pl=plane;
+ var targetCamX=pl.x-17,targetCamY=clamp(pl.y-15,0,27);
+ camX+=(targetCamX-camX)*0.12;camY+=(targetCamY-camY)*0.06;
+ var K=7;
+ function SX(x){return (x-camX)*K}
+ function SY(y){return 556-(y-camY)*K}
+ drawSky(camY);
+ /* clouds parallax */
+ for(var i=0;i<9;i++){
+  var cxw=i*23+((i*37)%13),cyw=24+((i*29)%17);
+  var sx=((cxw-camX*0.45)%190+190)%190*2.6-60;
+  cloud(sx,SY(cyw)+camY*2,0.55+((i*13)%10)/22,0.75);
+ }
+ /* distant town parallax */
+ ctx.fillStyle='rgba(120,160,190,0.5)';
+ var off=-(camX*K*0.35)%56;
+ for(var b=-1;b<9;b++){
+  var bh=34+((b*53+Math.floor(camX*0.35/8)*29)%44+44)%44;
+  ctx.fillRect(off+b*56,SY(0)-bh-6,44,bh+6);
+ }
+ /* ground */
+ var gy=SY(0);
+ if(gy<660){
+  ctx.fillStyle='#7ec850';ctx.fillRect(0,gy,420,660-gy);
+  ctx.fillStyle='#68b53e';ctx.fillRect(0,gy,420,9);
+  ctx.fillStyle='rgba(255,255,255,0.5)';
+  for(var gx2=0;gx2<420;gx2+=46)ctx.fillRect(gx2-((camX*K)%46),gy+26,22,4);
+ }
+ /* school building at start */
+ if(camX<24){
+  var bx=SX(-13),bw=13*K,roofY=SY(P.y0);
+  ctx.fillStyle='#e8ddcb';ctx.fillRect(bx,roofY,bw,gy-roofY);
+  ctx.fillStyle='#c9b896';ctx.fillRect(bx,roofY,bw,10);
+  ctx.fillStyle='#9db8c9';
+  for(var r=0;r<3;r++)for(var c=0;c<3;c++)ctx.fillRect(bx+12+c*28,roofY+26+r*34,18,20);
+  ctx.strokeStyle='#7a8b96';ctx.lineWidth=3;
+  ctx.beginPath();ctx.moveTo(bx+4,roofY);ctx.lineTo(bx+4,roofY-24);ctx.lineTo(bx+bw-4,roofY-24);ctx.lineTo(bx+bw-4,roofY);ctx.stroke();
+ }
+ /* houses / trees repeating */
+ var startIdx=Math.max(1,Math.floor(camX/17));
+ for(var h=startIdx;h<startIdx+6;h++){
+  var hx=SX(h*17+6);if(hx<-90||hx>480)continue;
+  if(h%2===0){
+   ctx.fillStyle='#f2e3c8';ctx.fillRect(hx,gy-42,54,42);
+   ctx.fillStyle=h%4===0?'#c65b3a':'#5a7d94';
+   ctx.beginPath();ctx.moveTo(hx-5,gy-42);ctx.lineTo(hx+27,gy-66);ctx.lineTo(hx+59,gy-42);ctx.closePath();ctx.fill();
+   ctx.fillStyle='#9db8c9';ctx.fillRect(hx+8,gy-32,13,13);ctx.fillRect(hx+33,gy-32,13,13);
+  }else{
+   ctx.fillStyle='#8a5a34';ctx.fillRect(hx+22,gy-30,7,30);
+   ctx.fillStyle='#4da34d';
+   ctx.beginPath();ctx.arc(hx+26,gy-46,24,0,6.29);ctx.arc(hx+8,gy-34,16,0,6.29);ctx.arc(hx+44,gy-34,16,0,6.29);ctx.fill();
+  }
+ }
+ /* distance markers */
+ ctx.textAlign='center';
+ var m0=Math.max(0,Math.floor(camX/10)*10);
+ for(var m=m0;m<m0+80;m+=10){
+  var mx=SX(m);if(mx<-30||mx>450)continue;
+  ctx.strokeStyle='rgba(255,255,255,0.9)';ctx.lineWidth=3;
+  ctx.beginPath();ctx.moveTo(mx,gy);ctx.lineTo(mx,gy-34);ctx.stroke();
+  ctx.fillStyle=m>0&&m%30===0?'#e06a00':'#2b6ea3';
+  ctx.beginPath();ctx.moveTo(mx,gy-34);ctx.lineTo(mx+17,gy-28);ctx.lineTo(mx,gy-22);ctx.closePath();ctx.fill();
+  ctx.font='900 13px sans-serif';ctx.fillStyle='#17324a';
+  ctx.lineWidth=3;ctx.strokeStyle='rgba(255,255,255,0.85)';
+  ctx.strokeText(m+'m',mx,gy+20);ctx.fillText(m+'m',mx,gy+20);
+ }
+ /* wind streaks */
+ streaks.forEach(function(s){
+  ctx.strokeStyle=s.color;ctx.lineWidth=2.4;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(s.x,s.y);ctx.lineTo(s.x-s.vx*0.14,s.y-s.vy*0.14);ctx.stroke();
+ });
+ /* trail */
+ if(trail.length>1){
+  ctx.strokeStyle='rgba(255,255,255,0.75)';ctx.lineWidth=3;ctx.lineCap='round';ctx.setLineDash([2,9]);
+  ctx.beginPath();
+  trail.forEach(function(p,i){var x=SX(p.x),y=SY(p.y);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)});
+  ctx.stroke();ctx.setLineDash([]);
+ }
+ /* dust */
+ dust.forEach(function(d){
+  ctx.fillStyle='rgba(220,200,170,'+clamp(0.8-d.t,0,0.8)+')';
+  ctx.beginPath();ctx.arc(SX(d.x),SY(d.y),5+d.t*10,0,6.29);ctx.fill();
+ });
+ var shake=(pl.stall?5:(overShown&&flightT<1.4?4:0));
+ drawPlaneSide(SX(pl.x),SY(pl.y),pl.theta,1.05,pl.roll,shake);
+ /* altitude / speed mini */
+ ctx.font='800 12px sans-serif';ctx.textAlign='left';ctx.fillStyle='rgba(23,50,74,0.8)';
+ ctx.fillText('高度 '+Math.max(0,pl.y).toFixed(0)+'m',12,26);
+}
+function draw(){
+ var s=S_(),ox=(W-420*s)/2,oy=(H-640*s)/2;
+ ctx.save();ctx.translate(ox,oy);ctx.scale(s,s);
+ if(state==='fold'||state==='ready')drawFold();
+ else if(state==='throw')drawThrow();
+ else if(plane)drawFly();
+ else drawFold();
+ ctx.restore();
+}
+
+/* ===== 更新 ===== */
+var acc=0;
+function update(dt){
+ tG+=dt;
+ if(state==='fly'&&plane){
+  acc+=dt*0.85; /* ふわりと長く見せる時間スケール */
+  var step=0.004,guard=0;
+  while(acc>=step&&guard<40){
+   physStep(plane,step);flightT+=step;acc-=step;guard++;
+   if(plane.y<=0&&flightT>0.5&&plane.vy<0){plane.y=0;break;}
+  }
+  trail.push({x:plane.x,y:plane.y});if(trail.length>90)trail.shift();
+  [30,60,90,120].forEach(function(m,idx){
+   if(plane.x>=m&&!milestonesHit[m]){milestonesHit[m]=1;kyuin(idx);telop(m+'m突破！',1300);
+    try{if(navigator.vibrate)navigator.vibrate(15)}catch(e){}}
+  });
+  if(plane.stall){
+   flutterT-=dt;
+   if(flutterT<=0){flutterT=0.16;flutterSound();}
+   if(!stallShown){stallShown=true;telop('失速！頭が落ちてる',1400);}
+  }else stallShown=false;
+  if(plane.wyNow>0.45&&plane.vy>1.2){upSndT-=dt;if(upSndT<=0){upSndT=0.9;kyuin(2);telop('上昇気流に乗った！',1200);}}
+  /* wind streaks */
+  var z=plane.x<60?wind[0]:wind[1];
+  if(Math.random()<0.55){
+   var col=z.type==='head'?'rgba(70,140,230,0.55)':z.type==='tail'?'rgba(240,110,70,0.55)':z.type==='up'?'rgba(70,200,120,0.6)':'rgba(230,180,40,0.6)';
+   streaks.push({x:Math.random()*440-10,y:Math.random()*520+30,
+    vx:(z.wx*9-46)+(z.type==='cross'?z.dir*60:0),vy:-z.wy*46,t:0,color:col});
+  }
+  if(windGain&&!muted){
+   windGain.gain.value+=(clamp(plane.V/22,0,1)*0.13-windGain.gain.value)*Math.min(1,dt*6);
+   windFilter.frequency.value=600+plane.V*55;
+  }
+  updateHud();updateWindBar();
+  if((plane.y<=0&&flightT>0.5&&plane.vy<0)||flightT>24||plane.x>230)land();
+ }else if(state==='slide'&&plane){
+  slideT+=dt;
+  plane.vx*=Math.exp(-dt*2.1);
+  plane.x+=Math.max(0,plane.vx)*dt;
+  plane.theta+=(0.02-plane.theta)*Math.min(1,dt*5);
+  plane.roll*=Math.exp(-dt*3);
+  if(Math.random()<0.4&&plane.vx>2)dust.push({x:plane.x-0.5,y:0.15,vx:-1-Math.random()*2,vy:Math.random()*1.2,t:0});
+  if(windGain)windGain.gain.value*=Math.exp(-dt*4);
+  updateHud();
+  if((plane.vx<0.7&&slideT>0.7)||slideT>2.2){finalDist=Math.max(0,plane.x);setTimeout(stopRec,500);finish();}
+ }
+ for(var i=streaks.length-1;i>=0;i--){var s=streaks[i];s.t+=dt;s.x+=s.vx*dt;s.y+=s.vy*dt;if(s.t>1.6||s.x<-40||s.x>470)streaks.splice(i,1)}
+ for(var j=dust.length-1;j>=0;j--){var d=dust[j];d.t+=dt;d.x+=d.vx*dt;d.y+=d.vy*dt;d.vy-=2.2*dt;if(d.y<0)d.y=0;if(d.t>0.9)dust.splice(j,1)}
+}
+
+/* ===== 入力 ===== */
+function toLogical(e){
+ var r=cv.getBoundingClientRect(),s=S_();
+ return {x:((e.clientX-r.left)-(W-420*s)/2)/s,y:((e.clientY-r.top)-(H-640*s)/2)/s};
+}
+cv.addEventListener('pointerdown',function(e){
+ e.preventDefault();audio();if(AC&&AC.state==='suspended')AC.resume();
+ var p=toLogical(e);
+ if(state==='fold'){
+  var gm=foldGeom(),bestH=null,bestD=58;
+  gm.handles.forEach(function(h){var d=Math.hypot(p.x-h.x,p.y-h.y);if(d<bestD){bestD=d;bestH=h}});
+  if(bestH){drag={id:bestH.id};applyDrag(p);}
+ }else if(state==='throw'){
+  throwDrag={sx:p.x,sy:p.y,cx:p.x,cy:p.y};
+ }
+});
+window.addEventListener('pointermove',function(e){
+ if(!drag&&!throwDrag)return;
+ var p=toLogical(e);
+ if(drag&&state==='fold')applyDrag(p);
+ if(throwDrag&&state==='throw'){throwDrag.cx=p.x;throwDrag.cy=p.y;}
+});
+function applyDrag(p){
+ if(drag.id==='S')build.S=clamp((218-p.y)/68,0,1);
+ else if(drag.id==='A')build.A=clamp((Math.abs(p.x-210)-58)/98,0.2,1);
+ else if(drag.id==='Dh')build.Dh=clamp((338+58-p.y)/54,-0.2,1);
+ foldSound();updateFoldPanel();
+}
+window.addEventListener('pointerup',function(){
+ if(drag){drag=null;updateFoldPanel();}
+ if(throwDrag&&state==='throw'){
+  var td=throwInfo();throwDrag=null;
+  if(td.power>=0.08)launch(td.v,td.ang);
+ }
+});
+window.addEventListener('pointercancel',function(){drag=null;throwDrag=null});
+document.addEventListener('touchmove',function(e){e.preventDefault()},{passive:false});
+
+/* ===== 動画シェア gen2 ===== */
+var recorder=null,recFile=null,recGen=0,recDiag='',recHappened=false;
+var recCanvas=document.createElement('canvas');recCanvas.width=420;recCanvas.height=740;
+var recCtx=null;try{recCtx=recCanvas.getContext('2d')}catch(e){}
+function recSupported(){return typeof MediaRecorder!=='undefined'&&!!recCtx&&typeof recCanvas.captureStream==='function'}
+function pickMime(){var cands=['video/mp4','video/webm'];for(var i=0;i<cands.length;i++){try{if(MediaRecorder.isTypeSupported(cands[i]))return cands[i]}catch(e){}}return ''}
+function drawRecFrame(){if(!recCtx)return;try{recCtx.fillStyle='#aee1fb';recCtx.fillRect(0,0,420,740);recCtx.drawImage(cv,0,50,420,640)}catch(e){}}
+function setRecBadge(on){var b=$('recBadge');if(b)b.style.display=on?'block':'none'}
+function discardRecording(){
+ recGen++;recFile=null;recDiag='';recHappened=false;
+ if(recorder){var old=recorder;recorder=null;old.onstop=function(){};old.ondataavailable=function(){};old.onerror=function(){};if(old._recCleanup)old._recCleanup();if(old.state!=='inactive'){try{old.stop()}catch(e){}}}
+ setRecBadge(false);updateVideoButton();
+}
+function startRec(){
+ recHappened=true;
+ if(!recSupported()){recDiag='このブラウザは録画非対応';updateVideoButton();return}
+ if(recorder){var old=recorder;recorder=null;old.onstop=function(){};old.ondataavailable=function(){};old.onerror=function(){};if(old._recCleanup)old._recCleanup();if(old.state!=='inactive'){try{old.stop()}catch(e){}}}
+ var gen=++recGen,mime=pickMime();
+ var attempts=[{mime:mime,audio:true},{mime:'',audio:true},{mime:mime,audio:false},{mime:'',audio:false}];
+ for(var a=0;a<attempts.length;a++){
+  var att=attempts[a];
+  if(a>0&&att.mime===attempts[a-1].mime&&att.audio===attempts[a-1].audio)continue;
+  var audioDest=null,stream=null;
+  try{
+   drawRecFrame();
+   stream=recCanvas.captureStream(30);
+   if(att.audio&&AC&&master){
+    if(AC.state==='suspended')AC.resume();
+    audioDest=AC.createMediaStreamDestination();master.connect(audioDest);
+    var tracks=audioDest.stream.getAudioTracks();
+    for(var i=0;i<tracks.length;i++)stream.addTrack(tracks[i]);
+   }
+   var opts={videoBitsPerSecond:2500000};
+   if(att.mime)opts.mimeType=att.mime;
+   var rec=new MediaRecorder(stream,opts);
+   var chunks=[],outMime=rec.mimeType||att.mime||'video/webm';
+   (function(rec,chunks,outMime,stream,audioDest,gen){
+    function cleanup(){if(audioDest&&master){try{master.disconnect(audioDest)}catch(e){}}try{stream.getTracks().forEach(function(tr){tr.stop()})}catch(e){}}
+    rec._recCleanup=cleanup;
+    rec.ondataavailable=function(e){if(e.data&&e.data.size>0)chunks.push(e.data)};
+    rec.onstop=function(){
+     cleanup();if(gen!==recGen)return;
+     if(recorder===rec)recorder=null;
+     setRecBadge(false);
+     try{
+      if(chunks.length>0){
+       var blob=new Blob(chunks,{type:outMime});
+       if(blob.size>0){var ext=outMime.indexOf('mp4')>=0?'mp4':'webm';recFile=new File([blob],'kamihikouki.'+ext,{type:outMime});recDiag=''}
+       else recDiag='録画データが空だった';
+      }else recDiag='録画データが空だった';
+     }catch(e){recDiag='動画ファイル化に失敗'}
+     updateVideoButton();
+    };
+    rec.onerror=function(){cleanup();if(gen!==recGen)return;if(recorder===rec)recorder=null;setRecBadge(false);if(!recFile)recDiag='録画エラー';updateVideoButton()};
+   })(rec,chunks,outMime,stream,audioDest,gen);
+   recorder=rec;rec.start(250);setRecBadge(true);
+   (function(r,g){setTimeout(function(){if(g===recGen&&recorder===r&&r.state!=='inactive')r.stop()},25000)})(rec,gen);
+   return;
+  }catch(e){
+   if(audioDest&&master){try{master.disconnect(audioDest)}catch(e2){}}
+   if(stream){try{stream.getTracks().forEach(function(tr){tr.stop()})}catch(e3){}}
+   recorder=null;recDiag='録画開始に失敗';
+  }
+ }
+ setRecBadge(false);updateVideoButton();
+}
+function stopRec(){if(recorder&&recorder.state!=='inactive'){try{recorder.stop()}catch(e){setRecBadge(false)}}else setRecBadge(false)}
+function updateVideoButton(){
+ var btn=$('videoBtn'),ok=false;
+ if(recFile&&navigator.canShare){try{ok=navigator.canShare({files:[recFile]})}catch(e){ok=false}}
+ btn.classList.toggle('hidden',!ok);
+ var note=$('videoNote');
+ if(note){
+  if(ok)note.textContent='';
+  else if(recFile)note.textContent='動画は録れたけど、この端末ではシェアできないみたい';
+  else if(state==='result'){
+   note.textContent=recHappened?('動画なし'+(recDiag?'（'+recDiag+'）':(recorder?'（動画を準備中…）':''))):'投げた瞬間から自動録画されるよ';
+  }else note.textContent='';
+ }
+}
+function shareText(){
+ return '紙ヒコーキが'+finalDist.toFixed(1)+'m飛んだ！称号『'+titleFor(finalDist)+'』'+featureText()+' #つくしゲーム #個人開発 #ゲーム開発\nhttps://tsukushigame.com/kamihikouki/?score='+finalDist.toFixed(1);
+}
+$('startBtn').addEventListener('click',function(){audio();if(AC&&AC.state==='suspended')AC.resume();toFold()});
+$('toThrowBtn').addEventListener('click',function(){audio();if(AC&&AC.state==='suspended')AC.resume();foldSound();toThrow()});
+$('retryBtn').addEventListener('click',function(){audio();toFold()});
+$('portalBtn').addEventListener('click',function(){location.href='../'});
+$('portalBtn0').addEventListener('click',function(){location.href='../'});
+$('bLeft').addEventListener('click',function(){build.B=clamp(Math.round((build.B-0.1)*10)/10,-1,1);foldSound();updateFoldPanel()});
+$('bRight').addEventListener('click',function(){build.B=clamp(Math.round((build.B+0.1)*10)/10,-1,1);foldSound();updateFoldPanel()});
+$('bDisp').addEventListener('click',function(){build.B=0;foldSound();updateFoldPanel()});
+$('shareBtn').addEventListener('click',function(){
+ var txt=shareText();
+ if(navigator.share){navigator.share({text:txt}).catch(function(){})}
+ else{window.open('https://twitter.com/intent/tweet?text='+encodeURIComponent(txt),'_blank')}
+});
+$('videoBtn').addEventListener('click',function(){
+ if(!recFile)return;
+ function downloadRec(){try{var url=URL.createObjectURL(recFile);var a=document.createElement('a');a.href=url;a.download=recFile.name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url)},4000)}catch(e){}}
+ if(!navigator.share){downloadRec();return}
+ navigator.share({files:[recFile],text:shareText()}).catch(function(e){
+  if(e&&e.name==='AbortError')return;
+  navigator.share({files:[recFile]}).catch(function(e2){
+   if(e2&&e2.name==='AbortError')return;
+   downloadRec();
+  });
+ });
+});
+$('muteBtn').textContent=muted?'🔇':'🔊';
+$('muteBtn').addEventListener('click',function(e){e.stopPropagation();muted=!muted;try{localStorage.setItem('kamihikouki-muted',muted?'1':'0')}catch(err){}if(master)master.gain.value=muted?0:0.9;$('muteBtn').textContent=muted?'🔇':'🔊'});
+var qs=new URLSearchParams(location.search);
+if(qs.get('score')){$('challengeLine').textContent='挑戦状：'+(+qs.get('score')).toFixed(1)+'mを超えろ！'}
+reset(true);state='ready';
+if(best)$('startBest').textContent='自己ベスト '+best.dist.toFixed(1)+'m';
+updateFoldPanel();
+var last=performance.now();
+function frame(now){var dt=Math.min(.033,(now-last)/1000);last=now;if(dt>0)update(dt);draw();if(recorder&&recorder.state==='recording')drawRecFrame();requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+})();
+</script>
+<section class="seo-desc">
+<h2>紙ヒコーキ飛距離勝負</h2>
+<p>紙ヒコーキを自分で折って、校舎の屋上から投げる飛距離勝負のミニゲームです。飛ばす前に前半と後半の風予報が出ます。向かい風、追い風、横風、上昇気流のどれが吹いているかを読んで、つまみを引いて先端の鋭さ、翼の大きさ、翼の反りを調整しましょう。向かい風には細く鋭く小さな翼で風を切り、追い風や上昇気流には丸い先端と大きな翼でふわりと乗る。横風には翼を反らせて、左右の翼の大きさに差をつけて傾きを打ち消す。折り方が風に合っていないと、どんなに強く投げても伸びません。大きな翼の機体を強く投げすぎると翼が震えて失速するので、投げる力加減も大事です。飛行中は距離マーカーを越えるたびに音が高く駆け上がり、着地では滑走して最後の一伸びがあります。95m以上で最高称号『天下無双の紙ヒコーキバカ』。投げた瞬間から着地までは自動で動画録画され、結果画面からシェアできます。風は毎回変わるので、同じ折り方がいつも正解とは限りません。</p>
+</section>
+<script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "5cd1abeb64fa4990a39903d5bd7a2610"}'></script>
+</body>
+</html>
