@@ -6,6 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta http-equiv="cache-control" content="no-cache">
 <link rel="icon" href="data:,">
+<link rel="canonical" href="https://tsukushigame.com/kaitai/">
 <title>ビル解体クレーン | tsukushigame.com</title>
 <meta name="description" content="クレーンの鉄球を指でぶんぶん振り回してビルを崩す60秒ミニゲーム。脆いガラス階を狙えば崩落連鎖で金属音がキュインと駆け上がる。勢い不足は弾かれる、振りすぎると制御不能。跡地に何が建つかは腕次第。">
 <meta property="og:title" content="ビル解体クレーン | tsukushigame.com">
@@ -1812,7 +1813,7 @@
     var text = 'ビル解体クレーンで ' + score.toLocaleString('ja-JP') + '点！称号『' + title.name + '』\n' +
       '最大' + maxChain + '連鎖・' + floorsDown + '階解体。鉄球ぶんぶん振り回すの気持ちいい\n' +
       'https://tsukushigame.com/kaitai/?score=' + score + '\n' +
-      '#ビル解体クレーン #つくしゲーム';
+      '#ビル解体クレーン #つくしゲーム #個人開発 #ゲーム開発';
     window.open('https://twitter.com/intent/tweet?text=' + encodeURIComponent(text), '_blank');
   });
   function downloadRec() {
@@ -1826,7 +1827,7 @@
   }
   $('videoBtn').addEventListener('click', function () {
     if (!recFile) return;
-    var text = 'ビル解体クレーンで ' + score.toLocaleString('ja-JP') + '点！フィーバーの崩落見て\nhttps://tsukushigame.com/kaitai/?score=' + score + '\n#ビル解体クレーン #つくしゲーム';
+    var text = 'ビル解体クレーンで ' + score.toLocaleString('ja-JP') + '点！フィーバーの崩落見て\nhttps://tsukushigame.com/kaitai/?score=' + score + '\n#ビル解体クレーン #つくしゲーム #個人開発 #ゲーム開発';
     if (!navigator.share) { downloadRec(); return; }
     navigator.share({ files: [recFile], text: text }).catch(function (e) {
       if (e && e.name === 'AbortError') return;
@@ -1906,6 +1907,7 @@
 <section class="seo-desc">
 <h2>ビル解体クレーン</h2>
 <p>クレーンに吊るした鉄球を指でぶんぶん振り回してビルを崩す60秒ミニゲームです。指を大きく回すほど鉄球の勢いが増し、指の位置でワイヤーの長さと狙う階が変わります。ただし勢いが足りないとガキンと弾かれ、振りすぎると制御が効かなくなります。脆いガラス階を壊すと上の階が落下して崩落連鎖が始まり、金属ベルの音程がキュインと駆け上がります。鉄骨階は頑丈で、同じ階ばかり狙うと補強工事が入って硬くなります。上手く大きく振り回すと鉄球が炎をまとってメテオ化し、衝突で上下の階も巻き込んで大爆発します。鉄骨階もメテオなら一撃です。連鎖でフィーバーゲージが満タンになると巨大鉄球フィーバーが発生し、得点も2倍。ビルを更地にすると次のビルが建ち、跡地の称号は駐車場からコンビニ、タワマン、そして天下無双の解体バカまで6段階。フィーバーの瞬間は自動で動画録画され、結果画面からシェアできます。</p>
+<h3 data-devnote="20261220">開発メモ</h3><p>鉄球をドラッグで振り回してビルを解体するゲームです。振り回す勢いがそのまま破壊力になり、上手く回すと鉄球が炎をまとうメテオ状態になります。同じ階ばかり叩くと硬くなるので、崩し方の工夫が求められます。低音の衝撃音と高い連鎖音を重ねた音作りも特徴です。</p><p>カテゴリ：物理・破壊。あわせて遊ぶなら <a href="/castle/">城攻め投石</a>・<a href="/glass/">ガラス粉砕ローリング</a>・<a href="/boss/">上司、発射します。</a> もおすすめです。ほかのゲームは<a href="/">つくしゲームのトップ</a>、制作の記録は<a href="/diary/">開発日記</a>、サイトについては<a href="/about/">このサイトについて</a>をご覧ください。</p>
 </section>
 <script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "5cd1abeb64fa4990a39903d5bd7a2610"}'></script>
 </body>
