@@ -598,7 +598,7 @@ function draw(){
 function shareText(){
  var errTxt=ura?'裏ルート成功！画面の泡で止めた':collapsed?(floodPct()>=100?'画面全部泡になった':'こんもり限界突破で溢れた'):(errPct>=0?'縁から+'+errPct.toFixed(1)+'%こんもり':'縁まであと'+Math.abs(errPct).toFixed(1)+'%')+'・泡'+Math.round(ratioPct)+'%';
  var ttl=ura?'泡の海を制した男':titleFor(score);
- return '生一つで・一本勝負で '+fmt(score)+'点！称号『'+ttl+'』'+errTxt+'🍺 #つくしゲーム #個人開発 #ゲーム開発\nhttps://tsukushigame.com/awahachibunme/?score='+Math.floor(score);
+ return '生一つで・一本勝負で '+fmt(score)+'点！称号『'+ttl+'』'+errTxt+'🍺 #つくしゲーム #個人開発 #ゲーム開発\nhttps://tsukushigame.com/awahachibunme/?score='+Math.floor(score)+'\nhttps://x.com/tsukushi_game_/status/2134614694447173741';
 }
 function finish(){
  state='result';holding=false;
