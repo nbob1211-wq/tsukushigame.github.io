@@ -1,0 +1,990 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<meta name="color-scheme" content="light" />
+<link rel="icon" href="data:," />
+<title>特大シャボン玉 | tsukushigame.com</title>
+<meta http-equiv="cache-control" content="no-cache">
+<link rel="canonical" href="https://tsukushigame.com/shabondama/">
+<meta name="description" content="息を吹き込んでシャボン玉を大きく育て、一回だけ風に乗せる一本勝負。指を上下に動かして息を調整し、強すぎると顔の前で弾ける。大きさ・膜の均一さ・離し角度・寿命の4指標で採点、遠くまで割れずに飛ぶほど高得点。">
+<meta property="og:title" content="特大シャボン玉 | tsukushigame.com">
+<meta property="og:description" content="息を吹き込んでシャボン玉を大きく育て、一回だけ風に乗せる一本勝負。指を上下に動かして息を調整し、強すぎると顔の前で弾ける。大きさ・膜の均一さ・離し角度・寿命の4指標で採点、遠くまで割れずに飛ぶほど高得点。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://tsukushigame.com/shabondama/">
+<meta property="og:image" content="https://tsukushigame.com/shabondama/image.jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="特大シャボン玉 | tsukushigame.com">
+<meta name="twitter:description" content="息を吹き込んでシャボン玉を大きく育て、一回だけ風に乗せる一本勝負。指を上下に動かして息を調整し、強すぎると顔の前で弾ける。大きさ・膜の均一さ・離し角度・寿命の4指標で採点、遠くまで割れずに飛ぶほど高得点。">
+<meta name="twitter:image" content="https://tsukushigame.com/shabondama/image.jpeg">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; height: auto; overflow-x: hidden; overflow-y: auto;
+    background: #f6e8d8;
+    font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", system-ui, sans-serif;
+    color: #2c2a3a; -webkit-user-select: none; user-select: none;
+    -webkit-touch-callout: none; overscroll-behavior-y: none;
+  }
+  #stage { position: relative; height: 100dvh; overflow: hidden; touch-action: none; background: #bfe3f2; }
+  #cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .pill {
+    background: rgba(255,252,246,.62);
+    border: 1px solid rgba(90,80,120,.18);
+    border-radius: 12px;
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    box-shadow: 0 4px 18px rgba(80,60,40,.14);
+  }
+  #hud {
+    position: absolute; z-index: 4; left: 10px; right: 10px;
+    top: calc(env(safe-area-inset-top, 0px) + 10px);
+    display: flex; align-items: flex-start; gap: 8px; pointer-events: none;
+  }
+  #statPill { padding: 7px 12px 8px; }
+  #diaText { font-size: 15px; font-weight: 800; letter-spacing: .04em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  #windText { margin-top: 1px; font-size: 11.5px; font-weight: 700; color: #5a5470; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  #muteBtn {
+    pointer-events: auto; flex: none; margin-left: auto; width: 44px; height: 44px; border-radius: 999px;
+    display: grid; place-items: center; cursor: pointer;
+    background: rgba(255,252,246,.62); color: #2c2a3a;
+    border: 1px solid rgba(90,80,120,.22);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    box-shadow: 0 4px 18px rgba(80,60,40,.14); font: inherit;
+  }
+  #muteBtn:active { transform: scale(.94); }
+  #muteBtn:focus-visible, .bigBtn:focus-visible, .subBtn:focus-visible { outline: 2px solid #7a6fd0; outline-offset: 2px; }
+  #muteBtn svg { width: 21px; height: 21px; }
+  #muteBtn .off { display: none; }
+  #muteBtn[aria-pressed="true"] .on { display: none; }
+  #muteBtn[aria-pressed="true"] .off { display: block; }
+  #hint {
+    position: absolute; z-index: 4; left: 50%; transform: translateX(-50%);
+    top: calc(env(safe-area-inset-top, 0px) + 76px);
+    padding: 9px 16px; border-radius: 999px; white-space: nowrap;
+    font-size: 13px; font-weight: 700; letter-spacing: .06em; color: #3a3652;
+    pointer-events: none; opacity: 0; transition: opacity .35s ease;
+  }
+  #hint.show { opacity: 1; }
+  /* breath gauge: right edge, vertical. Band = stable zone, needle = breath power */
+  #gauge {
+    position: absolute; z-index: 4; right: 12px; top: 50%; transform: translateY(-50%);
+    width: 26px; height: min(46dvh, 340px); border-radius: 999px;
+    background: rgba(255,252,246,.45); border: 1px solid rgba(90,80,120,.20);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    pointer-events: none; opacity: 0; transition: opacity .3s ease;
+  }
+  #gauge.show { opacity: 1; }
+  #gaugeBand {
+    position: absolute; left: 3px; right: 3px; border-radius: 999px;
+    background: linear-gradient(180deg, rgba(120,220,190,.75), rgba(140,190,255,.75));
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.6);
+  }
+  #gaugeNeedle {
+    position: absolute; left: 50%; width: 34px; height: 6px; margin-left: -17px;
+    border-radius: 999px; background: #4a4468; box-shadow: 0 1px 6px rgba(40,30,80,.4);
+  }
+  #gaugeLabel {
+    position: absolute; right: 0; top: -22px; width: 26px; text-align: center;
+    font-size: 10.5px; font-weight: 800; color: #5a5470; letter-spacing: .08em;
+  }
+  .overlay {
+    position: absolute; inset: 0; z-index: 6; display: flex;
+    align-items: center; justify-content: center; padding: 20px;
+    height: 100dvh; overflow-y: auto; overscroll-behavior: contain;
+  }
+  .overlay[hidden] { display: none; }
+  .panel {
+    width: min(420px, 100%); max-height: calc(100dvh - 40px); overflow-y: auto;
+    background: rgba(255,252,246,.78); border: 1px solid rgba(120,100,160,.22);
+    border-radius: 22px; padding: 26px 24px 22px; text-align: center;
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    box-shadow: 0 18px 50px rgba(90,60,40,.22);
+  }
+  h1 {
+    margin: 0; font-size: 34px; letter-spacing: .06em; font-weight: 900;
+    font-family: "Hiragino Mincho ProN", "Hiragino Mincho Pro", "YuMincho", "Yu Mincho", "Noto Serif JP", serif;
+    color: #33304e;
+  }
+  .sub { margin: 6px 0 0; font-size: 13px; font-weight: 700; color: #7a7396; letter-spacing: .14em; }
+  .how { margin: 18px 0 4px; font-size: 14.5px; line-height: 1.75; color: #3f3b58; }
+  .how b { color: #b0527a; }
+  .best { margin: 10px 0 0; font-size: 13px; font-weight: 700; color: #6a6488; font-variant-numeric: tabular-nums; }
+  #challengeLine { margin: 10px 0 0; font-size: 14px; font-weight: 800; color: #b0527a; }
+  .bigBtn {
+    display: block; width: 100%; min-height: 52px; margin-top: 18px;
+    border: 0; border-radius: 999px; cursor: pointer; font: inherit;
+    font-size: 16.5px; font-weight: 900; letter-spacing: .08em; color: #fff;
+    background: linear-gradient(120deg, #7ab8e8, #b48ae0 55%, #e89ab8);
+    box-shadow: 0 10px 26px rgba(140,110,200,.38);
+    transition: transform .15s ease-out;
+  }
+  .bigBtn:active { transform: scale(.96); }
+  .subBtn {
+    display: block; width: 100%; min-height: 46px; margin-top: 9px;
+    border: 1px solid rgba(120,100,160,.35); border-radius: 999px; cursor: pointer; font: inherit;
+    font-size: 14px; font-weight: 800; letter-spacing: .05em; color: #453f66;
+    background: rgba(255,255,255,.65); transition: transform .15s ease-out;
+  }
+  .subBtn:active { transform: scale(.96); }
+  .subBtn[hidden] { display: none; }
+  #resultTitle { font-size: 15px; font-weight: 800; letter-spacing: .2em; color: #7a7396; margin: 0; }
+  #rankText {
+    margin: 6px 0 0; font-size: 31px; font-weight: 900; letter-spacing: .05em; color: #33304e;
+    font-family: "Hiragino Mincho ProN", "Hiragino Mincho Pro", "YuMincho", "Yu Mincho", "Noto Serif JP", serif;
+  }
+  #scoreText { margin: 4px 0 0; font-size: 17px; font-weight: 900; color: #b0527a; font-variant-numeric: tabular-nums; }
+  .rows { margin: 16px 0 2px; text-align: left; }
+  .row { display: grid; grid-template-columns: 86px 1fr 74px; align-items: center; gap: 10px; margin-top: 8px; font-size: 12.5px; font-weight: 700; color: #4a4468; }
+  .row .val { text-align: right; font-variant-numeric: tabular-nums; }
+  .barWrap { height: 8px; border-radius: 99px; background: rgba(120,100,160,.16); overflow: hidden; }
+  .bar { height: 100%; width: 0%; border-radius: 99px; transition: width .6s ease-out; }
+  #adviceText { margin: 14px 0 0; font-size: 14px; font-weight: 700; line-height: 1.65; color: #3f3b58; }
+  #nextText { margin: 8px 0 0; font-size: 12.5px; font-weight: 700; color: #7a7396; font-variant-numeric: tabular-nums; }
+  #cardPreview { width: 100%; border-radius: 12px; margin: 14px 0 2px; display: block; box-shadow: 0 8px 24px rgba(90,60,40,.22); }
+  #cardPreview[hidden] { display: none; }
+  .shareNote { margin: 12px 0 0; font-size: 12px; color: #8a84a6; letter-spacing: .1em; }
+  .seo-desc { max-width: 720px; margin: 0 auto; padding: 28px 18px 48px; color: #4a4460; line-height: 1.85; font-size: 14px; background: #fdf6ec; }
+  .seo-desc h2 { font-size: 20px; color: #33304e; margin: 0 0 10px; }
+  .seo-desc h3 { font-size: 15.5px; color: #33304e; margin: 22px 0 6px; }
+  .seo-desc p { margin: 0 0 10px; }
+  .seo-desc a { color: #8a4a9e; }
+  @media (max-width: 360px) {
+    h1 { font-size: 29px; }
+    .panel { padding: 20px 16px 16px; }
+    #rankText { font-size: 26px; }
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="cv"></canvas>
+  <div id="hud">
+    <div class="pill" id="statPill">
+      <div id="diaText">直径 8cm</div>
+      <div id="windText">風 ・</div>
+    </div>
+    <button id="muteBtn" type="button" aria-label="音のオン・オフ" aria-pressed="false">
+      <svg class="on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.4 5.6a9 9 0 0 1 0 12.8"/></svg>
+      <svg class="off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"/><path d="m16 9 5 6M21 9l-5 6"/></svg>
+    </button>
+  </div>
+  <div class="pill" id="hint"></div>
+  <div id="gauge" aria-hidden="true">
+    <div id="gaugeLabel">息</div>
+    <div id="gaugeBand"></div>
+    <div id="gaugeNeedle"></div>
+  </div>
+
+  <div class="overlay" id="startOverlay">
+    <div class="panel">
+      <h1>特大シャボン玉</h1>
+      <p class="sub">一 本 勝 負</p>
+      <p class="how">指を上下に動かして息を調整<br>
+      強すぎると割れる。風を読んで<b>弾いて</b>離す<br>
+      大きく、遠くまで飛ばそう</p>
+      <p id="challengeLine" hidden></p>
+      <p class="best" id="startBest" hidden></p>
+      <button class="bigBtn" id="startBtn" type="button">息を吹き込む</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="resultOverlay" hidden>
+    <div class="panel">
+      <p id="resultTitle">結 果</p>
+      <p id="rankText">シャボン玉一年生</p>
+      <p id="scoreText">0点</p>
+      <div class="rows" id="metricRows"></div>
+      <p id="adviceText"></p>
+      <p id="nextText"></p>
+      <img id="cardPreview" alt="結果の一枚絵" hidden>
+      <button class="subBtn" id="cardShareBtn" type="button">一枚絵をシェア</button>
+      <button class="subBtn" id="cardSaveBtn" type="button">一枚絵を保存</button>
+      <button class="subBtn" id="videoBtn" type="button" hidden>動画をシェア</button>
+      <button class="subBtn" id="shareBtn" type="button">Xでシェア</button>
+      <button class="bigBtn" id="retryBtn" type="button">もう一度吹く</button>
+      <button class="subBtn" id="portalBtn" type="button">ほかのゲームも遊ぶ</button>
+      <p class="shareNote">好きなだけシェアしてね</p>
+    </div>
+  </div>
+</div>
+<script>
+(function () {
+  'use strict';
+  var canvas = document.getElementById('cv');
+  var ctx = canvas.getContext('2d');
+  var W = 0, H = 0, DPR = 1;
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth; H = Math.min(window.innerHeight, document.getElementById('stage').clientHeight || window.innerHeight);
+    canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+  window.addEventListener('resize', resize); resize();
+
+  function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+  function rand(a, b) { return a + Math.random() * (b - a); }
+
+  var TITLES = [
+    { n: 0, name: 'シャボン玉一年生' },
+    { n: 300, name: '風まかせ' },
+    { n: 500, name: '虹の配達人' },
+    { n: 700, name: '空の旅人' },
+    { n: 850, name: '虹色の彗星' },
+    { n: 930, name: '天下無双のシャボンバカ' }
+  ];
+  function titleFor(s) { var t = TITLES[0]; for (var i = 0; i < TITLES.length; i++) if (s >= TITLES[i].n) t = TITLES[i]; return t; }
+  function nextTitle(s) { for (var i = 0; i < TITLES.length; i++) if (s < TITLES[i].n) return TITLES[i]; return null; }
+  function tierFor(s) { var t = 0; for (var i = 0; i < TITLES.length; i++) if (s >= TITLES[i].n) t = i; return t; }
+
+  var ADVICE = {
+    size: ['遠慮しすぎ。もっと大きくいける', '肺活量という名の勇気が足りない', '小さい玉は風に弱いんだよ'],
+    uniform: ['息がプルプル震えてたよ。緊張してる？', '荒れ狂う呼吸だった。深呼吸してからどうぞ', '膜がまだらだと、すぐ割れる'],
+    angle: ['風とケンカしてない？', '明後日の方向に飛んでったよ', '綿毛の流れを見てから離そう'],
+    life: ['はかなすぎる。夏の恋か', 'すぐパチン。優しく育ててあげて', '大きくても、膜が薄けりゃ一瞬']
+  };
+
+  /* ---------------- state ---------------- */
+  var state = 'start'; // start | ready | grow | flight | popped | result
+  var dia = 8;                 // diameter cm
+  var power = 0, powerTarget = 0;
+  var health = 100;            // membrane health
+  var growT = 0, inBandT = 0, suddenPenalty = 0, lastPower = 0;
+  var sagT = 0;
+  var wind = 0.4, windPhase = rand(0, 6.28), windBase = rand(-0.55, 0.85);
+  var bubble = { x: 0, y: 0, vx: 0, vy: 0, r: 30 };
+  var camX = 0, distM = 0, flightT = 0, lifeSec = 0, launchAngle = 90, angleScore = 0;
+  var failKind = '';           // '' | face | dome | return | ground
+  var metrics = null, score = 0, advice = '';
+  var droplets = [], foam = [], fluff = [], clouds = [];
+  var hueSeed = rand(0, 360);
+  var pointer = { down: false, id: null, startY: 0, y: 0, hist: [] };
+  var popT = 0;
+  var best = null;
+  try { best = JSON.parse(localStorage.getItem('shabondama-best-v1') || 'null'); } catch (e) { best = null; }
+
+  for (var i = 0; i < 26; i++) fluff.push({ x: rand(0, 1), y: rand(0.08, 0.8), s: rand(0.5, 1.4), ph: rand(0, 6.28) });
+  for (var j = 0; j < 7; j++) clouds.push({ x: rand(0, 1.4), y: rand(0.04, 0.34), s: rand(0.7, 1.7), v: rand(0.004, 0.012) });
+
+  function band() {
+    var prog = clamp((dia - 8) / 56, 0, 1);
+    var center = 0.62 - prog * 0.34 + Math.sin(growT * 1.15 + windPhase) * 0.055 + Math.sin(growT * 0.37 + windPhase * 2) * 0.03;
+    var half = 0.095 - prog * 0.05;
+    return { lo: center - half, hi: center + half, center: center };
+  }
+  function strawTip() { return { x: W * 0.30, y: H * 0.60 }; }
+  function bubbleR() { return clamp(dia * Math.min(W, H) / 165, 14, Math.min(W, H) * 0.42); }
+
+  /* ---------------- audio ---------------- */
+  var AC = null, muted = false, breathOsc = null, breathGain = null, breathOsc2 = null;
+  function audio() {
+    if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { AC = null; } }
+    if (AC && AC.state === 'suspended') AC.resume();
+    return AC;
+  }
+  function breathStart() {
+    if (muted || !audio() || breathOsc) return;
+    breathOsc = AC.createOscillator(); breathOsc.type = 'sine';
+    breathOsc2 = AC.createOscillator(); breathOsc2.type = 'sine';
+    breathGain = AC.createGain(); breathGain.gain.value = 0;
+    breathOsc.connect(breathGain); breathOsc2.connect(breathGain); breathGain.connect(AC.destination);
+    breathOsc.start(); breathOsc2.start();
+  }
+  function breathUpdate(inBand, tooStrong) {
+    if (!breathOsc) return;
+    var f = 1568 * Math.pow(2, clamp((dia - 8) / 56, 0, 1)); // 1568 -> 3136 Hz
+    var t = AC.currentTime;
+    breathOsc.frequency.setTargetAtTime(f, t, 0.08);
+    breathOsc2.frequency.setTargetAtTime(f * 2, t, 0.08);
+    breathOsc.detune.setTargetAtTime(tooStrong ? Math.sin(performance.now() * 0.05) * 55 : 0, t, 0.05);
+    breathGain.gain.setTargetAtTime(muted ? 0 : (inBand ? 0.028 : 0.016), t, 0.1);
+  }
+  function breathStop() {
+    if (!breathOsc) return;
+    var o = breathOsc, o2 = breathOsc2, g = breathGain;
+    breathOsc = null; breathOsc2 = null; breathGain = null;
+    try {
+      g.gain.setTargetAtTime(0, AC.currentTime, 0.06);
+      setTimeout(function () { try { o.stop(); o2.stop(); } catch (e) {} }, 260);
+    } catch (e) {}
+  }
+  function chime() {
+    if (muted || !audio()) return;
+    var f = 2093 * Math.pow(2, -clamp((dia - 8) / 56, 0, 1) * 0.5);
+    [f, f * 2].forEach(function (fr, idx) {
+      var o = AC.createOscillator(), g = AC.createGain();
+      o.type = 'sine'; o.frequency.value = fr;
+      g.gain.setValueAtTime(idx ? 0.018 : 0.05, AC.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.0001, AC.currentTime + 1.4);
+      o.connect(g); g.connect(AC.destination); o.start(); o.stop(AC.currentTime + 1.45);
+    });
+  }
+  function popSound() {
+    if (muted || !audio()) return;
+    var dur = 0.09, buf = AC.createBuffer(1, AC.sampleRate * dur, AC.sampleRate);
+    var d = buf.getChannelData(0);
+    for (var k = 0; k < d.length; k++) d[k] = (Math.random() * 2 - 1) * Math.pow(1 - k / d.length, 2);
+    var src = AC.createBufferSource(); src.buffer = buf;
+    var hp = AC.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 2400;
+    var g = AC.createGain(); g.gain.value = 0.22;
+    src.connect(hp); hp.connect(g); g.connect(AC.destination); src.start();
+    var o = AC.createOscillator(), og = AC.createGain();
+    o.type = 'sine'; o.frequency.setValueAtTime(3400, AC.currentTime);
+    o.frequency.exponentialRampToValueAtTime(900, AC.currentTime + 0.12);
+    og.gain.setValueAtTime(0.045, AC.currentTime);
+    og.gain.exponentialRampToValueAtTime(0.0001, AC.currentTime + 0.16);
+    o.connect(og); og.connect(AC.destination); o.start(); o.stop(AC.currentTime + 0.18);
+  }
+  document.getElementById('muteBtn').addEventListener('click', function () {
+    muted = !muted;
+    this.setAttribute('aria-pressed', muted ? 'true' : 'false');
+    if (muted) breathStop();
+  });
+
+  /* ---------------- video recording ---------------- */
+  var recorder = null, recChunks = [], recFile = null, recDiag = '';
+  function recStart() {
+    recFile = null; recDiag = ''; recChunks = [];
+    if (typeof MediaRecorder === 'undefined' || typeof canvas.captureStream !== 'function') { recDiag = 'この端末では録画できないみたい'; return; }
+    var mime = '';
+    ['video/mp4', 'video/webm'].forEach(function (m) { if (!mime) { try { if (MediaRecorder.isTypeSupported(m)) mime = m; } catch (e) {} } });
+    try {
+      recorder = new MediaRecorder(canvas.captureStream(30), mime ? { mimeType: mime } : undefined);
+      recorder.ondataavailable = function (e) { if (e.data && e.data.size) recChunks.push(e.data); };
+      recorder.onstop = function () {
+        var type = (recorder && recorder.mimeType) || mime || 'video/webm';
+        var ext = type.indexOf('mp4') >= 0 ? 'mp4' : 'webm';
+        if (recChunks.length) recFile = new File(recChunks, 'shabondama-' + score + '.' + ext, { type: type });
+        var vb = document.getElementById('videoBtn');
+        if (recFile && state === 'result') vb.hidden = false;
+      };
+      recorder.start(250);
+    } catch (e) { recorder = null; recDiag = '録画を開始できなかった'; }
+  }
+  function recStop() {
+    if (recorder && recorder.state !== 'inactive') { try { recorder.stop(); } catch (e) {} }
+  }
+
+  /* ---------------- game flow ---------------- */
+  var hintEl = document.getElementById('hint'), hintTimer = null;
+  function hint(text, ms) {
+    hintEl.textContent = text; hintEl.classList.add('show');
+    clearTimeout(hintTimer);
+    hintTimer = setTimeout(function () { hintEl.classList.remove('show'); }, ms || 2200);
+  }
+  function reset() {
+    dia = 8; power = 0; powerTarget = 0; health = 100;
+    growT = 0; inBandT = 0; suddenPenalty = 0; lastPower = 0; sagT = 0;
+    camX = 0; distM = 0; flightT = 0; lifeSec = 0; failKind = '';
+    metrics = null; score = 0; advice = '';
+    droplets = []; foam = [];
+    windBase = rand(-0.55, 0.85); windPhase = rand(0, 6.28); hueSeed = rand(0, 360);
+    var tip = strawTip();
+    bubble.r = bubbleR(); bubble.x = tip.x + bubble.r * 0.82; bubble.y = tip.y - bubble.r * 0.35;
+    bubble.vx = 0; bubble.vy = 0;
+    document.getElementById('gauge').classList.remove('show');
+    updateHud();
+  }
+  function startReady() {
+    reset(); state = 'ready';
+    document.getElementById('startOverlay').hidden = true;
+    document.getElementById('resultOverlay').hidden = true;
+    hint('指を置いて、上下に動かして息を調整', 3200);
+  }
+  document.getElementById('startBtn').addEventListener('click', function () { audio(); startReady(); });
+  document.getElementById('retryBtn').addEventListener('click', function () { audio(); startReady(); });
+
+  function beginGrow(x, y) {
+    state = 'grow'; growT = 0;
+    pointer.down = true; pointer.startY = y; pointer.y = y; pointer.hist = [{ x: x, y: y, t: performance.now() }];
+    powerTarget = 0.55; power = 0.3;
+    document.getElementById('gauge').classList.add('show');
+    breathStart(); recStart();
+    hint('緑の帯に息を合わせ続けて', 2400);
+  }
+  function release() {
+    var now = performance.now(), hist = pointer.hist;
+    var old = hist[0];
+    for (var i = hist.length - 1; i >= 0; i--) { if (now - hist[i].t >= 90) { old = hist[i]; break; } }
+    var vx = (hist[hist.length - 1].x - old.x), vy = (hist[hist.length - 1].y - old.y);
+    var speed = Math.hypot(vx, vy);
+    if (speed < 14) { launchAngle = 82; }
+    else { launchAngle = Math.atan2(-vy, vx) * 180 / Math.PI; }
+    launchAngle = clamp(launchAngle, -30, 175);
+    var ideal = 90 - wind * 38;
+    var diff = Math.abs(launchAngle - ideal);
+    angleScore = Math.pow(clamp(1 - diff / 55, 0, 1), 1.2);
+    var uniform = uniformity();
+    lifeSec = clamp(2.0 + uniform * 5.8 + clamp((dia - 10) / 50, 0, 1) * 1.9 + angleScore * 1.5 - Math.max(0, dia - 55) * 0.06, 2, 12);
+    var spd = 120 + clamp(speed, 0, 160) * 1.1;
+    bubble.vx = Math.cos(launchAngle * Math.PI / 180) * spd;
+    bubble.vy = -Math.sin(launchAngle * Math.PI / 180) * spd;
+    state = 'flight'; flightT = 0;
+    document.getElementById('gauge').classList.remove('show');
+    breathStop(); chime();
+    hint(wind > 0.25 ? '風に乗った…' : (wind < -0.25 ? '逆風だ、がんばれ…' : 'ふわり…'), 2000);
+  }
+  function uniformity() {
+    if (growT < 0.4) return 0.3;
+    return clamp(inBandT / growT - suddenPenalty, 0, 1);
+  }
+  function pop(kind) {
+    failKind = kind; state = 'popped'; popT = 0;
+    breathStop(); popSound();
+    document.getElementById('gauge').classList.remove('show');
+    var n = kind === 'face' || kind === 'return' ? 90 : 60;
+    for (var i = 0; i < n; i++) {
+      var a = rand(0, 6.28), sp = rand(30, 320);
+      droplets.push({ x: bubble.x, y: bubble.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 60, r: rand(1.5, 5), life: rand(0.5, 1.3), hue: hueSeed + rand(-70, 70) });
+    }
+    if (kind === 'face' || kind === 'return' || kind === 'dome') {
+      for (var k = 0; k < 46; k++) {
+        foam.push({ x: W * 0.20 + rand(-46, 46), y: H * 0.66 + rand(-52, 40), r: rand(7, 26), life: rand(1.6, 3.2), hue: hueSeed + rand(-60, 60) });
+      }
+    }
+    setTimeout(finish, 1150);
+  }
+  function finish() {
+    if (state === 'result') return;
+    state = 'result';
+    var sizeScore = 300 * Math.pow(clamp((dia - 10) / 55, 0, 1), 0.8);
+    var uniScore = 250 * Math.pow(uniformity(), 2);
+    var angScore = 200 * angleScore;
+    var lifeScore = 250 * clamp(flightT / 12, 0, 1);
+    if (failKind === 'face' || failKind === 'dome' || failKind === 'return') {
+      score = 0;
+      metrics = [
+        { key: 'size', label: '大きさ', val: Math.round(dia) + 'cm', pts: 0, max: 300, ratio: sizeScore / 300 },
+        { key: 'uniform', label: '膜の均一さ', val: Math.round(uniformity() * 100) + '%', pts: 0, max: 250, ratio: uniformity() },
+        { key: 'angle', label: '離し角度', val: '—', pts: 0, max: 200, ratio: 0 },
+        { key: 'life', label: '寿命', val: '0.0秒', pts: 0, max: 250, ratio: 0 }
+      ];
+    } else {
+      score = Math.round(sizeScore + uniScore + angScore + lifeScore);
+      metrics = [
+        { key: 'size', label: '大きさ', val: Math.round(dia) + 'cm', pts: Math.round(sizeScore), max: 300, ratio: sizeScore / 300 },
+        { key: 'uniform', label: '膜の均一さ', val: Math.round(uniformity() * 100) + '%', pts: Math.round(uniScore), max: 250, ratio: Math.pow(uniformity(), 2) },
+        { key: 'angle', label: '離し角度', val: Math.round(launchAngle) + '°', pts: Math.round(angScore), max: 200, ratio: angleScore },
+        { key: 'life', label: '寿命', val: flightT.toFixed(1) + '秒', pts: Math.round(lifeScore), max: 250, ratio: clamp(flightT / 12, 0, 1) }
+      ];
+    }
+    var worst = metrics[0];
+    metrics.forEach(function (m) { if (m.ratio < worst.ratio) worst = m; });
+    if (failKind === 'face') advice = '顔の前で弾けた。息、強すぎ。直径' + Math.round(dia) + 'cmまでは育ってたのに。';
+    else if (failKind === 'dome') advice = '頭にすっぽり被さった。弱い息のまま放置すると垂れてくるよ。';
+    else if (failKind === 'return') advice = '風に押し戻されて顔面直撃。綿毛の流れを見てから離そう。';
+    else advice = ADVICE[worst.key][Math.floor(Math.random() * ADVICE[worst.key].length)];
+    var isBest = score > 0 && (!best || score > best.score);
+    if (isBest) {
+      best = { score: score, dia: Math.round(dia), dist: Math.round(distM) };
+      try { localStorage.setItem('shabondama-best-v1', JSON.stringify(best)); } catch (e) {}
+    }
+    document.getElementById('rankText').textContent = titleFor(score).name;
+    document.getElementById('scoreText').textContent = score + '点 ・ 直径' + Math.round(dia) + 'cm ・ ' + distM.toFixed(1) + 'm' + (isBest && score > 0 ? ' ・ 自己ベスト更新！' : '');
+    var rows = document.getElementById('metricRows'); rows.innerHTML = '';
+    var colors = ['#7ab8e8', '#b48ae0', '#e89ab8', '#7ad0b0'];
+    metrics.forEach(function (m, idx) {
+      var div = document.createElement('div'); div.className = 'row';
+      div.innerHTML = '<span>' + m.label + '</span><span class="barWrap"><span class="bar" style="display:block;background:' + colors[idx] + '"></span></span><span class="val">' + m.val + ' ' + m.pts + '点</span>';
+      rows.appendChild(div);
+      requestAnimationFrame(function () { div.querySelector('.bar').style.width = Math.round(m.ratio * 100) + '%'; });
+    });
+    document.getElementById('adviceText').textContent = advice;
+    var nx = nextTitle(score);
+    document.getElementById('nextText').textContent = (nx ? 'あと' + (nx.n - score) + '点で「' + nx.name + '」' : '最高称号に到達した') +
+      (best ? '　自己ベスト ' + best.score + '点' : '');
+    document.getElementById('videoBtn').hidden = !recFile;
+    buildResultCard();
+    document.getElementById('resultOverlay').hidden = false;
+    recStop();
+    showBest();
+  }
+  function showBest() {
+    var el = document.getElementById('startBest');
+    if (best) { el.hidden = false; el.textContent = '自己ベスト ' + best.score + '点 ・ 直径' + best.dia + 'cm ・ ' + best.dist + 'm'; }
+  }
+  showBest();
+  var qs = new URLSearchParams(location.search).get('score');
+  if (qs && !isNaN(+qs)) {
+    var cl = document.getElementById('challengeLine');
+    cl.hidden = false; cl.textContent = '挑戦状：' + (+qs) + '点を超えろ！';
+  }
+
+  /* ---------------- input ---------------- */
+  var stage = document.getElementById('stage');
+  stage.addEventListener('pointerdown', function (e) {
+    if (e.target.closest('button') || e.target.closest('.overlay')) return;
+    audio();
+    if (state === 'ready') { pointer.id = e.pointerId; beginGrow(e.clientX, e.clientY); }
+  });
+  stage.addEventListener('pointermove', function (e) {
+    if (state !== 'grow' || !pointer.down || e.pointerId !== pointer.id) return;
+    pointer.y = e.clientY;
+    pointer.hist.push({ x: e.clientX, y: e.clientY, t: performance.now() });
+    if (pointer.hist.length > 40) pointer.hist.shift();
+    powerTarget = clamp(0.55 + (pointer.startY - e.clientY) / 210, 0, 1.15);
+  });
+  function pointerUp(e) {
+    if (state !== 'grow' || !pointer.down || e.pointerId !== pointer.id) return;
+    pointer.down = false;
+    pointer.hist.push({ x: e.clientX, y: e.clientY, t: performance.now() });
+    release();
+  }
+  stage.addEventListener('pointerup', pointerUp);
+  stage.addEventListener('pointercancel', pointerUp);
+
+  /* ---------------- update ---------------- */
+  function updateHud() {
+    document.getElementById('diaText').textContent = '直径 ' + Math.round(dia) + 'cm' +
+      (state === 'flight' ? ' ・ ' + distM.toFixed(1) + 'm' : '');
+    var arrows = wind > 0.55 ? '→→→' : wind > 0.22 ? '→→' : wind > 0.06 ? '→' :
+      wind < -0.55 ? '←←←' : wind < -0.22 ? '←←' : wind < -0.06 ? '←' : '・';
+    document.getElementById('windText').textContent = '風 ' + arrows;
+  }
+  function update(dt, tNow) {
+    wind = clamp(windBase + Math.sin(tNow * 0.00021 + windPhase) * 0.38 + Math.sin(tNow * 0.00083) * 0.12, -1, 1);
+    fluff.forEach(function (f) {
+      f.x += (0.008 + wind * 0.05) * f.s * dt * 3;
+      f.y += Math.sin(tNow * 0.001 + f.ph) * 0.0006;
+      if (f.x > 1.05) { f.x = -0.05; f.y = rand(0.08, 0.8); }
+      if (f.x < -0.05) { f.x = 1.05; f.y = rand(0.08, 0.8); }
+    });
+    clouds.forEach(function (c) {
+      c.x += (c.v + wind * 0.01) * dt;
+      if (c.x > 1.5) c.x = -0.5; if (c.x < -0.6) c.x = 1.45;
+    });
+    droplets = droplets.filter(function (d) { return d.life > 0; });
+    droplets.forEach(function (d) { d.life -= dt; d.x += d.vx * dt; d.y += d.vy * dt; d.vy += 260 * dt; });
+    foam = foam.filter(function (f) { return f.life > 0; });
+    foam.forEach(function (f) { f.life -= dt; f.y += 6 * dt; });
+
+    if (state === 'grow') {
+      growT += dt;
+      var prev = power;
+      power += (powerTarget - power) * Math.min(1, dt * 7);
+      var dp = Math.abs(power - lastPower) / Math.max(dt, 0.001);
+      if (dp > 2.6) suddenPenalty += (dp - 2.6) * dt * 0.16;
+      lastPower = power;
+      var b = band();
+      var inBand = power >= b.lo && power <= b.hi;
+      if (inBand) {
+        inBandT += dt;
+        dia += 8.6 * (1 - dia / 98) * dt;
+        health = Math.min(100, health + 2.2 * dt);
+      } else if (power > b.hi) {
+        dia += 3.2 * (1 - dia / 98) * dt;
+        health -= (power - b.hi) * 190 * dt;
+        if (power > b.hi + 0.16 && Math.random() < dt * 2) hint('強すぎる、割れる！', 900);
+      } else {
+        dia += 1.1 * clamp(power / Math.max(b.lo, 0.05), 0, 1) * dt;
+      }
+      if (growT > 10) health -= (growT - 10) * 4.5 * dt;
+      if (power < b.lo - 0.24 && dia > 24) { sagT += dt; if (sagT > 1.15) { pop('dome'); } }
+      else sagT = Math.max(0, sagT - dt * 2);
+      dia = clamp(dia, 8, 72);
+      bubble.r = bubbleR();
+      var tip = strawTip();
+      var sag = clamp(sagT / 1.15, 0, 1);
+      bubble.x = tip.x + bubble.r * 0.82;
+      bubble.y = tip.y - bubble.r * 0.35 + sag * bubble.r * 0.55 + Math.sin(tNow * 0.004) * 2;
+      breathUpdate(inBand, power > b.hi);
+      // gauge
+      var gh = document.getElementById('gauge').clientHeight;
+      var bandEl = document.getElementById('gaugeBand'), needle = document.getElementById('gaugeNeedle');
+      bandEl.style.bottom = (b.lo / 1.15 * gh) + 'px';
+      bandEl.style.height = ((b.hi - b.lo) / 1.15 * gh) + 'px';
+      needle.style.bottom = (clamp(power, 0, 1.15) / 1.15 * gh - 3) + 'px';
+      needle.style.background = inBand ? '#2e9e7a' : (power > b.hi ? '#d05070' : '#4a4468');
+      if (health <= 0 && state === 'grow') pop('face');
+    }
+    if (state === 'flight') {
+      flightT += dt;
+      var sail = 0.55 + dia / 65;
+      bubble.vx += (wind * 62 * sail - bubble.vx * 0.10) * dt;
+      var drain = clamp(flightT / Math.max(lifeSec, 0.1), 0, 1);
+      bubble.vy += (-26 + drain * 68 - bubble.vy * 0.22) * dt;
+      bubble.x += bubble.vx * dt;
+      bubble.y += bubble.vy * dt;
+      bubble.r = bubbleR() * (1 - drain * 0.08);
+      distM = Math.max(distM, (bubble.x + camX - W * 0.30) / 52);
+      if (bubble.x > W * 0.58) { var shift = bubble.x - W * 0.58; camX += shift; bubble.x -= shift; }
+      if (bubble.y < bubble.r + 8) { bubble.y = bubble.r + 8; bubble.vy = Math.abs(bubble.vy) * 0.35; }
+      var groundY = H * 0.86;
+      if (flightT >= lifeSec) pop(bubble.x + camX < W * 0.34 && bubble.vx < 0 ? 'return' : '');
+      else if (bubble.y + bubble.r * 0.72 >= groundY && bubble.vy > 0) { bubble.y = groundY - bubble.r * 0.72; pop('ground'); }
+      else if (bubble.x + camX < W * 0.16 && flightT > 1.2) pop('return');
+    }
+    if (state === 'popped') popT += dt;
+    updateHud();
+  }
+
+  /* ---------------- drawing ---------------- */
+  function drawBubble(c, x, y, r, opts) {
+    opts = opts || {};
+    var hue = (opts.hue != null ? opts.hue : hueSeed) + (opts.t || 0) * 14;
+    var alpha = opts.alpha != null ? opts.alpha : 1;
+    var vivid = opts.vivid != null ? opts.vivid : 0.75;
+    var wob = opts.wobble || 0;
+    c.save();
+    c.translate(x, y);
+    c.scale(1 + wob * 0.03, 1 - wob * 0.03);
+    // body sheen
+    var g = c.createRadialGradient(-r * 0.35, -r * 0.4, r * 0.1, 0, 0, r);
+    g.addColorStop(0, 'rgba(255,255,255,' + (0.20 * alpha) + ')');
+    g.addColorStop(0.55, 'hsla(' + (hue % 360) + ',85%,78%,' + (0.10 * alpha * vivid) + ')');
+    g.addColorStop(0.88, 'hsla(' + ((hue + 130) % 360) + ',90%,72%,' + (0.20 * alpha * vivid) + ')');
+    g.addColorStop(1, 'hsla(' + ((hue + 250) % 360) + ',90%,70%,' + (0.30 * alpha * vivid) + ')');
+    c.fillStyle = g;
+    c.beginPath(); c.arc(0, 0, r, 0, 6.2832); c.fill();
+    // interference bands
+    c.globalCompositeOperation = 'lighter';
+    for (var i = 0; i < 5; i++) {
+      var rr = r * (0.96 - i * 0.13);
+      var a0 = (hue * 0.02) + i * 1.25;
+      c.strokeStyle = 'hsla(' + ((hue + i * 72) % 360) + ',96%,68%,' + ((0.42 - i * 0.055) * alpha * vivid) + ')';
+      c.lineWidth = Math.max(1.2, r * 0.032);
+      c.beginPath(); c.arc(0, 0, rr, a0, a0 + 2.1); c.stroke();
+      c.beginPath(); c.arc(0, 0, rr, a0 + 3.4, a0 + 4.6); c.stroke();
+    }
+    // swirling film patches
+    for (var k = 0; k < 4; k++) {
+      var pa = hue * 0.017 + k * 1.7;
+      var px = Math.cos(pa) * r * 0.48, py = Math.sin(pa) * r * 0.42;
+      var pg = c.createRadialGradient(px, py, 0, px, py, r * 0.55);
+      pg.addColorStop(0, 'hsla(' + ((hue + k * 90) % 360) + ',95%,76%,' + (0.16 * alpha * vivid) + ')');
+      pg.addColorStop(1, 'hsla(' + ((hue + k * 90) % 360) + ',95%,76%,0)');
+      c.fillStyle = pg;
+      c.beginPath(); c.arc(px, py, r * 0.55, 0, 6.2832); c.fill();
+    }
+    c.globalCompositeOperation = 'source-over';
+    // rim
+    c.strokeStyle = 'rgba(255,255,255,' + (0.75 * alpha) + ')';
+    c.lineWidth = Math.max(1.2, r * 0.016);
+    c.beginPath(); c.arc(0, 0, r, 0, 6.2832); c.stroke();
+    // highlights
+    c.fillStyle = 'rgba(255,255,255,' + (0.85 * alpha) + ')';
+    c.beginPath(); c.ellipse(-r * 0.40, -r * 0.48, r * 0.13, r * 0.055, -0.7, 0, 6.2832); c.fill();
+    c.fillStyle = 'rgba(255,255,255,' + (0.45 * alpha) + ')';
+    c.beginPath(); c.ellipse(r * 0.34, r * 0.42, r * 0.13, r * 0.06, -0.7, 0, 6.2832); c.fill();
+    c.restore();
+  }
+  function drawChild(c, tNow) {
+    var groundY = H * 0.86;
+    var cx = W * 0.20 - camX * 0; // child stays while camera pans in flight (world moves via hills)
+    if (state === 'flight' || state === 'popped' || state === 'result') cx -= camX;
+    var s = Math.min(W, H) / 380;
+    c.save();
+    c.translate(cx, groundY);
+    c.scale(s, s);
+    c.fillStyle = '#3a3550';
+    // legs / body (silhouette, side view facing right)
+    c.beginPath();
+    c.moveTo(-16, 0); c.quadraticCurveTo(-20, -58, -12, -92);
+    c.quadraticCurveTo(-4, -112, 10, -112);
+    c.quadraticCurveTo(24, -110, 24, -88);
+    c.quadraticCurveTo(26, -50, 20, 0);
+    c.lineTo(8, 0); c.quadraticCurveTo(4, -34, 0, -34);
+    c.quadraticCurveTo(-4, -34, -6, 0);
+    c.closePath(); c.fill();
+    // head
+    c.beginPath(); c.arc(12, -128, 21, 0, 6.2832); c.fill();
+    // cap brim
+    c.beginPath(); c.ellipse(16, -142, 26, 7, -0.08, 0, 6.2832); c.fill();
+    c.beginPath(); c.arc(10, -142, 19, Math.PI, 0); c.fill();
+    // arm up to straw
+    c.strokeStyle = '#3a3550'; c.lineWidth = 11; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(14, -96); c.quadraticCurveTo(38, -104, 52, -122); c.stroke();
+    // straw to bubble (only while growing)
+    if (state !== 'ready' && state !== 'grow' && state !== 'start') { c.restore(); return cx; }
+    var tip = strawTip();
+    var tx = (tip.x - cx) / s, ty = (tip.y - groundY) / s;
+    c.strokeStyle = '#e88aa8'; c.lineWidth = 5;
+    c.beginPath(); c.moveTo(28, -124); c.lineTo(tx, ty); c.stroke();
+    c.restore();
+    return cx;
+  }
+  function draw(tNow) {
+    var t = tNow * 0.001;
+    // sky: late afternoon
+    var sky = ctx.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, '#8ec9ec'); sky.addColorStop(0.45, '#c4e4f4');
+    sky.addColorStop(0.72, '#fbe3c2'); sky.addColorStop(1, '#f9d9b8');
+    ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+    // sun glow
+    var sunX = W * 0.80, sunY = H * 0.20;
+    var sg = ctx.createRadialGradient(sunX, sunY, 4, sunX, sunY, Math.min(W, H) * 0.55);
+    sg.addColorStop(0, 'rgba(255,246,214,.95)'); sg.addColorStop(0.18, 'rgba(255,232,180,.55)');
+    sg.addColorStop(1, 'rgba(255,232,180,0)');
+    ctx.fillStyle = sg; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#fff8e2';
+    ctx.beginPath(); ctx.arc(sunX, sunY, Math.min(W, H) * 0.045, 0, 6.2832); ctx.fill();
+    // clouds
+    ctx.fillStyle = 'rgba(255,255,255,.82)';
+    clouds.forEach(function (cl) {
+      var cx = ((cl.x % 1.5) - 0.25) * W, cy = cl.y * H, s = cl.s * Math.min(W, H) / 420;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, 52 * s, 17 * s, 0, 0, 6.2832);
+      ctx.ellipse(cx - 34 * s, cy + 5 * s, 34 * s, 13 * s, 0, 0, 6.2832);
+      ctx.ellipse(cx + 36 * s, cy + 5 * s, 38 * s, 14 * s, 0, 0, 6.2832);
+      ctx.fill();
+    });
+    // hills (parallax with camX)
+    function hills(baseY, amp, color, par, phase) {
+      ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(-4, H + 4);
+      for (var x = -4; x <= W + 16; x += 16) {
+        var wx = x + camX * par;
+        var h = 0.55 + 0.28 * Math.sin(wx * 0.004 + phase) + 0.17 * Math.sin(wx * 0.0013 + phase * 2.4);
+        ctx.lineTo(x, baseY - amp * Math.max(0.05, h));
+      }
+      ctx.lineTo(W + 4, H + 4); ctx.closePath(); ctx.fill();
+    }
+    hills(H * 0.80, 64, 'rgba(140,180,170,.55)', 0.25, 1.4);
+    hills(H * 0.87, 48, 'rgba(105,165,130,.75)', 0.55, 4.0);
+    // meadow
+    var groundY = H * 0.86;
+    var mg = ctx.createLinearGradient(0, groundY, 0, H);
+    mg.addColorStop(0, '#7fb873'); mg.addColorStop(1, '#4f8a52');
+    ctx.fillStyle = mg; ctx.fillRect(0, groundY, W, H - groundY);
+    // grass blades swaying with wind
+    ctx.strokeStyle = 'rgba(46,110,58,.8)'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+    for (var gi = 0; gi < 70; gi++) {
+      var gx = ((gi * 61.7 - camX * 0.9) % (W + 40) + W + 40) % (W + 40) - 20;
+      var gh = 14 + (gi % 5) * 5;
+      var sway = wind * 13 + Math.sin(t * 2.2 + gi * 1.7) * 3;
+      ctx.beginPath(); ctx.moveTo(gx, H - (gi % 4) * 9);
+      ctx.quadraticCurveTo(gx + sway * 0.4, H - gh * 0.6 - (gi % 4) * 9, gx + sway, H - gh - (gi % 4) * 9);
+      ctx.stroke();
+    }
+    // dandelion fluff (wind tell)
+    fluff.forEach(function (f) {
+      var fx = f.x * W, fy = f.y * H + Math.sin(t * 1.6 + f.ph) * 7;
+      ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 1.2;
+      for (var a = 0; a < 6; a++) {
+        var ang = a * 1.047 + f.ph;
+        ctx.beginPath(); ctx.moveTo(fx, fy);
+        ctx.lineTo(fx + Math.cos(ang) * 5 * f.s, fy + Math.sin(ang) * 5 * f.s); ctx.stroke();
+      }
+      ctx.fillStyle = 'rgba(255,255,255,.95)';
+      ctx.beginPath(); ctx.arc(fx, fy, 1.6 * f.s, 0, 6.2832); ctx.fill();
+    });
+    drawChild(ctx, tNow);
+    // soap bottle on ground
+    var bx = W * 0.20 + 58 - camX;
+    if (bx > -40) {
+      ctx.fillStyle = '#e88aa8';
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(bx - 13, groundY - 34, 26, 34, 7); else ctx.rect(bx - 13, groundY - 34, 26, 34);
+      ctx.fill();
+      ctx.fillStyle = '#fff3f7';
+      ctx.beginPath(); ctx.arc(bx, groundY - 18, 8, 0, 6.2832); ctx.fill();
+    }
+    // bubble
+    if (state === 'ready' || state === 'grow' || state === 'flight') {
+      var b = band();
+      var tooStrong = state === 'grow' && power > b.hi;
+      var inBand = state === 'grow' && power >= b.lo && power <= b.hi;
+      var wob = tooStrong ? Math.sin(tNow * 0.09) * clamp((power - b.hi) * 3, 0, 1) :
+        Math.sin(t * 3.1) * 0.35;
+      var vivid = state === 'grow' ? (inBand ? 1 : 0.45) : 0.9;
+      if (state === 'flight') vivid = 0.45 + uniformity() * 0.55;
+      var thin = state === 'flight' ? clamp(flightT / Math.max(lifeSec, 0.1), 0, 1) : 0;
+      drawBubble(ctx, bubble.x, bubble.y, bubble.r, { t: t, wobble: wob, vivid: vivid, alpha: 1 - thin * 0.35 });
+      if (tooStrong) {
+        ctx.strokeStyle = 'rgba(208,80,112,.55)'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(bubble.x, bubble.y, bubble.r + 7 + Math.sin(tNow * 0.02) * 2, 0, 6.2832); ctx.stroke();
+      }
+    }
+    // droplets / foam
+    droplets.forEach(function (d) {
+      ctx.fillStyle = 'hsla(' + (d.hue % 360) + ',90%,76%,' + clamp(d.life, 0, 1) * 0.85 + ')';
+      ctx.beginPath(); ctx.arc(d.x, d.y, d.r, 0, 6.2832); ctx.fill();
+    });
+    foam.forEach(function (f) {
+      ctx.fillStyle = 'hsla(' + (f.hue % 360) + ',85%,88%,' + clamp(f.life / 2, 0, 0.8) + ')';
+      ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.2832); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.2832); ctx.stroke();
+    });
+  }
+
+  /* ---------------- result card + share ---------------- */
+  var cardCanvas = null, cardBlob = null, cardUrl = '';
+  function shareText() {
+    return '『特大シャボン玉』で' + score + '点。称号「' + titleFor(score).name + '」直径' +
+      Math.round(dia) + 'cm・' + distM.toFixed(1) + 'm 🫧 #つくしゲーム #個人開発 #ゲーム開発\n' +
+      'https://tsukushigame.com/shabondama/?score=' + score;
+  }
+  var POEMS = ['風に乗るのは、勇気のほうだ', '割れるまでの虹が、いちばん綺麗', '大きく育てて、そっと放つ', 'はかないものほど、遠くへ行く',
+    '息ひとつで、空が変わる', '虹色の膜に、夕方を映して', '放つ瞬間が、いちばん怖くて楽しい', '空の旅は、パチンで終わる'];
+  function buildResultCard() {
+    var CW = 1200, CH = 630;
+    if (!cardCanvas) cardCanvas = document.createElement('canvas');
+    cardCanvas.width = CW; cardCanvas.height = CH;
+    var c = cardCanvas.getContext('2d');
+    var tier = tierFor(score);
+    var seed = Math.random() * 1000;
+    function srnd(i) { var v = Math.sin(seed + i * 127.1) * 43758.5453; return v - Math.floor(v); }
+    // background by tier: day -> dusk -> starry
+    var sky = c.createLinearGradient(0, 0, 0, CH);
+    if (tier <= 1) { sky.addColorStop(0, '#8ec9ec'); sky.addColorStop(0.7, '#cfeaf6'); sky.addColorStop(1, '#fbe3c2'); }
+    else if (tier <= 3) { sky.addColorStop(0, '#7a8fd0'); sky.addColorStop(0.55, '#e8a8b8'); sky.addColorStop(1, '#f9cf9e'); }
+    else { sky.addColorStop(0, '#1c2450'); sky.addColorStop(0.6, '#4a4a86'); sky.addColorStop(1, '#c47a8e'); }
+    c.fillStyle = sky; c.fillRect(0, 0, CW, CH);
+    if (tier >= 4) {
+      for (var i = 0; i < 150; i++) {
+        c.fillStyle = 'rgba(255,255,255,' + (0.35 + srnd(i) * 0.6) + ')';
+        c.fillRect(srnd(i + 200) * CW, srnd(i + 400) * CH * 0.62, srnd(i + 600) > 0.9 ? 2.6 : 1.6, 1.6);
+      }
+    }
+    // sun / moon glow
+    var gx = CW * 0.82, gy = CH * 0.22;
+    var gg = c.createRadialGradient(gx, gy, 4, gx, gy, 330);
+    gg.addColorStop(0, tier >= 4 ? 'rgba(240,244,255,.9)' : 'rgba(255,246,214,.95)');
+    gg.addColorStop(1, 'rgba(255,240,200,0)');
+    c.fillStyle = gg; c.fillRect(0, 0, CW, CH);
+    // clouds (seeded)
+    c.fillStyle = tier >= 4 ? 'rgba(200,205,240,.35)' : 'rgba(255,255,255,.8)';
+    for (var k = 0; k < 6; k++) {
+      var cx = srnd(k + 10) * CW, cy = 40 + srnd(k + 30) * 170, s = 0.8 + srnd(k + 50) * 1.1;
+      c.beginPath();
+      c.ellipse(cx, cy, 74 * s, 22 * s, 0, 0, 6.2832);
+      c.ellipse(cx - 48 * s, cy + 7 * s, 46 * s, 17 * s, 0, 0, 6.2832);
+      c.ellipse(cx + 50 * s, cy + 7 * s, 52 * s, 18 * s, 0, 0, 6.2832);
+      c.fill();
+    }
+    // hills + meadow, horizon lowers with distance
+    var horizon = CH * (0.86 - clamp(distM / 70, 0, 1) * 0.10);
+    c.fillStyle = tier >= 4 ? 'rgba(40,52,80,.75)' : 'rgba(105,165,130,.8)';
+    c.beginPath(); c.moveTo(0, CH);
+    for (var x = 0; x <= CW; x += 24) {
+      c.lineTo(x, horizon - 26 - 30 * (0.5 + 0.5 * Math.sin(x * 0.004 + seed)));
+    }
+    c.lineTo(CW, CH); c.closePath(); c.fill();
+    // the bubble: size by diameter, vividness by uniformity
+    var br = clamp(54 + dia * 2.7, 76, 238);
+    var bx2 = CW * 0.5 + (srnd(77) - 0.5) * 90, by2 = CH * 0.58 - clamp(distM / 70, 0, 1) * 46;
+    if (failKind === 'face' || failKind === 'dome' || failKind === 'return') {
+      // foam-covered failure card
+      for (var f = 0; f < 60; f++) {
+        var fa = srnd(f + 90) * 6.283, fr = srnd(f + 120) * 190;
+        var fx2 = CW * 0.5 + Math.cos(fa) * fr, fy2 = CH * 0.52 + Math.sin(fa) * fr * 0.72;
+        c.fillStyle = 'hsla(' + ((hueSeed + srnd(f) * 140) % 360) + ',85%,88%,.75)';
+        c.beginPath(); c.arc(fx2, fy2, 12 + srnd(f + 150) * 34, 0, 6.2832); c.fill();
+        c.strokeStyle = 'rgba(255,255,255,.8)'; c.lineWidth = 2;
+        c.beginPath(); c.arc(fx2, fy2, 12 + srnd(f + 150) * 34, 0, 6.2832); c.stroke();
+      }
+    } else {
+      drawBubble(c, bx2, by2, br, { hue: hueSeed + srnd(3) * 90, t: srnd(4) * 8, vivid: 0.35 + uniformity() * 0.75 });
+      // small companion bubbles
+      for (var s2 = 0; s2 < 5; s2++) {
+        drawBubble(c, bx2 + (srnd(s2 + 20) - 0.5) * 640, by2 + (srnd(s2 + 40) - 0.5) * 300,
+          16 + srnd(s2 + 60) * 34, { hue: hueSeed + s2 * 60, vivid: 0.7, alpha: 0.85 });
+      }
+    }
+    // text
+    var serif = '"Hiragino Mincho ProN","Hiragino Mincho Pro","YuMincho","Yu Mincho","Noto Serif JP",serif';
+    var ink = tier >= 4 ? '#f2f0fa' : '#33304e';
+    var sub = tier >= 4 ? '#c9c6e4' : '#5a5470';
+    c.textAlign = 'center';
+    c.fillStyle = sub; c.font = '700 25px ' + serif;
+    c.fillText('特 大 シ ャ ボ ン 玉', CW / 2, 72);
+    c.fillStyle = ink;
+    c.shadowColor = tier >= 4 ? 'rgba(20,16,50,.65)' : 'rgba(255,252,246,.8)';
+    c.shadowBlur = 16;
+    c.font = '900 62px ' + serif;
+    c.fillText(titleFor(score).name, CW / 2, 152);
+    c.shadowBlur = 0;
+    c.fillStyle = ink; c.font = '800 33px ' + serif;
+    c.fillText(score + '点 ・ 直径' + Math.round(dia) + 'cm ・ ' + distM.toFixed(1) + 'm', CW / 2, 208);
+    c.fillStyle = sub; c.font = '600 23px ' + serif;
+    c.fillText(POEMS[Math.floor(Math.random() * POEMS.length)], CW / 2, CH - 58);
+    c.font = '600 21px ' + serif;
+    c.fillText('tsukushigame.com/shabondama/', CW / 2, CH - 24);
+    cardBlob = null;
+    if (cardUrl) { try { URL.revokeObjectURL(cardUrl); } catch (e) {} cardUrl = ''; }
+    var img = document.getElementById('cardPreview');
+    img.src = cardCanvas.toDataURL('image/png'); img.hidden = false;
+    if (cardCanvas.toBlob) {
+      cardCanvas.toBlob(function (b) {
+        cardBlob = b;
+        if (b) cardUrl = URL.createObjectURL(b);
+      }, 'image/png');
+    }
+  }
+  function downloadCard() {
+    var a = document.createElement('a');
+    a.download = 'shabondama-' + score + '.png';
+    a.href = cardUrl || cardCanvas.toDataURL('image/png');
+    document.body.appendChild(a); a.click(); a.remove();
+  }
+  document.getElementById('cardSaveBtn').addEventListener('click', function () {
+    if (!cardCanvas) buildResultCard();
+    downloadCard();
+  });
+  document.getElementById('cardShareBtn').addEventListener('click', function () {
+    if (!cardCanvas) buildResultCard();
+    if (navigator.share && cardBlob) {
+      var file = new File([cardBlob], 'shabondama-' + score + '.png', { type: 'image/png' });
+      if (!navigator.canShare || navigator.canShare({ files: [file] })) {
+        navigator.share({ files: [file], text: shareText() }).catch(function () {});
+        return;
+      }
+    }
+    if (navigator.share) { navigator.share({ text: shareText() }).then(downloadCard, downloadCard); return; }
+    window.open('https://twitter.com/intent/tweet?text=' + encodeURIComponent(shareText()), '_blank');
+    downloadCard();
+  });
+  document.getElementById('shareBtn').addEventListener('click', function () {
+    if (navigator.share) { navigator.share({ text: shareText() }).catch(function () {}); return; }
+    window.open('https://twitter.com/intent/tweet?text=' + encodeURIComponent(shareText()), '_blank');
+  });
+  document.getElementById('videoBtn').addEventListener('click', function () {
+    if (!recFile) return;
+    if (navigator.share && (!navigator.canShare || navigator.canShare({ files: [recFile] }))) {
+      navigator.share({ files: [recFile], text: shareText() }).catch(function () {});
+      return;
+    }
+    var a = document.createElement('a');
+    a.download = recFile.name; a.href = URL.createObjectURL(recFile);
+    document.body.appendChild(a); a.click(); a.remove();
+  });
+  document.getElementById('portalBtn').addEventListener('click', function () {
+    location.href = /tsukushigame\.com$/.test(location.hostname) ? '../' : 'https://tsukushigame.com/';
+  });
+
+  /* ---------------- loop + debug handle ---------------- */
+  var lastT = performance.now();
+  function frame(now) {
+    var dt = Math.min((now - lastT) / 1000, 0.05); lastT = now;
+    update(dt, now);
+    draw(now);
+    requestAnimationFrame(frame);
+  }
+  reset();
+  requestAnimationFrame(frame);
+  window.__shabon = {
+    state: function () { return { state: state, dia: dia, power: power, health: health, wind: wind, score: score, distM: distM, flightT: flightT, failKind: failKind }; },
+    start: startReady,
+    card: function () { buildResultCard(); return cardCanvas; },
+    setResult: function (d, sc, dist, fail) {
+      dia = d; score = sc; distM = dist; failKind = fail || '';
+      buildResultCard(); return cardCanvas;
+    }
+  };
+})();
+</script>
+<section class="seo-desc">
+<h2>特大シャボン玉</h2>
+<p>息を吹き込んでシャボン玉を大きく育て、一回だけ風に乗せる一本勝負のミニゲームです。画面に指を置くと息が入り、指を上にスライドするほど強い息、下げるほど弱い息になります。玉が大きくなるほど、膜が安定する息の強さの範囲（画面右のゲージの緑の帯）は弱い側へ移動して幅も狭くなるので、指を少しずつ下げながら帯に合わせ続けるのがコツです。息が強すぎると膜が震えて、やがて顔の前で弾けて泡まみれになります。弱い息のまま放置すると玉が垂れて頭にすっぽり被さります。指を離した瞬間がリリースで、離す直前の指の動きが打ち出し角度になります。斜め上に弾くように離すとその方向へ飛び、静止して離すと真上に弱く漂います。風向きは綿毛の流れと草のなびきで読めます。採点は大きさ300点・膜の均一さ250点・離し角度200点・寿命250点の合計1000点満点で、称号は300点「風まかせ」、500点「虹の配達人」、700点「空の旅人」、850点「虹色の彗星」、930点以上で最高称号「天下無双のシャボンバカ」です。結果画面では一番悪い指標への一言アドバイスと、虹色の玉が入った一枚絵のシェア・保存ができます。育て始めから割れるまでは自動で動画録画され、結果画面からシェアできます。</p>
+<h3>遊び方とコツ</h3>
+<p>最初は息を強めに、玉が育つにつれて指を下げて息を弱めるのが基本です。ゲージの緑の帯は玉の大きさと一緒にゆっくり揺れるので、同位置に指を固定したり、一定の速さで下げ続けたりするだけでは帯から外れてしまいます。膜の虹色が濃く澄んでいるときが適正帯の中で、透明に近づいて震えたら強すぎの合図です。離すタイミングは風で決めます。綿毛が右へ流れていれば右上へ弾くように、左へ流れていれば左上へ、風が弱いときは真上寄りに放つと長く漂います。大きく育てるほど大きさの点は伸びますが、膜は薄くなって寿命は短くなります。直径50cm前後で均一さを保って放つのが、点の伸びやすいバランスです。結果の一枚絵は、玉の大きさ・虹色の濃さ・称号で背景が変わり、失敗したときは泡まみれの絵になります。そのままシェアしたり保存したりできます。</p>
+<h3 data-devnote="20261221">開発メモ</h3>
+<p>一本勝負の新作として、準備で差が出て一回で決まる構造を狙った一作です。八分目は「止める」静けさ、生一つでは「待つ」読み合い、本作は「育てて放つ」動きと、虹色の膜の干渉色の美しさが核です。息の適正帯が育つほど移動して狭くなる仕組みは、押しっぱなしや同位置固定では必ず割れるようにするためで、微調整し続けること自体を上手さにしています。寿命は乱数ではなく、大きさと膜の均一さと離し角度から決まるので、運で割れることはありません。失敗したときの泡まみれも含めて、結果をシェアしたくなる絵を目指しました。</p>
+<p>カテゴリ：一本勝負。あわせて遊ぶなら <a href="/hachibunme/">八分目</a>・<a href="/awahachibunme/">生一つで</a>・<a href="/tsukikage/">月影の橋</a> もおすすめです。ほかのゲームは<a href="/">つくしゲームのトップ</a>、制作の記録は<a href="/diary/">開発日記</a>、サイトについては<a href="/about/">このサイトについて</a>をご覧ください。</p>
+</section>
+<script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "5cd1abeb64fa4990a39903d5bd7a2610"}'></script>
+</body>
+</html>
