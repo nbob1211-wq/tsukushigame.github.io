@@ -2187,29 +2187,66 @@
     if (!cardCanvas) cardCanvas = document.createElement('canvas');
     cardCanvas.width = W; cardCanvas.height = H;
     var c = cardCanvas.getContext('2d');
+    // every journey leaves a slightly different picture: a fresh seed per
+    // result shuffles stars, mist and clouds, while the title tier tints
+    // the moon from pale silver toward warm gold.
+    var seed = (Math.random() * 4294967296) >>> 0;
+    function rnd() {
+      seed = (seed + 0x6D2B79F5) >>> 0;
+      var t = seed;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    }
+    var tier = crossings >= 28 ? 5 : crossings >= 19 ? 4 : crossings >= 13 ? 3 :
+      crossings >= 8 ? 2 : crossings >= 4 ? 1 : 0;
+    var MOON = [
+      ['#e8edf6', '#c3cfe2', '#9fb0ca', 'rgba(201,214,236,'],
+      ['#eef2fa', '#d3deee', '#aebfd9', 'rgba(210,222,242,'],
+      ['#f4f6fb', '#dde6f3', '#bccbe2', 'rgba(219,230,245,'],
+      ['#f8f7f2', '#e6e2d2', '#c9c2ab', 'rgba(238,232,210,'],
+      ['#fbf6ea', '#f0dfba', '#d8c08e', 'rgba(246,230,190,'],
+      ['#fdf3dc', '#f6dfa8', '#e0bc72', 'rgba(250,226,160,']
+    ][tier];
     var sky = c.createLinearGradient(0, 0, 0, H);
-    sky.addColorStop(0, '#0a1229'); sky.addColorStop(0.55, '#14203f'); sky.addColorStop(1, '#0d1830');
+    sky.addColorStop(0, tier >= 4 ? '#0c1226' : '#0a1229');
+    sky.addColorStop(0.55, tier >= 4 ? '#1a2138' : '#14203f');
+    sky.addColorStop(1, '#0d1830');
     c.fillStyle = sky; c.fillRect(0, 0, W, H);
-    for (var i = 0; i < 170; i++) {
-      var hx = Math.sin(i * 127.1) * 43758.5453, hy = Math.sin(i * 311.7) * 12543.123;
-      var fx = hx - Math.floor(hx), fy = hy - Math.floor(hy);
-      if (fy > 0.6) continue;
-      c.fillStyle = 'rgba(219,230,245,' + (0.55 * (1 - fy)).toFixed(3) + ')';
-      c.fillRect(fx * W, fy * H, i % 9 === 0 ? 2.4 : 1.5, i % 9 === 0 ? 2.4 : 1.5);
+    var starN = 130 + Math.floor(rnd() * 90);
+    for (var i = 0; i < starN; i++) {
+      var fx = rnd(), fy = Math.pow(rnd(), 1.35) * 0.62;
+      var tw = 0.25 + rnd() * 0.55;
+      c.fillStyle = 'rgba(219,230,245,' + (tw * (1 - fy * 0.8)).toFixed(3) + ')';
+      var sz = rnd() < 0.08 ? 2.6 : 1.5;
+      c.fillRect(fx * W, fy * H, sz, sz);
+      if (sz > 2) { // a few stars carry a quiet cross sparkle
+        c.fillStyle = 'rgba(219,230,245,' + (tw * 0.35).toFixed(3) + ')';
+        c.fillRect(fx * W - 4, fy * H + 0.8, 10.6, 1);
+        c.fillRect(fx * W + 0.8, fy * H - 4, 1, 10.6);
+      }
+    }
+    if (rnd() < 0.4) { // an occasional shooting star
+      var sx = W * (0.15 + rnd() * 0.5), sy = H * (0.06 + rnd() * 0.16);
+      var sg = c.createLinearGradient(sx, sy, sx + 130, sy + 46);
+      sg.addColorStop(0, 'rgba(240,246,253,.85)'); sg.addColorStop(1, 'rgba(240,246,253,0)');
+      c.strokeStyle = sg; c.lineWidth = 2; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(sx, sy); c.lineTo(sx + 130, sy + 46); c.stroke();
     }
     // moon, clouding over as crossings grow (same pressure as in game)
-    var mx = W * 0.80, my = H * 0.26, mr = 86;
+    var mx = W * (0.78 + rnd() * 0.05), my = H * (0.23 + rnd() * 0.06), mr = 80 + tier * 3;
     var halo = c.createRadialGradient(mx, my, mr * 0.6, mx, my, mr * 3.6);
-    halo.addColorStop(0, 'rgba(219,230,245,.20)'); halo.addColorStop(1, 'rgba(201,214,236,0)');
+    halo.addColorStop(0, MOON[3] + (0.13 + tier * 0.035).toFixed(3) + ')');
+    halo.addColorStop(1, MOON[3] + '0)');
     c.fillStyle = halo; c.beginPath(); c.arc(mx, my, mr * 3.6, 0, Math.PI * 2); c.fill();
     var disc = c.createRadialGradient(mx - 28, my - 28, 8, mx, my, mr);
-    disc.addColorStop(0, '#f6f8fc'); disc.addColorStop(0.75, '#dde6f3'); disc.addColorStop(1, '#bccbe2');
+    disc.addColorStop(0, MOON[0]); disc.addColorStop(0.75, MOON[1]); disc.addColorStop(1, MOON[2]);
     c.fillStyle = disc; c.beginPath(); c.arc(mx, my, mr, 0, Math.PI * 2); c.fill();
     var cover = clamp(crossings / 34, 0, 0.62);
     if (cover > 0.02) {
       var cloudX = mx + mr * (2.6 - 3.4 * cover);
       for (var ci = 0; ci < 5; ci++) {
-        var cx2 = cloudX + (ci - 2) * mr * 0.85, cy2 = my + Math.sin(ci * 1.7) * mr * 0.22 - mr * 0.1;
+        var cx2 = cloudX + (ci - 2) * mr * 0.85 + (rnd() - 0.5) * 46, cy2 = my + Math.sin(ci * 1.7 + rnd() * 2) * mr * 0.22 - mr * 0.1 + (rnd() - 0.5) * 22;
         var cr = mr * (1.05 - Math.abs(ci - 2) * 0.16);
         var cg = c.createRadialGradient(cx2, cy2, 0, cx2, cy2, cr);
         cg.addColorStop(0, 'rgba(16,24,46,' + (0.34 + 0.42 * cover).toFixed(3) + ')');
@@ -2227,8 +2264,17 @@
       }
       c.lineTo(W + 4, H + 4); c.closePath(); c.fillStyle = color; c.fill();
     }
-    ridge(H * 0.72, 66, 'rgba(42,57,90,.45)', 1.7);
-    ridge(H * 0.82, 56, 'rgba(23,34,60,.66)', 4.2);
+    ridge(H * 0.72, 66, 'rgba(42,57,90,.45)', rnd() * 6.28);
+    ridge(H * 0.82, 56, 'rgba(23,34,60,.66)', rnd() * 6.28);
+    // drifting mist bands, placed differently every journey
+    for (var mi = 0; mi < 4; mi++) {
+      var mxx = rnd() * W, myy = H * (0.52 + rnd() * 0.3), mr2 = 180 + rnd() * 260;
+      var mg = c.createRadialGradient(mxx, myy, 0, mxx, myy, mr2);
+      mg.addColorStop(0, 'rgba(190,205,230,' + (0.05 + rnd() * 0.06).toFixed(3) + ')');
+      mg.addColorStop(1, 'rgba(190,205,230,0)');
+      c.fillStyle = mg; c.beginPath();
+      c.ellipse(mxx, myy, mr2, mr2 * 0.16, 0, 0, Math.PI * 2); c.fill();
+    }
     // cliffs and the shadow bridge between them
     c.fillStyle = '#05080f';
     c.beginPath();
@@ -2265,8 +2311,18 @@
     c.fillStyle = '#f7d9a8'; c.fillRect(237, 336, 16, 15);
     c.fillStyle = '#05080f';
     c.beginPath(); c.moveTo(224, 336); c.lineTo(266, 336); c.lineTo(245, 320); c.closePath(); c.fill();
-    // the traveler, mid-crossing on the shadow
-    var tx = 600, ty = 394 + (448 - 394) * (600 - 296) / (904 - 296);
+    // the traveler advances along the bridge with the journey: near the
+    // home cliff at first, reaching the far cliff at the top title.
+    var prog = clamp(crossings / 28, 0, 1);
+    var tx = 345 + prog * 545;
+    var ty = 394 + (448 - 394) * (tx - 296) / (904 - 296);
+    // faint footprints left behind on the shadow
+    c.fillStyle = 'rgba(219,230,245,.28)';
+    for (var fp = 318; fp < tx - 26; fp += 34) {
+      var fpy = 394 + (448 - 394) * (fp - 296) / (904 - 296);
+      c.beginPath();
+      c.ellipse(fp, fpy + 3, 5, 2, 0.09, 0, Math.PI * 2); c.fill();
+    }
     c.strokeStyle = '#05080f'; c.fillStyle = '#05080f'; c.lineCap = 'round';
     c.beginPath(); c.moveTo(tx - 30, ty - 58); c.lineTo(tx + 32, ty - 58); c.lineTo(tx + 2, ty - 76);
     c.closePath(); c.fill();
@@ -2292,6 +2348,12 @@
     var nx2 = nextTitle(crossings);
     c.fillStyle = '#a9bddd'; c.font = '500 23px ' + serif;
     c.fillText(nx2 ? 'あと' + (nx2.n - crossings) + '回で「' + nx2.name + '」' : '最高称号に到達した', W / 2, 272);
+    var PHRASES = ['影は、渡る者の足音を覚えている', '月は雲に、旅は影に',
+      '止まらない足音だけが、夜に残る', '架けた影の分だけ、夜が近くなる',
+      '提灯の明かりは、帰り道を知らない', '波紋のあとに、静けさが戻る',
+      '一歩ごとに、月が遠くなる', '影の橋は、渡りきるまで嘘をつかない'];
+    c.fillStyle = 'rgba(199,212,235,.62)'; c.font = '500 20px ' + serif;
+    c.fillText('― ' + PHRASES[Math.floor(rnd() * PHRASES.length)] + ' ―', W / 2, 314);
     c.fillStyle = 'rgba(169,189,221,.85)'; c.font = '500 21px ' + serif;
     c.fillText('tsukushigame.com/tsukikage/', W / 2, H - 26);
     cardBlob = null;
