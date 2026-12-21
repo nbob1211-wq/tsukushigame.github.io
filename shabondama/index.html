@@ -68,18 +68,18 @@
     pointer-events: none; opacity: 0; transition: opacity .35s ease;
   }
   #hint.show { opacity: 1; }
-  /* breath gauge: right edge, vertical. Band = stable zone, needle = breath power */
+  /* breath gauge: left edge, vertical (right-handed finger must not hide it). Band = stable zone, needle = breath power */
   #gauge {
-    position: absolute; z-index: 4; right: 12px; top: 50%; transform: translateY(-50%);
-    width: 26px; height: min(46dvh, 340px); border-radius: 999px;
-    background: rgba(255,252,246,.45); border: 1px solid rgba(90,80,120,.20);
+    position: absolute; z-index: 4; left: 12px; top: 50%; transform: translateY(-50%);
+    width: 30px; height: min(46dvh, 340px); border-radius: 999px;
+    background: rgba(255,252,246,.68); border: 1px solid rgba(90,80,120,.38);
     backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
     pointer-events: none; opacity: 0; transition: opacity .3s ease;
   }
   #gauge.show { opacity: 1; }
   #gaugeBand {
     position: absolute; left: 3px; right: 3px; border-radius: 999px;
-    background: linear-gradient(180deg, rgba(120,220,190,.75), rgba(140,190,255,.75));
+    background: linear-gradient(180deg, rgba(70,205,165,.92), rgba(90,165,255,.92));
     box-shadow: inset 0 0 0 1px rgba(255,255,255,.6);
   }
   #gaugeNeedle {
@@ -87,7 +87,7 @@
     border-radius: 999px; background: #4a4468; box-shadow: 0 1px 6px rgba(40,30,80,.4);
   }
   #gaugeLabel {
-    position: absolute; right: 0; top: -22px; width: 26px; text-align: center;
+    position: absolute; left: 0; top: -22px; width: 30px; text-align: center;
     font-size: 10.5px; font-weight: 800; color: #5a5470; letter-spacing: .08em;
   }
   .overlay {
@@ -978,7 +978,7 @@
 </script>
 <section class="seo-desc">
 <h2>特大シャボン玉</h2>
-<p>息を吹き込んでシャボン玉を大きく育て、一回だけ風に乗せる一本勝負のミニゲームです。画面に指を置くと息が入り、指を上にスライドするほど強い息、下げるほど弱い息になります。玉が大きくなるほど、膜が安定する息の強さの範囲（画面右のゲージの緑の帯）は弱い側へ移動して幅も狭くなるので、指を少しずつ下げながら帯に合わせ続けるのがコツです。息が強すぎると膜が震えて、やがて顔の前で弾けて泡まみれになります。弱い息のまま放置すると玉が垂れて頭にすっぽり被さります。指を離した瞬間がリリースで、離す直前の指の動きが打ち出し角度になります。斜め上に弾くように離すとその方向へ飛び、静止して離すと真上に弱く漂います。風向きは綿毛の流れと草のなびきで読めます。採点は大きさ300点・膜の均一さ250点・離し角度200点・寿命250点の合計1000点満点で、称号は400点「風まかせ」、650点「虹の配達人」、780点「空の旅人」、850点「虹色の彗星」、930点以上で最高称号「天下無双のシャボンバカ」です。結果画面では一番悪い指標への一言アドバイスと、虹色の玉が入った一枚絵のシェア・保存ができます。育て始めから割れるまでは自動で動画録画され、結果画面からシェアできます。</p>
+<p>息を吹き込んでシャボン玉を大きく育て、一回だけ風に乗せる一本勝負のミニゲームです。画面に指を置くと息が入り、指を上にスライドするほど強い息、下げるほど弱い息になります。玉が大きくなるほど、膜が安定する息の強さの範囲（画面左のゲージの緑の帯）は弱い側へ移動して幅も狭くなるので、指を少しずつ下げながら帯に合わせ続けるのがコツです。息が強すぎると膜が震えて、やがて顔の前で弾けて泡まみれになります。弱い息のまま放置すると玉が垂れて頭にすっぽり被さります。指を離した瞬間がリリースで、離す直前の指の動きが打ち出し角度になります。斜め上に弾くように離すとその方向へ飛び、静止して離すと真上に弱く漂います。風向きは綿毛の流れと草のなびきで読めます。採点は大きさ300点・膜の均一さ250点・離し角度200点・寿命250点の合計1000点満点で、称号は400点「風まかせ」、650点「虹の配達人」、780点「空の旅人」、850点「虹色の彗星」、930点以上で最高称号「天下無双のシャボンバカ」です。結果画面では一番悪い指標への一言アドバイスと、虹色の玉が入った一枚絵のシェア・保存ができます。育て始めから割れるまでは自動で動画録画され、結果画面からシェアできます。</p>
 <h3>遊び方とコツ</h3>
 <p>最初は息を強めに、玉が育つにつれて指を下げて息を弱めるのが基本です。ゲージの緑の帯は玉の大きさと一緒にゆっくり揺れるので、同位置に指を固定したり、一定の速さで下げ続けたりするだけでは帯から外れてしまいます。膜の虹色が濃く澄んでいるときが適正帯の中で、透明に近づいて震えたら強すぎの合図です。離すタイミングは風で決めます。綿毛が右へ流れていれば右上へ弾くように、左へ流れていれば左上へ、風が弱いときは真上寄りに放つと長く漂います。大きく育てるほど大きさの点は伸びますが、膜は薄くなって寿命は短くなります。直径50cm前後で均一さを保って放つのが、点の伸びやすいバランスです。結果の一枚絵は、玉の大きさ・虹色の濃さ・称号で背景が変わり、失敗したときは泡まみれの絵になります。そのままシェアしたり保存したりできます。</p>
 <h3 data-devnote="20261221">開発メモ</h3>
