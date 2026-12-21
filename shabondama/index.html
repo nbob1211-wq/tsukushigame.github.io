@@ -143,8 +143,6 @@
   .bar { height: 100%; width: 0%; border-radius: 99px; transition: width .6s ease-out; }
   #adviceText { margin: 14px 0 0; font-size: 14px; font-weight: 700; line-height: 1.65; color: #3f3b58; }
   #nextText { margin: 8px 0 0; font-size: 12.5px; font-weight: 700; color: #7a7396; font-variant-numeric: tabular-nums; }
-  #cardPreview { width: 100%; border-radius: 12px; margin: 14px 0 2px; display: block; box-shadow: 0 8px 24px rgba(90,60,40,.22); }
-  #cardPreview[hidden] { display: none; }
   .shareNote { margin: 12px 0 0; font-size: 12px; color: #8a84a6; letter-spacing: .1em; }
   .seo-desc { max-width: 720px; margin: 0 auto; padding: 28px 18px 48px; color: #4a4460; line-height: 1.85; font-size: 14px; background: #fdf6ec; }
   .seo-desc h2 { font-size: 20px; color: #33304e; margin: 0 0 10px; }
@@ -199,9 +197,6 @@
       <div class="rows" id="metricRows"></div>
       <p id="adviceText"></p>
       <p id="nextText"></p>
-      <img id="cardPreview" alt="結果の一枚絵" hidden>
-      <button class="subBtn" id="cardShareBtn" type="button">一枚絵をシェア</button>
-      <button class="subBtn" id="cardSaveBtn" type="button">一枚絵を保存</button>
       <button class="subBtn" id="videoBtn" type="button" hidden>動画をシェア</button>
       <button class="subBtn" id="shareBtn" type="button">Xでシェア</button>
       <button class="bigBtn" id="retryBtn" type="button">もう一度吹く</button>
@@ -497,7 +492,6 @@
     document.getElementById('nextText').textContent = (nx ? 'あと' + (nx.n - score) + '点で「' + nx.name + '」' : '最高称号に到達した') +
       (best ? '　自己ベスト ' + best.score + '点' : '');
     document.getElementById('videoBtn').hidden = !recFile;
-    buildResultCard();
     document.getElementById('resultOverlay').hidden = false;
     recStop();
     showBest();
@@ -810,133 +804,12 @@
     });
   }
 
-  /* ---------------- result card + share ---------------- */
-  var cardCanvas = null, cardBlob = null, cardUrl = '';
+  /* ---------------- share ---------------- */
   function shareText() {
     return '『特大シャボン玉』で' + score + '点。称号「' + titleFor(score).name + '」直径' +
       Math.round(dia) + 'cm・' + distM.toFixed(1) + 'm 🫧 #つくしゲーム #個人開発 #ゲーム開発\n' +
       'https://tsukushigame.com/shabondama/?score=' + score;
   }
-  var POEMS = ['風に乗るのは、勇気のほうだ', '割れるまでの虹が、いちばん綺麗', '大きく育てて、そっと放つ', 'はかないものほど、遠くへ行く',
-    '息ひとつで、空が変わる', '虹色の膜に、夕方を映して', '放つ瞬間が、いちばん怖くて楽しい', '空の旅は、パチンで終わる'];
-  function buildResultCard() {
-    var CW = 1200, CH = 630;
-    if (!cardCanvas) cardCanvas = document.createElement('canvas');
-    cardCanvas.width = CW; cardCanvas.height = CH;
-    var c = cardCanvas.getContext('2d');
-    var tier = tierFor(score);
-    var seed = Math.random() * 1000;
-    function srnd(i) { var v = Math.sin(seed + i * 127.1) * 43758.5453; return v - Math.floor(v); }
-    // background by tier: day -> dusk -> starry
-    var sky = c.createLinearGradient(0, 0, 0, CH);
-    if (tier <= 1) { sky.addColorStop(0, '#8ec9ec'); sky.addColorStop(0.7, '#cfeaf6'); sky.addColorStop(1, '#fbe3c2'); }
-    else if (tier <= 3) { sky.addColorStop(0, '#7a8fd0'); sky.addColorStop(0.55, '#e8a8b8'); sky.addColorStop(1, '#f9cf9e'); }
-    else { sky.addColorStop(0, '#1c2450'); sky.addColorStop(0.6, '#4a4a86'); sky.addColorStop(1, '#c47a8e'); }
-    c.fillStyle = sky; c.fillRect(0, 0, CW, CH);
-    if (tier >= 4) {
-      for (var i = 0; i < 150; i++) {
-        c.fillStyle = 'rgba(255,255,255,' + (0.35 + srnd(i) * 0.6) + ')';
-        c.fillRect(srnd(i + 200) * CW, srnd(i + 400) * CH * 0.62, srnd(i + 600) > 0.9 ? 2.6 : 1.6, 1.6);
-      }
-    }
-    // sun / moon glow
-    var gx = CW * 0.82, gy = CH * 0.22;
-    var gg = c.createRadialGradient(gx, gy, 4, gx, gy, 330);
-    gg.addColorStop(0, tier >= 4 ? 'rgba(240,244,255,.9)' : 'rgba(255,246,214,.95)');
-    gg.addColorStop(1, 'rgba(255,240,200,0)');
-    c.fillStyle = gg; c.fillRect(0, 0, CW, CH);
-    // clouds (seeded)
-    c.fillStyle = tier >= 4 ? 'rgba(200,205,240,.35)' : 'rgba(255,255,255,.8)';
-    for (var k = 0; k < 6; k++) {
-      var cx = srnd(k + 10) * CW, cy = 40 + srnd(k + 30) * 170, s = 0.8 + srnd(k + 50) * 1.1;
-      c.beginPath();
-      c.ellipse(cx, cy, 74 * s, 22 * s, 0, 0, 6.2832);
-      c.ellipse(cx - 48 * s, cy + 7 * s, 46 * s, 17 * s, 0, 0, 6.2832);
-      c.ellipse(cx + 50 * s, cy + 7 * s, 52 * s, 18 * s, 0, 0, 6.2832);
-      c.fill();
-    }
-    // hills + meadow, horizon lowers with distance
-    var horizon = CH * (0.86 - clamp(distM / 70, 0, 1) * 0.10);
-    c.fillStyle = tier >= 4 ? 'rgba(40,52,80,.75)' : 'rgba(105,165,130,.8)';
-    c.beginPath(); c.moveTo(0, CH);
-    for (var x = 0; x <= CW; x += 24) {
-      c.lineTo(x, horizon - 26 - 30 * (0.5 + 0.5 * Math.sin(x * 0.004 + seed)));
-    }
-    c.lineTo(CW, CH); c.closePath(); c.fill();
-    // the bubble: size by diameter, vividness by uniformity
-    var br = clamp(54 + dia * 2.7, 76, 238);
-    var bx2 = CW * 0.5 + (srnd(77) - 0.5) * 90, by2 = CH * 0.58 - clamp(distM / 70, 0, 1) * 46;
-    if (failKind === 'face' || failKind === 'dome' || failKind === 'return') {
-      // foam-covered failure card
-      for (var f = 0; f < 60; f++) {
-        var fa = srnd(f + 90) * 6.283, fr = srnd(f + 120) * 190;
-        var fx2 = CW * 0.5 + Math.cos(fa) * fr, fy2 = CH * 0.52 + Math.sin(fa) * fr * 0.72;
-        c.fillStyle = 'hsla(' + ((hueSeed + srnd(f) * 140) % 360) + ',85%,88%,.75)';
-        c.beginPath(); c.arc(fx2, fy2, 12 + srnd(f + 150) * 34, 0, 6.2832); c.fill();
-        c.strokeStyle = 'rgba(255,255,255,.8)'; c.lineWidth = 2;
-        c.beginPath(); c.arc(fx2, fy2, 12 + srnd(f + 150) * 34, 0, 6.2832); c.stroke();
-      }
-    } else {
-      drawBubble(c, bx2, by2, br, { hue: hueSeed + srnd(3) * 90, t: srnd(4) * 8, vivid: 0.35 + uniformity() * 0.75 });
-      // small companion bubbles
-      for (var s2 = 0; s2 < 5; s2++) {
-        drawBubble(c, bx2 + (srnd(s2 + 20) - 0.5) * 640, by2 + (srnd(s2 + 40) - 0.5) * 300,
-          16 + srnd(s2 + 60) * 34, { hue: hueSeed + s2 * 60, vivid: 0.7, alpha: 0.85 });
-      }
-    }
-    // text
-    var serif = '"Hiragino Mincho ProN","Hiragino Mincho Pro","YuMincho","Yu Mincho","Noto Serif JP",serif';
-    var ink = tier >= 4 ? '#f2f0fa' : '#33304e';
-    var sub = tier >= 4 ? '#c9c6e4' : '#5a5470';
-    c.textAlign = 'center';
-    c.fillStyle = sub; c.font = '700 25px ' + serif;
-    c.fillText('特 大 シ ャ ボ ン 玉', CW / 2, 72);
-    c.fillStyle = ink;
-    c.shadowColor = tier >= 4 ? 'rgba(20,16,50,.65)' : 'rgba(255,252,246,.8)';
-    c.shadowBlur = 16;
-    c.font = '900 62px ' + serif;
-    c.fillText(titleFor(score).name, CW / 2, 152);
-    c.shadowBlur = 0;
-    c.fillStyle = ink; c.font = '800 33px ' + serif;
-    c.fillText(score + '点 ・ 直径' + Math.round(dia) + 'cm ・ ' + distM.toFixed(1) + 'm', CW / 2, 208);
-    c.fillStyle = sub; c.font = '600 23px ' + serif;
-    c.fillText(POEMS[Math.floor(Math.random() * POEMS.length)], CW / 2, CH - 58);
-    c.font = '600 21px ' + serif;
-    c.fillText('tsukushigame.com/shabondama/', CW / 2, CH - 24);
-    cardBlob = null;
-    if (cardUrl) { try { URL.revokeObjectURL(cardUrl); } catch (e) {} cardUrl = ''; }
-    var img = document.getElementById('cardPreview');
-    img.src = cardCanvas.toDataURL('image/png'); img.hidden = false;
-    if (cardCanvas.toBlob) {
-      cardCanvas.toBlob(function (b) {
-        cardBlob = b;
-        if (b) cardUrl = URL.createObjectURL(b);
-      }, 'image/png');
-    }
-  }
-  function downloadCard() {
-    var a = document.createElement('a');
-    a.download = 'shabondama-' + score + '.png';
-    a.href = cardUrl || cardCanvas.toDataURL('image/png');
-    document.body.appendChild(a); a.click(); a.remove();
-  }
-  document.getElementById('cardSaveBtn').addEventListener('click', function () {
-    if (!cardCanvas) buildResultCard();
-    downloadCard();
-  });
-  document.getElementById('cardShareBtn').addEventListener('click', function () {
-    if (!cardCanvas) buildResultCard();
-    if (navigator.share && cardBlob) {
-      var file = new File([cardBlob], 'shabondama-' + score + '.png', { type: 'image/png' });
-      if (!navigator.canShare || navigator.canShare({ files: [file] })) {
-        navigator.share({ files: [file], text: shareText() }).catch(function () {});
-        return;
-      }
-    }
-    if (navigator.share) { navigator.share({ text: shareText() }).then(downloadCard, downloadCard); return; }
-    window.open('https://twitter.com/intent/tweet?text=' + encodeURIComponent(shareText()), '_blank');
-    downloadCard();
-  });
   document.getElementById('shareBtn').addEventListener('click', function () {
     if (navigator.share) { navigator.share({ text: shareText() }).catch(function () {}); return; }
     window.open('https://twitter.com/intent/tweet?text=' + encodeURIComponent(shareText()), '_blank');
@@ -968,21 +841,17 @@
   window.__shabon = {
     state: function () { return { state: state, dia: dia, power: power, health: health, wind: wind, score: score, distM: distM, flightT: flightT, failKind: failKind }; },
     start: startReady,
-    card: function () { buildResultCard(); return cardCanvas; },
-    setResult: function (d, sc, dist, fail) {
-      dia = d; score = sc; distM = dist; failKind = fail || '';
-      buildResultCard(); return cardCanvas;
-    }
+    setResult: function (d, sc, dist, fail) { dia = d; score = sc; distM = dist; failKind = fail || ''; }
   };
 })();
 </script>
 <section class="seo-desc">
 <h2>特大シャボン玉</h2>
-<p>息を吹き込んでシャボン玉を大きく育て、一回だけ風に乗せる一本勝負のミニゲームです。画面に指を置くと息が入り、指を上にスライドするほど強い息、下げるほど弱い息になります。玉が大きくなるほど、膜が安定する息の強さの範囲（画面左のゲージの緑の帯）は弱い側へ移動して幅も狭くなるので、指を少しずつ下げながら帯に合わせ続けるのがコツです。息が強すぎると膜が震えて、やがて顔の前で弾けて泡まみれになります。弱い息のまま放置すると玉が垂れて頭にすっぽり被さります。指を離した瞬間がリリースで、離す直前の指の動きが打ち出し角度になります。斜め上に弾くように離すとその方向へ飛び、静止して離すと真上に弱く漂います。風向きは綿毛の流れと草のなびきで読めます。採点は大きさ300点・膜の均一さ250点・離し角度200点・寿命250点の合計1000点満点で、称号は400点「風まかせ」、650点「虹の配達人」、780点「空の旅人」、850点「虹色の彗星」、930点以上で最高称号「天下無双のシャボンバカ」です。結果画面では一番悪い指標への一言アドバイスと、虹色の玉が入った一枚絵のシェア・保存ができます。育て始めから割れるまでは自動で動画録画され、結果画面からシェアできます。</p>
+<p>息を吹き込んでシャボン玉を大きく育て、一回だけ風に乗せる一本勝負のミニゲームです。画面に指を置くと息が入り、指を上にスライドするほど強い息、下げるほど弱い息になります。玉が大きくなるほど、膜が安定する息の強さの範囲（画面左のゲージの緑の帯）は弱い側へ移動して幅も狭くなるので、指を少しずつ下げながら帯に合わせ続けるのがコツです。息が強すぎると膜が震えて、やがて顔の前で弾けて泡まみれになります。弱い息のまま放置すると玉が垂れて頭にすっぽり被さります。指を離した瞬間がリリースで、離す直前の指の動きが打ち出し角度になります。斜め上に弾くように離すとその方向へ飛び、静止して離すと真上に弱く漂います。風向きは綿毛の流れと草のなびきで読めます。採点は大きさ300点・膜の均一さ250点・離し角度200点・寿命250点の合計1000点満点で、称号は400点「風まかせ」、650点「虹の配達人」、780点「空の旅人」、850点「虹色の彗星」、930点以上で最高称号「天下無双のシャボンバカ」です。結果画面では一番悪い指標への一言アドバイスが見られます。育て始めから割れるまでは自動で動画録画され、結果画面から動画やスコアをシェアできます。</p>
 <h3>遊び方とコツ</h3>
-<p>最初は息を強めに、玉が育つにつれて指を下げて息を弱めるのが基本です。ゲージの緑の帯は玉の大きさと一緒にゆっくり揺れるので、同位置に指を固定したり、一定の速さで下げ続けたりするだけでは帯から外れてしまいます。膜の虹色が濃く澄んでいるときが適正帯の中で、透明に近づいて震えたら強すぎの合図です。離すタイミングは風で決めます。綿毛が右へ流れていれば右上へ弾くように、左へ流れていれば左上へ、風が弱いときは真上寄りに放つと長く漂います。大きく育てるほど大きさの点は伸びますが、膜は薄くなって寿命は短くなります。直径50cm前後で均一さを保って放つのが、点の伸びやすいバランスです。結果の一枚絵は、玉の大きさ・虹色の濃さ・称号で背景が変わり、失敗したときは泡まみれの絵になります。そのままシェアしたり保存したりできます。</p>
+<p>最初は息を強めに、玉が育つにつれて指を下げて息を弱めるのが基本です。ゲージの緑の帯は玉の大きさと一緒にゆっくり揺れるので、同位置に指を固定したり、一定の速さで下げ続けたりするだけでは帯から外れてしまいます。膜の虹色が濃く澄んでいるときが適正帯の中で、透明に近づいて震えたら強すぎの合図です。離すタイミングは風で決めます。綿毛が右へ流れていれば右上へ弾くように、左へ流れていれば左上へ、風が弱いときは真上寄りに放つと長く漂います。大きく育てるほど大きさの点は伸びますが、膜は薄くなって寿命は短くなります。直径50cm前後で均一さを保って放つのが、点の伸びやすいバランスです。</p>
 <h3 data-devnote="20261221">開発メモ</h3>
-<p>一本勝負の新作として、準備で差が出て一回で決まる構造を狙った一作です。八分目は「止める」静けさ、生一つでは「待つ」読み合い、本作は「育てて放つ」動きと、虹色の膜の干渉色の美しさが核です。息の適正帯が育つほど移動して狭くなる仕組みは、押しっぱなしや同位置固定では必ず割れるようにするためで、微調整し続けること自体を上手さにしています。寿命は乱数ではなく、大きさと膜の均一さと離し角度から決まるので、運で割れることはありません。失敗したときの泡まみれも含めて、結果をシェアしたくなる絵を目指しました。</p>
+<p>一本勝負の新作として、準備で差が出て一回で決まる構造を狙った一作です。八分目は「止める」静けさ、生一つでは「待つ」読み合い、本作は「育てて放つ」動きと、虹色の膜の干渉色の美しさが核です。息の適正帯が育つほど移動して狭くなる仕組みは、押しっぱなしや同位置固定では必ず割れるようにするためで、微調整し続けること自体を上手さにしています。寿命は乱数ではなく、大きさと膜の均一さと離し角度から決まるので、運で割れることはありません。失敗したときの泡まみれも含めて、結果を動画でシェアしたくなる見せ場を目指しました。</p>
 <p>カテゴリ：一本勝負。あわせて遊ぶなら <a href="/hachibunme/">八分目</a>・<a href="/awahachibunme/">生一つで</a>・<a href="/tsukikage/">月影の橋</a> もおすすめです。ほかのゲームは<a href="/">つくしゲームのトップ</a>、制作の記録は<a href="/diary/">開発日記</a>、サイトについては<a href="/about/">このサイトについて</a>をご覧ください。</p>
 </section>
 <script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "5cd1abeb64fa4990a39903d5bd7a2610"}'></script>
