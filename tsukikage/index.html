@@ -1,0 +1,2384 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>月影の橋 | tsukushigame.com</title>
+<meta http-equiv="cache-control" content="no-cache">
+<link rel="canonical" href="https://tsukushigame.com/tsukikage/">
+<meta name="description" content="月明かりの下、影の橋を架けて旅人を渡らせる一本勝負。旅人は一切止まらない。提灯をドラッグして影を伸ばし、落ちたら終わりの旅路で何回渡れるか。夜風と雲に隠れる月が、静かに圧をかけてくる。">
+<meta property="og:title" content="月影の橋 | tsukushigame.com">
+<meta property="og:description" content="月明かりの下、影の橋を架けて旅人を渡らせる一本勝負。旅人は一切止まらない。提灯をドラッグして影を伸ばし、落ちたら終わりの旅路で何回渡れるか。夜風と雲に隠れる月が、静かに圧をかけてくる。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://tsukushigame.com/tsukikage/">
+<meta property="og:image" content="https://tsukushigame.com/tsukikage/image.jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="月影の橋 | tsukushigame.com">
+<meta name="twitter:description" content="月明かりの下、影の橋を架けて旅人を渡らせる一本勝負。旅人は一切止まらない。提灯をドラッグして影を伸ばし、落ちたら終わりの旅路で何回渡れるか。夜風と雲に隠れる月が、静かに圧をかけてくる。">
+<meta name="twitter:image" content="https://tsukushigame.com/tsukikage/image.jpeg">
+
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; height: 100%; overflow: hidden; background: #070d1f;
+    font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", system-ui, sans-serif;
+    color: #e8edf7; -webkit-user-select: none; user-select: none;
+    -webkit-touch-callout: none; overscroll-behavior: none;
+  }
+  #stage { position: fixed; inset: 0; touch-action: none; }
+  #gl, #fx { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  #fx { pointer-events: none; }
+  .pill {
+    background: rgba(9, 15, 32, .44);
+    border: 1px solid rgba(190, 210, 240, .20);
+    border-radius: 12px;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    box-shadow: 0 4px 18px rgba(2,5,14,.35);
+  }
+  #hud {
+    position: fixed; z-index: 4; left: 10px; right: 10px;
+    top: calc(env(safe-area-inset-top, 0px) + 10px);
+    display: flex; align-items: flex-start; gap: 8px; pointer-events: none;
+  }
+  #journeyPill { padding: 7px 12px 8px; }
+  #countText { font-size: 15px; font-weight: 800; letter-spacing: .04em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  #distanceText { margin-top: 1px; font-size: 11px; font-weight: 600; color: #a9bddd; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  #nextPill { padding: 7px 12px 9px; margin-left: auto; text-align: right; min-width: 0; flex: 0 1 auto; }
+  #nextTitleText { font-size: 11.5px; font-weight: 700; letter-spacing: .04em; color: #d5deef; font-variant-numeric: tabular-nums; line-height: 1.35; }
+  #nextBarWrap { margin-top: 5px; height: 4px; border-radius: 99px; background: rgba(220,232,250,.16); overflow: hidden; }
+  #nextBar { height: 100%; width: 0%; border-radius: 99px; background: linear-gradient(90deg, #c9d6ec, #f0c48f); transition: width .3s ease; }
+  #muteBtn {
+    pointer-events: auto; flex: none; width: 44px; height: 44px; border-radius: 999px;
+    display: grid; place-items: center; cursor: pointer;
+    background: rgba(9, 15, 32, .44); color: #e8edf7;
+    border: 1px solid rgba(190, 210, 240, .26);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    box-shadow: 0 4px 18px rgba(2,5,14,.35); font: inherit;
+  }
+  #muteBtn:active { transform: scale(.94); }
+  #muteBtn:focus-visible, .bigBtn:focus-visible { outline: 2px solid #c9d6ec; outline-offset: 2px; }
+  #muteBtn svg { width: 21px; height: 21px; }
+  #muteBtn .off { display: none; }
+  #muteBtn[aria-pressed="true"] .on { display: none; }
+  #muteBtn[aria-pressed="true"] .off { display: block; }
+  #hint {
+    position: fixed; z-index: 4; left: 50%; transform: translateX(-50%);
+    top: calc(env(safe-area-inset-top, 0px) + 76px);
+    padding: 9px 16px; border-radius: 999px; white-space: nowrap;
+    font-size: 13px; font-weight: 600; letter-spacing: .06em; color: #dfe7f5;
+    pointer-events: none; opacity: 0; transition: opacity .35s ease;
+  }
+  #hint.show { opacity: 1; }
+  .overlay {
+    position: fixed; inset: 0; z-index: 6; display: flex;
+    align-items: center; justify-content: center; padding: 20px;
+    padding-bottom: calc(max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) + 20px);
+    background: radial-gradient(ellipse at 50% 42%, rgba(4,7,18,.10), rgba(4,7,18,.48) 80%);
+  }
+  .overlay[hidden] { display: none; }
+  #startOverlay { align-items: flex-start; padding-top: max(calc(env(safe-area-inset-top, 0px) + 76px), 13dvh); }
+  .panel {
+    width: min(350px, 100%); text-align: center; padding: 30px 26px 26px;
+    background: rgba(8, 13, 28, .52);
+    border: 1px solid rgba(190, 210, 240, .20);
+    border-radius: 18px;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow: 0 16px 44px rgba(2,5,14,.45);
+    font-family: "Hiragino Mincho ProN", "Hiragino Mincho Pro", "YuMincho", "Yu Mincho", "Noto Serif JP", serif;
+  }
+  h1 {
+    margin: 0 0 6px; font-size: 40px; font-weight: 600; letter-spacing: .34em; text-indent: .34em;
+    color: #eef2fa;
+    text-shadow: 0 0 22px rgba(201,214,236,.45), 0 1px 0 rgba(0,0,0,.35);
+  }
+  .sub { margin: 0 0 18px; font-size: 12px; font-weight: 500; letter-spacing: .42em; text-indent: .42em; color: #a9bddd; }
+  .how { margin: 0 0 22px; font-size: 14.5px; line-height: 2.05; color: #d5deef; font-weight: 500; }
+  .how b { color: #f0c48f; font-weight: 600; }
+  .bigBtn {
+    display: inline-block; min-width: 196px; min-height: 56px; padding: 14px 34px;
+    border: 1px solid rgba(238,242,250,.65); border-radius: 999px; cursor: pointer;
+    font: inherit; font-size: 17px; font-weight: 600; letter-spacing: .30em; text-indent: .30em;
+    color: #16213c; background: linear-gradient(180deg, #f2f5fb, #c9d6ec);
+    box-shadow: 0 6px 22px rgba(160,180,215,.28), inset 0 1px 0 rgba(255,255,255,.8);
+  }
+  .bigBtn:active { transform: scale(.97); }
+  .best { margin: 16px 0 0; font-size: 12.5px; font-weight: 500; color: #a9bddd; font-variant-numeric: tabular-nums; letter-spacing: .08em; }
+  .resultTitle { margin: 0 0 4px; font-size: 13px; font-weight: 500; letter-spacing: .42em; text-indent: .42em; color: #a9bddd; }
+  .rank {
+    margin: 0 0 14px; font-size: 29px; font-weight: 600; letter-spacing: .14em; text-indent: .14em; color: #eef2fa;
+    text-shadow: 0 0 18px rgba(201,214,236,.4), 0 1px 0 rgba(0,0,0,.35);
+  }
+  .rows { margin: 0 0 6px; }
+  .row {
+    display: flex; justify-content: space-between; align-items: baseline;
+    padding: 8px 4px; border-bottom: 1px solid rgba(190,210,240,.14);
+    font-size: 14px; font-weight: 500; color: #c2cfe6; letter-spacing: .08em;
+  }
+  .row:last-child { border-bottom: none; }
+  .row b { font-size: 20px; font-weight: 600; color: #eef2fa; font-variant-numeric: tabular-nums; }
+  #retryBtn { letter-spacing: .14em; text-indent: .14em; font-size: 15.5px; }
+  .next { margin: 10px 0 18px; font-size: 13px; font-weight: 500; color: #f0c48f; line-height: 1.7; letter-spacing: .06em; }
+  @media (max-width: 430px) {
+    .panel { padding: 22px 18px 20px; }
+    h1 { font-size: 34px; }
+    .sub { margin-bottom: 12px; }
+    .how { font-size: 13.5px; line-height: 1.95; margin-bottom: 16px; }
+    .bigBtn { min-width: 176px; min-height: 52px; font-size: 16px; }
+  }
+  .subBtn {
+    display: block; width: 100%; min-height: 46px; margin-top: 9px; padding: 11px 18px;
+    border: 1px solid rgba(190,210,240,.34); border-radius: 999px; cursor: pointer;
+    font: inherit; font-size: 14px; font-weight: 600; letter-spacing: .14em;
+    color: #dfe7f5; background: rgba(23,34,60,.55);
+  }
+  .subBtn:active { transform: scale(.98); }
+  .subBtn:focus-visible { outline: 2px solid #c9d6ec; outline-offset: 2px; }
+  #resultOverlay .panel { max-height: calc(100dvh - 40px); overflow-y: auto; }
+  #cardPreview { width: 100%; border-radius: 10px; margin: 4px 0 2px; display: block;
+    border: 1px solid rgba(190,210,240,.22); }
+  .shareNote { margin: 12px 0 0; font-size: 12px; color: #a9bddd; letter-spacing: .1em; }
+  #challengeLine { margin: 12px 0 0; font-size: 13px; color: #f0c48f; letter-spacing: .08em; }
+  html, body { height: auto; overflow-x: hidden; overflow-y: auto; }
+  #stage { position: relative; height: 100dvh; }
+  #hud, #hint { position: absolute; }
+  .overlay { position: absolute; height: 100dvh; }
+  .seo-desc { max-width: 720px; margin: 0 auto; padding: 24px 18px 44px;
+    color: #c2cfe6; line-height: 1.85; font-size: 14px; background: #070d1f;
+    font-family: "Hiragino Sans","Noto Sans JP",system-ui,sans-serif; }
+  .seo-desc h2 { color: #eef2fa; letter-spacing: .2em; }
+  .seo-desc h3 { color: #d5deef; }
+  .seo-desc a { color: #f0c48f; }
+  @media (max-height: 720px) {
+    #resultOverlay .panel { padding: 18px 18px 16px; }
+    .rank { font-size: 24px; margin-bottom: 8px; }
+    .row { padding: 5px 4px; }
+    .subBtn { min-height: 42px; margin-top: 7px; padding: 9px 16px; }
+    #resultOverlay .bigBtn { min-height: 50px; padding: 11px 28px; }
+    .shareNote { margin-top: 9px; }
+  }
+  @media (max-width: 380px) {
+    .panel { padding: 20px 14px 18px; }
+    h1 { font-size: 32px; }
+    .how { font-size: 12.6px; }
+    #nextTitleText { font-size: 10.5px; }
+    #countText { font-size: 13.5px; }
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="gl" aria-label="月夜の崖。提灯をドラッグして影の橋を作るゲーム"></canvas>
+  <canvas id="fx" aria-hidden="true"></canvas>
+</div>
+
+<div id="hud">
+  <div id="journeyPill" class="pill">
+    <div id="countText">渡った 0回</div>
+    <div id="distanceText">旅の距離 0間</div>
+  </div>
+  <div id="nextPill" class="pill">
+    <div id="nextTitleText">「影渡り見習い」まであと4回</div>
+    <div id="nextBarWrap"><div id="nextBar"></div></div>
+  </div>
+  <button id="muteBtn" type="button" aria-pressed="false" aria-label="音のオンとオフ">
+    <svg class="on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.4 5.6a9 9 0 0 1 0 12.8"/></svg>
+    <svg class="off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"/><path d="m16 9 6 6M22 9l-6 6"/></svg>
+  </button>
+</div>
+
+<div id="hint" class="pill">提灯をドラッグして影を伸ばそう</div>
+
+<div id="startOverlay" class="overlay">
+  <div class="panel">
+    <h1>月影の橋</h1>
+    <p class="sub">月夜に影を渡る旅路</p>
+    <p class="how">
+      提灯をドラッグして<b>影</b>を伸ばそう。<br>
+      旅人は止まらない。着くまでに橋を架けて。<br>
+      落ちたら終わり。何回渡れる？
+    </p>
+    <button id="startBtn" class="bigBtn" type="button">旅に出る</button>
+    <p class="best" id="startBest" hidden></p>
+    <p id="challengeLine" hidden></p>
+  </div>
+</div>
+
+<div id="resultOverlay" class="overlay" hidden>
+  <div class="panel">
+    <p class="resultTitle">旅の終わり</p>
+    <p class="rank" id="rankText">夜の散歩人</p>
+    <div class="rows">
+      <div class="row"><span>渡れた回数</span><b id="rCount">0回</b></div>
+      <div class="row"><span>旅の距離</span><b id="rDistance">0間</b></div>
+      <div class="row"><span>自己ベスト</span><b id="rBest">0回</b></div>
+    </div>
+    <p class="next" id="nextText"></p>
+    <img id="cardPreview" alt="結果の一枚絵" hidden>
+    <button id="cardShareBtn" class="subBtn" type="button">一枚絵をシェア</button>
+    <button id="cardSaveBtn" class="subBtn" type="button">一枚絵を保存</button>
+    <button id="shareBtn" class="subBtn" type="button">Xでシェア</button>
+    <button id="retryBtn" class="bigBtn" type="button" style="margin-top:12px">もう一度旅に出る</button>
+    <button id="portalBtn" class="subBtn" type="button">ほかのゲームも遊ぶ</button>
+    <p class="shareNote">好きなだけシェアしてね</p>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ============================== utils ============================== */
+  function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+  function rand(a, b) { return a + Math.random() * (b - a); }
+  function hex(c) {
+    var n = parseInt(c.slice(1), 16);
+    return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+  }
+  function mulberry(seed) {
+    return function () {
+      seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+      var t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+
+  /* ============================== audio ============================== */
+  var AC = null, masterGain = null, ambientGain = null, muted = false;
+  function unlockAudio() {
+    if (AC) { if (AC.state === 'suspended') AC.resume(); return; }
+    var Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    AC = new Ctx();
+    masterGain = AC.createGain();
+    masterGain.gain.value = muted ? 0 : 0.9;
+    masterGain.connect(AC.destination);
+    startAmbient();
+  }
+  function startAmbient() {
+    // quiet night pad: two detuned triangles through a slow-breathing lowpass
+    var g = AC.createGain(); g.gain.value = 0.0;
+    var f = AC.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 520; f.Q.value = 0.4;
+    [110, 164.8, 220.5].forEach(function (fr, i) {
+      var o = AC.createOscillator(); o.type = i === 2 ? 'sine' : 'triangle'; o.frequency.value = fr;
+      var og = AC.createGain(); og.gain.value = i === 2 ? 0.35 : 0.5;
+      o.connect(og); og.connect(f); o.start();
+    });
+    var lfo = AC.createOscillator(); lfo.frequency.value = 0.07;
+    var lfoG = AC.createGain(); lfoG.gain.value = 170;
+    lfo.connect(lfoG); lfoG.connect(f.frequency); lfo.start();
+    f.connect(g); g.connect(masterGain);
+    ambientGain = g;
+    g.gain.linearRampToValueAtTime(0.016, AC.currentTime + 2.5);
+  }
+  function tone(freq, freqEnd, dur, gain, type, delay) {
+    if (!AC || muted) return;
+    var t0 = AC.currentTime + (delay || 0);
+    var o = AC.createOscillator(), g = AC.createGain();
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(freq, t0);
+    if (freqEnd) o.frequency.exponentialRampToValueAtTime(Math.max(30, freqEnd), t0 + dur);
+    g.gain.setValueAtTime(0, t0);
+    g.gain.linearRampToValueAtTime(gain, t0 + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g); g.connect(masterGain);
+    o.start(t0); o.stop(t0 + dur + 0.05);
+  }
+  function sfxBridge() { tone(880, null, 0.5, 0.028, 'sine'); tone(1318, null, 0.4, 0.012, 'sine', 0.05); }
+  function sfxBell(n) {
+    var base = 880 * Math.pow(2, Math.min(Math.max(n - 1, 0), 8) / 12);
+    tone(base, null, 1.6, 0.075, 'sine');
+    tone(base * 1.5, null, 1.1, 0.030, 'sine');
+    tone(base * 2.02, null, 0.7, 0.018, 'sine');
+    tone(base * 2.74, null, 0.35, 0.008, 'sine');
+  }
+  function duckAmbient(down) {
+    if (!AC || !ambientGain) return;
+    var t = AC.currentTime;
+    ambientGain.gain.cancelScheduledValues(t);
+    ambientGain.gain.setValueAtTime(ambientGain.gain.value, t);
+    ambientGain.gain.linearRampToValueAtTime(down ? 0.0015 : 0.016, t + (down ? 0.5 : 2.2));
+  }
+  // footsteps land on the walk cycle (phase crosses a multiple of pi);
+  // every other step carries the staff tap, so the pace is audible
+  // before the traveler reaches the brink
+  function sfxStep(staff) {
+    tone(staff ? 196 : 164, staff ? 128 : 108, 0.13, staff ? 0.020 : 0.011, 'triangle');
+    if (staff) tone(104, 78, 0.18, 0.010, 'sine', 0.015);
+  }
+  function sfxFall() { tone(440, 196, 0.9, 0.020, 'sine'); }
+  function sfxWater() {
+    tone(392, 174, 1.8, 0.034, 'sine');
+    tone(587, 392, 1.2, 0.010, 'sine', 0.08);
+    tone(262, 147, 2.2, 0.016, 'triangle', 0.15);
+  }
+  function sfxEnd() { tone(880, null, 1.6, 0.022, 'sine'); }
+
+  /* ============================== game state ============================== */
+  var VIEW_W = 60;                 // world units across the screen
+  var CHAR_H = 8.6;
+  var MAX_SLOPE = Math.tan(35 * Math.PI / 180);   // walkable shadow slope
+  // Title lines kept from the journey curve. Human-pace simulation of
+  // the nonstop pace (generous tracker model): rough median 11,
+  // normal 14, skilled 16, with 28 reached by about 1 in 10 skilled
+  // journeys; a real first-time hand lands lower.
+  var TITLES = [
+    { n: 0, name: '夜の散歩人' },
+    { n: 4, name: '影渡り見習い' },
+    { n: 8, name: '影の橋渡し' },
+    { n: 13, name: '夜影の達人' },
+    { n: 19, name: '月影の旅人' },
+    { n: 28, name: '月影の橋の主' }
+  ];
+  // indigo + silver, with the lantern's warm glow as the single accent
+  var INK = '#05080f', SILVER = '#dbe6f5', WARM = '#f0c48f';
+
+  var aspect = 0.5, viewH = VIEW_W / aspect;
+  var camX = 0, camY = 0;
+  var platforms = [], gaps = [], curGap = 0;
+  var orb = { x: 0, y: 20, tx: 0, ty: 20, bx: 0, by: 20 };
+  var hero = { x: 0, y: 0, vy: 0, vx: 0, rot: 0, phase: 0, state: 'title', alpha: 1 };
+  var playing = false;
+  var crossings = 0, distance = 0;
+  var bridgeWasOk = false, bridgeChimeCd = 0;
+  var brokenTimer = 0, fallTimer = 0, rippleDone = false;
+  var successGlow = 0, successGlowX = 0, successGlowY = 0;
+  var stepIndex = 0;
+  var windTime = 0, cloudFall = 0;
+  var dragging = false, draggedThisGap = false, everCrossed = false;
+  var gapStartOrb = { x: 0, y: 0 };
+  var particles = [], rings = [], popups = [];
+  var bridge = { ok: false, m: 0, rayY: function () { return 0; } };
+  var best = null;
+  try { best = JSON.parse(localStorage.getItem('kage-no-hashi-journey-best') || 'null'); } catch (e) { best = null; }
+
+  function titleFor(n) {
+    var t = TITLES[0];
+    for (var i = 0; i < TITLES.length; i++) if (n >= TITLES[i].n) t = TITLES[i];
+    return t;
+  }
+  function nextTitle(n) {
+    for (var i = 0; i < TITLES.length; i++) if (n < TITLES[i].n) return TITLES[i];
+    return null;
+  }
+
+  /* ============================== stage generation ============================== */
+  // Bridge geometry: the walkable surface is the ray from the light through
+  // the occluder's top-right corner. Valid when the slope is walkable, the
+  // step up onto the shadow at the gap edge is climbable, and the ray lands
+  // on the far platform.
+  // Journey difficulty curve. Early gaps are wide-open and still; the
+  // valley widens, the landing window narrows, and from the fourth gap a
+  // quiet night wind starts swaying the lantern, so holding the bridge
+  // through a crossing takes ever finer corrections. The traveler
+  // never stops: he walks at a steady pace from shore to shore, and
+  // the player must have the shadow ready before he reaches the brink
+  // and keep holding it while he crosses. The pace starts slow (about
+  // eleven seconds to cross the screen) and rises to a little over
+  // twice that, while the approach shore lengthens only partway, so
+  // the time to re-aim shrinks from about 3.5s to about 2.0s. No
+  // countdown is shown; the rhythm is in the scene (footsteps, the
+  // staff tap, the lantern breathing with the stride). The moon
+  // clouding over (see cloudCover) stays tied to crossings, not time.
+  function difficulty(gi) {
+    var t = clamp(gi / 30, 0, 1);
+    return {
+      gapBase: gi === 0 ? 14.5 : clamp(14.5 + gi * 0.55, 14.5, 28),
+      tol: {
+        stepLo: -2.5 + 0.5 * t, stepHi: 8.6 - 1.0 * t,
+        landLo: -2.4 + 0.7 * t, landHi: 5.0 - 1.1 * t,
+        slopeMax: MAX_SLOPE - 0.06 * t
+      },
+      windAmp: gi < 3 ? 0 : Math.min(1.9, (gi - 2) * 0.085),
+      windPeriod: 4.2 - 0.9 * t,
+      grace: 0.50 - 0.12 * t
+    };
+  }
+  function paceSpeed(gi) { return Math.min(12.0, 5.6 + gi * 0.22); }
+  // length of the shore the traveler lands on, i.e. his approach run
+  // to the next gap; capped so he stays in frame once the camera settles
+  function approachLen(gi) {
+    return clamp(20 + gi * 0.16, 20, 24.5) + rand(-1.2, 1.2);
+  }
+  function cloudCover() {
+    var base = clamp(crossings / 34, 0, 0.62);
+    return base + cloudFall * (1 - base);
+  }
+  function checkBridge(lx, ly, g, frameCamX) {
+    var cx = g.obj.x1, cy = g.obj.top;
+    var dx = cx - lx;
+    var tol = g.tol || difficulty(0).tol;
+    var res = { ok: false, m: 0, dx: dx, rayY: function (x) { return cy; }, step: 99, land: -99, slopeOk: false };
+    if (dx < 4.5) return res;
+    var m = (cy - ly) / dx;
+    res.m = m;
+    res.rayY = function (x) { return cy + m * (x - cx); };
+    res.step = res.rayY(g.lx1) - g.leftTop;
+    res.land = res.rayY(g.rx0);
+    res.slopeOk = Math.abs(m) <= tol.slopeMax;
+    res.ok = res.slopeOk &&
+      res.step <= tol.stepHi && res.step >= tol.stepLo &&
+      res.land >= g.rightTop + tol.landLo && res.land <= g.rightTop + tol.landHi &&
+      lx > frameCamX + 1 && lx < frameCamX + VIEW_W - 1;
+    return res;
+  }
+  function solvable(g) {
+    var frameCamX = g.lx1 - VIEW_W * 0.40;
+    for (var lx = g.lx1 - 22; lx <= g.obj.x1 - 5; lx += 1.6) {
+      for (var ly = g.leftTop - 3; ly <= g.leftTop + 30; ly += 1.6) {
+        if (checkBridge(lx, ly, g, frameCamX).ok) return true;
+      }
+    }
+    return false;
+  }
+  function makeGap(leftPlat, gi) {
+    var diff = difficulty(gi);
+    var gapW = gi === 0 ? 14.5 : clamp(diff.gapBase + rand(0, 2), 14.5, 28);
+    var dy;
+    if (gi === 0) dy = rand(-1, 2);
+    else {
+      var mag = clamp(1 + gi * 0.4 + rand(0, 3.5), 0, 12.5);
+      var sign = Math.random() < 0.5 ? -1 : 1;
+      if (leftPlat.top > 5) sign = Math.random() < 0.8 ? -1 : 1;
+      if (leftPlat.top < -5) sign = Math.random() < 0.8 ? 1 : -1;
+      dy = sign * mag;
+    }
+    var rightTop = clamp(leftPlat.top + dy, -11, 13);
+    dy = rightTop - leftPlat.top;
+    var types = dy > 2.5 ? ['torii', 'pine', 'torii', 'lantern'] : ['pine', 'rock', 'torii', 'lantern'];
+    var type = types[Math.floor(Math.random() * types.length)];
+    var oh, ow;
+    if (type === 'pine') { oh = rand(8.5, 11); ow = rand(4.6, 6); }
+    else if (type === 'torii') { oh = rand(7.5, 9.5); ow = rand(6, 7.5); }
+    else if (type === 'rock') { oh = rand(5.8, 7.5); ow = rand(6, 8); }
+    else { oh = rand(6.5, 8.5); ow = rand(3.6, 4.6); }
+    var off = rand(0.8, 3.2);
+    oh = Math.min(oh, 8.3 + MAX_SLOPE * off);
+    var g = {
+      lx0: leftPlat.x0, lx1: leftPlat.x1, leftTop: leftPlat.top,
+      rx0: leftPlat.x1 + gapW, rx1: 0, rightTop: rightTop,
+      obj: null, gi: gi, tol: diff.tol,
+      windAmp: diff.windAmp, windPeriod: diff.windPeriod, grace: diff.grace
+    };
+    function setObj() {
+      g.obj = {
+        type: type, x1: g.lx1 - off, x0: g.lx1 - off - ow,
+        top: g.leftTop + oh, bottom: g.leftTop,
+        seed: Math.floor(rand(3, 90))
+      };
+    }
+    setObj();
+    // guarantee a solution exists; ease the stage until one does
+    var guard = 0;
+    while (!solvable(g) && guard++ < 30) {
+      if (oh > 6.2) { oh -= 0.6; setObj(); }
+      else if (g.rx0 - g.lx1 > 13.5) g.rx0 -= 1;
+      else if (Math.abs(dy + 2) > 0.4) { dy += (-2 - dy) * 0.45; g.rightTop = g.leftTop + dy; }
+      else break;
+    }
+    if (!solvable(g)) {
+      g.rx0 = g.lx1 + 13.5; dy = -2; g.rightTop = g.leftTop + dy;
+      oh = 6.2; setObj();
+    }
+    // anti-degenerate: the light left where it is (same screen spot after the
+    // camera scrolls) must not already bridge this gap
+    if (playing || crossings > 0) {
+      var predX = (g.lx1 - VIEW_W * 0.40) + (orb.x - camX);
+      var predY = (g.leftTop - viewH * 0.30) + (orb.y - camY);
+      var frameCamX = g.lx1 - VIEW_W * 0.40;
+      var tries = 0;
+      while (checkBridge(predX, predY, g, frameCamX).ok && tries++ < 6) {
+        dy += dy >= 0 ? -3.5 : 3.5;
+        g.rightTop = clamp(g.leftTop + dy, -11, 13);
+        dy = g.rightTop - g.leftTop;
+        if (!solvable(g)) { oh = Math.max(6.2, oh - 0.8); setObj(); }
+      }
+    }
+    var rightPlat = { x0: g.rx0, x1: g.rx0 + approachLen(gi + 1), top: g.rightTop };
+    g.rx1 = rightPlat.x1;
+    return { gap: g, rightPlat: rightPlat };
+  }
+  function resetStage() {
+    platforms = [{ x0: -16, x1: 12, top: 0 }];
+    gaps = []; curGap = 0;
+    ensureStages();
+    var g = gaps[0];
+    // spawn far enough back that the first approach gives the same
+    // re-aim time as the early shores (about 3.5s at the opening pace)
+    hero.x = g.lx1 - 19.5; hero.y = g.leftTop; hero.vy = 0; hero.rot = 0; hero.alpha = 1;
+    hero.phase = 0; stepIndex = 0;
+    orb.x = orb.tx = orb.bx = g.obj.x1 - 9;
+    orb.y = orb.ty = orb.by = g.leftTop + 4.5;
+    camX = g.lx1 - VIEW_W * 0.40;
+    camY = g.leftTop - viewH * 0.30;
+    bridgeWasOk = false; draggedThisGap = false; brokenTimer = 0;
+    gapStartOrb = { x: orb.tx, y: orb.ty };
+  }
+  function ensureStages() {
+    while (gaps.length < curGap + 3) {
+      var leftPlat = platforms[platforms.length - 1];
+      var made = makeGap(leftPlat, gaps.length);
+      gaps.push(made.gap);
+      platforms.push(made.rightPlat);
+    }
+  }
+
+  /* ============================== flow ============================== */
+  var startOverlay = document.getElementById('startOverlay');
+  var resultOverlay = document.getElementById('resultOverlay');
+  var hintEl = document.getElementById('hint');
+  var countText = document.getElementById('countText');
+  var distanceText = document.getElementById('distanceText');
+  var nextTitleText = document.getElementById('nextTitleText');
+  var nextBar = document.getElementById('nextBar');
+
+  function refreshBestLabel() {
+    var el = document.getElementById('startBest');
+    if (best && best.crossings > 0) {
+      el.hidden = false;
+      el.textContent = '自己ベスト ' + best.crossings + '回 ・ ' + Math.round(best.distance || 0) + '間';
+    } else el.hidden = true;
+  }
+  function startGame() {
+    unlockAudio();
+    duckAmbient(false);
+    crossings = 0; distance = 0; everCrossed = false;
+    cloudFall = 0; brokenTimer = 0; fallTimer = 0; rippleDone = false;
+    particles = []; rings = []; popups = [];
+    resetStage();
+    playing = true;
+    hero.state = 'walk';
+    startOverlay.hidden = true;
+    resultOverlay.hidden = true;
+    updateHud(true);
+  }
+  function endGame() {
+    playing = false;
+    hero.state = 'result';
+    var isBest = !best || crossings > best.crossings ||
+      (crossings === best.crossings && distance > (best.distance || 0));
+    if (isBest && crossings > 0) {
+      best = { crossings: crossings, distance: distance };
+      try { localStorage.setItem('kage-no-hashi-journey-best', JSON.stringify(best)); } catch (e) {}
+    }
+    if (isBest && crossings > 0) sfxEnd();
+    document.getElementById('rankText').textContent = titleFor(crossings).name;
+    document.getElementById('rCount').textContent = crossings + '回';
+    document.getElementById('rDistance').textContent = Math.round(distance) + '間';
+    document.getElementById('rBest').textContent = (best ? best.crossings : crossings) + '回';
+    var nx = nextTitle(crossings);
+    document.getElementById('nextText').textContent = nx
+      ? 'あと' + (nx.n - crossings) + '回渡れば「' + nx.name + '」' +
+        (isBest && crossings > 0 ? '。自己ベストを更新した' : '')
+      : '最高称号に到達した';
+    refreshBestLabel();
+    buildResultCard();
+    resultOverlay.hidden = false;
+    hintEl.classList.remove('show');
+  }
+  document.getElementById('startBtn').addEventListener('click', startGame);
+  document.getElementById('retryBtn').addEventListener('click', startGame);
+  var muteBtn = document.getElementById('muteBtn');
+  muteBtn.addEventListener('click', function (e) {
+    e.stopPropagation();
+    muted = !muted;
+    muteBtn.setAttribute('aria-pressed', String(muted));
+    if (masterGain) masterGain.gain.value = muted ? 0 : 0.9;
+  });
+
+  var lastHud = '';
+  function updateHud(force) {
+    var key = crossings + '|' + Math.round(distance);
+    if (!force && key === lastHud) return;
+    lastHud = key;
+    countText.textContent = '渡った ' + crossings + '回';
+    distanceText.textContent = '旅の距離 ' + Math.round(distance) + '間';
+    var cur = titleFor(crossings), nx = nextTitle(crossings);
+    if (nx) {
+      nextTitleText.textContent = '「' + nx.name + '」まであと' + (nx.n - crossings) + '回';
+      nextBar.style.width = clamp((crossings - cur.n) / (nx.n - cur.n) * 100, 0, 100) + '%';
+    } else {
+      nextTitleText.textContent = '最高称号「' + cur.name + '」';
+      nextBar.style.width = '100%';
+    }
+  }
+
+  /* ============================== update ============================== */
+  function spawnSparks(x, y, n, color, speed) {
+    for (var i = 0; i < n; i++) {
+      var a = Math.random() * Math.PI * 2, sp = rand(0.3, 1) * (speed || 14);
+      particles.push({
+        x: x, y: y, vx: Math.cos(a) * sp, vy: Math.abs(Math.sin(a)) * sp * 0.9 + 4,
+        t: 0, life: rand(0.5, 1.1), color: color, size: rand(0.22, 0.5)
+      });
+    }
+  }
+  function popup(x, y, text, color) {
+    popups.push({ x: x, y: y, text: text, color: color, t: 0 });
+  }
+
+  // lantern brightness breathes with the stride: brightest as each
+  // foot plants (phase multiple of pi), so the pace reads in the light
+  function lanternPulse(time) {
+    if (playing && (hero.state === 'walk' || hero.state === 'cross')) {
+      return 0.93 + 0.07 * Math.cos(hero.phase * 2);
+    }
+    return 0.96 + 0.04 * Math.sin(time * 2.2);
+  }
+  function windOffset(g) {
+    if (!playing || !g || !g.windAmp || hero.state === 'fall' || hero.state === 'result') {
+      return { x: 0, y: 0 };
+    }
+    var om = Math.PI * 2 / g.windPeriod;
+    var env = 0.75 + 0.25 * Math.sin(windTime * 0.23 + g.gi);
+    return {
+      x: g.windAmp * 0.35 * Math.sin(windTime * om * 0.63 + 0.7),
+      y: g.windAmp * env * (0.72 * Math.sin(windTime * om) +
+        0.28 * Math.sin(windTime * om * 2.37 + 1.3))
+    };
+  }
+
+  function update(dt) {
+    var g = gaps[curGap];
+    windTime += dt;
+    if (successGlow > 0) successGlow = Math.max(0, successGlow - dt * 0.55);
+    // the moon clouds over fully as the traveler sinks, and clears on a
+    // new journey; the slow base cover comes from crossings alone
+    var cloudTarget = (hero.state === 'fall' || hero.state === 'result') ? 1 : 0;
+    cloudFall += (cloudTarget - cloudFall) * (1 - Math.exp(-dt * (cloudTarget ? 0.55 : 1.4)));
+    // lantern follows the finger fast, swaying in the night wind;
+    // collision uses the visible lantern position
+    var k = 1 - Math.exp(-dt * 26);
+    orb.bx += (orb.tx - orb.bx) * k;
+    orb.by += (orb.ty - orb.by) * k;
+    var wo = windOffset(g);
+    orb.x = clamp(orb.bx + wo.x, camX + 1, camX + VIEW_W - 1);
+    orb.y = clamp(orb.by + wo.y, camY + 1.5, camY + viewH - 1.5);
+    bridgeChimeCd = Math.max(0, bridgeChimeCd - dt);
+    bridge = checkBridge(orb.x, orb.y, g, camX);
+    if (playing && bridge.ok && !bridgeWasOk && bridgeChimeCd <= 0 &&
+        (hero.state === 'walk' || hero.state === 'cross')) {
+      sfxBridge();
+      bridgeChimeCd = 0.45;
+      spawnSparks(g.rx0 + 1, g.rightTop + 1, 7, SILVER, 6);
+      rings.push({ x: g.rx0 + 1.6, y: g.rightTop + 0.4, t: 0, color: '219,230,245' });
+    }
+    bridgeWasOk = bridge.ok;
+
+
+    // the traveler never stops: one steady pace across shore and
+    // shadow alike. 'walk' is the approach, 'cross' begins a stride
+    // before the brink; only the fall interrupts the stride.
+    var pace = paceSpeed(g.gi);
+    var reaimed = draggedThisGap ||
+      Math.hypot(orb.tx - gapStartOrb.x, orb.ty - gapStartOrb.y) > 1.0;
+    var okNow = bridge.ok && reaimed;
+    function stride() {
+      hero.x += pace * dt;
+      hero.phase += dt * pace * 0.62;
+      var idx = Math.floor(hero.phase / Math.PI);
+      if (idx !== stepIndex) {
+        stepIndex = idx;
+        if (playing) sfxStep(idx % 2 === 0);
+      }
+    }
+    function followSurf(surf) {
+      var dyv = surf - hero.y;
+      hero.y += clamp(dyv, -20 * dt, 15 * dt);
+      if (Math.abs(dyv) < 3) hero.y = lerp(hero.y, surf, 1 - Math.exp(-dt * 18));
+    }
+    switch (hero.state) {
+      case 'title':
+        hero.x = g.lx1 - 2.4; hero.y = g.leftTop;
+        break;
+      case 'walk': {
+        stride();
+        // step up onto the shadow as the brink nears, so the feet meet
+        // the walkable line exactly at the edge
+        var surfW = g.leftTop;
+        if (okNow) {
+          surfW = Math.max(g.leftTop,
+            bridge.rayY(g.lx1) - (g.lx1 - hero.x) * 1.8);
+        }
+        followSurf(surfW);
+        if (hero.x >= g.lx1 - 2.4) hero.state = 'cross';
+        break;
+      }
+      case 'cross': {
+        stride();
+        var surfX = clamp(hero.x, g.lx1, g.rx0);
+        // without a usable bridge he steps out level and wobbles through
+        // the grace instead of sinking, so a bridge thrown under his
+        // feet at the last stride still catches him
+        var surf = okNow ? bridge.rayY(surfX) : g.leftTop;
+        if (okNow && hero.x < g.lx1) {
+          surf = Math.max(g.leftTop,
+            bridge.rayY(g.lx1) - (g.lx1 - hero.x) * 1.8);
+        }
+        var overGap = hero.x > g.lx1 + 0.6 && hero.x < g.rx0 - 0.2;
+        // only a collapsed shadow drops him at once; a shadow that
+        // returns within the grace lifts or lowers him back onto the
+        // line instead of judging the step he missed
+        if (overGap && okNow && (bridge.dx < 3.5 || Math.abs(bridge.m) > 0.95)) {
+          startFall();
+          break;
+        }
+        // the shadow must keep holding while crossing: if it slips off
+        // the far shore the traveler wobbles for a short grace, then falls
+        var broken = overGap && (!okNow || bridge.dx < 4.5 ||
+          Math.abs(bridge.m) > g.tol.slopeMax + 0.10 ||
+          bridge.land < g.rightTop + g.tol.landLo - 0.7 ||
+          bridge.land > g.rightTop + g.tol.landHi + 1.4);
+        if (broken) {
+          brokenTimer += dt;
+          if (brokenTimer > g.grace) { startFall(); break; }
+        } else brokenTimer = Math.max(0, brokenTimer - dt * 2.5);
+        followSurf(surf);
+        if (hero.x >= g.rx0 + 0.4) {
+          // reaching the far shore with feet near its height counts,
+          // even if the shadow slipped in the final stride
+          if (hero.y >= g.rightTop - 3.6 && (okNow || brokenTimer <= g.grace)) {
+            succeed(g);
+          } else startFall();
+        }
+        break;
+      }
+      case 'fall': {
+        // sink quietly into the ink-dark valley; ripples where the river
+        // catches the moon, then the result
+        fallTimer += dt;
+        hero.vy = Math.max(hero.vy - 55 * dt, -26);
+        hero.x += hero.vx * dt;
+        hero.y += hero.vy * dt;
+        hero.rot = Math.min(hero.rot + dt * 0.85, 1.15);
+        var riverY = Math.min(g.leftTop, g.rightTop) - 25;
+        hero.alpha = clamp((hero.y - (riverY - 2)) / 8, 0, 1);
+        if (!rippleDone && hero.y <= riverY + 1) {
+          rippleDone = true;
+          sfxWater();
+          for (var ri = 0; ri < 3; ri++) {
+            rings.push({ x: hero.x, y: riverY, t: -ri * 0.38, life: 1.9, color: '201,214,236' });
+          }
+          spawnSparks(hero.x, riverY + 1, 8, '#a9bddd', 4);
+        }
+        if (fallTimer > 3.1) endGame();
+        break;
+      }
+    }
+
+    // camera: frame the current gap, follow smoothly
+    var targetCamX = g.lx1 - VIEW_W * 0.40;
+    var targetCamY = g.leftTop - viewH * 0.30;
+    var ck = 1 - Math.exp(-dt * 2.4);
+    camX += (targetCamX - camX) * ck;
+    camY += (targetCamY - camY) * ck;
+
+    // fx
+    particles = particles.filter(function (p) {
+      p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy -= 16 * dt;
+      return p.t < p.life;
+    });
+    rings = rings.filter(function (r) { r.t += dt; return r.t < (r.life || 0.8); });
+    popups = popups.filter(function (p) { p.t += dt; return p.t < 1.15; });
+
+    // hint
+    var hintText = '';
+    if (playing && hero.state === 'cross' && brokenTimer > 0.04) hintText = '影が外れそう、支え直して';
+    else if (playing && hero.state === 'walk' && bridge.ok && !reaimed) hintText = '提灯を合わせ直そう';
+    else if (playing && !everCrossed && (hero.state === 'walk' || hero.state === 'cross')) {
+      hintText = hero.state === 'cross' ? 'そのまま提灯を支えて' : '提灯をドラッグして影を伸ばそう';
+    } else if (playing && g.gi >= 3 && g.gi <= 4 && hero.state === 'walk') {
+      hintText = '夜風で提灯が揺れる';
+    }
+    if (hintText) { hintEl.textContent = hintText; hintEl.classList.add('show'); }
+    else hintEl.classList.remove('show');
+  }
+
+  function startFall() {
+    if (hero.state === 'fall' || hero.state === 'result') return;
+    hero.state = 'fall';
+    hero.vy = 0; hero.vx = 3.5; hero.rot = 0; hero.alpha = 1;
+    fallTimer = 0; rippleDone = false; brokenTimer = 0;
+    duckAmbient(true);
+    sfxFall();
+    hintEl.classList.remove('show');
+  }
+  function succeed(g) {
+    var before = titleFor(crossings).name;
+    crossings++;
+    distance += g.rx0 - g.lx1;
+    everCrossed = true;
+    hero.y = g.rightTop;
+    brokenTimer = 0;
+    sfxBell(crossings);
+    tone(660 * Math.pow(2, Math.min(crossings - 1, 8) / 12), null, 1.9, 0.016, 'sine', 0.02);
+    successGlow = 1; successGlowX = g.rx0 + 1.4; successGlowY = g.rightTop + 3.2;
+    rings.push({ x: g.rx0 + 1.4, y: g.rightTop + 1, t: 0, color: '240,196,143' });
+    rings.push({ x: hero.x, y: hero.y + 2.2, t: -0.12, color: '219,230,245' });
+    spawnSparks(g.rx0 + 1.4, g.rightTop + 2, 18, WARM, 11);
+    spawnSparks(hero.x, hero.y + 4, 10, SILVER, 7);
+    var after = titleFor(crossings).name;
+    if (after !== before) popup(hero.x + 2, hero.y + 9, after, '#f0d9ae');
+    curGap++;
+    ensureStages();
+    draggedThisGap = false;
+    gapStartOrb = { x: orb.tx, y: orb.ty };
+    bridgeWasOk = false;
+    hero.state = 'walk';
+    updateHud(true);
+  }
+
+  /* ============================== input ============================== */
+  var stage = document.getElementById('stage');
+  function pointerWorld(e) {
+    var r = stage.getBoundingClientRect();
+    return {
+      x: camX + (e.clientX - r.left) / r.width * VIEW_W,
+      y: camY + (1 - (e.clientY - r.top) / r.height) * viewH
+    };
+  }
+  function setOrbTarget(p) {
+    var x = clamp(p.x, camX + 1.5, camX + VIEW_W - 1.5);
+    var y = clamp(p.y, camY + 2, camY + viewH - 2);
+    // keep the orb out of solid ground and the occluder
+    for (var i = 0; i < platforms.length; i++) {
+      var pl = platforms[i];
+      if (x > pl.x0 - 0.5 && x < pl.x1 + 0.5 && y < pl.top + 1.1 && y > pl.top - 46) y = pl.top + 1.1;
+    }
+    var g = gaps[curGap];
+    if (g && x > g.obj.x0 - 1 && x < g.obj.x1 + 1 && y > g.obj.bottom && y < g.obj.top + 1.1) {
+      y = g.obj.top + 1.1;
+    }
+    orb.tx = x; orb.ty = y;
+    if (Math.hypot(orb.bx - x, orb.by - y) > 30) { orb.bx = x; orb.by = y; }
+  }
+  stage.addEventListener('pointerdown', function (e) {
+    e.preventDefault();
+    unlockAudio();
+    dragging = true; draggedThisGap = true;
+    try { stage.setPointerCapture(e.pointerId); } catch (err) {}
+    setOrbTarget(pointerWorld(e));
+  });
+  stage.addEventListener('pointermove', function (e) {
+    if (!dragging) return;
+    e.preventDefault();
+    draggedThisGap = true;
+    setOrbTarget(pointerWorld(e));
+  });
+  function endDrag() { dragging = false; }
+  stage.addEventListener('pointerup', endDrag);
+  stage.addEventListener('pointercancel', endDrag);
+  stage.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
+  document.addEventListener('dblclick', function (e) { e.preventDefault(); });
+
+  /* ============================== GI renderer ============================== */
+  // Adapted from the GI demo: emitters/occluders are drawn once into an
+  // emission+albedo buffer, a jump-flood SDF is built, and 5 radiance
+  // cascades gather direct + bounced light, so the moonlight and the
+  // lantern bleed softly around the silhouettes.
+  var glCanvas = document.getElementById('gl');
+  var gl = glCanvas.getContext('webgl2', {
+    antialias: false, alpha: false, depth: false, stencil: false,
+    powerPreference: 'high-performance'
+  });
+  var halfExt = gl && (gl.getExtension('EXT_color_buffer_half_float') || gl.getExtension('EXT_color_buffer_float'));
+  var useGL = !!(gl && halfExt);
+
+  var VS_FULL = [
+    '#version 300 es',
+    'layout(location=0) in vec2 aPos;',
+    'out vec2 vUv;',
+    'void main(){ vUv = aPos*0.5+0.5; gl_Position = vec4(aPos,0.0,1.0); }'
+  ].join('\n');
+  var VS_SCENE = [
+    '#version 300 es',
+    'layout(location=0) in vec2 aPos;',
+    'layout(location=1) in vec2 aLocal;',
+    'layout(location=2) in vec2 aSize;',
+    'layout(location=3) in vec3 aEmit;',
+    'layout(location=4) in vec3 aAlb;',
+    'layout(location=5) in vec4 aParam;',
+    'uniform float uAspect;',
+    'out vec2 vLocal; out vec2 vSize; out vec3 vEmit; out vec3 vAlb;',
+    'out vec4 vParam; out vec2 vWorld;',
+    'void main(){',
+    '  vLocal=aLocal; vSize=aSize; vEmit=aEmit; vAlb=aAlb; vParam=aParam; vWorld=aPos;',
+    '  gl_Position = vec4(aPos.x/uAspect*2.0-1.0, aPos.y*2.0-1.0, 0.0, 1.0);',
+    '}'
+  ].join('\n');
+  var FS_SCENE = [
+    '#version 300 es',
+    'precision highp float;',
+    'in vec2 vLocal; in vec2 vSize; in vec3 vEmit; in vec3 vAlb;',
+    'in vec4 vParam; in vec2 vWorld;',
+    'layout(location=0) out vec4 oEmit;',
+    'layout(location=1) out vec4 oAlb;',
+    'float hash(float n){ return fract(sin(n*127.1)*43758.5453); }',
+    'float rbox(vec2 p, vec2 b, float r){',
+    '  vec2 q = abs(p)-b+r; return length(max(q,0.0))+min(max(q.x,q.y),0.0)-r;',
+    '}',
+    'void main(){',
+    '  float type=vParam.x; float seed=vParam.y; float inten=vParam.z; float mat=vParam.w;',
+    '  vec3 emit = vEmit*inten;',
+    '  vec3 alb = vAlb;',
+    '  vec2 p = vLocal*vSize;',
+    '  if(type>0.5 && type<1.5){',
+    '    float r=length(vLocal); if(r>1.0) discard;',
+    '    emit *= 0.72+0.55*(1.0-r); alb *= 1.0-0.35*r;',
+    '  } else if(type>1.5 && type<3.5){',
+    '    float d=rbox(p, vSize, min(vSize.x,vSize.y)*0.55);',
+    '    if(d>0.0) discard;',
+    '    float tube=0.0058;',
+    '    bool stroke=false;',
+    '    if(type<2.5){',
+    '      float row=floor((vLocal.y+1.0)*1.5);',
+    '      float fy=fract((vLocal.y+1.0)*1.5);',
+    '      float w=0.62-0.30*hash(seed+row*7.0);',
+    '      stroke = fy>0.28 && fy<0.58 && abs(vLocal.x)<w;',
+    '      if(hash(seed+row*13.0)>0.55) stroke = stroke && abs(vLocal.x)>0.14;',
+    '    } else {',
+    '      float col=floor((vLocal.x+1.0)*1.5);',
+    '      float fx=fract((vLocal.x+1.0)*1.5);',
+    '      float w=0.62-0.30*hash(seed+col*7.0);',
+    '      stroke = fx>0.28 && fx<0.58 && abs(vLocal.y)<w;',
+    '      if(hash(seed+col*13.0)>0.55) stroke = stroke && abs(vLocal.y)>0.14;',
+    '    }',
+    '    if(d>-tube || stroke){ }',
+    '    else { alb = alb*0.85 + vEmit*0.16; emit = vec3(0.0); }',
+    '  } else if(type>3.5 && type<4.5){',
+    '    float r=length(vLocal); if(r>1.0||r<0.70) discard;',
+    '  } else if(type>4.5 && type<5.5){',
+    '    float d=abs(vLocal.x)+abs(vLocal.y); if(d>1.0||d<0.76) discard;',
+    '  } else if(type>6.5 && type<7.5){',
+    '    float r=length(vLocal); if(r>1.0) discard;',
+    '    if(r<0.42) emit*=1.9; else if(r<0.72) emit*=1.0; else emit*=0.32;',
+    '  } else if(type>7.5 && type<8.5){',
+    '    if(abs(vLocal.x)>0.84||abs(vLocal.y)>0.88||abs(vLocal.x)<0.07||abs(vLocal.y)<0.06){',
+    '      emit=vec3(0.0); alb=vec3(0.05,0.06,0.09);',
+    '    } else { emit*=0.78+0.35*vLocal.y; alb*=0.6; }',
+    '  } else if(type>9.5 && type<10.5){',
+    '    if(fract((vLocal.y+1.0)*2.5)<0.09) alb*=0.55;',
+    '    if(abs(vLocal.x)>0.90||abs(vLocal.y)>0.90) alb*=0.68;',
+    '    emit=vec3(0.0);',
+    '  }',
+    '  if(mat>2.5 && mat<3.5){',
+    '    float row=floor(vWorld.y/0.034);',
+    '    float off=mod(row,2.0)*0.03;',
+    '    if(fract(vWorld.y/0.034)<0.10||fract((vWorld.x+off)/0.06)<0.06) alb*=0.70;',
+    '    alb *= 0.94+0.10*hash(row*31.0+floor((vWorld.x+off)/0.06));',
+    '  } else if(mat>3.5 && mat<4.5){',
+    '    if(fract(vWorld.x/0.075)<0.05||fract(vWorld.y/0.038)<0.08) alb*=0.66;',
+    '    alb *= 0.92+0.14*hash(floor(vWorld.x*90.0)+floor(vWorld.y*90.0)*57.0);',
+    '  }',
+    '  float occl=(mat>2.5)?0.0:1.0;',
+    '  oEmit=vec4(emit,occl);',
+    '  oAlb=vec4(alb,mat+10.0);',
+    '}'
+  ].join('\n');
+  var FS_JFA_INIT = [
+    '#version 300 es',
+    'precision highp float;',
+    'in vec2 vUv; uniform sampler2D uEmit; out vec4 o;',
+    'void main(){',
+    '  bool solid = texture(uEmit,vUv).a>0.5;',
+    '  o = solid ? vec4(vUv,-10.0,-10.0) : vec4(-10.0,-10.0,vUv);',
+    '}'
+  ].join('\n');
+  var FS_JFA_STEP = [
+    '#version 300 es',
+    'precision highp float;',
+    'in vec2 vUv;',
+    'uniform sampler2D uPrev; uniform vec2 uTexel; uniform float uStep; uniform float uAspect;',
+    'out vec4 o;',
+    'float distW(vec2 a, vec2 b){ vec2 d=(a-b)*vec2(uAspect,1.0); return dot(d,d); }',
+    'void main(){',
+    '  vec4 best=texture(uPrev,vUv);',
+    '  float bdS = best.x>-5.0 ? distW(best.xy,vUv) : 1e9;',
+    '  float bdA = best.z>-5.0 ? distW(best.zw,vUv) : 1e9;',
+    '  for(int dy=-1;dy<=1;dy++) for(int dx=-1;dx<=1;dx++){',
+    '    vec2 nUv=vUv+vec2(float(dx),float(dy))*uStep*uTexel;',
+    '    if(nUv.x<0.0||nUv.x>1.0||nUv.y<0.0||nUv.y>1.0) continue;',
+    '    vec4 c=texture(uPrev,nUv);',
+    '    if(c.x>-5.0){ float d=distW(c.xy,vUv); if(d<bdS){ bdS=d; best.xy=c.xy; } }',
+    '    if(c.z>-5.0){ float d=distW(c.zw,vUv); if(d<bdA){ bdA=d; best.zw=c.zw; } }',
+    '  }',
+    '  o=best;',
+    '}'
+  ].join('\n');
+  var FS_SDF = [
+    '#version 300 es',
+    'precision highp float;',
+    'in vec2 vUv; uniform sampler2D uSeeds; uniform float uAspect; out vec4 o;',
+    'void main(){',
+    '  vec4 s=texture(uSeeds,vUv);',
+    '  float dSolid=length((s.xy-vUv)*vec2(uAspect,1.0));',
+    '  float dAir=length((s.zw-vUv)*vec2(uAspect,1.0));',
+    '  o=vec4(s.xy, dSolid-dAir, dSolid);',
+    '}'
+  ].join('\n');
+  var FS_CASCADE = [
+    '#version 300 es',
+    'precision highp float;',
+    'uniform sampler2D uSdf; uniform sampler2D uEmit; uniform sampler2D uAlb;',
+    'uniform sampler2D uPrevIrr; uniform sampler2D uUpper;',
+    'uniform vec2 uProbeGrid; uniform float uDirSide;',
+    'uniform vec2 uInterval; uniform float uAspect; uniform float uBounce;',
+    'uniform int uHasUpper;',
+    'out vec4 o;',
+    'void main(){',
+    '  vec2 texel=floor(gl_FragCoord.xy);',
+    '  vec2 probe=floor(texel/uDirSide);',
+    '  vec2 local=mod(texel,uDirSide);',
+    '  float dirIdx=local.y*uDirSide+local.x;',
+    '  float dirCount=uDirSide*uDirSide;',
+    '  float ang=(dirIdx+0.5)/dirCount*6.2831853;',
+    '  vec2 dir=vec2(cos(ang),sin(ang));',
+    '  vec2 probeUv=(probe+0.5)/uProbeGrid;',
+    '  vec2 origin=vec2(probeUv.x*uAspect,probeUv.y);',
+    '  bool originInside=texture(uSdf,probeUv).z<0.0;',
+    '  float t0=uInterval.x, t1=uInterval.y;',
+    '  float minStep=(t1-t0)/90.0;',
+    '  float t=t0;',
+    '  bool hit=false; bool exiting=originInside; vec2 hitSeed=vec2(0.0);',
+    '  for(int i=0;i<36;i++){',
+    '    if(t>t1) break;',
+    '    vec2 pos=origin+dir*t;',
+    '    vec2 uv=vec2(pos.x/uAspect,pos.y);',
+    '    if(uv.x<0.0||uv.x>1.0||uv.y<0.0||uv.y>1.0) break;',
+    '    vec4 sdf=texture(uSdf,uv);',
+    '    float d=sdf.z;',
+    '    if(exiting){',
+    '      if(d>0.0035){ exiting=false; }',
+    '      else { t+=max(abs(d)*0.9,0.0035); continue; }',
+    '    }',
+    '    if(d<0.0022+t*0.004){ hit=true; hitSeed=sdf.xy; break; }',
+    '    t+=max(d*0.88,minStep);',
+    '  }',
+    '  vec3 rad;',
+    '  if(hit){',
+    '    vec3 emit=texture(uEmit,hitSeed).rgb;',
+    '    if(dot(emit,emit)>0.0004){ rad=emit; }',
+    '    else {',
+    '      vec3 alb=texture(uAlb,hitSeed).rgb;',
+    '      vec3 prev=min(texture(uPrevIrr,hitSeed).rgb,vec3(2.5));',
+    '      rad=alb*(prev*uBounce+vec3(0.038,0.050,0.088));',
+    '    }',
+    '  } else if(uHasUpper==1){',
+    '    float upSide=uDirSide*2.0;',
+    '    vec2 upPos=(probe+0.5)*0.5-0.5;',
+    '    vec2 upBase=floor(upPos);',
+    '    vec2 f=upPos-upBase;',
+    '    vec2 upGrid=uProbeGrid*0.5;',
+    '    rad=vec3(0.0);',
+    '    for(int j=0;j<2;j++) for(int i=0;i<2;i++){',
+    '      vec2 np=clamp(upBase+vec2(float(i),float(j)),vec2(0.0),upGrid-1.0);',
+    '      float w=(i==0?1.0-f.x:f.x)*(j==0?1.0-f.y:f.y);',
+    '      vec3 acc=vec3(0.0);',
+    '      for(int k=0;k<4;k++){',
+    '        float idx=dirIdx*4.0+float(k);',
+    '        vec2 dl=vec2(mod(idx,upSide),floor(idx/upSide));',
+    '        acc+=texelFetch(uUpper,ivec2(np*upSide+dl),0).rgb;',
+    '      }',
+    '      rad+=acc*0.25*w;',
+    '    }',
+    '  } else {',
+    '    rad=mix(vec3(0.014,0.020,0.052),vec3(0.070,0.098,0.185),smoothstep(-0.25,1.0,dir.y));',
+    '    rad+=vec3(0.045,0.055,0.080)*pow(1.0-abs(dir.y),6.0);',
+    '  }',
+    '  o=vec4(min(rad,vec3(14.0)),1.0);',
+    '}'
+  ].join('\n');
+  var FS_IRRADIANCE = [
+    '#version 300 es',
+    'precision highp float;',
+    'uniform sampler2D uCascade0; out vec4 o;',
+    'void main(){',
+    '  ivec2 probe=ivec2(gl_FragCoord.xy);',
+    '  vec3 acc=vec3(0.0);',
+    '  for(int j=0;j<4;j++) for(int i=0;i<4;i++)',
+    '    acc+=texelFetch(uCascade0,probe*4+ivec2(i,j),0).rgb;',
+    '  o=vec4(acc/16.0,1.0);',
+    '}'
+  ].join('\n');
+  var FS_COMPOSITE = [
+    '#version 300 es',
+    'precision highp float;',
+    'in vec2 vUv;',
+    'uniform sampler2D uEmit; uniform sampler2D uAlb; uniform sampler2D uIrr;',
+    'uniform float uTime;',
+    'out vec4 o;',
+    'float hash(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }',
+    'void main(){',
+    '  vec3 irr=texture(uIrr,vUv).rgb;',
+    '  vec4 emit=texture(uEmit,vUv);',
+    '  vec4 alb=texture(uAlb,vUv);',
+    '  vec3 col;',
+    '  float mat=alb.a-10.0;',
+    '  if(alb.a>5.0){',
+    '    if(dot(emit.rgb,emit.rgb)>0.0004){',
+    '      col=emit.rgb+alb.rgb*irr*0.30;',
+    '    } else {',
+    '      col=alb.rgb*(irr*1.85+vec3(0.062,0.080,0.132));',
+    '      if(mat>0.5&&mat<1.5) col+=irr*0.85;',
+    '    }',
+    '  } else {',
+    '    col=mix(vec3(0.052,0.072,0.140),vec3(0.016,0.026,0.072),pow(vUv.y,1.35));',
+    '    col+=vec3(0.030,0.038,0.058)*pow(1.0-vUv.y,3.0);',
+    '    if(vUv.y>0.42){',
+    '      float s=hash(floor(vUv*vec2(260.0,260.0)));',
+    '      float tw=0.75+0.25*sin(uTime*1.7+s*40.0);',
+    '      if(s>0.9965) col+=vec3(0.42,0.46,0.52)*tw*smoothstep(0.42,0.72,vUv.y);',
+    '      else if(s>0.992) col+=vec3(0.13,0.15,0.19)*tw*smoothstep(0.42,0.72,vUv.y);',
+    '    }',
+    '    vec3 fog=irr/(1.0+irr*1.45);',
+    '    col+=fog*0.42*exp(-max(0.0,vUv.y-0.40)*2.1);',
+    '  }',
+    '  col=vec3(1.0)-exp(-col*1.55);',
+    '  col=pow(col,vec3(0.94));',
+    '  vec2 q=vUv-0.5;',
+    '  col*=1.0-0.38*dot(q,q)*1.6;',
+    '  col+=(hash(vUv*vec2(913.0,717.0)+fract(uTime))-0.5)*0.008;',
+    '  o=vec4(col,1.0);',
+    '}'
+  ].join('\n');
+
+  var progScene, progJfaInit, progJfaStep, progSdf, progCascade, progIrr, progComp;
+  var fsVao, sceneVao, sceneBuf;
+  var LEVELS = 5;
+  var INTERVALS = [[0, 0.030], [0.030, 0.090], [0.090, 0.210], [0.210, 0.450], [0.450, 1.700]];
+  var SCALE_LEVELS = [1, 0.82, 0.68, 0.55, 0.44, 0.35];
+  var scaleIdx = 0;
+  var Wl = 160, Hl = 320, Ws = 224, Hs = 448;
+  var T = null, irrRead = 0;
+
+  function compile(type, src) {
+    var s = gl.createShader(type);
+    gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s));
+    return s;
+  }
+  function program(vs, fs) {
+    var p = gl.createProgram();
+    gl.attachShader(p, compile(gl.VERTEX_SHADER, vs));
+    gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fs));
+    gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) console.error(gl.getProgramInfoLog(p));
+    var uniforms = {};
+    var n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+    for (var i = 0; i < n; i++) {
+      var info = gl.getActiveUniform(p, i);
+      uniforms[info.name] = gl.getUniformLocation(p, info.name);
+    }
+    return { p: p, u: uniforms };
+  }
+  function makeTex(w, h, filter) {
+    var t = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, w, h, 0, gl.RGBA, gl.HALF_FLOAT, null);
+    return t;
+  }
+  function makeFbo(tex, tex2) {
+    var f = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, f);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+    if (tex2) {
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT1, gl.TEXTURE_2D, tex2, 0);
+      gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
+    }
+    return f;
+  }
+  function disposeGroup(keys) {
+    if (!T) return;
+    keys.forEach(function (key) {
+      var v = T[key];
+      if (!v) return;
+      (Array.isArray(v) ? v : [v]).forEach(function (x) {
+        if (x.tex) gl.deleteTexture(x.tex);
+        if (x.tex2) gl.deleteTexture(x.tex2);
+        if (x.fbo) gl.deleteFramebuffer(x.fbo);
+      });
+      delete T[key];
+    });
+  }
+  function round32(v) { return Math.max(64, Math.round(v / 32) * 32); }
+  function buildSceneTargets() {
+    if (!T) T = {};
+    disposeGroup(['scene', 'jfa', 'sdf']);
+    var area = 90000;
+    Ws = Math.min(384, round32(Math.sqrt(area * aspect)));
+    Hs = Math.min(640, round32(Ws / aspect));
+    var e = makeTex(Ws, Hs, gl.LINEAR), a = makeTex(Ws, Hs, gl.LINEAR);
+    T.scene = { tex: e, tex2: a, fbo: makeFbo(e, a) };
+    T.jfa = [0, 1].map(function () {
+      var t = makeTex(Ws, Hs, gl.NEAREST); return { tex: t, fbo: makeFbo(t) };
+    });
+    var st = makeTex(Ws, Hs, gl.NEAREST);
+    T.sdf = { tex: st, fbo: makeFbo(st) };
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  }
+  function buildLightingTargets() {
+    if (!T) T = {};
+    disposeGroup(['cascades', 'irr']);
+    var scale = SCALE_LEVELS[scaleIdx];
+    var area = 82000 * scale * scale;
+    Wl = Math.min(320, round32(Math.sqrt(area * aspect)));
+    Hl = Math.min(512, round32(Wl / aspect));
+    T.cascades = [];
+    for (var i = 0; i < LEVELS; i++) {
+      var ct = makeTex(Wl * 2, Hl * 2, gl.NEAREST);
+      T.cascades.push({ tex: ct, fbo: makeFbo(ct) });
+    }
+    T.irr = [0, 1].map(function () {
+      var t = makeTex(Wl / 2, Hl / 2, gl.LINEAR); return { tex: t, fbo: makeFbo(t) };
+    });
+    T.irr.forEach(function (x) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, x.fbo);
+      gl.viewport(0, 0, Wl / 2, Hl / 2);
+      gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT);
+    });
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  }
+  function bindTex(unit, tex) {
+    gl.activeTexture(gl.TEXTURE0 + unit);
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    return unit;
+  }
+  function pass(prog, fbo, w, h) {
+    gl.useProgram(prog.p);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+    gl.viewport(0, 0, w, h);
+    gl.bindVertexArray(fsVao);
+  }
+  // world -> demo normalized coords (x: 0..aspect, y: 0..1), uniform scale
+  function buildSceneVerts(time) {
+    var verts = [];
+    var k = aspect / VIEW_W;
+    function quad(o) {
+      var rot = o.rot || 0, cos = Math.cos(rot), sin = Math.sin(rot);
+      var emit = o.emit || [0, 0, 0], alb = o.alb || [0.2, 0.2, 0.25];
+      var cx = (o.x - camX) * k, cy = (o.y - camY) * k;
+      var hw = o.hw * k, hh = o.hh * k;
+      var corners = [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]];
+      for (var i = 0; i < 6; i++) {
+        var lx = corners[i][0], ly = corners[i][1];
+        var px = lx * hw, py = ly * hh;
+        verts.push(
+          cx + px * cos - py * sin, cy + px * sin + py * cos,
+          lx, ly, hw, hh,
+          emit[0], emit[1], emit[2], alb[0], alb[1], alb[2],
+          o.type || 0, o.seed || 0, o.inten == null ? 1 : o.inten, o.mat || 0
+        );
+      }
+    }
+    var MOON = { x: camX + VIEW_W * 0.79, y: camY + viewH * 0.865 };
+
+    // the moon: a pale silver emitter fixed to the frame, the scene's
+    // steady light. The player's lantern is the only warm source.
+    quad({ x: MOON.x, y: MOON.y, hw: 3.1, hh: 3.1, type: 1, emit: hex('#e6edf8'), alb: [0.5, 0.55, 0.65], inten: 1.55 * (1 - 0.62 * cloudCover()) });
+
+    // cliff bodies: dark slate that occludes and catches the light
+    for (var pi = 0; pi < platforms.length; pi++) {
+      var pl = platforms[pi];
+      if (pl.x1 < camX - 4 || pl.x0 > camX + VIEW_W + 4) continue;
+      quad({ x: (pl.x0 + pl.x1) / 2, y: pl.top - 23, hw: (pl.x1 - pl.x0) / 2, hh: 23, alb: hex('#26314c') });
+      quad({ x: (pl.x0 + pl.x1) / 2, y: pl.top - 0.7, hw: (pl.x1 - pl.x0) / 2, hh: 0.7, alb: hex('#5d6d8f') });
+    }
+
+    // occluder silhouettes for visible gaps, approximated with dark quads
+    // whose top-right corner matches the bridge anchor (obj.x1, obj.top)
+    for (var gi = Math.max(0, curGap - 1); gi < Math.min(gaps.length, curGap + 2); gi++) {
+      var ob = gaps[gi].obj;
+      if (ob.x1 < camX - 4 || ob.x0 > camX + VIEW_W + 4) continue;
+      var ow2 = (ob.x1 - ob.x0) / 2, oh2 = (ob.top - ob.bottom) / 2;
+      var ocx = (ob.x0 + ob.x1) / 2, ocy = ob.bottom + oh2;
+      if (ob.type === 'pine') {
+        quad({ x: ocx, y: ob.bottom + oh2 * 0.42, hw: 0.42, hh: oh2 * 0.42, alb: hex('#0e1626') });
+        quad({ x: ocx, y: ob.top - oh2 * 0.34, hw: ow2, hh: oh2 * 0.34, alb: hex('#101b2e') });
+      } else if (ob.type === 'torii') {
+        quad({ x: ocx, y: ob.top - oh2 * 0.09, hw: ow2, hh: oh2 * 0.09, alb: hex('#131c30') });
+        quad({ x: ocx, y: ob.bottom + oh2 * 1.18, hw: ow2 * 0.82, hh: oh2 * 0.07, alb: hex('#131c30') });
+        quad({ x: ob.x0 + ow2 * 0.36, y: ob.bottom + oh2 * 0.82, hw: ow2 * 0.13, hh: oh2 * 0.82, alb: hex('#111a2c') });
+        quad({ x: ob.x1 - ow2 * 0.36, y: ob.bottom + oh2 * 0.82, hw: ow2 * 0.13, hh: oh2 * 0.82, alb: hex('#111a2c') });
+      } else if (ob.type === 'rock') {
+        quad({ x: ocx, y: ocy, hw: ow2, hh: oh2, alb: hex('#232f47') });
+      } else {
+        quad({ x: ocx, y: ob.top - oh2 * 0.16, hw: ow2, hh: oh2 * 0.16, alb: hex('#2b3650') });
+        quad({ x: ocx, y: ob.bottom + oh2 * 1.05, hw: ow2 * 0.55, hh: oh2 * 0.30, alb: hex('#26314a') });
+        quad({ x: ocx, y: ob.bottom + oh2 * 0.42, hw: ow2 * 0.30, hh: oh2 * 0.42, alb: hex('#212c44') });
+        quad({ x: ocx, y: ob.bottom + oh2 * 0.08, hw: ow2 * 0.72, hh: oh2 * 0.08, alb: hex('#2b3650') });
+      }
+    }
+
+    // the player's paper lantern, in front of everything
+    quad({ x: orb.x, y: orb.y, hw: 1.45, hh: 1.45, type: 7, emit: hex('#ffdfae'), alb: [0.4, 0.32, 0.2], inten: 6.4 * lanternPulse(time) });
+    // type 7 handled like a disc in this shader build
+    return new Float32Array(verts);
+  }
+
+  function renderGL(time) {
+    var verts = buildSceneVerts(time);
+    gl.useProgram(progScene.p);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, T.scene.fbo);
+    gl.viewport(0, 0, Ws, Hs);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.uniform1f(progScene.u.uAspect, aspect);
+    gl.bindVertexArray(sceneVao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, sceneBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, verts, gl.DYNAMIC_DRAW);
+    gl.drawArrays(gl.TRIANGLES, 0, verts.length / 16);
+
+    // SDF via jump flooding (scene moves every frame)
+    pass(progJfaInit, T.jfa[0].fbo, Ws, Hs);
+    gl.uniform1i(progJfaInit.u.uEmit, bindTex(0, T.scene.tex));
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    var step = 1;
+    while (step * 2 <= Math.max(Ws, Hs) / 2) step *= 2;
+    var src = 0;
+    for (; step >= 1; step = Math.floor(step / 2)) {
+      var dst = 1 - src;
+      pass(progJfaStep, T.jfa[dst].fbo, Ws, Hs);
+      gl.uniform1i(progJfaStep.u.uPrev, bindTex(0, T.jfa[src].tex));
+      gl.uniform2f(progJfaStep.u.uTexel, 1 / Ws, 1 / Hs);
+      gl.uniform1f(progJfaStep.u.uStep, step);
+      gl.uniform1f(progJfaStep.u.uAspect, aspect);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      src = dst;
+      if (step === 1) break;
+    }
+    pass(progSdf, T.sdf.fbo, Ws, Hs);
+    gl.uniform1i(progSdf.u.uSeeds, bindTex(0, T.jfa[src].tex));
+    gl.uniform1f(progSdf.u.uAspect, aspect);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+    for (var L = LEVELS - 1; L >= 0; L--) {
+      pass(progCascade, T.cascades[L].fbo, Wl * 2, Hl * 2);
+      var u = progCascade.u;
+      gl.uniform1i(u.uSdf, bindTex(0, T.sdf.tex));
+      gl.uniform1i(u.uEmit, bindTex(1, T.scene.tex));
+      gl.uniform1i(u.uAlb, bindTex(2, T.scene.tex2));
+      gl.uniform1i(u.uPrevIrr, bindTex(3, T.irr[irrRead].tex));
+      gl.uniform1i(u.uUpper, bindTex(4, L < LEVELS - 1 ? T.cascades[L + 1].tex : T.cascades[L].tex));
+      gl.uniform1i(u.uHasUpper, L < LEVELS - 1 ? 1 : 0);
+      gl.uniform2f(u.uProbeGrid, Wl / 2 / Math.pow(2, L), Hl / 2 / Math.pow(2, L));
+      gl.uniform1f(u.uDirSide, 4 * Math.pow(2, L));
+      gl.uniform2f(u.uInterval, INTERVALS[L][0], INTERVALS[L][1]);
+      gl.uniform1f(u.uAspect, aspect);
+      gl.uniform1f(u.uBounce, 1.2);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+    var irrWrite = 1 - irrRead;
+    pass(progIrr, T.irr[irrWrite].fbo, Wl / 2, Hl / 2);
+    gl.uniform1i(progIrr.u.uCascade0, bindTex(0, T.cascades[0].tex));
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+    pass(progComp, null, glCanvas.width, glCanvas.height);
+    gl.uniform1i(progComp.u.uEmit, bindTex(0, T.scene.tex));
+    gl.uniform1i(progComp.u.uAlb, bindTex(1, T.scene.tex2));
+    gl.uniform1i(progComp.u.uIrr, bindTex(2, T.irr[irrWrite].tex));
+    gl.uniform1f(progComp.u.uTime, time);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    irrRead = irrWrite;
+  }
+
+  if (useGL) {
+    progScene = program(VS_SCENE, FS_SCENE);
+    progJfaInit = program(VS_FULL, FS_JFA_INIT);
+    progJfaStep = program(VS_FULL, FS_JFA_STEP);
+    progSdf = program(VS_FULL, FS_SDF);
+    progCascade = program(VS_FULL, FS_CASCADE);
+    progIrr = program(VS_FULL, FS_IRRADIANCE);
+    progComp = program(VS_FULL, FS_COMPOSITE);
+    fsVao = gl.createVertexArray();
+    gl.bindVertexArray(fsVao);
+    var fsBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, fsBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    sceneVao = gl.createVertexArray();
+    gl.bindVertexArray(sceneVao);
+    sceneBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, sceneBuf);
+    var stride = 16 * 4;
+    [[0, 2, 0], [1, 2, 2], [2, 2, 4], [3, 3, 6], [4, 3, 9], [5, 4, 12]].forEach(function (a) {
+      gl.enableVertexAttribArray(a[0]);
+      gl.vertexAttribPointer(a[0], a[1], gl.FLOAT, false, stride, a[2] * 4);
+    });
+    gl.bindVertexArray(null);
+  }
+
+  /* ============================== overlay drawing ============================== */
+  var fx = document.getElementById('fx');
+  var ctx = fx.getContext('2d');
+  var cssW = 0, cssH = 0, dpr = 1;
+  function sx(wx) { return (wx - camX) / VIEW_W * cssW; }
+  function sy(wy) { return cssH - (wy - camY) / viewH * cssH; }
+  function sc(v) { return v / VIEW_W * cssW; }   // world length -> px
+
+  function convexHull(pts) {
+    pts = pts.slice().sort(function (a, b) { return a.x - b.x || a.y - b.y; });
+    if (pts.length < 3) return pts;
+    function cross(o, a, b) { return (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x); }
+    var lower = [], upper = [], i, t;
+    for (i = 0; i < pts.length; i++) {
+      while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], pts[i]) <= 0) lower.pop();
+      lower.push(pts[i]);
+    }
+    for (i = pts.length - 1; i >= 0; i--) {
+      while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], pts[i]) <= 0) upper.pop();
+      upper.push(pts[i]);
+    }
+    lower.pop(); upper.pop();
+    return lower.concat(upper);
+  }
+
+  function moonPos() {
+    return { x: camX + VIEW_W * 0.79, y: camY + viewH * 0.865, r: 3.1 };
+  }
+
+  function drawFallbackBg(time) {
+    var grad = ctx.createLinearGradient(0, 0, 0, cssH);
+    grad.addColorStop(0, '#0a1229'); grad.addColorStop(0.55, '#14203f'); grad.addColorStop(1, '#0d1830');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, cssW, cssH);
+    // stars
+    for (var i = 0; i < 130; i++) {
+      var hx = Math.sin(i * 127.1) * 43758.5453, hy = Math.sin(i * 311.7) * 12543.123;
+      var fx2 = hx - Math.floor(hx), fy2 = hy - Math.floor(hy);
+      if (fy2 > 0.62) continue;
+      var tw = 0.55 + 0.45 * Math.sin(time * 1.6 + i * 2.3);
+      ctx.fillStyle = 'rgba(219,230,245,' + (0.5 * tw * (1 - fy2)).toFixed(3) + ')';
+      ctx.fillRect(fx2 * cssW, fy2 * cssH, i % 9 === 0 ? 2 : 1.3, i % 9 === 0 ? 2 : 1.3);
+    }
+    // lantern glow
+    var og = ctx.createRadialGradient(sx(orb.x), sy(orb.y), 0, sx(orb.x), sy(orb.y), sc(24));
+    og.addColorStop(0, 'rgba(255,223,174,.42)');
+    og.addColorStop(0.4, 'rgba(240,196,143,.14)');
+    og.addColorStop(1, 'rgba(240,196,143,0)');
+    ctx.fillStyle = og;
+    ctx.fillRect(0, 0, cssW, cssH);
+  }
+
+  function drawRidge(baseFrac, ampFrac, parallax, color, phase) {
+    var baseY = cssH * baseFrac, amp = cssH * ampFrac;
+    ctx.beginPath();
+    ctx.moveTo(-4, cssH + 4);
+    for (var x = -4; x <= cssW + 20; x += 16) {
+      var wx = camX * parallax + x / cssW * VIEW_W;
+      var h = 0.52 + 0.26 * Math.sin(wx * 0.105 + phase) +
+        0.20 * Math.sin(wx * 0.041 + phase * 2.7) +
+        0.14 * Math.sin(wx * 0.29 + phase * 5.3);
+      ctx.lineTo(x, baseY - amp * Math.max(0.04, h));
+    }
+    ctx.lineTo(cssW + 4, cssH + 4);
+    ctx.closePath();
+    ctx.fillStyle = color;
+    ctx.fill();
+  }
+
+  function drawMist(time, yFrac, alpha, drift) {
+    var y = cssH * yFrac, hh = cssH * 0.075;
+    var g = ctx.createLinearGradient(0, y - hh, 0, y + hh);
+    g.addColorStop(0, 'rgba(201,214,236,0)');
+    g.addColorStop(0.5, 'rgba(201,214,236,' + alpha + ')');
+    g.addColorStop(1, 'rgba(201,214,236,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, y - hh, cssW, hh * 2);
+    for (var i = 0; i < 4; i++) {
+      var bx = ((i * 0.31 + time * drift) % 1.25 - 0.12) * cssW;
+      var bg = ctx.createRadialGradient(bx, y, 0, bx, y, cssW * 0.30);
+      bg.addColorStop(0, 'rgba(219,230,245,' + (alpha * 0.8) + ')');
+      bg.addColorStop(1, 'rgba(219,230,245,0)');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, y - hh * 1.6, cssW, hh * 3.2);
+    }
+  }
+
+  function drawSkyExtras(time) {
+    var m = moonPos(), mx = sx(m.x), my = sy(m.y), mr = sc(m.r);
+    var cover = cloudCover();
+    var halo = ctx.createRadialGradient(mx, my, mr * 0.6, mx, my, mr * 4.4);
+    halo.addColorStop(0, 'rgba(219,230,245,' + (0.20 * (1 - 0.75 * cover)).toFixed(3) + ')');
+    halo.addColorStop(0.5, 'rgba(201,214,236,' + (0.07 * (1 - 0.75 * cover)).toFixed(3) + ')');
+    halo.addColorStop(1, 'rgba(201,214,236,0)');
+    ctx.fillStyle = halo;
+    ctx.beginPath(); ctx.arc(mx, my, mr * 4.4, 0, Math.PI * 2); ctx.fill();
+    ctx.save();
+    ctx.globalAlpha = 1 - 0.55 * cover;
+    var disc = ctx.createRadialGradient(mx - mr * 0.35, my - mr * 0.35, mr * 0.1, mx, my, mr);
+    disc.addColorStop(0, '#f6f8fc'); disc.addColorStop(0.75, '#dde6f3'); disc.addColorStop(1, '#bccbe2');
+    ctx.fillStyle = disc;
+    ctx.beginPath(); ctx.arc(mx, my, mr, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+    ctx.fillStyle = 'rgba(120,140,175,.08)';
+    [[-0.32, -0.18, 0.20], [0.28, 0.30, 0.26], [0.42, -0.34, 0.14], [-0.08, 0.48, 0.15]].forEach(function (c) {
+      ctx.beginPath(); ctx.arc(mx + c[0] * mr, my + c[1] * mr, c[2] * mr, 0, Math.PI * 2); ctx.fill();
+    });
+    if (cover > 0.02) {
+      // a slow cloud band crossing the moon as the journey deepens
+      ctx.save();
+      var cloudX = mx + mr * (2.6 - 3.4 * cover) + Math.sin(time * 0.05) * mr * 0.12;
+      for (var ci = 0; ci < 5; ci++) {
+        var cx2 = cloudX + (ci - 2) * mr * 0.85;
+        var cy2 = my + Math.sin(ci * 1.7) * mr * 0.22 - mr * 0.1;
+        var cr = mr * (1.05 - Math.abs(ci - 2) * 0.16);
+        var cg = ctx.createRadialGradient(cx2, cy2, 0, cx2, cy2, cr);
+        cg.addColorStop(0, 'rgba(16,24,46,' + (0.34 + 0.42 * cover).toFixed(3) + ')');
+        cg.addColorStop(0.7, 'rgba(16,24,46,' + (0.20 + 0.30 * cover).toFixed(3) + ')');
+        cg.addColorStop(1, 'rgba(16,24,46,0)');
+        ctx.fillStyle = cg;
+        ctx.beginPath();
+        ctx.ellipse(cx2, cy2, cr * 1.35, cr * 0.62, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+    drawRidge(0.665, 0.105, 0.12, 'rgba(42,57,90,.42)', 1.7);
+    drawMist(time, 0.685, 0.042, 0.004);
+    drawRidge(0.765, 0.090, 0.28, 'rgba(23,34,60,.64)', 4.2);
+    drawMist(time, 0.805, 0.058, 0.007);
+  }
+
+  // unit-space silhouettes (x: -1..1, y: 0 bottom .. 1 top). Every shape
+  // carries a real point at (1, 1) so the shadow's top edge can emanate
+  // from the exact corner the bridge judgement uses.
+  var SILHOUETTES = {
+    pine: [[-0.13, 0], [-0.09, 0.40], [-1, 0.50], [-0.88, 0.66], [-0.38, 0.72],
+      [-0.72, 0.86], [-0.14, 0.95], [0.42, 0.88], [1, 1], [0.72, 0.79],
+      [0.96, 0.66], [0.34, 0.58], [0.13, 0.42], [0.15, 0]],
+    rock: [[-1, 0], [-0.96, 0.42], [-0.62, 0.74], [-0.18, 0.90], [0.38, 0.96],
+      [1, 1], [0.94, 0.52], [1, 0]],
+    torii: [[-1, 1], [1, 1], [1, 0.84], [0.72, 0.84], [0.72, 0], [0.46, 0],
+      [0.46, 0.84], [-0.46, 0.84], [-0.46, 0], [-0.72, 0], [-0.72, 0.84], [-1, 0.84]],
+    lantern: [[-0.72, 0], [0.72, 0], [0.72, 0.14], [0.30, 0.20], [0.30, 0.52],
+      [0.55, 0.58], [0.55, 0.76], [0.78, 0.76], [1, 1], [-1, 0.80],
+      [-0.78, 0.76], [-0.55, 0.76], [-0.55, 0.58], [-0.30, 0.52], [-0.30, 0.20], [-0.72, 0.14]]
+  };
+  var TOP_EDGES = {
+    pine: [[-0.72, 0.86], [-0.14, 0.95], [0.42, 0.88], [1, 1]],
+    rock: [[-0.62, 0.74], [-0.18, 0.90], [0.38, 0.96], [1, 1]],
+    torii: [[-1, 1], [-0.4, 0.975], [0.4, 0.975], [1, 1]],
+    lantern: [[-1, 0.80], [0, 0.90], [1, 1]]
+  };
+  function silhouetteWorld(ob) {
+    var cx = (ob.x0 + ob.x1) / 2, hw = (ob.x1 - ob.x0) / 2, hh = ob.top - ob.bottom;
+    return SILHOUETTES[ob.type].map(function (p) {
+      return { x: cx + p[0] * hw, y: ob.bottom + p[1] * hh };
+    });
+  }
+
+  function drawObject(ob) {
+    var cx = (ob.x0 + ob.x1) / 2, hw = (ob.x1 - ob.x0) / 2, hh = ob.top - ob.bottom;
+    function X(u) { return sx(cx + u * hw); }
+    function Y(v) { return sy(ob.bottom + v * hh); }
+    ctx.save();
+    var grad = ctx.createLinearGradient(0, Y(1), 0, Y(0));
+    grad.addColorStop(0, '#1a2745'); grad.addColorStop(1, '#0b1224');
+    ctx.fillStyle = grad;
+    if (ob.type === 'torii') {
+      // members drawn separately so the gate opening stays open to the sky
+      ctx.beginPath();
+      ctx.moveTo(X(-1), Y(1));
+      ctx.quadraticCurveTo(X(0), Y(0.955), X(1), Y(1));
+      ctx.lineTo(X(0.94), Y(0.84));
+      ctx.quadraticCurveTo(X(0), Y(0.805), X(-0.94), Y(0.84));
+      ctx.closePath(); ctx.fill();
+      [-0.59, 0.59].forEach(function (u) {
+        ctx.beginPath();
+        ctx.moveTo(X(u - 0.13), Y(0.86));
+        ctx.lineTo(X(u + 0.13), Y(0.86));
+        ctx.lineTo(X(u + 0.16), Y(0));
+        ctx.lineTo(X(u - 0.16), Y(0));
+        ctx.closePath(); ctx.fill();
+      });
+    } else {
+      ctx.beginPath();
+      SILHOUETTES[ob.type].forEach(function (p, i) {
+        if (i === 0) ctx.moveTo(X(p[0]), Y(p[1])); else ctx.lineTo(X(p[0]), Y(p[1]));
+      });
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    if (ob.type === 'torii') {
+      // second lintel + hanging shide paper
+      ctx.fillStyle = '#141f38';
+      ctx.fillRect(X(-0.82), Y(0.68), X(0.82) - X(-0.82), Y(0.60) - Y(0.68));
+      ctx.strokeStyle = 'rgba(201,214,236,.35)'; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(X(-0.46), Y(0.60));
+      ctx.quadraticCurveTo(X(0), Y(0.52), X(0.46), Y(0.60)); ctx.stroke();
+      ctx.fillStyle = 'rgba(230,237,248,.85)';
+      [-0.16, 0.16].forEach(function (u) {
+        ctx.beginPath();
+        ctx.moveTo(X(u) - 3, Y(0.565)); ctx.lineTo(X(u) + 3, Y(0.565));
+        ctx.lineTo(X(u) - 2, Y(0.50)); ctx.lineTo(X(u) + 3, Y(0.47));
+        ctx.lineTo(X(u) - 3, Y(0.43)); ctx.closePath(); ctx.fill();
+      });
+    } else if (ob.type === 'pine') {
+      ctx.strokeStyle = 'rgba(5,8,15,.55)'; ctx.lineWidth = Math.max(1.4, sc(0.22)); ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(X(0), Y(0.06)); ctx.lineTo(X(-0.5), Y(0.58));
+      ctx.moveTo(X(0.02), Y(0.30)); ctx.lineTo(X(0.55), Y(0.72));
+      ctx.moveTo(X(0), Y(0.44)); ctx.lineTo(X(0.15), Y(0.88));
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(170,195,228,.16)'; ctx.lineWidth = 1.1;
+      for (var i = 0; i < 7; i++) {
+        var u = -0.8 + i * 0.27, v = 0.60 + (i % 3) * 0.11;
+        ctx.beginPath();
+        ctx.moveTo(X(u), Y(v));
+        ctx.quadraticCurveTo(X(u + 0.16), Y(v + 0.05), X(u + 0.30), Y(v - 0.01));
+        ctx.stroke();
+      }
+    } else if (ob.type === 'rock') {
+      ctx.strokeStyle = 'rgba(190,210,240,.18)'; ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.moveTo(X(1), Y(1)); ctx.lineTo(X(0.15), Y(0.38));
+      ctx.moveTo(X(-0.18), Y(0.90)); ctx.lineTo(X(-0.30), Y(0.30));
+      ctx.moveTo(X(-0.85), Y(0.35)); ctx.quadraticCurveTo(X(0), Y(0.48), X(0.9), Y(0.42));
+      ctx.stroke();
+    } else {
+      // stone lantern: fire-box window, unlit, catching a little moonlight
+      ctx.fillStyle = 'rgba(201,214,236,.14)';
+      ctx.fillRect(X(-0.30), Y(0.74), X(0.30) - X(-0.30), Y(0.60) - Y(0.74));
+      ctx.strokeStyle = 'rgba(5,8,15,.6)'; ctx.lineWidth = 1.4;
+      ctx.strokeRect(X(-0.30), Y(0.74), X(0.30) - X(-0.30), Y(0.60) - Y(0.74));
+      ctx.beginPath(); ctx.moveTo(X(0), Y(0.74)); ctx.lineTo(X(0), Y(0.60)); ctx.stroke();
+    }
+
+    // silver moonlight rim along the top edge
+    ctx.strokeStyle = 'rgba(205,220,242,.55)'; ctx.lineWidth = 1.8; ctx.lineCap = 'round';
+    ctx.beginPath();
+    TOP_EDGES[ob.type].forEach(function (p, i) {
+      if (i === 0) ctx.moveTo(X(p[0]), Y(p[1])); else ctx.lineTo(X(p[0]), Y(p[1]));
+    });
+    ctx.stroke();
+    // faint warm rim on the side facing the lantern, hugging the silhouette
+    var side = orb.x < cx ? -1 : 1;
+    var rimX = ob.type === 'torii' ? 0.75 : ob.type === 'lantern' ? 0.56 : 0.94;
+    var rimTop = 0.92, rimBot = ob.type === 'torii' ? 0.10 : 0.58;
+    ctx.strokeStyle = 'rgba(240,196,143,.30)'; ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(X(side * rimX), Y(rimTop));
+    ctx.lineTo(X(side * rimX), Y(rimBot));
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawHero(time) {
+    if (hero.alpha <= 0) return;
+    var x = sx(hero.x), y = sy(hero.y);
+    var h = sc(CHAR_H);
+    var walking = hero.state === 'walk' || hero.state === 'cross';
+    var bob = walking ? Math.abs(Math.sin(hero.phase)) * h * 0.032
+      : Math.sin(time * 2.2) * h * 0.012;
+    ctx.save();
+    ctx.globalAlpha = hero.alpha;
+    ctx.translate(x, y);
+    if (hero.state === 'fall') ctx.rotate(hero.rot * 0.55);
+    else if (hero.state === 'cross' && brokenTimer > 0) {
+      ctx.rotate(Math.sin(time * 26) * 0.055 * clamp(brokenTimer / Math.max(0.1, gaps[curGap].grace), 0, 1));
+    }
+    var u = h / 8.6;
+    // legs, feet planted exactly on the surface line
+    ctx.strokeStyle = '#0a1020'; ctx.lineWidth = 0.95 * u; ctx.lineCap = 'round';
+    var legSwing = walking ? Math.sin(hero.phase) * 1.05 : 0.32;
+    ctx.beginPath();
+    ctx.moveTo(-0.15 * u, -2.5 * u); ctx.lineTo(legSwing * u, 0);
+    ctx.moveTo(0.15 * u, -2.5 * u); ctx.lineTo(-legSwing * u, 0);
+    ctx.stroke();
+    // staff, tip planting with every other step
+    ctx.strokeStyle = '#0d1526'; ctx.lineWidth = 0.30 * u;
+    var staffTip = walking ? 1.55 + Math.cos(hero.phase) * 0.45 : 1.8;
+    ctx.beginPath(); ctx.moveTo(0.95 * u, -5.3 * u); ctx.lineTo(staffTip * u, 0); ctx.stroke();
+
+    ctx.save();
+    ctx.translate(0, -bob);
+    // scarf tail, muted indigo-grey
+    var sway = Math.sin(time * 3.2 + hero.phase * 0.7) * 0.4;
+    ctx.fillStyle = '#33456b';
+    ctx.beginPath();
+    ctx.moveTo(-0.45 * u, -6.55 * u);
+    ctx.quadraticCurveTo(-2.3 * u, (-6.4 + sway * 0.4) * u, (-3.4 - (walking ? 0.7 : 0)) * u, (-5.7 + sway) * u);
+    ctx.quadraticCurveTo(-2.1 * u, -5.45 * u, -0.5 * u, -5.8 * u);
+    ctx.closePath(); ctx.fill();
+    // bundle on the back
+    ctx.fillStyle = '#1c2947';
+    ctx.beginPath(); ctx.arc(-1.05 * u, -5.5 * u, 0.78 * u, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(201,214,236,.22)'; ctx.lineWidth = 1.1;
+    ctx.beginPath(); ctx.arc(-1.05 * u, -5.5 * u, 0.78 * u, -2.4, -0.7); ctx.stroke();
+    // cloak
+    var cloak = ctx.createLinearGradient(0, -6.6 * u, 0, -2.1 * u);
+    cloak.addColorStop(0, '#1a2745'); cloak.addColorStop(1, '#0b1224');
+    ctx.fillStyle = cloak;
+    ctx.beginPath();
+    ctx.moveTo(-0.85 * u, -6.45 * u);
+    ctx.quadraticCurveTo(-1.30 * u, -4.4 * u, -1.45 * u, -2.35 * u);
+    ctx.quadraticCurveTo(-0.7 * u, -2.0 * u, 0, -2.35 * u);
+    ctx.quadraticCurveTo(0.7 * u, -2.0 * u, 1.35 * u, -2.35 * u);
+    ctx.quadraticCurveTo(1.25 * u, -4.4 * u, 0.85 * u, -6.45 * u);
+    ctx.quadraticCurveTo(0, -6.85 * u, -0.85 * u, -6.45 * u);
+    ctx.closePath(); ctx.fill();
+    // arm: out for balance while crossing, to the staff otherwise
+    ctx.strokeStyle = '#141f38'; ctx.lineWidth = 0.78 * u;
+    ctx.beginPath();
+    if (hero.state === 'cross') {
+      ctx.moveTo(0.55 * u, -6.1 * u); ctx.lineTo(2.05 * u, -5.1 * u);
+      ctx.moveTo(-0.55 * u, -6.1 * u); ctx.lineTo(-1.95 * u, -5.4 * u);
+    } else if (hero.state === 'fall') {
+      ctx.moveTo(0.55 * u, -6.1 * u); ctx.lineTo(1.85 * u, -8.1 * u);
+      ctx.moveTo(-0.55 * u, -6.1 * u); ctx.lineTo(-1.85 * u, -8.1 * u);
+    } else {
+      ctx.moveTo(0.55 * u, -6.1 * u); ctx.lineTo(1.05 * u, -4.85 * u);
+    }
+    ctx.stroke();
+    // head in shadow under the kasa
+    ctx.fillStyle = '#0d1526';
+    ctx.beginPath(); ctx.arc(0.12 * u, -7.05 * u, 0.74 * u, 0, Math.PI * 2); ctx.fill();
+    // kasa: a wide conical hat, silver-rimmed by the moon
+    ctx.fillStyle = '#1e2c4e';
+    ctx.beginPath();
+    ctx.moveTo(0.12 * u, -8.6 * u);
+    ctx.quadraticCurveTo(1.15 * u, -7.85 * u, 2.05 * u, -7.42 * u);
+    ctx.quadraticCurveTo(0.12 * u, -7.08 * u, -1.85 * u, -7.42 * u);
+    ctx.quadraticCurveTo(-0.9 * u, -7.85 * u, 0.12 * u, -8.6 * u);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(219,230,245,.55)'; ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(0.12 * u, -8.6 * u);
+    ctx.quadraticCurveTo(1.15 * u, -7.85 * u, 2.05 * u, -7.42 * u);
+    ctx.stroke();
+    // rim light: silver from the moon side, a breath of warmth toward the lantern
+    ctx.strokeStyle = 'rgba(219,230,245,.5)'; ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(0.88 * u, -6.3 * u);
+    ctx.quadraticCurveTo(1.28 * u, -4.4 * u, 1.36 * u, -2.45 * u);
+    ctx.stroke();
+    var orbSide = orb.x >= hero.x ? 1 : -1;
+    ctx.strokeStyle = 'rgba(240,196,143,.35)';
+    ctx.beginPath();
+    ctx.moveTo(orbSide * 0.88 * u, -6.3 * u);
+    ctx.quadraticCurveTo(orbSide * 1.28 * u, -4.4 * u, orbSide * 1.36 * u, -2.45 * u);
+    ctx.stroke();
+    ctx.restore();
+    ctx.restore();
+  }
+
+  function drawCliff(pl) {
+    var rng = mulberry((Math.floor(pl.x0 * 10) + 987654) >>> 0);
+    var bottomY = camY - 8;
+    ctx.beginPath();
+    ctx.moveTo(sx(pl.x0), sy(pl.top));
+    ctx.lineTo(sx(pl.x1), sy(pl.top));
+    var steps = 7, i, yy, inset;
+    for (i = 1; i <= steps; i++) {
+      yy = pl.top + (bottomY - pl.top) * i / steps;
+      inset = i === steps ? 0 : rng() * 1.7;
+      ctx.lineTo(sx(pl.x1 - inset), sy(yy));
+    }
+    ctx.lineTo(sx(pl.x0), sy(bottomY));
+    for (i = steps - 1; i >= 1; i--) {
+      yy = pl.top + (bottomY - pl.top) * i / steps;
+      inset = rng() * 1.7;
+      ctx.lineTo(sx(pl.x0 + inset), sy(yy));
+    }
+    ctx.closePath();
+    var grad = ctx.createLinearGradient(0, sy(pl.top), 0, cssH);
+    grad.addColorStop(0, '#1c2947');
+    grad.addColorStop(0.35, '#121d36');
+    grad.addColorStop(1, '#070d1d');
+    ctx.fillStyle = grad;
+    ctx.fill();
+    // strata
+    ctx.strokeStyle = 'rgba(170,195,228,.06)'; ctx.lineWidth = 1.2;
+    [8, 16, 25].forEach(function (d) {
+      ctx.beginPath();
+      ctx.moveTo(sx(pl.x0), sy(pl.top - d));
+      ctx.quadraticCurveTo(sx((pl.x0 + pl.x1) / 2), sy(pl.top - d - 1.6), sx(pl.x1), sy(pl.top - d));
+      ctx.stroke();
+    });
+    // moonlit top edge: the ground the traveler stands on
+    ctx.strokeStyle = 'rgba(201,214,236,.14)'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(sx(pl.x0), sy(pl.top)); ctx.lineTo(sx(pl.x1), sy(pl.top)); ctx.stroke();
+    ctx.strokeStyle = 'rgba(219,230,245,.72)'; ctx.lineWidth = 2.1;
+    ctx.beginPath(); ctx.moveTo(sx(pl.x0), sy(pl.top)); ctx.lineTo(sx(pl.x1), sy(pl.top)); ctx.stroke();
+    // grass tufts, set back from both edges so the footing stays readable
+    ctx.strokeStyle = 'rgba(150,175,205,.34)'; ctx.lineWidth = 1.2;
+    var len = pl.x1 - pl.x0;
+    for (i = 0; i < 4; i++) {
+      var gx = pl.x0 + 3.2 + rng() * Math.max(1, len - 6.4);
+      for (var b = -1; b <= 1; b++) {
+        ctx.beginPath();
+        ctx.moveTo(sx(gx), sy(pl.top));
+        ctx.quadraticCurveTo(sx(gx + b * 0.22), sy(pl.top + 0.38), sx(gx + b * 0.4), sy(pl.top + 0.58));
+        ctx.stroke();
+      }
+    }
+  }
+
+  function drawLantern(time) {
+    var ox = sx(orb.x), oy = sy(orb.y);
+    var pulse = lanternPulse(time);
+    var glow = ctx.createRadialGradient(ox, oy, 0, ox, oy, sc(7.5));
+    glow.addColorStop(0, 'rgba(255,236,200,' + (0.55 * pulse).toFixed(3) + ')');
+    glow.addColorStop(0.35, 'rgba(240,196,143,' + (0.20 * pulse).toFixed(3) + ')');
+    glow.addColorStop(1, 'rgba(240,196,143,0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath(); ctx.arc(ox, oy, sc(7.5), 0, Math.PI * 2); ctx.fill();
+    var rx = sc(1.22), ry = sc(1.48);
+    var body = ctx.createRadialGradient(ox - rx * 0.25, oy - ry * 0.25, rx * 0.1, ox, oy, ry);
+    body.addColorStop(0, '#fff6e0'); body.addColorStop(0.65, '#ffe0ae'); body.addColorStop(1, '#eda95e');
+    ctx.fillStyle = body;
+    ctx.beginPath(); ctx.ellipse(ox, oy, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(165,95,40,.38)'; ctx.lineWidth = 1.1;
+    [-0.62, -0.3, 0, 0.3, 0.62].forEach(function (f) {
+      ctx.beginPath();
+      ctx.ellipse(ox, oy, Math.max(1, rx * Math.abs(f)), ry * 0.99, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    });
+    ctx.fillStyle = '#2a1c10';
+    ctx.fillRect(ox - rx * 0.52, oy - ry - sc(0.30), rx * 1.04, sc(0.34));
+    ctx.fillRect(ox - rx * 0.52, oy + ry - sc(0.04), rx * 1.04, sc(0.34));
+    ctx.strokeStyle = 'rgba(42,28,16,.8)'; ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(ox, oy + ry + sc(0.30)); ctx.lineTo(ox, oy + ry + sc(1.05));
+    ctx.stroke();
+    ctx.fillStyle = '#c0392b';
+    ctx.beginPath(); ctx.arc(ox, oy + ry + sc(1.18), Math.max(1.6, sc(0.20)), 0, Math.PI * 2); ctx.fill();
+    if (playing && !draggedThisGap && hero.state === 'walk') {
+      var rp = (time % 1.6) / 1.6;
+      ctx.strokeStyle = 'rgba(255,236,200,' + (0.65 * (1 - rp)).toFixed(3) + ')';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(ox, oy, sc(2.1 + rp * 3.2), 0, Math.PI * 2); ctx.stroke();
+    }
+  }
+
+  // Night-wind cue: mist streaks stream sideways and bob with the very
+  // phase that sways the lantern (windOffset), so the gust period can be
+  // read before it pushes the light. Streak speed and alpha grow with
+  // the wind amplitude; before the fourth gap there is no wind and no cue.
+  function drawWindCues(time) {
+    var g = gaps[curGap];
+    if (!g || !g.windAmp || !playing) return;
+    var om = Math.PI * 2 / g.windPeriod;
+    var phase = Math.sin(windTime * om);
+    var amp01 = clamp(g.windAmp / 1.9, 0, 1);
+    ctx.save();
+    ctx.lineCap = 'round';
+    for (var i = 0; i < 16; i++) {
+      var seed = i * 137.5;
+      var speed = 26 + 74 * amp01 + (i % 4) * 9;
+      var span = cssW + 260;
+      var x = ((seed + windTime * speed + phase * 30) % span) - 130;
+      var yBase = cssH * (0.24 + 0.045 * (i % 9));
+      var y = yBase + Math.sin(windTime * om + i * 0.9) * (3 + 7 * amp01);
+      var len = 34 + 66 * amp01 + (i % 3) * 18;
+      var a = (0.05 + 0.13 * amp01) * (0.55 + 0.45 * Math.sin(windTime * om * 0.5 + i * 1.7) ** 2);
+      var grad = ctx.createLinearGradient(x, y, x + len, y);
+      grad.addColorStop(0, 'rgba(201,214,236,0)');
+      grad.addColorStop(0.5, 'rgba(219,230,245,' + a.toFixed(3) + ')');
+      grad.addColorStop(1, 'rgba(201,214,236,0)');
+      ctx.strokeStyle = grad;
+      ctx.lineWidth = 1.6 + (i % 3);
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.quadraticCurveTo(x + len * 0.5, y + phase * 4, x + len, y);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+  function drawSuccessGlow() {
+    if (successGlow <= 0) return;
+    var gx = sx(successGlowX), gy = sy(successGlowY), r = sc(17) * (1.15 - successGlow * 0.35);
+    var grad = ctx.createRadialGradient(gx, gy, 0, gx, gy, r);
+    grad.addColorStop(0, 'rgba(255,233,199,' + (0.30 * successGlow).toFixed(3) + ')');
+    grad.addColorStop(0.45, 'rgba(240,196,143,' + (0.13 * successGlow).toFixed(3) + ')');
+    grad.addColorStop(1, 'rgba(240,196,143,0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(gx - r, gy - r, r * 2, r * 2);
+  }
+  function drawOverlay(time) {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, cssW, cssH);
+    if (!useGL) drawFallbackBg(time);
+    var g = gaps[curGap];
+    if (!g) return;
+    drawSkyExtras(time);
+    drawWindCues(time);
+    drawSuccessGlow();
+
+    // the valley below the gap: deepening dark, a river catching the moon
+    var gapGrad = ctx.createLinearGradient(0, sy(Math.min(g.leftTop, g.rightTop)), 0, cssH);
+    gapGrad.addColorStop(0, 'rgba(3,5,13,0)');
+    gapGrad.addColorStop(0.5, 'rgba(3,5,13,.42)');
+    gapGrad.addColorStop(1, 'rgba(3,5,13,.78)');
+    ctx.fillStyle = gapGrad;
+    ctx.fillRect(sx(g.lx1), sy(Math.max(g.leftTop, g.rightTop)), sx(g.rx0) - sx(g.lx1), cssH);
+    var riverY = Math.min(g.leftTop, g.rightTop) - 25;
+    ctx.strokeStyle = 'rgba(201,214,236,.16)'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(sx(g.lx1 - 6), sy(riverY + 1.5));
+    ctx.quadraticCurveTo(sx((g.lx1 + g.rx0) / 2), sy(riverY - 1.8), sx(g.rx0 + 6), sy(riverY + 1.2));
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(219,230,245,.22)';
+    for (var ri = 0; ri < 5; ri++) {
+      var rx2 = g.lx1 + (g.rx0 - g.lx1) * (0.18 + ri * 0.16);
+      ctx.beginPath();
+      ctx.moveTo(sx(rx2 - 0.9), sy(riverY - 0.4 + (ri % 2) * 0.7));
+      ctx.lineTo(sx(rx2 + 0.9), sy(riverY - 0.4 + (ri % 2) * 0.7));
+      ctx.stroke();
+    }
+
+    /* The shadow, as ink. Its top edge is clipped by the very line the
+       bridge judgement walks on, so the visible upper edge of the shadow
+       and the walkable line coincide uphill, flat, and downhill alike.
+       The bleed (shadowBlur) is drawn inside that clip, so the ink can
+       soften sideways and downward but never crosses the line. */
+    var ob = g.obj;
+    var anchorRight = orb.x <= ob.x1;
+    var anchor = anchorRight ? { x: ob.x1, y: ob.top } : { x: ob.x0, y: ob.top };
+    var adx = anchor.x - orb.x;
+    var slope = Math.abs(adx) < 0.001 ? (anchor.y >= orb.y ? 40 : -40) : (anchor.y - orb.y) / adx;
+    function lineY(x) { return anchor.y + slope * (x - anchor.x); }
+    var sil = silhouetteWorld(ob);
+    var pts = sil.slice();
+    sil.forEach(function (c) {
+      var dx = c.x - orb.x, dy = c.y - orb.y;
+      var len = Math.hypot(dx, dy) || 1;
+      pts.push({ x: c.x + dx / len * 85, y: c.y + dy / len * 85 });
+    });
+    var hull = convexHull(pts);
+    ctx.save();
+    var clipA = camX - 14, clipB = camX + VIEW_W + 14;
+    ctx.beginPath();
+    ctx.moveTo(sx(clipA), sy(lineY(clipA)));
+    ctx.lineTo(sx(clipB), sy(lineY(clipB)));
+    ctx.lineTo(sx(clipB), cssH + 60);
+    ctx.lineTo(sx(clipA), cssH + 60);
+    ctx.closePath();
+    ctx.clip();
+    var ink = ctx.createLinearGradient(0, sy(anchor.y + 2), 0, sy(anchor.y - 34));
+    ink.addColorStop(0, 'rgba(4,6,15,.84)');
+    ink.addColorStop(0.45, 'rgba(4,6,15,.66)');
+    ink.addColorStop(1, 'rgba(4,6,15,.30)');
+    ctx.fillStyle = ink;
+    ctx.shadowColor = 'rgba(4,6,15,.50)';
+    ctx.shadowBlur = sc(2.1);
+    ctx.lineJoin = 'round';
+    for (var pass = 0; pass < 2; pass++) {
+      ctx.beginPath();
+      hull.forEach(function (p, i) {
+        if (i === 0) ctx.moveTo(sx(p.x), sy(p.y)); else ctx.lineTo(sx(p.x), sy(p.y));
+      });
+      ctx.closePath();
+      if (pass === 0) {
+        ctx.strokeStyle = 'rgba(4,6,15,.10)';
+        ctx.lineWidth = sc(2.4);
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(4,6,15,.20)';
+        ctx.lineWidth = sc(1.1);
+        ctx.stroke();
+      }
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // cliffs over the shadow's spill, so the ink only bridges the valley
+    for (var pi = 0; pi < platforms.length; pi++) {
+      var pl = platforms[pi];
+      if (pl.x1 < camX - 4 || pl.x0 > camX + VIEW_W + 4) continue;
+      drawCliff(pl);
+    }
+
+    // the shadow's top edge: silver rim light, bright when it holds
+    var rimEndX = anchorRight ? g.rx0 + 2.5 : anchor.x - 15;
+    var rimEndY = lineY(rimEndX);
+    if (rimEndY > camY + viewH + 4 || rimEndY < camY - 4) {
+      var limY = clamp(rimEndY, camY - 4, camY + viewH + 4);
+      if (Math.abs(slope) > 0.001) rimEndX = anchor.x + (limY - anchor.y) / slope;
+      rimEndY = lineY(rimEndX);
+    }
+    var steep = anchorRight && bridge.dx >= 4.5 && !bridge.slopeOk;
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = bridge.ok ? 'rgba(219,230,245,.20)' : 'rgba(201,214,236,.08)';
+    ctx.lineWidth = Math.max(5, sc(1.15));
+    ctx.beginPath();
+    ctx.moveTo(sx(anchor.x), sy(anchor.y));
+    ctx.lineTo(sx(rimEndX), sy(rimEndY));
+    ctx.stroke();
+    var rimRgb = bridge.ok ? '240,246,253' : steep ? '240,196,143' : '205,220,242';
+    var rimAlpha = bridge.ok ? 0.96 : steep ? 0.55 : 0.40;
+    var rimGrad = ctx.createLinearGradient(sx(anchor.x), sy(anchor.y), sx(rimEndX), sy(rimEndY));
+    rimGrad.addColorStop(0, 'rgba(' + rimRgb + ',' + rimAlpha + ')');
+    rimGrad.addColorStop(0.75, 'rgba(' + rimRgb + ',' + rimAlpha + ')');
+    rimGrad.addColorStop(1, 'rgba(' + rimRgb + ',' + (rimAlpha * 0.12) + ')');
+    ctx.strokeStyle = rimGrad;
+    ctx.lineWidth = bridge.ok ? 3.1 : 2;
+    if (bridge.ok) { ctx.shadowColor = 'rgba(201,214,236,.9)'; ctx.shadowBlur = 10; }
+    ctx.beginPath();
+    ctx.moveTo(sx(anchor.x), sy(anchor.y));
+    ctx.lineTo(sx(rimEndX), sy(rimEndY));
+    ctx.stroke();
+    ctx.restore();
+
+    // landing ripple while the bridge holds: one quiet breath of a signal
+    if (bridge.ok) {
+      ctx.save();
+      for (var rp2 = 0; rp2 < 2; rp2++) {
+        var f = (time * 0.55 + rp2 * 0.5) % 1;
+        ctx.strokeStyle = 'rgba(219,230,245,' + (0.55 * (1 - f)).toFixed(3) + ')';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(sx(g.rx0 + 1.6), sy(g.rightTop) - 2, sc(1.1 + f * 3.4), sc(0.32 + f * 0.95), 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.fillStyle = 'rgba(240,246,253,.9)';
+      ctx.beginPath();
+      ctx.ellipse(sx(g.rx0 + 1.6), sy(g.rightTop) - 2, sc(0.55), sc(0.18), 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    for (var gi = Math.max(0, curGap - 1); gi < Math.min(gaps.length, curGap + 2); gi++) {
+      var o2 = gaps[gi].obj;
+      if (o2.x1 < camX - 4 || o2.x0 > camX + VIEW_W + 4) continue;
+      drawObject(o2);
+    }
+
+    // night-wind streaks, so the lantern's sway reads as weather
+    if (playing && g.windAmp > 0 && hero.state !== 'fall') {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(201,214,236,' + (0.05 + 0.10 * Math.min(1, g.windAmp / 1.9)).toFixed(3) + ')';
+      ctx.lineWidth = 1.4; ctx.lineCap = 'round';
+      for (var wi = 0; wi < 9; wi++) {
+        var seed = wi * 37.7;
+        var wx = ((seed + windTime * (7 + wi * 1.3)) % (VIEW_W + 24)) - 12;
+        var wy = camY + viewH * (0.30 + 0.055 * wi) + Math.sin(windTime * 1.4 + seed) * 1.1;
+        ctx.beginPath();
+        ctx.moveTo(sx(camX + wx), sy(wy));
+        ctx.quadraticCurveTo(sx(camX + wx + 2.4), sy(wy + 0.35), sx(camX + wx + 4.8), sy(wy));
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    drawLantern(time);
+
+    if (hero.state !== 'fall' && hero.alpha > 0) {
+      ctx.fillStyle = 'rgba(2,4,11,.5)';
+      ctx.beginPath();
+      ctx.ellipse(sx(hero.x), sy(hero.y) + 2, sc(1.6), sc(0.4), 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    drawHero(time);
+
+    rings.forEach(function (r) {
+      if (r.t < 0) return;
+      var f = r.t / (r.life || 0.8);
+      ctx.strokeStyle = 'rgba(' + (r.color || '240,196,143') + ',' + (0.8 * (1 - f)).toFixed(3) + ')';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.ellipse(sx(r.x), sy(r.y), sc(2 + f * 13), sc(0.7 + f * 4.2), 0, 0, Math.PI * 2);
+      ctx.stroke();
+    });
+    particles.forEach(function (p) {
+      ctx.globalAlpha = clamp(1 - p.t / p.life, 0, 1) * 0.9;
+      ctx.fillStyle = p.color;
+      ctx.beginPath(); ctx.arc(sx(p.x), sy(p.y), Math.max(1.2, sc(p.size)), 0, Math.PI * 2); ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+    popups.forEach(function (p) {
+      var f = p.t / 1.15;
+      ctx.globalAlpha = clamp(1 - f * f, 0, 1);
+      ctx.fillStyle = p.color;
+      ctx.font = '600 ' + Math.round(sc(3.3)) + 'px "Hiragino Mincho ProN","YuMincho","Noto Serif JP",serif';
+      ctx.textAlign = 'center';
+      ctx.shadowColor = 'rgba(0,0,0,.65)'; ctx.shadowBlur = 6;
+      ctx.fillText(p.text, sx(p.x), sy(p.y + f * 5));
+      ctx.shadowBlur = 0;
+    });
+    ctx.globalAlpha = 1;
+  }
+
+  /* ============================== resize + autoscale ============================== */
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cssW = stage.clientWidth; cssH = stage.clientHeight;
+    aspect = cssW / cssH;
+    viewH = VIEW_W / aspect;
+    fx.width = Math.round(cssW * dpr);
+    fx.height = Math.round(cssH * dpr);
+    if (useGL) {
+      var w = Math.round(cssW * dpr), h = Math.round(cssH * dpr);
+      if (w !== glCanvas.width || h !== glCanvas.height || !T) {
+        glCanvas.width = w; glCanvas.height = h;
+        buildSceneTargets();
+        buildLightingTargets();
+      }
+    }
+  }
+  window.addEventListener('resize', resize);
+
+  var fpsEma = 60, lastScaleChange = performance.now(), lastEval = performance.now();
+  function autoScale(now) {
+    if (!useGL || now - lastEval < 350) return;
+    lastEval = now;
+    if (fpsEma < 48 && scaleIdx < SCALE_LEVELS.length - 1 && now - lastScaleChange > 450) {
+      scaleIdx += fpsEma < 25 ? 3 : (fpsEma < 36 ? 2 : 1);
+      scaleIdx = Math.min(scaleIdx, SCALE_LEVELS.length - 1);
+      lastScaleChange = now;
+      buildLightingTargets();
+    } else if (fpsEma > 57 && scaleIdx > 0 && now - lastScaleChange > 4000) {
+      scaleIdx -= 1;
+      lastScaleChange = now;
+      buildLightingTargets();
+    }
+  }
+
+  /* ============================== main loop ============================== */
+  resetStage();
+  hero.state = 'title';
+  refreshBestLabel();
+  updateHud(true);
+  resize();
+  resetStage();
+  hero.state = 'title';
+
+  var lastT = performance.now();
+  function frame(now) {
+    requestAnimationFrame(frame);
+    var dtMs = Math.min(50, now - lastT);
+    lastT = now;
+    if (dtMs > 0) fpsEma += (1000 / Math.max(dtMs, 0.01) - fpsEma) * 0.08;
+    var dt = dtMs / 1000;
+    update(dt);
+    if (useGL) renderGL(now / 1000);
+    drawOverlay(now / 1000);
+    autoScale(now);
+  }
+  requestAnimationFrame(frame);
+
+
+  /* ============================== result card + share ============================== */
+  var cardCanvas = null, cardBlob = null, cardUrl = '';
+  function shareText() {
+    return '『月影の橋』で' + crossings + '回渡れた。称号「' + titleFor(crossings).name +
+      '」旅の距離' + Math.round(distance) + '間 🌙 #つくしゲーム #個人開発 #ゲーム開発\n' +
+      'https://tsukushigame.com/tsukikage/?score=' + crossings;
+  }
+  // One-picture result card: an ink-painting style 1200x630 canvas with the
+  // title, crossings and distance, drawn with system serif fonts only.
+  function buildResultCard() {
+    var W = 1200, H = 630;
+    if (!cardCanvas) cardCanvas = document.createElement('canvas');
+    cardCanvas.width = W; cardCanvas.height = H;
+    var c = cardCanvas.getContext('2d');
+    var sky = c.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, '#0a1229'); sky.addColorStop(0.55, '#14203f'); sky.addColorStop(1, '#0d1830');
+    c.fillStyle = sky; c.fillRect(0, 0, W, H);
+    for (var i = 0; i < 170; i++) {
+      var hx = Math.sin(i * 127.1) * 43758.5453, hy = Math.sin(i * 311.7) * 12543.123;
+      var fx = hx - Math.floor(hx), fy = hy - Math.floor(hy);
+      if (fy > 0.6) continue;
+      c.fillStyle = 'rgba(219,230,245,' + (0.55 * (1 - fy)).toFixed(3) + ')';
+      c.fillRect(fx * W, fy * H, i % 9 === 0 ? 2.4 : 1.5, i % 9 === 0 ? 2.4 : 1.5);
+    }
+    // moon, clouding over as crossings grow (same pressure as in game)
+    var mx = W * 0.80, my = H * 0.26, mr = 86;
+    var halo = c.createRadialGradient(mx, my, mr * 0.6, mx, my, mr * 3.6);
+    halo.addColorStop(0, 'rgba(219,230,245,.20)'); halo.addColorStop(1, 'rgba(201,214,236,0)');
+    c.fillStyle = halo; c.beginPath(); c.arc(mx, my, mr * 3.6, 0, Math.PI * 2); c.fill();
+    var disc = c.createRadialGradient(mx - 28, my - 28, 8, mx, my, mr);
+    disc.addColorStop(0, '#f6f8fc'); disc.addColorStop(0.75, '#dde6f3'); disc.addColorStop(1, '#bccbe2');
+    c.fillStyle = disc; c.beginPath(); c.arc(mx, my, mr, 0, Math.PI * 2); c.fill();
+    var cover = clamp(crossings / 34, 0, 0.62);
+    if (cover > 0.02) {
+      var cloudX = mx + mr * (2.6 - 3.4 * cover);
+      for (var ci = 0; ci < 5; ci++) {
+        var cx2 = cloudX + (ci - 2) * mr * 0.85, cy2 = my + Math.sin(ci * 1.7) * mr * 0.22 - mr * 0.1;
+        var cr = mr * (1.05 - Math.abs(ci - 2) * 0.16);
+        var cg = c.createRadialGradient(cx2, cy2, 0, cx2, cy2, cr);
+        cg.addColorStop(0, 'rgba(16,24,46,' + (0.34 + 0.42 * cover).toFixed(3) + ')');
+        cg.addColorStop(1, 'rgba(16,24,46,0)');
+        c.fillStyle = cg; c.beginPath();
+        c.ellipse(cx2, cy2, cr * 1.35, cr * 0.62, 0, 0, Math.PI * 2); c.fill();
+      }
+    }
+    // ridges + mist
+    function ridge(baseY, amp, color, phase) {
+      c.beginPath(); c.moveTo(-4, H + 4);
+      for (var x = -4; x <= W + 20; x += 18) {
+        var h = 0.52 + 0.26 * Math.sin(x * 0.004 + phase) + 0.20 * Math.sin(x * 0.0016 + phase * 2.7);
+        c.lineTo(x, baseY - amp * Math.max(0.04, h));
+      }
+      c.lineTo(W + 4, H + 4); c.closePath(); c.fillStyle = color; c.fill();
+    }
+    ridge(H * 0.72, 66, 'rgba(42,57,90,.45)', 1.7);
+    ridge(H * 0.82, 56, 'rgba(23,34,60,.66)', 4.2);
+    // cliffs and the shadow bridge between them
+    c.fillStyle = '#05080f';
+    c.beginPath();
+    c.moveTo(0, H); c.lineTo(0, 408); c.lineTo(300, 392); c.lineTo(352, 470); c.lineTo(330, H);
+    c.closePath(); c.fill();
+    c.beginPath();
+    c.moveTo(W, H); c.lineTo(W, 430); c.lineTo(900, 446); c.lineTo(862, 520); c.lineTo(892, H);
+    c.closePath(); c.fill();
+    var ink = c.createLinearGradient(0, 380, 0, 560);
+    ink.addColorStop(0, 'rgba(4,6,15,.88)'); ink.addColorStop(1, 'rgba(4,6,15,.34)');
+    c.fillStyle = ink;
+    c.beginPath();
+    c.moveTo(296, 394); c.lineTo(904, 448); c.lineTo(904, 512); c.lineTo(330, 492);
+    c.closePath(); c.fill();
+    c.strokeStyle = 'rgba(240,246,253,.95)'; c.lineWidth = 3; c.lineCap = 'round';
+    c.shadowColor = 'rgba(201,214,236,.9)'; c.shadowBlur = 12;
+    c.beginPath(); c.moveTo(296, 394); c.lineTo(904, 448); c.stroke();
+    c.shadowBlur = 0;
+    // pine + stone lantern silhouettes on the near cliff
+    c.fillStyle = '#05080f'; c.strokeStyle = '#05080f';
+    c.lineWidth = 9; c.beginPath(); c.moveTo(118, 398); c.quadraticCurveTo(132, 330, 168, 292); c.stroke();
+    c.lineWidth = 6;
+    [[168,292,96,268],[160,306,74,292],[178,284,238,262]].forEach(function (b) {
+      c.beginPath(); c.moveTo(b[0], b[1]); c.quadraticCurveTo((b[0]+b[2])/2, b[1]-14, b[2], b[3]); c.stroke();
+    });
+    [[92,262,44,13],[140,272,52,14],[196,258,48,13],[238,256,36,11],[118,292,40,12],[176,288,42,12]].forEach(function (p) {
+      c.beginPath(); c.ellipse(p[0], p[1], p[2], p[3], -0.10, 0, Math.PI * 2); c.fill();
+    });
+    c.fillRect(228, 348, 34, 10); c.fillRect(238, 358, 14, 34);
+    var lg = c.createRadialGradient(245, 344, 0, 245, 344, 66);
+    lg.addColorStop(0, 'rgba(255,223,174,.85)'); lg.addColorStop(0.35, 'rgba(240,196,143,.30)');
+    lg.addColorStop(1, 'rgba(240,196,143,0)');
+    c.fillStyle = lg; c.fillRect(179, 278, 132, 132);
+    c.fillStyle = '#f7d9a8'; c.fillRect(237, 336, 16, 15);
+    c.fillStyle = '#05080f';
+    c.beginPath(); c.moveTo(224, 336); c.lineTo(266, 336); c.lineTo(245, 320); c.closePath(); c.fill();
+    // the traveler, mid-crossing on the shadow
+    var tx = 600, ty = 394 + (448 - 394) * (600 - 296) / (904 - 296);
+    c.strokeStyle = '#05080f'; c.fillStyle = '#05080f'; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(tx - 30, ty - 58); c.lineTo(tx + 32, ty - 58); c.lineTo(tx + 2, ty - 76);
+    c.closePath(); c.fill();
+    c.beginPath(); c.arc(tx + 1, ty - 50, 8, 0, Math.PI * 2); c.fill();
+    c.beginPath();
+    c.moveTo(tx - 9, ty - 46); c.lineTo(tx + 11, ty - 46); c.lineTo(tx + 16, ty - 12);
+    c.lineTo(tx - 14, ty - 12); c.closePath(); c.fill();
+    c.lineWidth = 8;
+    c.beginPath(); c.moveTo(tx - 3, ty - 20); c.lineTo(tx - 17, ty - 1); c.stroke();
+    c.beginPath(); c.moveTo(tx - 3, ty - 20); c.lineTo(tx + 14, ty - 4); c.stroke();
+    c.lineWidth = 5; c.beginPath(); c.moveTo(tx + 24, ty - 52); c.lineTo(tx + 30, ty - 1); c.stroke();
+    // text
+    var serif = '"Hiragino Mincho ProN","Hiragino Mincho Pro","YuMincho","Yu Mincho","Noto Serif JP",serif';
+    c.textAlign = 'center';
+    c.fillStyle = '#a9bddd'; c.font = '500 25px ' + serif;
+    c.fillText('月 影 の 橋', W / 2, 84);
+    c.fillStyle = '#eef2fa'; c.shadowColor = 'rgba(201,214,236,.45)'; c.shadowBlur = 20;
+    c.font = '600 64px ' + serif;
+    c.fillText(titleFor(crossings).name, W / 2, 168);
+    c.shadowBlur = 0;
+    c.fillStyle = '#dfe7f5'; c.font = '600 34px ' + serif;
+    c.fillText(crossings + '回渡れた ・ 旅の距離 ' + Math.round(distance) + '間', W / 2, 228);
+    var nx2 = nextTitle(crossings);
+    c.fillStyle = '#a9bddd'; c.font = '500 23px ' + serif;
+    c.fillText(nx2 ? 'あと' + (nx2.n - crossings) + '回で「' + nx2.name + '」' : '最高称号に到達した', W / 2, 272);
+    c.fillStyle = 'rgba(169,189,221,.85)'; c.font = '500 21px ' + serif;
+    c.fillText('tsukushigame.com/tsukikage/', W / 2, H - 26);
+    cardBlob = null;
+    if (cardUrl) { try { URL.revokeObjectURL(cardUrl); } catch (e) {} cardUrl = ''; }
+    var img = document.getElementById('cardPreview');
+    img.src = cardCanvas.toDataURL('image/png'); img.hidden = false;
+    if (cardCanvas.toBlob) {
+      cardCanvas.toBlob(function (b) {
+        cardBlob = b;
+        if (b) { cardUrl = URL.createObjectURL(b); }
+      }, 'image/png');
+    }
+  }
+  function downloadCard() {
+    var a = document.createElement('a');
+    a.download = 'tsukikage-' + crossings + '.png';
+    a.href = cardUrl || cardCanvas.toDataURL('image/png');
+    document.body.appendChild(a); a.click(); a.remove();
+  }
+  document.getElementById('cardSaveBtn').addEventListener('click', function () {
+    if (!cardCanvas) buildResultCard();
+    downloadCard();
+  });
+  document.getElementById('cardShareBtn').addEventListener('click', function () {
+    if (!cardCanvas) buildResultCard();
+    var done = function () { downloadCard(); };
+    if (navigator.share && cardBlob) {
+      var file = new File([cardBlob], 'tsukikage-' + crossings + '.png', { type: 'image/png' });
+      if (!navigator.canShare || navigator.canShare({ files: [file] })) {
+        navigator.share({ files: [file], text: shareText() }).catch(function () {});
+        return;
+      }
+    }
+    if (navigator.share) { navigator.share({ text: shareText() }).then(done, done); return; }
+    window.open('https://twitter.com/intent/tweet?text=' + encodeURIComponent(shareText()), '_blank');
+    done();
+  });
+  document.getElementById('shareBtn').addEventListener('click', function () {
+    if (navigator.share) { navigator.share({ text: shareText() }).catch(function () {}); return; }
+    window.open('https://twitter.com/intent/tweet?text=' + encodeURIComponent(shareText()), '_blank');
+  });
+  document.getElementById('portalBtn').addEventListener('click', function () {
+    location.href = /tsukushigame\.com$/.test(location.hostname) ? '../' : 'https://tsukushigame.com/';
+  });
+  (function () {
+    var qs = new URLSearchParams(location.search);
+    var sc2 = parseInt(qs.get('score'), 10);
+    if (sc2 > 0) {
+      var el = document.getElementById('challengeLine');
+      el.hidden = false;
+      el.textContent = '挑戦状：' + sc2 + '回を超えろ！';
+    }
+  })();
+
+  // small debug handle for verification
+  window.__kage = {
+    start: startGame,
+    setLight: function (x, y) { orb.x = orb.tx = orb.bx = x; orb.y = orb.ty = orb.by = y; },
+    forceFall: function () { if (playing) startFall(); },
+    card: function () { buildResultCard(); return cardCanvas; },
+    endNow: function () { endGame(); },
+    state: function () {
+      var g = gaps[curGap];
+      return {
+        playing: playing, heroState: hero.state, heroX: hero.x, heroY: hero.y,
+        heroAlpha: hero.alpha, crossings: crossings, distance: distance,
+        bridgeOk: bridge.ok, slope: bridge.m, brokenTimer: brokenTimer,
+        pace: g ? paceSpeed(g.gi) : 0,
+        toEdge: g ? g.lx1 - hero.x : 0,
+        cloudCover: cloudCover(), windAmp: g ? g.windAmp : 0,
+        gap: g ? { lx1: g.lx1, rx0: g.rx0, leftTop: g.leftTop, rightTop: g.rightTop, obj: g.obj, gi: g.gi } : null,
+        orb: { x: orb.x, y: orb.y }, camX: camX, camY: camY, viewH: viewH
+      };
+    }
+  };
+})();
+</script>
+
+<section class="seo-desc">
+<h2>月影の橋</h2>
+<p>月明かりとシルエットの世界で、影そのものを橋にして旅人を渡らせる一本勝負のミニゲームです。崖の上に立つ松・岩・鳥居・石灯籠の影が谷へ伸び、その影の上端がそのまま歩ける橋になります。操作は提灯のドラッグだけ。提灯を動かすと影の角度と長さが変わるので、旅人が崖の縁に着く前に橋を架け、渡りきるまで支え続けてください。旅人は一切止まらず、自分の足音と杖の音を刻みながら歩き続けます。待ってはくれません。影が途切れたり、傾きすぎたりすれば、旅人は谷へ落ちて波紋だけが残ります。タイマーはなく、落ちたら終わりの旅路制です。渡れた回数と旅の距離が記録され、4回で「影渡り見習い」、8回で「影の橋渡し」、13回で「夜影の達人」、19回で「月影の旅人」、28回で最高称号「月影の橋の主」に届きます。</p>
+<h3>遊び方とコツ</h3>
+<p>提灯は、影を架けたい物の反対側・少し高い位置に置くのが基本です。影の縁が銀色に光ったら橋が架かっている合図で、渡る間はその光を保ち続けてください。4つ目の溝からは夜風が吹き、提灯が周期的に揺れます。霧の流れが風の周期を映しているので、霧のうねりを見て揺れの戻りを予測し、先回りして指を動かすのがコツです。渡るほど月は雲に隠れて画面が静かに暗くなりますが、影の縁の銀の光は最後まで残ります。結果画面では、称号と回数と距離が入った墨絵風の一枚絵が作られ、そのままシェアしたり保存したりできます。</p>
+<h3 data-devnote="20261221">開発メモ</h3>
+<p>2Dの大域照明（光の回り込み）を試したデモから生まれた一作です。最初は影を操るパズルの試作として作り、絵を月明かりとシルエット、藍と銀の世界へ振り切ったところから形になりました。時間制はやめて、落ちたら終わりの旅路制に。旅人が止まらない仕様は、影を合わせる間合いそのものを緊張感にするためです。派手な連鎖系が多い中、静けさと一歩の重さで勝負する実験作です。</p>
+<p>カテゴリ：一本勝負。あわせて遊ぶなら <a href="/hachibunme/">八分目</a>・<a href="/awahachibunme/">生一つで</a>・<a href="/kamihikouki/">紙ヒコーキ飛距離勝負</a> もおすすめです。ほかのゲームは<a href="/">つくしゲームのトップ</a>、制作の記録は<a href="/diary/">開発日記</a>、サイトについては<a href="/about/">このサイトについて</a>をご覧ください。</p>
+</section>
+<script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "5cd1abeb64fa4990a39903d5bd7a2610"}'></script>
+</body>
+</html>
