@@ -825,6 +825,8 @@
         Math.sin(t * 3.1) * 0.35;
       var vivid = state === 'grow' ? (inBand ? 1 : 0.45) : 0.9;
       if (state === 'flight') vivid = 0.45 + uniformity() * 0.55;
+      // bigger bubble, richer film colour: +10% at 65cm, unchanged up to 35cm
+      vivid *= 1 + 0.10 * clamp((dia - 35) / 30, 0, 1);
       var thin = state === 'flight' ? clamp(flightT / Math.max(lifeSec, 0.1), 0, 1) : 0;
       drawBubble(ctx, bubble.x, bubble.y, bubble.r, { t: t, wobble: wob, vivid: vivid, alpha: 1 - thin * 0.35 });
       if (tooStrong) {
