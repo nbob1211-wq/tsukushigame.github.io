@@ -180,9 +180,9 @@
     <div class="panel">
       <h1>特大シャボン玉</h1>
       <p class="sub">一 本 勝 負</p>
-      <p class="how">指を上下に動かして息を調整<br>
-      強すぎると割れる。<b>点線の向き</b>に弾いて離す<br>
-      大きく、遠くまで飛ばそう</p>
+      <p class="how">指を押したまま上下に動かして息を調整<br>
+      緑の帯に合わせ続けると玉が育つ<br>
+      止めずに、<b>点線の向き</b>へ払って離す</p>
       <p id="challengeLine" hidden></p>
       <p class="best" id="startBest" hidden></p>
       <button class="bigBtn" id="startBtn" type="button">息を吹き込む</button>
@@ -387,7 +387,7 @@
     reset(); state = 'ready';
     document.getElementById('startOverlay').hidden = true;
     document.getElementById('resultOverlay').hidden = true;
-    hint('指を置いて、上下に動かして息を調整', 3200);
+    hint('押したまま上下へ。離すときは払って', 3600);
   }
   document.getElementById('startBtn').addEventListener('click', function () { audio(); startReady(); });
   document.getElementById('retryBtn').addEventListener('click', function () { audio(); startReady(); });
@@ -398,7 +398,7 @@
     powerTarget = 0.55; power = 0.3;
     document.getElementById('gauge').classList.add('show');
     breathStart(); recStart();
-    hint('緑の帯に息を合わせて、点線の向きに弾いて離す', 3000);
+    hint('帯に合わせて、点線へ払って離す', 3000);
   }
   function release() {
     var now = performance.now(), hist = pointer.hist;
@@ -740,6 +740,73 @@
     c.stroke();
     c.restore();
   }
+
+  function drawFingerDemo(c, tNow) {
+    // ready only: one unbroken finger motion -- press, slide up/down, flick off along the dotted guide
+    if (state !== 'ready') return;
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var cycle = reduce ? 0.52 : (tNow % 3000) / 3000;
+    var baseX = W * 0.70, baseY = H * 0.64;
+    var ideal = (90 - wind * 38) * Math.PI / 180;
+    var dx = Math.cos(ideal), dy = -Math.sin(ideal);
+    var px = baseX, py = baseY, alpha = 0, lift = 1;
+    if (cycle < 0.10) { alpha = cycle / 0.10; py = baseY + 16; }
+    else if (cycle < 0.46) {
+      alpha = 1;
+      py = baseY + Math.sin((cycle - 0.10) / 0.36 * Math.PI * 2) * 20;
+    } else if (cycle < 0.64) {
+      var q = (cycle - 0.46) / 0.18, e = q * q; // accelerate: flick, do not stop
+      px = baseX + dx * 96 * e; py = baseY + dy * 96 * e;
+      alpha = q < 0.55 ? 1 : 1 - (q - 0.55) / 0.45;
+      lift = 1 + q * 0.35;
+    } else { alpha = 0; }
+    c.save();
+    // label pill (static handhold while the finger moves)
+    c.font = '700 12px "Hiragino Sans", "Noto Sans JP", sans-serif';
+    var label = '指は止めずに払って離す';
+    var tw = c.measureText(label).width;
+    var lx = clamp(baseX - tw / 2 - 12, 8, W - tw - 32), ly = baseY + 52;
+    c.fillStyle = 'rgba(255,252,246,.62)';
+    c.beginPath();
+    if (c.roundRect) c.roundRect(lx, ly, tw + 24, 26, 13); else c.rect(lx, ly, tw + 24, 26);
+    c.fill();
+    c.strokeStyle = 'rgba(90,80,120,.20)'; c.lineWidth = 1; c.stroke();
+    c.fillStyle = '#3a3652'; c.textBaseline = 'middle';
+    c.fillText(label, lx + 12, ly + 14);
+    if (alpha > 0.01) {
+      // vertical slide track
+      c.strokeStyle = 'rgba(90,80,150,' + (0.45 * alpha).toFixed(3) + ')';
+      c.lineWidth = 3.5; c.lineCap = 'round'; c.setLineDash([0.1, 9]);
+      c.beginPath(); c.moveTo(baseX, baseY - 26); c.lineTo(baseX, baseY + 26); c.stroke();
+      c.setLineDash([]);
+      // flick trail along the guide direction
+      if (cycle >= 0.46) {
+        for (var i = 1; i <= 5; i++) {
+          var tq = Math.max(0, (cycle - 0.46) / 0.18 - i * 0.09), te = tq * tq;
+          c.fillStyle = 'rgba(255,255,255,' + (0.85 * alpha * (1 - i * 0.14)).toFixed(3) + ')';
+          c.beginPath(); c.arc(baseX + dx * 96 * te, baseY + dy * 96 * te, 5 - i * 0.6, 0, 6.2832); c.fill();
+          c.strokeStyle = 'rgba(90,80,150,' + (0.5 * alpha * (1 - i * 0.14)).toFixed(3) + ')';
+          c.lineWidth = 1.2;
+          c.beginPath(); c.arc(baseX + dx * 96 * te, baseY + dy * 96 * te, 5 - i * 0.6, 0, 6.2832); c.stroke();
+        }
+      }
+      // fingertip: pad + stem, lifts and fades mid-flick (release while moving)
+      c.translate(px, py); c.scale(lift, lift);
+      c.fillStyle = 'rgba(255,252,246,' + (0.88 * alpha).toFixed(3) + ')';
+      c.strokeStyle = 'rgba(74,68,104,' + (0.75 * alpha).toFixed(3) + ')';
+      c.lineWidth = 2;
+      c.beginPath();
+      if (c.roundRect) c.roundRect(-11, -14, 22, 46, 11); else c.rect(-11, -14, 22, 46);
+      c.fill(); c.stroke();
+      c.fillStyle = 'rgba(232,154,184,' + (0.55 * alpha).toFixed(3) + ')';
+      c.beginPath(); c.ellipse(0, -6, 6.5, 8, 0, 0, 6.2832); c.fill();
+      // contact ring
+      c.strokeStyle = 'rgba(122,111,208,' + (0.6 * alpha).toFixed(3) + ')';
+      c.lineWidth = 2.5;
+      c.beginPath(); c.arc(0, -8, 17, 0, 6.2832); c.stroke();
+    }
+    c.restore();
+  }
   function draw(tNow) {
     var t = tNow * 0.001;
     // sky: late afternoon
@@ -816,6 +883,7 @@
       ctx.beginPath(); ctx.arc(bx, groundY - 18, 8, 0, 6.2832); ctx.fill();
     }
     drawGuide(ctx, tNow);
+    drawFingerDemo(ctx, tNow);
     // bubble
     if (state === 'ready' || state === 'grow' || state === 'flight') {
       var b = band();
@@ -890,9 +958,9 @@
 </script>
 <section class="seo-desc">
 <h2>特大シャボン玉</h2>
-<p>息を吹き込んでシャボン玉を大きく育て、一回だけ風に乗せる一本勝負のミニゲームです。画面に指を置くと息が入り、指を上にスライドするほど強い息、下げるほど弱い息になります。玉が大きくなるほど、膜が安定する息の強さの範囲（画面左のゲージの緑の帯）は弱い側へ移動して幅も狭くなるので、指を少しずつ下げながら帯に合わせ続けるのがコツです。息が強すぎると膜が震えて、やがて顔の前で弾けて泡まみれになります。弱い息のまま放置すると玉が垂れて頭にすっぽり被さります。指を離した瞬間がリリースで、離す直前の指の動きが打ち出し角度になります。斜め上に弾くように離すとその方向へ飛び、静止して離すと真上に弱く漂います。育成中は玉から理想の離し方向へ淡い点線と山形が出るので、その向きに弾いて離すと離し角度の点が伸びます。点線は風で傾き、風が右向きなら右斜め上、左向きなら左斜め上、弱いときは真上寄りになります。採点は大きさ300点・膜の均一さ250点・離し角度200点・寿命250点の合計1000点満点で、称号は400点「風まかせ」、650点「虹の配達人」、780点「空の旅人」、850点「虹色の彗星」、930点以上で最高称号「天下無双のシャボンバカ」です。結果画面では一番悪い指標への一言アドバイスが見られます。育て始めから割れるまでは自動で動画録画され、結果画面から動画やスコアをシェアできます。</p>
+<p>息を吹き込んでシャボン玉を大きく育て、一回だけ風に乗せる一本勝負のミニゲームです。画面に指を置くと息が入り、指を上にスライドするほど強い息、下げるほど弱い息になります。玉が大きくなるほど、膜が安定する息の強さの範囲（画面左のゲージの緑の帯）は弱い側へ移動して幅も狭くなるので、指を少しずつ下げながら帯に合わせ続けるのがコツです。息が強すぎると膜が震えて、やがて顔の前で弾けて泡まみれになります。弱い息のまま放置すると玉が垂れて頭にすっぽり被さります。指は押したまま上下に動かし続け、離すときも止めずに払いながら離すのが操作の要です。離す直前の指の動きが打ち出し角度になるので、払う向きへそのまま飛びます。静止して離すと真上に弱く漂います。育成中は玉から理想の離し方向へ淡い点線と山形が出るので、その向きへ払って離すと離し角度の点が伸びます。開始前の画面では指の動きの見本アニメーションも流れます。点線は風で傾き、風が右向きなら右斜め上、左向きなら左斜め上、弱いときは真上寄りになります。採点は大きさ300点・膜の均一さ250点・離し角度200点・寿命250点の合計1000点満点で、称号は400点「風まかせ」、650点「虹の配達人」、780点「空の旅人」、850点「虹色の彗星」、930点以上で最高称号「天下無双のシャボンバカ」です。結果画面では一番悪い指標への一言アドバイスが見られます。育て始めから割れるまでは自動で動画録画され、結果画面から動画やスコアをシェアできます。</p>
 <h3>遊び方とコツ</h3>
-<p>最初は息を強めに、玉が育つにつれて指を下げて息を弱めるのが基本です。ゲージの緑の帯は玉の大きさと一緒にゆっくり揺れるので、同位置に指を固定したり、一定の速さで下げ続けたりするだけでは帯から外れてしまいます。膜の虹色が濃く澄んでいるときが適正帯の中で、透明に近づいて震えたら強すぎの合図です。離す向きは玉から出る点線が教えてくれます。点線の向きに指を弾いて離すのが基本で、静止して離すと真上寄りの弱い放ち方になります。大きく育てるほど大きさの点は伸びますが、膜は薄くなって寿命は短くなります。直径50cm前後で均一さを保って放つのが、点の伸びやすいバランスです。</p>
+<p>最初は息を強めに、玉が育つにつれて指を下げて息を弱めるのが基本です。ゲージの緑の帯は玉の大きさと一緒にゆっくり揺れるので、同位置に指を固定したり、一定の速さで下げ続けたりするだけでは帯から外れてしまいます。膜の虹色が濃く澄んでいるときが適正帯の中で、透明に近づいて震えたら強すぎの合図です。離す向きは玉から出る点線が教えてくれます。点線の向きへ指を止めずに払って離すのが基本で、静止して離すと真上寄りの弱い放ち方になります。大きく育てるほど大きさの点は伸びますが、膜は薄くなって寿命は短くなります。直径50cm前後で均一さを保って放つのが、点の伸びやすいバランスです。</p>
 <h3 data-devnote="20261221">開発メモ</h3>
 <p>一本勝負の新作として、準備で差が出て一回で決まる構造を狙った一作です。八分目は「止める」静けさ、生一つでは「待つ」読み合い、本作は「育てて放つ」動きと、虹色の膜の干渉色の美しさが核です。息の適正帯が育つほど移動して狭くなる仕組みは、押しっぱなしや同位置固定では必ず割れるようにするためで、微調整し続けること自体を上手さにしています。寿命は乱数ではなく、大きさと膜の均一さと離し角度から決まるので、運で割れることはありません。失敗したときの泡まみれも含めて、結果を動画でシェアしたくなる見せ場を目指しました。</p>
 <p>カテゴリ：一本勝負。あわせて遊ぶなら <a href="/hachibunme/">八分目</a>・<a href="/awahachibunme/">生一つで</a>・<a href="/tsukikage/">月影の橋</a> もおすすめです。ほかのゲームは<a href="/">つくしゲームのトップ</a>、制作の記録は<a href="/diary/">開発日記</a>、サイトについては<a href="/about/">このサイトについて</a>をご覧ください。</p>
