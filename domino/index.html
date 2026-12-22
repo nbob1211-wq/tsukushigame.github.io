@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light dark" />
 <link rel="icon" href="data:," />
 <link rel="canonical" href="https://tsukushigame.com/domino/">
-<meta name="description" content="好きな形に描いてドミノを並べ、作品名を付けて倒す無料のアートゲーム。左右対称ミラー・消しゴム・下絵テンプレート付き。倒れる様子は動画でシェアできます。" />
+<meta name="description" content="今日のお題や好きな形をドミノで描いて並べ、作品名を付けて倒す無料のアートゲーム。お題は日替わりで、下絵ガイド・左右対称ミラー・消しゴム付き。倒れる様子は動画でシェアできます。" />
 <meta property="og:url" content="https://tsukushigame.com/domino/" />
 <meta property="og:image" content="https://tsukushigame.com/domino/image.jpeg?v=2" />
 <meta property="og:image:width" content="1200" />
@@ -65,6 +65,24 @@ button.on{background:var(--teal); color:#fff;}
 .iconrow{display:flex; gap:6px;}
 .iconrow button{background:var(--panel); border:1px solid var(--line); box-shadow:var(--shadow);
   border-radius:999px; padding:6px 10px; font-size:12px; min-height:44px;}
+/* お題バー */
+#themebar{position:fixed; top:calc(env(safe-area-inset-top) + 64px); left:8px; right:8px; width:calc(100% - 16px); z-index:10;
+  display:flex; gap:6px; align-items:stretch; background:var(--panel); border:1px solid var(--line);
+  border-radius:18px; box-shadow:var(--shadow); padding:6px;}
+#themeMain{flex:1 1 auto; min-width:0; background:transparent; text-align:left; justify-content:flex-start;
+  padding:2px 8px; min-height:48px; border-radius:12px;}
+#themeMain .tlabel{display:block; font-size:11px; color:var(--accent); font-weight:900; letter-spacing:.06em; line-height:1.25;}
+#themeName{display:block; font-size:17px; font-weight:900; line-height:1.3; white-space:nowrap;
+  overflow:hidden; text-overflow:ellipsis;}
+#themebar>button{flex:0 0 auto; padding:8px 10px; font-size:13px; white-space:nowrap;}
+#btnThemeShow{position:fixed; top:calc(env(safe-area-inset-top) + 64px); left:8px; z-index:10;
+  background:var(--panel); border:1px solid var(--line); border-radius:999px; box-shadow:var(--shadow);
+  padding:8px 14px; font-size:13px;}
+@media (max-width:480px){
+  #themeName{font-size:15px;}
+  #themeMain{padding:2px 4px;}
+  #themebar>button{padding:6px 7px; font-size:12px;}
+}
 /* hint */
 #hint{position:fixed; top:calc(env(safe-area-inset-top) + 68px); left:50%; transform:translateX(-50%);
   z-index:9; background:rgba(38,48,42,.85); color:#fff; font-size:13px; font-weight:700;
@@ -131,7 +149,12 @@ button.on{background:var(--teal); color:#fff;}
 #result .card{padding:14px 14px calc(env(safe-area-inset-bottom) + 12px);
   display:flex; flex-direction:column; max-height:calc(100vh - 12px); max-height:calc(100dvh - 12px); overflow:hidden;}
 #scoreBig{text-align:center; margin:0 0 2px; flex:0 0 auto;}
+#resultTheme{text-align:center; font-size:13px; font-weight:900; color:var(--accent); margin:0 0 1px;}
 #workTitleBig{text-align:center; font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif; font-size:27px; font-weight:800; line-height:1.3; margin:2px 0 2px; word-break:break-all;}
+#resultBtns .theme-search{display:flex; align-items:center; justify-content:center; min-height:44px;
+  border-radius:12px; background:var(--panel2); border:1px solid var(--line); color:var(--ink);
+  font-size:15px; font-weight:700; text-decoration:none; padding:8px 12px; text-align:center;}
+#resultBtns .theme-search:active{transform:scale(.96);}
 #scoreBig .num{font-size:36px; font-weight:900; line-height:1; color:var(--accent);}
 #scoreBig .unit{font-size:16px; font-weight:800; color:var(--ink2);}
 #scoreBig .rank{font-size:13px; font-weight:800; margin-top:2px;}
@@ -147,13 +170,13 @@ button.on{background:var(--teal); color:#fff;}
   flex:1 1 auto; min-height:0; overflow-y:auto;}
 #comment .who{font-weight:900; color:var(--accent); font-size:11px; letter-spacing:.08em; margin-bottom:3px;}
 #resultBtns{display:flex; flex-direction:column; gap:7px; flex:0 0 auto;}
-#resultBtns .primary{background:var(--accent); color:#fff; min-height:46px; font-size:15px;}
-#resultBtns .second{background:var(--teal); color:#fff; min-height:46px; font-size:15px;}
-#resultBtns .view{background:var(--panel2); border:1px solid var(--line); color:var(--ink); min-height:46px; font-size:15px;}
-#resultBtns .share{background:#14181a; color:#fff; min-height:46px; font-size:15px;}
+#resultBtns .primary{background:var(--accent); color:#fff; min-height:44px; font-size:15px;}
+#resultBtns .second{background:var(--teal); color:#fff; min-height:44px; font-size:15px;}
+#resultBtns .view{background:var(--panel2); border:1px solid var(--line); color:var(--ink); min-height:44px; font-size:15px;}
+#resultBtns .share{background:#14181a; color:#fff; min-height:44px; font-size:15px;}
 #resultBtns .share:disabled{opacity:.55;}
 #resultBtns .video{background:linear-gradient(180deg,#ffe27a,#f5b921); color:#241a02;
-  min-height:46px; font-size:15px;}
+  min-height:44px; font-size:15px;}
 .share-note{text-align:center; font-size:12.5px; color:var(--ink2); margin:1px 0 0;}
 #recBadge{position:fixed; top:calc(env(safe-area-inset-top) + 152px); left:10px; z-index:12;
   display:inline-flex; align-items:center; gap:6px; background:rgba(20,26,22,.78); color:#fff;
@@ -199,6 +222,15 @@ button.on{background:var(--teal); color:#fff;}
     <button id="viewDiag">斜め</button>
   </div>
 </div>
+<div id="themebar">
+  <button id="themeMain" title="お題名をタップすると今日のお題に戻ります">
+    <span><span class="tlabel" id="themeLabel">今日のお題</span><span id="themeName">🎯 お題</span></span>
+  </button>
+  <button id="btnThemeGuide" aria-pressed="false">ガイド</button>
+  <button id="btnThemeRandom">🎲 変える</button>
+  <button id="btnThemeFree" aria-label="お題なしで自由に描く">自由</button>
+</div>
+<button id="btnThemeShow" style="display:none">🎯 お題を出す</button>
 <div id="hint">好きな形に描いて、倒して、見せびらかそう</div>
 <div class="pill" id="fallcount">倒れた数 0</div>
 <div class="pill" id="speedbadge">⏩ ×2 で再生中</div>
@@ -272,6 +304,7 @@ button.on{background:var(--teal); color:#fff;}
 
 <div class="sheet" id="result">
   <div class="card">
+    <div id="resultTheme" style="display:none"></div>
     <div id="workTitleBig">無題のドミノアート</div>
     <div id="scoreBig"><span class="num" id="scoreNum">0</span><span class="unit"> 点</span>
       <div class="rank" id="scoreRank"></div></div>
@@ -282,6 +315,7 @@ button.on{background:var(--teal); color:#fff;}
       <button class="video" id="btnVideoShare" style="display:none">🎬 ドミノ動画をシェア</button>
       <button class="share" id="btnShare">𝕏 Xで共有</button>
       <p class="share-note">好きなだけシェアしてね</p>
+      <a class="theme-search" id="btnThemeSearch" href="#" target="_blank" rel="noopener" style="display:none">🔎 みんなの作品を見る</a>
       <button class="view" id="btnView">👀 作品を見る</button>
       <button class="second" id="btnToEdit">✏️ 編集に戻る</button>
     </div>
@@ -585,8 +619,6 @@ var TEMPLATES = {
   blank: function(){}
 };
 function applyTemplate(name){
-  workTitle = "";
-  var ti = document.getElementById("titleInput"); if(ti) ti.value = "";
   pushUndo();
   restore([]);
   if(name !== "blank"){ TEMPLATES[name](); }
@@ -673,6 +705,10 @@ function drawRecFrame(){
   c.textAlign = "left";
   c.fillStyle = "#ffffff";
   var titleText = workTitle ? "『" + workTitle + "』" : "ドミノアート";
+  try{
+    if(typeof effectiveTheme === "function" && effectiveTheme() && workTitle === effectiveTheme().name)
+      titleText = themePrefix() + "『" + effectiveTheme().name + "』";
+  }catch(e){}
   var tpx = px;
   c.font = "900 " + tpx + "px sans-serif";
   while(c.measureText(titleText).width > W * 0.55 && tpx > 12){
@@ -1550,6 +1586,16 @@ function finishRun(){
     r.total >= 50 ? "👍 佳作です" : "🌱 次に期待です";
   $("scoreRank").textContent = rankTxt;
   $("workTitleBig").textContent = workTitle ? "『" + workTitle + "』" : "無題のドミノアート";
+  var th = effectiveTheme();
+  $("resultTheme").style.display = th ? "" : "none";
+  if(th) $("resultTheme").textContent = themePrefix() + "『" + th.name + "』";
+  var searchBtn = $("btnThemeSearch");
+  searchBtn.style.display = th ? "" : "none";
+  if(th){
+    searchBtn.textContent = "🔎 みんなの『" + th.name + "』を見る";
+    searchBtn.href = "https://x.com/search?q=" +
+      encodeURIComponent("「" + th.name + "」 ドミノアート") + "&src=typed_query&f=live";
+  }
   lastScore = r.total;
   lastRank = rankTxt.replace(/^\S+\s/, "");
   lastFallen = r.fallen;
@@ -1568,6 +1614,7 @@ function finishRun(){
   recShareText = shareText();
   scheduleDominoRecStop();
   updateVideoShareBtn();
+  syncThemeUI();
   $("result").classList.add("open");
   if(r.rate === 1){ clack(0.4, 2400); kin(1318, 0.07, 0); kin(1568, 0.07, 0.09); kin(2093, 0.08, 0.18); }
   hint("採点が終わりました");
@@ -1575,10 +1622,17 @@ function finishRun(){
 
 /* ================= 結果の共有 ================= */
 function shareText(){
-  // 作品名を主役にした自慢文（スコアは添え物）
-  var main = workTitle
-    ? "『" + workTitle + "』をドミノで作って倒した。"
-    : "好きな形をドミノで作って倒した。";
+  // お題と作品名を主役にした自慢文（スコアは添え物）
+  var th = effectiveTheme();
+  var main;
+  if(th){
+    main = themePrefix() + "『" + th.name + "』をドミノで作って倒した。";
+    if(workTitle && workTitle !== th.name) main += "作品名は『" + workTitle + "』。";
+  } else {
+    main = workTitle
+      ? "『" + workTitle + "』をドミノで作って倒した。"
+      : "好きな形をドミノで作って倒した。";
+  }
   return main + lastTotal + "個中" + lastFallen + "個倒れた！芸術点は" + lastScore + "点" +
     (lastRank ? "（" + lastRank + "）" : "") +
     " #つくしゲーム #個人開発 #ゲーム開発 https://tsukushigame.com/domino/";
@@ -1614,7 +1668,12 @@ function makeShareImage(){
       var subPx = Math.round(bandH * 0.21);
       ctx.font = "700 " + subPx + "px sans-serif";
       ctx.fillStyle = "rgba(255,255,255,.85)";
-      var sub = (lastRank ? lastRank + "　" : "") + "— ドミノアート";
+      var th2 = effectiveTheme();
+      var sub = (th2 ? themePrefix() + "『" + th2.name + "』　" : "") +
+        (lastRank ? lastRank + "　" : "") + "— ドミノアート";
+      while(ctx.measureText(sub).width > W - pad * 2 && subPx > 12){
+        subPx -= 2; ctx.font = "700 " + subPx + "px sans-serif";
+      }
       ctx.fillText(sub, pad, H - Math.round(bandH * 0.16));
       c.toBlob(function(b){ resolve(b); }, "image/png");
     }catch(e){ resolve(null); }
@@ -1657,11 +1716,534 @@ async function shareResult(){
   toast(blob ? "画像を保存しました。Xに添付して投稿してね" : "Xの投稿画面を開きました");
 }
 
+/* ================= お題テーマ =================
+   今日のお題は Asia/Tokyo の日付シードで決まり、全員同じになる。
+   通年定番プール＋その月の季節プールから選び、季節外れは出ない。
+   イベント日（クリスマス週間など）は固定お題。 */
+function T_(name, emoji, guide){ return {name:name, emoji:emoji, guide:guide || null}; }
+var THEME_EVERGREEN = [
+  T_("ハート","💗","heart"), T_("星","⭐","star"), T_("音符","🎵","note"),
+  T_("うずまき","🌀","spiral"), T_("分岐ルート","🌿","branch"), T_("虹","🌈","rainbow"),
+  T_("無限∞","♾️","infinity"), T_("迷路","🧭","maze"), T_("猫","🐱","cat"),
+  T_("肉球","🐾","paw"), T_("クラゲ","🪼","jellyfish"), T_("スマイル","😊","smile"),
+  T_("おにぎり","🍙","onigiri"), T_("ソフトクリーム","🍦","softcream"),
+  T_("自分のイニシャル","🔤"), T_("好きな漢字1文字","🖌️"), T_("推しのイニシャル","💖"),
+  T_("花","🌼","flower"), T_("家","🏠","house"), T_("車","🚗","car"),
+  T_("魚","🐟","fish"), T_("鳥","🐦"), T_("月","🌙","moon"), T_("太陽","☀️","sun"),
+  T_("山","⛰️","mountain"), T_("波","🌊","wave"), T_("蝶","🦋","butterfly"),
+  T_("王冠","👑","crown"), T_("鍵","🔑","key"), T_("船","⛵","boat"),
+  T_("ロケット","🚀","rocket"), T_("傘","☂️","umbrella"), T_("眼鏡","👓","glasses"),
+  T_("ギター","🎸")
+];
+var THEME_SEASONAL = {
+  1:[T_("鏡餅","🍊","kagamimochi"), T_("雪だるま","⛄","snowman"), T_("雪の結晶","❄️","snowflake"),
+     T_("だるま","🔴","daruma"), T_("門松","🎍")],
+  2:[T_("鬼","👹","oni"), T_("チョコレート","🍫","chocolate"), T_("雪だるま","⛄","snowman"),
+     T_("雪の結晶","❄️","snowflake"), T_("梅の花","🌸","flower")],
+  3:[T_("桜","🌸","flower"), T_("チューリップ","🌷","tulip"), T_("ひな人形","🎎"),
+     T_("梅の花","🌸","flower"), T_("菜の花","🌼","flower")],
+  4:[T_("桜","🌸","flower"), T_("チューリップ","🌷","tulip"), T_("ランドセル","🎒"),
+     T_("こいのぼり","🎏","koinobori"), T_("たんぽぽ","🌼","flower")],
+  5:[T_("こいのぼり","🎏","koinobori"), T_("バラ","🌹","flower"), T_("新緑の木","🌳","roundtree"),
+     T_("カーネーション","💐","flower"), T_("兜","🪖")],
+  6:[T_("紫陽花","💠","hydrangea"), T_("かたつむり","🐌","snail"), T_("カエル","🐸","frog"),
+     T_("雨上がりの虹","🌈","rainbow"), T_("てるてる坊主","☀️","ghost")],
+  7:[T_("花火","🎆","fireworks"), T_("ひまわり","🌻","sunflower"), T_("かき氷","🍧","shavedice"),
+     T_("スイカ","🍉","watermelon"), T_("七夕の笹","🎋")],
+  8:[T_("花火","🎆","fireworks"), T_("ひまわり","🌻","sunflower"), T_("風鈴","🎐","windchime"),
+     T_("朝顔","🌺","flower"), T_("かき氷","🍧","shavedice")],
+  9:[T_("月見団子","🍡","dango"), T_("コスモス","🌸","flower"), T_("ぶどう","🍇","grapes"),
+     T_("トンボ","🪰","dragonfly"), T_("すすき","🌾")],
+  10:[T_("おばけ","👻","ghost"), T_("かぼちゃ","🎃","pumpkin"), T_("魔女の帽子","🧙","witchhat"),
+      T_("どんぐり","🌰","acorn"), T_("紅葉","🍁","leaf")],
+  11:[T_("紅葉","🍁","leaf"), T_("どんぐり","🌰","acorn"), T_("焼き芋","🍠","sweetpotato"),
+      T_("きのこ","🍄","mushroom"), T_("落ち葉","🍂","leaf")],
+  12:[T_("クリスマスツリー","🎄","tree"), T_("雪だるま","⛄","snowman"), T_("雪の結晶","❄️","snowflake"),
+      T_("リース","🎄","wreath"), T_("トナカイ","🦌"), T_("サンタの帽子","🎅","santahat"),
+      T_("プレゼント箱","🎁","present"), T_("今年の漢字1文字","🖌️")]
+};
+/* 特定日の固定お題（月-日 → お題名）。クリスマス週間は日替わりで回す */
+var THEME_FIXED = {
+  "1-1":"鏡餅", "1-2":"だるま", "1-3":"門松",
+  "2-3":"鬼", "2-14":"チョコレート",
+  "3-3":"ひな人形", "5-5":"こいのぼり", "7-7":"七夕の笹",
+  "10-29":"魔女の帽子", "10-30":"おばけ", "10-31":"かぼちゃ",
+  "12-20":"リース", "12-21":"トナカイ", "12-22":"クリスマスツリー",
+  "12-23":"サンタの帽子", "12-24":"プレゼント箱", "12-25":"クリスマスツリー",
+  "12-26":"雪だるま", "12-27":"雪の結晶", "12-31":"今年の漢字1文字"
+};
+function themeByName(name){
+  var all = THEME_EVERGREEN.slice();
+  Object.keys(THEME_SEASONAL).forEach(function(m){ all = all.concat(THEME_SEASONAL[m]); });
+  for(var i = 0; i < all.length; i++) if(all[i].name === name) return all[i];
+  return null;
+}
+function tokyoDateParts(now){
+  try{
+    var parts = new Intl.DateTimeFormat("en-US", {timeZone:"Asia/Tokyo",
+      year:"numeric", month:"numeric", day:"numeric"}).formatToParts(now || new Date());
+    var o = {};
+    parts.forEach(function(p){ o[p.type] = p.value; });
+    return {y:+o.year, m:+o.month, d:+o.day};
+  }catch(e){
+    var n = new Date();
+    return {y:n.getFullYear(), m:n.getMonth() + 1, d:n.getDate()};
+  }
+}
+function themePoolForMonth(m){
+  return THEME_EVERGREEN.concat(THEME_SEASONAL[m] || []);
+}
+function todayThemeFor(parts){
+  var fixed = THEME_FIXED[parts.m + "-" + parts.d];
+  if(fixed) return themeByName(fixed);
+  var pool = themePoolForMonth(parts.m);
+  var s = parts.y + "-" + parts.m + "-" + parts.d;
+  var h = 2166136261; /* FNV-1a：日付文字列から全員同じ乱数を作る */
+  for(var i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = (h * 16777619) >>> 0; }
+  return pool[h % pool.length];
+}
+var todayTheme = null, currentTheme = null;
+var themeMode = "today";      /* today | random | pick | free */
+var lastThemeMode = "today";
+var titleCustom = false, guideOn = false, guideGroup = null;
+function effectiveTheme(){ return themeMode === "free" ? null : currentTheme; }
+function themePrefix(){
+  return themeMode === "today" ? "今日のお題" : themeMode === "random" ? "ランダムお題" : "お題";
+}
+function syncGuideBtn(){
+  var b = $("btnThemeGuide");
+  b.style.display = (currentTheme && currentTheme.guide) ? "" : "none";
+  b.classList.toggle("on", guideOn);
+  b.setAttribute("aria-pressed", guideOn ? "true" : "false");
+  b.setAttribute("aria-label", guideOn ? "下絵ガイドを隠す" : "下絵ガイドを表示する");
+}
+function syncThemeUI(){
+  var edit = state === "edit";
+  $("themebar").style.display = (edit && themeMode !== "free") ? "flex" : "none";
+  $("btnThemeShow").style.display = (edit && themeMode === "free") ? "" : "none";
+  if(guideGroup) guideGroup.visible = edit && guideOn && themeMode !== "free";
+  $("hint").style.top = "calc(env(safe-area-inset-top) + " +
+    (edit ? (themeMode === "free" ? 116 : 134) : 68) + "px)";
+  syncGuideBtn();
+}
+function setTheme(theme, mode, hideGuide){
+  if(!theme) return;
+  var oldName = currentTheme ? currentTheme.name : "";
+  var input = $("titleInput");
+  if(!titleCustom || !input.value || input.value === oldName){
+    workTitle = theme.name; input.value = theme.name; titleCustom = false;
+  }
+  currentTheme = theme; themeMode = mode; lastThemeMode = mode;
+  $("themeLabel").textContent = themePrefix();
+  $("themeName").textContent = theme.emoji + " " + theme.name;
+  if(theme.guide && !hideGuide) showGuide(theme.guide); else clearGuide();
+  syncThemeUI();
+}
+function setThemeFree(){
+  lastThemeMode = themeMode === "free" ? lastThemeMode : themeMode;
+  themeMode = "free";
+  if(currentTheme && !titleCustom && $("titleInput").value === currentTheme.name){
+    workTitle = ""; $("titleInput").value = "";
+  }
+  syncThemeUI();
+  hint("好きな形に描いて、倒して、見せびらかそう");
+  toast("自由に描いてね");
+}
+$("themeMain").addEventListener("click", function(){
+  audio();
+  if(themeMode !== "today" && todayTheme){
+    setTheme(todayTheme, "today");
+    toast("今日のお題『" + todayTheme.name + "』に戻したよ");
+  }
+});
+$("btnThemeRandom").addEventListener("click", function(){
+  audio();
+  var pool = themePoolForMonth(tokyoDateParts().m).filter(function(t){
+    return !currentTheme || t.name !== currentTheme.name;
+  });
+  var theme = pool[Math.floor(Math.random() * pool.length)];
+  setTheme(theme, "random");
+  hint("ランダムお題『" + theme.name + "』を作ってみよう");
+  toast("ランダムお題『" + theme.name + "』。お題名タップで今日に戻るよ");
+});
+$("btnThemeFree").addEventListener("click", function(){ audio(); setThemeFree(); });
+$("btnThemeShow").addEventListener("click", function(){
+  audio();
+  if(currentTheme) setTheme(currentTheme, lastThemeMode || "today");
+  else if(todayTheme) setTheme(todayTheme, "today");
+});
+$("btnThemeGuide").addEventListener("click", function(){
+  audio();
+  if(!currentTheme || !currentTheme.guide) return;
+  if(guideOn){ clearGuide(); syncThemeUI(); }
+  else { showGuide(currentTheme.guide); syncThemeUI(); }
+});
+function setThemeForTemplate(name){
+  var map = {spiral:"うずまき", heart:"ハート", branch:"分岐ルート", star:"星", note:"音符"};
+  var theme = themeByName(map[name]);
+  if(!theme) return;
+  titleCustom = false;
+  setTheme(theme, (todayTheme && theme.name === todayTheme.name) ? "today" : "pick", true);
+}
+function initTheme(){
+  todayTheme = todayThemeFor(tokyoDateParts());
+  setTheme(todayTheme, "today");
+  hint("好きな形に描いて、倒して、見せびらかそう");
+}
+
+/* ---- 下絵ガイド（うっすらした点の目安。なぞるだけにならない間隔で置く） ---- */
+function gEllipse(cx, cz, rx, rz, a0, a1, n){
+  var pts = []; n = n || 48; a0 = a0 || 0; a1 = (a1 === undefined) ? Math.PI * 2 : a1;
+  for(var i = 0; i <= n; i++){
+    var a = a0 + (a1 - a0) * i / n;
+    pts.push([cx + Math.cos(a) * rx, cz + Math.sin(a) * rz]);
+  }
+  return pts;
+}
+function gCircle(cx, cz, r){ return gEllipse(cx, cz, r, r); }
+function gRect(x1, z1, x2, z2){ return [[x1,z1],[x2,z1],[x2,z2],[x1,z2],[x1,z1]]; }
+function guidePaths(key){
+  var i, pts, paths = [];
+  switch(key){
+    case "heart":
+      pts = [];
+      for(i = 0; i <= 80; i++){
+        var t = i / 80 * Math.PI * 2;
+        pts.push([16 * Math.pow(Math.sin(t), 3) * 0.42,
+          -(13 * Math.cos(t) - 5 * Math.cos(2*t) - 2 * Math.cos(3*t) - Math.cos(4*t)) * 0.42]);
+      }
+      return [pts];
+    case "star":
+      pts = [];
+      for(i = 0; i <= 10; i++){
+        var ang = -Math.PI/2 + (i % 10) * Math.PI/5, r = (i % 2 === 0) ? 7.6 : 3.4;
+        pts.push([Math.cos(ang) * r, Math.sin(ang) * r]);
+      }
+      return [pts];
+    case "spiral":
+      pts = [];
+      for(i = 0; i <= 120; i++){
+        var tt = i / 120, aa = tt * 3.2 * Math.PI * 2, rr = 0.8 + tt * 7.6;
+        pts.push([Math.cos(aa) * rr, Math.sin(aa) * rr]);
+      }
+      return [pts];
+    case "note":
+      function S(x, z){ return [(x + 0.8) * 1.3, (z - 0.2) * 1.3]; }
+      var head = [];
+      for(i = 0; i <= 44; i++){
+        var ha = Math.PI/2 - i / 44 * Math.PI * 2;
+        head.push(S(-2.8 + Math.cos(ha) * 2.7, 4.8 + Math.sin(ha) * 2.0));
+      }
+      var stem = [S(0.15, 4.9), S(0.15, -4.6)];
+      [[0.15,-4.6,2.8,-5.6,3.7,-2.6],[3.7,-2.6,3.9,-0.6,2.7,0.9]].forEach(function(q){
+        for(var j = 1; j <= 16; j++){
+          var u = j / 16, v = 1 - u;
+          stem.push(S(v*v*q[0] + 2*v*u*q[2] + u*u*q[4], v*v*q[1] + 2*v*u*q[3] + u*u*q[5]));
+        }
+      });
+      return [head, stem];
+    case "branch":
+      return [[[0,9],[0,4]], [[0.4,3.3],[2.6,0.5],[3,-3],[1.2,-6.5],[0.35,-8.2]],
+        [[-0.4,3.3],[-2.6,0.5],[-3,-3],[-1.2,-6.5],[-0.35,-8.2]], [[0,-8.9],[0.4,-11]]];
+    case "rainbow":
+      return [gEllipse(0, 3.5, 6.8, 6.8, Math.PI, Math.PI * 2),
+              gEllipse(0, 3.5, 5.2, 5.2, Math.PI, Math.PI * 2),
+              gEllipse(0, 3.5, 3.6, 3.6, Math.PI, Math.PI * 2)];
+    case "infinity":
+      pts = [];
+      for(i = 0; i <= 90; i++){
+        var it = i / 90 * Math.PI * 2, den = 1 + Math.sin(it) * Math.sin(it);
+        pts.push([7.2 * Math.cos(it) / den, 5.4 * Math.sin(it) * Math.cos(it) / den]);
+      }
+      return [pts];
+    case "maze":
+      return [[[-6.5,-6.5],[6.5,-6.5],[6.5,6.5],[-6.5,6.5],[-6.5,-3],[3.5,-3],[3.5,3.5],[-3,3.5],[-3,0],[0.5,0]]];
+    case "cat":
+      return [gCircle(0, 0.8, 4.6), [[-3.9,-2.2],[-4.4,-6.2],[-1.4,-4.2],[-3.9,-2.2]],
+        [[3.9,-2.2],[4.4,-6.2],[1.4,-4.2],[3.9,-2.2]],
+        gCircle(-1.7, 0.2, 0.55), gCircle(1.7, 0.2, 0.55),
+        gEllipse(0, 2.2, 1.5, 0.9, 0, Math.PI)];
+    case "paw":
+      return [gEllipse(0, 2.4, 3.7, 2.9), gCircle(-4.6, -1.2, 1.25), gCircle(-1.7, -3, 1.35),
+        gCircle(1.7, -3, 1.35), gCircle(4.6, -1.2, 1.25)];
+    case "jellyfish":
+      paths = [gEllipse(0, -0.5, 4.6, 4.2, Math.PI, Math.PI * 2), [[-4.6,-0.5],[4.6,-0.5]]];
+      [-3.2,-1.1,1.1,3.2].forEach(function(x){
+        var p = [];
+        for(var j = 0; j <= 20; j++) p.push([x + Math.sin(j / 20 * Math.PI * 2.2) * 0.55, -0.5 + j / 20 * 6.5]);
+        paths.push(p);
+      });
+      return paths;
+    case "smile":
+      return [gCircle(0, 0, 5.6), gCircle(-2, -1.6, 0.6), gCircle(2, -1.6, 0.6),
+        gEllipse(0, 0.4, 3.2, 2.8, Math.PI * 0.12, Math.PI * 0.88)];
+    case "onigiri":
+      return [[[-5.2,4.2],[-1.2,-4.6],[0,-5.6],[1.2,-4.6],[5.2,4.2],[-5.2,4.2]],
+        gRect(-1.8, 1.4, 1.8, 4.2)];
+    case "softcream":
+      return [[[-3.1,0.2],[3.1,0.2],[0,7.2],[-3.1,0.2]],
+        gEllipse(0, -0.9, 3.5, 1.6), gEllipse(0, -3, 2.6, 1.4), gEllipse(0, -5, 1.6, 1.2)];
+    case "flower":
+      paths = [gCircle(0, 0, 1.35)];
+      for(i = 0; i < 5; i++){
+        var fa = -Math.PI/2 + i * Math.PI * 2 / 5;
+        paths.push(gCircle(Math.cos(fa) * 3.1, Math.sin(fa) * 3.1, 2.15));
+      }
+      return paths;
+    case "house":
+      return [gRect(-4.5, -0.5, 4.5, 5.5), [[-5.6,-0.5],[0,-5.6],[5.6,-0.5]],
+        gRect(-1.2, 2, 1.2, 5.5), gCircle(2.8, 1.4, 1)];
+    case "car":
+      return [[[-6.4,3.2],[-6.4,0.6],[-3.6,0],[-2,-2.6],[2,-2.6],[3.6,0],[6.4,0.6],[6.4,3.2],[-6.4,3.2]],
+        gCircle(-3.6, 3.4, 1.35), gCircle(3.6, 3.4, 1.35)];
+    case "fish":
+      return [gEllipse(-0.8, 0, 5, 3), [[3.8,0],[7,-3.2],[7,3.2],[3.8,0]], gCircle(-3.6, -0.8, 0.55)];
+    case "moon":
+      pts = [];
+      for(i = 0; i <= 40; i++){
+        var ma = -Math.PI/3 - i / 40 * Math.PI * 4/3;
+        pts.push([Math.cos(ma) * 5.6, Math.sin(ma) * 5.6]);
+      }
+      for(i = 1; i <= 40; i++){
+        var mb = Math.PI * 0.45 + i / 40 * Math.PI * 1.1;
+        pts.push([2 + Math.cos(mb) * 5, Math.sin(mb) * 5]);
+      }
+      return [pts];
+    case "sun":
+      paths = [gCircle(0, 0, 3.5)];
+      for(i = 0; i < 8; i++){
+        var sa = i * Math.PI / 4;
+        paths.push([[Math.cos(sa) * 4.6, Math.sin(sa) * 4.6], [Math.cos(sa) * 6.6, Math.sin(sa) * 6.6]]);
+      }
+      return paths;
+    case "mountain":
+      return [[[-7.5,4.5],[-3.2,-3.2],[0,1.2],[3.2,-5.2],[7.5,4.5]],
+        [[-4.3,-1.4],[-3.2,-3.2],[-2.1,-1.4]], [[2,-3.4],[3.2,-5.2],[4.4,-3.4]]];
+    case "wave":
+      paths = [];
+      [-2.6, 0.6, 3.8].forEach(function(z0){
+        var p = [];
+        for(var j = 0; j <= 40; j++){
+          var x = -7.5 + j / 40 * 15;
+          p.push([x, z0 + Math.sin(x * 0.85) * 0.85]);
+        }
+        paths.push(p);
+      });
+      return paths;
+    case "butterfly":
+      return [gEllipse(-3.3, -2.2, 2.9, 2.1), gEllipse(3.3, -2.2, 2.9, 2.1),
+        gEllipse(-3, 2.6, 2.5, 1.9), gEllipse(3, 2.6, 2.5, 1.9),
+        [[0,-4.4],[0,5.2]], [[0,-4.4],[-2,-6.6]], [[0,-4.4],[2,-6.6]]];
+    case "crown":
+      return [[[-5.2,4.2],[-5.2,-3],[-2.6,0.6],[0,-4.8],[2.6,0.6],[5.2,-3],[5.2,4.2],[-5.2,4.2]],
+        gCircle(-5.2, -4, 0.8), gCircle(0, -5.8, 0.8), gCircle(5.2, -4, 0.8)];
+    case "key":
+      return [gCircle(-3.6, -2.4, 2.9), [[-1.6,-0.6],[4.8,4.6]],
+        [[2.8,2.6],[4.6,1.8]], [[4.2,4],[6,3.2]]];
+    case "boat":
+      return [[[-6.2,2.6],[6.2,2.6],[4.2,5.8],[-4.2,5.8],[-6.2,2.6]],
+        [[0,2.6],[0,-6.2]], [[0.5,-5.6],[0.5,1.6],[4.8,1.6],[0.5,-5.6]],
+        [[-0.5,-4.6],[-0.5,1.6],[-3.8,1.6],[-0.5,-4.6]]];
+    case "rocket":
+      return [[[0,-7.2],[2.6,-3],[2.6,3.2],[-2.6,3.2],[-2.6,-3],[0,-7.2]],
+        gCircle(0, -1.2, 1.25), [[-2.6,1],[-5,4.6],[-2.6,4.6]],
+        [[2.6,1],[5,4.6],[2.6,4.6]], [[-1.3,3.2],[0,6.8],[1.3,3.2]]];
+    case "umbrella":
+      return [gEllipse(0, 1, 6.4, 4.6, Math.PI, Math.PI * 2), [[-6.4,1],[6.4,1]],
+        [[0,-3.6],[0,4.6]], gEllipse(1.1, 4.6, 1.1, 1.1, Math.PI, Math.PI * 2)];
+    case "glasses":
+      return [gCircle(-3.1, 0, 2.7), gCircle(3.1, 0, 2.7), [[-0.4,-0.6],[0.4,-0.6]],
+        [[-5.8,-0.6],[-7.4,-2]], [[5.8,-0.6],[7.4,-2]]];
+    case "tree":
+      return [[[0,-8.2],[2.6,-4.2],[1.3,-4.2],[4,-0.6],[2,-0.6],[5.2,3.4],[1.1,3.4],
+        [1.1,6.2],[-1.1,6.2],[-1.1,3.4],[-5.2,3.4],[-2,-0.6],[-4,-0.6],[-1.3,-4.2],
+        [-2.6,-4.2],[0,-8.2]], gCircle(0, -8.9, 0.75)];
+    case "roundtree":
+      return [gCircle(0, -2.4, 4.2), [[-0.9,1.4],[-0.9,6.2]], [[0.9,1.4],[0.9,6.2]],
+        [[-3.4,6.2],[3.4,6.2]]];
+    case "snowman":
+      return [gCircle(0, -3.4, 2.7), gCircle(0, 2.8, 4.1),
+        gRect(-2.2, -7.6, 2.2, -5.4), [[-3.2,-5.4],[3.2,-5.4]],
+        gCircle(-0.9, -3.9, 0.35), gCircle(0.9, -3.9, 0.35)];
+    case "snowflake":
+      paths = [gCircle(0, 0, 1.1)];
+      for(i = 0; i < 6; i++){
+        var na = i * Math.PI / 3, nx = Math.cos(na), nz = Math.sin(na);
+        paths.push([[0,0],[nx * 6.4, nz * 6.4]]);
+        paths.push([[nx * 4.2, nz * 4.2],
+          [nx * 5.4 - nz * 1.3, nz * 5.4 + nx * 1.3]]);
+        paths.push([[nx * 4.2, nz * 4.2],
+          [nx * 5.4 + nz * 1.3, nz * 5.4 - nx * 1.3]]);
+      }
+      return paths;
+    case "wreath":
+      return [gCircle(0, -0.6, 5), gCircle(0, -0.6, 3.5),
+        [[0,4.4],[-2.4,3.2],[-2.4,6],[0,4.4]], [[0,4.4],[2.4,3.2],[2.4,6],[0,4.4]]];
+    case "present":
+      return [gRect(-4.1, -0.8, 4.1, 6), gRect(-4.8, -3, 4.8, -0.8),
+        [[-0.9,-3],[-0.9,6]], [[0.9,-3],[0.9,6]],
+        gEllipse(-1.9, -4.4, 1.8, 1.2), gEllipse(1.9, -4.4, 1.8, 1.2)];
+    case "santahat":
+      return [[[-4.6,2.2],[-0.5,-4.6],[2.2,-5.8],[4.6,2.2],[-4.6,2.2]],
+        gEllipse(0, 3.2, 5.2, 1.25), gCircle(3, -5.2, 1.15)];
+    case "pumpkin":
+      return [gEllipse(0, 1.2, 6.2, 4.7), gEllipse(0, 1.2, 3.1, 4.7),
+        [[-0.8,-3.2],[0.6,-6],[1.8,-5.4],[1,-3.2]],
+        gCircle(-2.2, 0.4, 0.7), gCircle(2.2, 0.4, 0.7),
+        gEllipse(0, 1.8, 3, 2.2, Math.PI * 0.15, Math.PI * 0.85)];
+    case "ghost":
+      pts = gEllipse(0, -1.4, 4.4, 4.4, Math.PI, Math.PI * 2);
+      pts.push([4.4, 5.6],[2.9,4.2],[1.5,5.6],[0,4.2],[-1.5,5.6],[-2.9,4.2],[-4.4,5.6],[-4.4,-1.4]);
+      return [pts, gCircle(-1.6, -1.8, 0.6), gCircle(1.6, -1.8, 0.6),
+        gEllipse(0, 0.6, 1.1, 1.4)];
+    case "witchhat":
+      return [[[-1.2,-6.6],[2.8,2.2],[-3.2,2.2],[-1.2,-6.6]],
+        gEllipse(0, 3, 6.4, 1.35)];
+    case "acorn":
+      return [gEllipse(0, -2.2, 4.6, 2.6, Math.PI, Math.PI * 2), [[-4.6,-2.2],[4.6,-2.2]],
+        [[-4.2,-2.2],[-3.4,2.6],[0,6.2],[3.4,2.6],[4.2,-2.2]], [[0,-4.8],[1.2,-6.6]]];
+    case "leaf":
+      pts = [];
+      for(i = 0; i <= 60; i++){
+        var la = i / 60 * Math.PI * 2;
+        var lr = 4.6 + Math.sin(la * 5) * 1.5;
+        pts.push([Math.cos(la) * lr, Math.sin(la) * lr]);
+      }
+      return [pts, [[0,5.4],[0,7.4]]];
+    case "mushroom":
+      return [gEllipse(0, 0.4, 5.8, 4.4, Math.PI, Math.PI * 2), [[-5.8,0.4],[5.8,0.4]],
+        [[-2.2,0.4],[-2.8,5.8],[2.8,5.8],[2.2,0.4]],
+        gCircle(-2.6, -1.8, 0.9), gCircle(1.8, -2.8, 1.1), gCircle(3.4, -0.6, 0.7)];
+    case "sweetpotato":
+      pts = [];
+      for(i = 0; i <= 48; i++){
+        var ea = i / 48 * Math.PI * 2, ex = Math.cos(ea) * 6.2, ez = Math.sin(ea) * 2.9;
+        pts.push([ex * 0.86 - ez * 0.5, ex * 0.5 + ez * 0.86]);
+      }
+      return [pts];
+    case "kagamimochi":
+      return [gEllipse(0, 3.2, 5.2, 2.3), gEllipse(0, 0.2, 3.9, 2),
+        gCircle(0, -2.9, 1.45), [[-6,5.8],[6,5.8]]];
+    case "daruma":
+      return [gCircle(0, 0.4, 5.2), gEllipse(0, -0.8, 3.2, 2.7),
+        gCircle(-1.4, -1.4, 0.55), gCircle(1.4, -1.4, 0.55),
+        gEllipse(0, 0.6, 1.5, 0.9, 0, Math.PI)];
+    case "chocolate":
+      paths = [gRect(-4.2, -5.6, 4.2, 5.6)];
+      [-1.4, 1.4].forEach(function(x){ paths.push([[x,-5.6],[x,5.6]]); });
+      [-2.8, 0, 2.8].forEach(function(z){ paths.push([[-4.2,z],[4.2,z]]); });
+      return paths;
+    case "oni":
+      return [gCircle(0, 0.6, 4.8), [[-3.4,-3],[-4.6,-6.6],[-1.2,-4.4],[-3.4,-3]],
+        [[3.4,-3],[4.6,-6.6],[1.2,-4.4],[3.4,-3]],
+        gCircle(-1.7, -0.6, 0.6), gCircle(1.7, -0.6, 0.6),
+        gEllipse(0, 1.6, 2.4, 1.6, 0, Math.PI)];
+    case "tulip":
+      return [[[-3.4,-5.6],[-1.7,-3.4],[0,-5.6],[1.7,-3.4],[3.4,-5.6],[3.2,-0.6],
+        [1.6,1.4],[-1.6,1.4],[-3.2,-0.6],[-3.4,-5.6]],
+        [[0,1.4],[0,7]], [[0,4.6],[-3.4,2.8],[-3.8,6.4],[0,5.8]],
+        [[0,5.4],[3.4,3.6],[3.8,7],[0,6.6]]];
+    case "koinobori":
+      return [[[-6.6,-7],[-6.6,7]], gEllipse(0.2, -3.4, 5.6, 2.3),
+        [[5.4,-3.4],[7.4,-5.6],[7.4,-1.2],[5.4,-3.4]], gCircle(-3.8, -4, 0.55),
+        gEllipse(0.6, 2.6, 4.6, 1.9), [[5,2.6],[6.8,0.8],[6.8,4.4],[5,2.6]]];
+    case "hydrangea":
+      paths = [[[0,2.6],[0,7]], [[0,5],[-3.6,3.6],[-3.8,6.8],[0,6.2]]];
+      [[0,-3.6],[-3,-1.8],[3,-1.8],[-1.6,0.8],[1.6,0.8],[0,-0.9],[-3.4,1.4],[3.4,1.4]]
+        .forEach(function(c){ paths.push(gCircle(c[0], c[1], 1.85)); });
+      return paths;
+    case "snail":
+      pts = [];
+      for(i = 0; i <= 90; i++){
+        var st2 = i / 90, sang = st2 * Math.PI * 5;
+        pts.push([-1.6 + Math.cos(sang) * (0.5 + st2 * 3.4), -1.2 + Math.sin(sang) * (0.5 + st2 * 3.4)]);
+      }
+      return [pts, [[-5.6,3.6],[3.4,3.6],[5.2,1.8],[5.6,-0.6]],
+        [[5.4,-0.4],[6.6,-3]], [[4.8,-0.6],[5.2,-3.2]]];
+    case "frog":
+      return [gEllipse(0, 1.2, 5.2, 3.9), gCircle(-2.9, -2.6, 1.45), gCircle(2.9, -2.6, 1.45),
+        gCircle(-2.9, -2.6, 0.55), gCircle(2.9, -2.6, 0.55),
+        gEllipse(0, 1.4, 3.2, 2.2, Math.PI * 0.12, Math.PI * 0.88)];
+    case "shavedice":
+      return [gEllipse(0, 0.2, 5.2, 4.8, Math.PI, Math.PI * 2), [[-5.2,0.2],[5.2,0.2]],
+        [[-4.6,0.2],[-3,5.4],[3,5.4],[4.6,0.2]], [[2.4,-3.4],[5.6,-6.6]]];
+    case "watermelon":
+      paths = [gEllipse(0, -1.6, 6.4, 6.4, 0, Math.PI),
+        gEllipse(0, -1.6, 5, 5, 0, Math.PI), [[-6.4,-1.6],[6.4,-1.6]]];
+      [[-3,1.2],[0,2.6],[3,1.2],[-1.6,-0.2],[1.6,-0.2]]
+        .forEach(function(c){ paths.push(gCircle(c[0], c[1], 0.42)); });
+      return paths;
+    case "fireworks":
+      paths = [gCircle(0, -0.6, 1.6)];
+      for(i = 0; i < 12; i++){
+        var wa = i * Math.PI / 6, wl = (i % 2) ? 5.2 : 6.8;
+        paths.push([[Math.cos(wa) * 2.4, -0.6 + Math.sin(wa) * 2.4],
+          [Math.cos(wa) * wl, -0.6 + Math.sin(wa) * wl]]);
+        paths.push(gCircle(Math.cos(wa) * (wl + 0.7), -0.6 + Math.sin(wa) * (wl + 0.7), 0.42));
+      }
+      return paths;
+    case "sunflower":
+      paths = [gCircle(0, -2.2, 2.7), [[0,0.5],[0,7.2]],
+        [[0,4.8],[-3.8,3.4],[-4,6.8],[0,6.2]]];
+      for(i = 0; i < 10; i++){
+        var pa = i * Math.PI / 5;
+        paths.push(gCircle(Math.cos(pa) * 4.1, -2.2 + Math.sin(pa) * 4.1, 1.55));
+      }
+      return paths;
+    case "windchime":
+      return [gEllipse(0, -1.8, 4.2, 3.6, Math.PI, Math.PI * 2), [[-4.2,-1.8],[4.2,-1.8]],
+        [[0,-5.4],[0,-7]], gRect(-1.3, 0.6, 1.3, 6.4), [[0,-1.8],[0,0.6]]];
+    case "dango":
+      return [gCircle(0, -4.2, 2.3), gCircle(0, -0.2, 2.3), gCircle(0, 3.8, 2.3),
+        [[0,-7.4],[0,7.4]]];
+    case "grapes":
+      paths = [[[0,-4.6],[0.8,-6.8]], [[0.8,-6.2],[3.8,-7],[3.4,-4.4],[0.8,-4.8]]];
+      [[-2.6,-2.6],[0.4,-2.8],[3.2,-2.4],[-1.8,0.4],[1.6,0.4],[-0.8,3.2],[1.8,3.4],[0.4,6]]
+        .forEach(function(c){ paths.push(gCircle(c[0], c[1], 1.75)); });
+      return paths;
+    case "dragonfly":
+      return [[[0,-5.6],[0,6.8]], gCircle(0, -6.4, 1.1),
+        gEllipse(-3.8, -3.4, 3.4, 1.25), gEllipse(3.8, -3.4, 3.4, 1.25),
+        gEllipse(-3.4, 0.2, 3, 1.1), gEllipse(3.4, 0.2, 3, 1.1)];
+    default:
+      return [];
+  }
+}
+var guideDotGeo = null, guideDotMat = null;
+function clearGuide(){
+  guideOn = false;
+  if(guideGroup){ scene.remove(guideGroup); guideGroup = null; }
+}
+function showGuide(key){
+  clearGuide();
+  var paths = guidePaths(key);
+  if(!paths.length) return;
+  if(!guideDotGeo){
+    guideDotGeo = new THREE.CircleGeometry(0.23, 18);
+    guideDotMat = new THREE.MeshBasicMaterial({color:0x0f766e, transparent:true,
+      opacity:0.34, depthWrite:false, side:THREE.DoubleSide});
+  }
+  guideGroup = new THREE.Group();
+  paths.forEach(function(path){
+    if(path.length < 2) return;
+    resample(path, 0.92).forEach(function(pt){
+      var dot = new THREE.Mesh(guideDotGeo, guideDotMat);
+      dot.rotation.x = -Math.PI / 2;
+      dot.position.set(pt[0], 0.025, pt[1]);
+      guideGroup.add(dot);
+    });
+  });
+  guideGroup.scale.set(0.66, 1, 0.66); /* 上下のHUDに隠れない大きさ */
+  guideGroup.position.z = -0.6;
+  scene.add(guideGroup);
+  guideOn = true;
+}
+
 /* ================= 画面遷移 ================= */
 function toView(){
   if(state !== "done") return;
   stopDominoRec();
-  state = "view";
+  state = "view"; syncThemeUI();
   $("result").classList.remove("open");
   $("topplebar").style.display = "none";
   $("viewbar").style.display = "flex";
@@ -1669,7 +2251,7 @@ function toView(){
 }
 function backToResult(){
   if(state !== "view") return;
-  state = "done";
+  state = "done"; syncThemeUI();
   $("viewbar").style.display = "none";
   $("result").classList.add("open");
   hint("採点が終わりました");
@@ -1677,7 +2259,7 @@ function backToResult(){
 function toEdit(){
   stopDominoRec();
   hideAim();
-  resetPhysics(); state = "edit";
+  resetPhysics(); state = "edit"; syncThemeUI();
   $("result").classList.remove("open");
   $("viewbar").style.display = "none";
   $("toolbar").style.display = ""; $("topplebar").style.display = "none";
@@ -1700,7 +2282,7 @@ function fitCamToPieces(){
 function toReady(){
   if(!pieces.length){ toast("まずピースを並べてください"); return; }
   stopDominoRec();
-  resetPhysics(); state = "ready"; select(null);
+  resetPhysics(); state = "ready"; select(null); syncThemeUI();
   $("toolbar").style.display = "none"; $("selpanel").style.display = "none";
   $("topplebar").style.display = "flex";
   fitCamToPieces();
@@ -1766,7 +2348,9 @@ $("btnRedo").addEventListener("click", doRedo);
 $("btnClear").addEventListener("click", function(){
   if(!pieces.length) return;
   pushUndo(); restore([]); attempts = 0;
-  workTitle = ""; $("titleInput").value = "";
+  titleCustom = false;
+  var th = effectiveTheme();
+  workTitle = th ? th.name : ""; $("titleInput").value = workTitle;
   toast("全部消しました");
 });
 $("btnTmpl").addEventListener("click", function(){ $("tmplSheet").classList.add("open"); });
@@ -1776,7 +2360,9 @@ document.querySelectorAll("[data-close]").forEach(function(b){
 });
 document.querySelectorAll("[data-tmpl]").forEach(function(b){
   b.addEventListener("click", function(){
-    applyTemplate(b.getAttribute("data-tmpl"));
+    var name = b.getAttribute("data-tmpl");
+    applyTemplate(name);
+    if(name !== "blank") setThemeForTemplate(name);
     $("tmplSheet").classList.remove("open");
   });
 });
@@ -1818,6 +2404,8 @@ $("btnMirror").addEventListener("click", function(){ audio(); setMirror(!mirrorM
 $("btnEraser").addEventListener("click", function(){ audio(); setEraser(!eraserMode); });
 $("titleInput").addEventListener("input", function(){
   workTitle = this.value.trim().slice(0, 20);
+  var th = effectiveTheme();
+  titleCustom = workTitle !== (th ? th.name : "");
 });
 $("titleInput").addEventListener("keydown", function(e){
   if(e.key === "Enter") this.blur();
@@ -1842,7 +2430,18 @@ function renderSlots(){
         var load = document.createElement("button"); load.textContent = "読み込む";
         load.addEventListener("click", function(){
           pushUndo(); restore(obj.data); attempts = 0;
-          workTitle = obj.title || ""; $("titleInput").value = workTitle;
+          var savedTheme = obj.theme ? themeByName(obj.theme.name) : null;
+          if(savedTheme){
+            titleCustom = false;
+            setTheme(savedTheme, obj.theme.mode || "pick", true);
+            workTitle = obj.title || savedTheme.name;
+            titleCustom = workTitle !== savedTheme.name;
+          } else {
+            themeMode = "free"; syncThemeUI();
+            workTitle = obj.title || "";
+            titleCustom = !!workTitle;
+          }
+          $("titleInput").value = workTitle;
           $("saveSheet").classList.remove("open"); toast("読み込みました");
         });
         var del = document.createElement("button"); del.textContent = "消す";
@@ -1859,8 +2458,10 @@ function renderSlots(){
       save.addEventListener("click", function(){
         if(!pieces.length){ toast("ピースがありません"); return; }
         try{
+          var th = effectiveTheme();
           localStorage.setItem(slotKey(i), JSON.stringify({
-            date: new Date().toLocaleString("ja-JP"), data: serialize(), title: workTitle }));
+            date: new Date().toLocaleString("ja-JP"), data: serialize(), title: workTitle,
+            theme: th ? {name: th.name, mode: themeMode} : null }));
           toast("保存枠 " + i + " に保存しました");
         }catch(e){ toast("保存できませんでした"); }
         renderSlots();
@@ -1874,17 +2475,16 @@ function renderSlots(){
 
 /* ================= 初期化 ================= */
 buildColors(); syncUndoBtns(); setSpeed(1);
-TEMPLATES.spiral();
 resetPhysics();
 camDist = fitDist(20);
 camTarget.set(0, 0, 0);
-hint("好きな形に描いて、倒して、見せびらかそう\n対称・消しゴム・作品名も使えるよ");
+initTheme();
 </script>
 <section class="seo-desc" aria-label="ゲーム紹介">
 <h2>ドミノアートについて</h2>
 <p>ドミノアートは、好きな形に描いてドミノを並べ、作品を作って倒すゲームです。文字やマーク、ハートなど自由に描けます。左右対称ミラー描画と消しゴムで形を整え、作品名を付けて倒すと、連鎖の長さ・リズム・形の美しさ・色の使い方・規模の5項目で100点満点の採点が付きます。倒れる様子は自動で録画され、動画でシェアできます。</p>
 <h3>遊び方</h3>
-<p>画面をなぞると線に沿ってドミノが並びます。色を切り替えたり、対称モードで左右対称に描いたり、消しゴムで直したりできます。下絵は渦巻き・ハート・分岐・星・音符から選べます。作品名を付けたら最初の1枚を倒して、連鎖を見守ります。</p>
+<p>画面をなぞると線に沿ってドミノが並びます。色を切り替えたり、対称モードで左右対称に描いたり、消しゴムで直したりできます。下絵は渦巻き・ハート・分岐・星・音符から選べます。何を作るか迷ったら、画面上部の今日のお題と下絵ガイドが目安になります。作品名を付けたら最初の1枚を倒して、連鎖を見守ります。</p>
 <h3>スコアとコツ</h3>
 <p>間隔が広すぎると連鎖が止まります。曲線では内側の間隔を詰めるのがコツです。色のグラデーションを使うと色彩点が伸びます。</p>
 <h3>ほかのゲーム</h3>
@@ -1899,7 +2499,7 @@ hint("好きな形に描いて、倒して、見せびらかそう\n対称・消
 <li><a href="/glass/">ガラス粉砕ローリング</a></li>
 </ul>
 <p><a href="/">← つくしゲーム トップへ戻る</a></p>
-<h3 data-devnote="20261222">開発メモ</h3><p>2026年12月22日に「好きな形に描けるのが好きな人に刺さる」方向へ改良しました。紙ヒコーキの自由描画・ミラー・型紙の考え方を取り入れて左右対称ミラー描画と星・音符の下絵を追加し、消しゴムブラシと作品名入力も付けました。結果画面では作品名が主役で、芸術点はその下です。連鎖判定も強くして、急カーブや交差でも線をたどって倒れ切るようにしました。</p><p>カテゴリ：創作・連鎖。あわせて遊ぶなら <a href="/kamihikouki/">紙ヒコーキ飛距離勝負</a>・<a href="/hanabi/">花火打ち上げ連鎖</a>・<a href="/desk/">デスクタワー</a> もおすすめです。ほかのゲームは<a href="/">つくしゲームのトップ</a>、制作の記録は<a href="/diary/">開発日記</a>、サイトについては<a href="/about/">このサイトについて</a>をご覧ください。</p>
+<h3 data-devnote="20261222">開発メモ</h3><p>2026年12月22日に「好きな形に描けるのが好きな人に刺さる」方向へ改良しました。紙ヒコーキの自由描画・ミラー・型紙の考え方を取り入れて左右対称ミラー描画と星・音符の下絵を追加し、消しゴムブラシと作品名入力も付けました。結果画面では作品名が主役で、芸術点はその下です。連鎖判定も強くして、急カーブや交差でも線をたどって倒れ切るようにしました。同日に、何を作ったらいいか分からない人向けの日替わり「今日のお題」も追加しました。季節に合ったお題が日付で決まり、下絵ガイド・ランダム引き直し・自由モード、結果画面からみんなの同じお題作品をXで探す導線まで付けています。</p><p>カテゴリ：創作・連鎖。あわせて遊ぶなら <a href="/kamihikouki/">紙ヒコーキ飛距離勝負</a>・<a href="/hanabi/">花火打ち上げ連鎖</a>・<a href="/desk/">デスクタワー</a> もおすすめです。ほかのゲームは<a href="/">つくしゲームのトップ</a>、制作の記録は<a href="/diary/">開発日記</a>、サイトについては<a href="/about/">このサイトについて</a>をご覧ください。</p>
 </section>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "5cd1abeb64fa4990a39903d5bd7a2610"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
