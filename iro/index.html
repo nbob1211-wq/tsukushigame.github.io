@@ -1,0 +1,1336 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="data:,">
+<title>この色、作れる？ | tsukushigame.com</title>
+<meta http-equiv="cache-control" content="no-cache">
+<link rel="canonical" href="https://tsukushigame.com/iro/">
+<meta name="description" content="お題の色を5秒だけ見て覚え、水に絵の具を垂らして記憶で再現する一本勝負。赤・黄・青・白・黒を長押しで垂らし、入れた絵の具は戻せない。混ぜすぎると濁る。色の近さで1000点満点、上位%と小言つき。">
+<meta property="og:title" content="この色、作れる？ | tsukushigame.com">
+<meta property="og:description" content="お題の色を5秒だけ見て覚え、水に絵の具を垂らして記憶で再現する一本勝負。赤・黄・青・白・黒を長押しで垂らし、入れた絵の具は戻せない。混ぜすぎると濁る。色の近さで1000点満点、上位%と小言つき。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://tsukushigame.com/iro/">
+<meta property="og:image" content="https://tsukushigame.com/iro/image.jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="この色、作れる？ | tsukushigame.com">
+<meta name="twitter:description" content="お題の色を5秒だけ見て覚え、水に絵の具を垂らして記憶で再現する一本勝負。赤・黄・青・白・黒を長押しで垂らし、入れた絵の具は戻せない。混ぜすぎると濁る。色の近さで1000点満点、上位%と小言つき。">
+<meta name="twitter:image" content="https://tsukushigame.com/iro/image.jpeg">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0;
+    font-family: "Noto Sans JP", "Hiragino Kaku Gothic ProN", sans-serif;
+    font-size: 16px;
+    color: #3d2f26;
+    background:
+      radial-gradient(circle at 15% 10%, rgba(240,200,30,.14), transparent 34%),
+      radial-gradient(circle at 88% 22%, rgba(200,30,40,.10), transparent 32%),
+      radial-gradient(circle at 80% 92%, rgba(30,70,180,.10), transparent 36%),
+      #f7efdd;
+    overflow-x: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+  body::before {
+    content: ""; position: fixed; inset: 0; pointer-events: none; opacity: .5;
+    background-image: radial-gradient(rgba(120,90,50,.07) 1px, transparent 1.4px);
+    background-size: 22px 22px;
+  }
+  #app {
+    position: relative;
+    height: 100dvh;
+    max-width: 520px;
+    margin: 0 auto;
+    display: flex; flex-direction: column;
+    padding:
+      max(env(safe-area-inset-top, 0px), 10px)
+      max(env(safe-area-inset-right, 0px), 18px)
+      max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px), 12px)
+      max(env(safe-area-inset-left, 0px), 18px);
+  }
+  /* ---------- top bar (HUD) ---------- */
+  #topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    min-height: 44px; gap: 12px; flex: none;
+  }
+  #topbar .brand {
+    font-family: "Zen Maru Gothic", sans-serif; font-weight: 900; font-size: 15px;
+    letter-spacing: .04em; color: #6b543f;
+  }
+  #muteBtn {
+    width: 44px; height: 44px; border-radius: 50%;
+    border: 2px solid #e3d3b8; background: #fffaf0; cursor: pointer;
+    font-size: 19px; line-height: 1; color: #6b543f; flex: none;
+    display: grid; place-items: center; padding: 0;
+  }
+  #muteBtn:active { transform: scale(.94); }
+  section.screen { flex: 1; min-height: 0; display: none; flex-direction: column; }
+  section.screen.on { display: flex; }
+  button { font-family: inherit; }
+  button:focus-visible, a:focus-visible { outline: 3px solid #b7791f; outline-offset: 2px; }
+
+  /* ---------- start ---------- */
+  #startScreen { justify-content: center; align-items: center; text-align: center; gap: 6px; }
+  .paint-dots { display: flex; gap: 10px; margin-bottom: 14px; }
+  .paint-dots i {
+    width: 32px; height: 32px; border-radius: 58% 42% 55% 45% / 48% 56% 44% 52%;
+    opacity: .82; filter: blur(.4px);
+    box-shadow: inset -5px -7px 10px rgba(0,0,0,.16), inset 5px 6px 9px rgba(255,255,255,.5),
+      0 0 0 3px rgba(255,255,255,.35), 0 3px 8px rgba(90,60,20,.14);
+  }
+  h1.title {
+    font-family: "Zen Maru Gothic", sans-serif; font-weight: 900;
+    font-size: clamp(38px, 11vw, 54px); line-height: 1.15; margin: 0 0 14px;
+    color: #3d2f26; letter-spacing: .02em;
+  }
+  h1.title .q { color: #c81e28; }
+  .howto { margin: 0 0 26px; line-height: 1.9; font-size: 16px; color: #5c4633; font-weight: 500; }
+  .big-btn {
+    min-height: 60px; padding: 14px 52px; border: none; cursor: pointer;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #e0483e, #c81e28);
+    color: #fff8ee; font-family: "Zen Maru Gothic", sans-serif;
+    font-size: 21px; font-weight: 900; letter-spacing: .08em;
+    box-shadow: 0 6px 0 #8f1219, 0 12px 22px rgba(160,30,30,.28);
+    transition: transform .08s, box-shadow .08s;
+  }
+  .big-btn:active { transform: translateY(4px); box-shadow: 0 2px 0 #8f1219, 0 6px 12px rgba(160,30,30,.25); }
+  .best-line { margin-top: 22px; font-size: 14px; color: #8a6f52; font-weight: 700; min-height: 20px; }
+  .best-line b { color: #b7791f; font-size: 17px; }
+
+  /* ---------- memorize ---------- */
+  #memoScreen { justify-content: center; align-items: center; text-align: center; }
+  .memo-label { font-size: 15px; font-weight: 700; color: #8a6f52; letter-spacing: .18em; margin: 0 0 14px; }
+  #memoColor {
+    width: min(72vw, 320px, 44dvh); aspect-ratio: 1;
+    border-radius: 56% 44% 52% 48% / 47% 55% 45% 53%;
+    box-shadow: inset -18px -24px 44px rgba(0,0,0,.08), inset 16px 20px 36px rgba(255,255,255,.22),
+      0 0 0 6px rgba(255,250,240,.75), 0 18px 36px rgba(90,60,20,.20);
+  }
+  #memoName {
+    font-family: "Zen Maru Gothic", sans-serif; font-weight: 900;
+    font-size: clamp(34px, 9vw, 44px); margin: 20px 0 6px; line-height: 1.2;
+  }
+  .memo-sub { margin: 0 0 18px; color: #8a6f52; font-size: 14px; font-weight: 700; }
+  .count-wrap { width: min(72vw, 320px); }
+  #countNum {
+    font-family: "Zen Maru Gothic", sans-serif; font-weight: 900; font-size: 30px;
+    color: #c81e28; line-height: 1; margin-bottom: 8px; min-height: 30px;
+  }
+  .count-track { height: 8px; border-radius: 99px; background: #eadfc6; overflow: hidden; }
+  #countBar { height: 100%; width: 100%; border-radius: 99px; background: linear-gradient(90deg,#e8a13a,#c81e28); }
+
+  /* ---------- play ---------- */
+  #playScreen { padding-top: 2px; }
+  .topic-line { text-align: center; flex: none; margin-bottom: 4px; }
+  .topic-line .t-label { font-size: 13px; font-weight: 700; color: #a1845f; letter-spacing: .2em; }
+  .topic-line .t-name {
+    font-family: "Zen Maru Gothic", sans-serif; font-weight: 900; font-size: 26px; line-height: 1.25;
+  }
+  .palette-row {
+    flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center;
+    gap: 14px; padding: 6px 0;
+  }
+  /* gauge on the left */
+  .gauge-col { display: flex; flex-direction: column; align-items: center; gap: 8px; flex: none; width: 44px; }
+  .gauge-track {
+    width: 16px; height: min(46dvh, 320px); border-radius: 99px;
+    background: #eadfc6; box-shadow: inset 0 2px 5px rgba(90,60,20,.18);
+    position: relative; overflow: hidden;
+  }
+  #gaugeFill {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 0%;
+    border-radius: 99px; background: linear-gradient(180deg, #c99a5b, #a97c3f);
+    transition: background .25s;
+  }
+  #gaugeFill.warn { background: linear-gradient(180deg, #e0483e, #b3121b); }
+  .gauge-label { font-size: 13px; font-weight: 700; color: #a1845f; letter-spacing: .14em; writing-mode: vertical-rl; }
+  #muddyNote { font-size: 13px; font-weight: 700; color: #b3121b; min-height: 18px; white-space: nowrap; visibility: hidden; }
+  #muddyNote.show { visibility: visible; }
+
+  .palette-wrap { position: relative; flex: none; }
+  #palette {
+    width: min(66vw, 330px, 46dvh); aspect-ratio: 1; border-radius: 50%;
+    background-color: #fafaf8;
+    border: 12px solid #fffaf0;
+    box-shadow: inset -16px -22px 40px rgba(0,0,0,.08), inset 14px 18px 32px rgba(255,255,255,.22),
+      inset 0 0 0 3px rgba(255,255,255,.55), 0 16px 32px rgba(90,60,20,.20);
+    position: relative; overflow: hidden;
+    transition: transform .18s ease-out, background-color .4s linear;
+  }
+  #bloomCanvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  #palette::after {
+    content: ""; position: absolute; inset: 4.5%; border-radius: 50%; pointer-events: none;
+    border: 2px solid rgba(255,255,255,.25);
+    box-shadow: inset 0 0 18px rgba(255,255,255,.15);
+  }
+  #palette.bulge { transform: scale(1.025); }
+  #palette .swirl {
+    position: absolute; inset: -25%; pointer-events: none; opacity: .05;
+    filter: blur(14px);
+    background: conic-gradient(from 20deg, transparent 0 14%, rgba(255,255,255,.9) 26%, transparent 42% 58%, rgba(0,0,0,.5) 70%, transparent 86% 100%);
+  }
+  #palette .gloss {
+    z-index: 2;
+    position: absolute; left: 14%; top: 9%; width: 42%; height: 26%;
+    border-radius: 50%; pointer-events: none;
+    background: radial-gradient(ellipse at center, rgba(255,255,255,.38), transparent 70%);
+    transform: rotate(-18deg);
+  }
+  .ripple {
+    position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px;
+    border-radius: 50%; pointer-events: none; z-index: 3;
+    border: 1.5px solid rgba(255,255,255,.75);
+    box-shadow: 0 0 0 1px rgba(90,60,20,.12);
+    animation: ripple .9s ease-out forwards;
+  }
+  @keyframes ripple {
+    from { transform: scale(.35); opacity: .7; }
+    55%  { opacity: .22; }
+    to   { transform: scale(4.4); opacity: 0; }
+  }
+  .falling-drop {
+    position: absolute; left: 0; top: 0; width: 15px; height: 20px; z-index: 40;
+    margin: -10px 0 0 -7.5px; pointer-events: none; will-change: transform, opacity;
+    border-radius: 50% 50% 55% 55% / 36% 36% 64% 64%;
+    box-shadow: inset -3px -4px 6px rgba(0,0,0,.22), inset 3px 4px 6px rgba(255,255,255,.55),
+      0 2px 5px rgba(90,60,20,.25);
+  }
+
+  #finishBtn {
+    flex: none; align-self: center; margin: 4px 0 12px;
+    min-height: 54px; padding: 12px 46px; border: none; cursor: pointer; border-radius: 999px;
+    background: linear-gradient(180deg, #3d2f26, #241a13); color: #fdf3df;
+    font-family: "Zen Maru Gothic", sans-serif; font-size: 19px; font-weight: 900; letter-spacing: .1em;
+    box-shadow: 0 5px 0 #120c08, 0 10px 20px rgba(50,30,10,.28);
+    transition: transform .08s, box-shadow .08s, opacity .2s;
+  }
+  #finishBtn:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 2px 0 #120c08; }
+  #finishBtn:disabled { opacity: .35; cursor: default; }
+
+  /* tubes */
+  .tubes {
+    flex: none; display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px;
+    padding-bottom: 4px;
+  }
+  .tube {
+    touch-action: none; cursor: pointer; border: none; background: none; padding: 0;
+    min-height: 118px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+    gap: 7px; position: relative;
+  }
+  .tube .cap {
+    width: 22px; height: 14px; border-radius: 4px 4px 2px 2px; flex: none;
+    background: repeating-linear-gradient(90deg, #cfc8bd 0 3px, #a89f92 3px 6px);
+    box-shadow: 0 1px 2px rgba(0,0,0,.25);
+    transition: transform .12s;
+  }
+  .tube .body {
+    width: min(13vw, 54px); height: 72px; flex: none;
+    border-radius: 10px 10px 16px 16px / 8px 8px 22px 22px;
+    box-shadow: inset -7px -8px 12px rgba(0,0,0,.22), inset 6px 6px 10px rgba(255,255,255,.35),
+      0 5px 10px rgba(90,60,20,.20);
+    position: relative;
+    transition: transform .12s;
+    transform-origin: bottom center;
+  }
+  .tube .body::after {
+    content: ""; position: absolute; left: 16%; top: 10%; width: 22%; height: 62%;
+    border-radius: 99px; background: rgba(255,255,255,.38);
+  }
+  .tube .t-label {
+    font-size: 14px; font-weight: 700; color: #5c4633;
+    background: rgba(255,250,240,.85); border: 1.5px solid #e3d3b8;
+    padding: 2px 12px; border-radius: 999px; line-height: 1.5; flex: none;
+  }
+  .tube.squeezing .body { transform: scaleY(.88) scaleX(1.07); }
+  .tube.squeezing .cap { transform: translateY(5px); }
+  .tube.squeezing .t-label { background: #3d2f26; color: #fdf3df; border-color: #3d2f26; }
+  .tube .drip {
+    position: absolute; top: -4px; left: 50%; width: 13px; height: 17px; margin-left: -6.5px;
+    border-radius: 50% 50% 55% 55% / 38% 38% 62% 62%;
+    opacity: 0; pointer-events: none;
+    box-shadow: inset -2px -3px 4px rgba(0,0,0,.2), inset 2px 3px 4px rgba(255,255,255,.5);
+  }
+  .tube.squeezing .drip { opacity: 1; animation: dripForm .5s ease-in-out infinite; }
+  @keyframes dripForm {
+    0% { transform: translateY(4px) scale(.55); opacity: .4; }
+    60% { transform: translateY(-2px) scale(1.05, 1.2); opacity: 1; }
+    100% { transform: translateY(-4px) scale(.8); opacity: .55; }
+  }
+
+  /* ---------- result ---------- */
+  #resultScreen { overflow-y: auto; padding-bottom: 6px; scrollbar-width: none; }
+  #resultScreen::-webkit-scrollbar { display: none; }
+  .result-head { text-align: center; flex: none; }
+  .result-head .r-topic { font-size: 14px; font-weight: 700; color: #a1845f; letter-spacing: .14em; margin: 2px 0 10px; }
+  .compare { display: flex; justify-content: center; gap: 26px; }
+  .compare figure { margin: 0; text-align: center; }
+  .compare .swatch {
+    width: min(30vw, 128px); aspect-ratio: 1;
+    border-radius: 56% 44% 52% 48% / 47% 55% 45% 53%;
+    box-shadow: inset -10px -14px 26px rgba(0,0,0,.08), inset 9px 11px 22px rgba(255,255,255,.22),
+      0 0 0 5px rgba(255,250,240,.75), 0 10px 22px rgba(90,60,20,.18);
+  }
+  .compare figcaption { margin-top: 7px; font-size: 13px; font-weight: 700; color: #8a6f52; letter-spacing: .1em; }
+  .score-row { text-align: center; margin-top: 12px; }
+  #scoreNum {
+    font-family: "Zen Maru Gothic", sans-serif; font-weight: 900;
+    font-size: clamp(52px, 15vw, 68px); line-height: 1; color: #3d2f26;
+  }
+  #scoreNum small { font-size: 20px; color: #a1845f; margin-left: 2px; }
+  .score-meta { display: flex; justify-content: center; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+  .pill {
+    font-size: 14px; font-weight: 700; padding: 5px 16px; border-radius: 999px;
+    background: #fffaf0; border: 1.5px solid #e3d3b8; color: #5c4633;
+  }
+  .pill.top { background: #c81e28; border-color: #c81e28; color: #fff8ee; }
+  .pill.title-pill { background: #b7791f; border-color: #b7791f; color: #fff8ee; }
+  #commentLine {
+    text-align: center; margin: 14px auto 4px; max-width: 400px;
+    font-size: 16px; font-weight: 700; line-height: 1.65; color: #5c4633;
+  }
+  .axes { margin: 12px auto 0; width: min(100%, 400px); display: grid; gap: 7px; }
+  .axis { display: grid; grid-template-columns: 58px 1fr 88px; align-items: center; gap: 10px; font-size: 13px; }
+  .axis .a-word { white-space: nowrap; }
+  .axis .a-name { font-weight: 700; color: #8a6f52; letter-spacing: .06em; }
+  .axis .a-track { height: 9px; border-radius: 99px; background: #eadfc6; overflow: hidden; }
+  .axis .a-fill { height: 100%; border-radius: 99px; width: 0; transition: width .7s ease-out; }
+  .axis .a-word { font-weight: 700; color: #5c4633; text-align: right; }
+  .recipe-line {
+    text-align: center; margin: 13px 0 0; font-size: 13px; color: #8a6f52; font-weight: 500; line-height: 1.7;
+  }
+  .recipe-line b { color: #5c4633; }
+  .best-next { text-align: center; margin: 6px 0 0; font-size: 13px; color: #8a6f52; font-weight: 700; }
+  .result-actions { margin-top: 18px; display: grid; gap: 10px; justify-items: center; }
+  .share-row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+  .share-btn {
+    min-height: 50px; padding: 11px 24px; border-radius: 999px; cursor: pointer;
+    font-family: "Zen Maru Gothic", sans-serif; font-size: 16px; font-weight: 900; letter-spacing: .05em;
+    display: inline-flex; align-items: center; gap: 8px; text-decoration: none;
+    transition: transform .08s;
+  }
+  .share-btn:active:not(:disabled) { transform: scale(.96); }
+  #videoBtn { background: #fffaf0; color: #3d2f26; border: 2.5px solid #3d2f26; box-shadow: 0 4px 0 #3d2f26; }
+  #videoBtn:disabled { opacity: .4; cursor: default; box-shadow: none; }
+  #xBtn { background: #14171a; color: #fff; border: 2.5px solid #14171a; box-shadow: 0 4px 0 #000; }
+  .share-note { text-align: center; font-size: 13px; color: #a1845f; font-weight: 700; margin: 2px 0 0; }
+  #videoStatus { text-align: center; font-size: 13px; color: #8a6f52; font-weight: 700; min-height: 18px; margin: 0; }
+  .retry-btn { margin-top: 4px; }
+
+  @media (max-height: 660px) {
+    .tube { min-height: 100px; }
+    .tube .body { height: 58px; }
+    #finishBtn { min-height: 48px; margin-bottom: 8px; }
+    .topic-line .t-name { font-size: 22px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+    .ripple { display: none; }
+    .tube.squeezing .drip { animation: none; opacity: 1; }
+  }
+  .seo-desc { max-width: 720px; margin: 0 auto; padding: 28px 18px 48px; color: #4a4038; line-height: 1.85; font-size: 14px; background: #fdf6ec; position: relative; }
+  .seo-desc h2 { font-size: 20px; color: #3d2f26; margin: 0 0 10px; }
+  .seo-desc h3 { font-size: 15.5px; color: #3d2f26; margin: 22px 0 6px; }
+  .seo-desc p { margin: 0 0 10px; }
+  .seo-desc a { color: #b3541e; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="topbar">
+    <div class="brand">この色、作れる？</div>
+    <button id="muteBtn" type="button" aria-label="音を消す" aria-pressed="false">🔊</button>
+  </header>
+
+  <!-- start -->
+  <section id="startScreen" class="screen on" aria-label="スタート画面">
+    <div class="paint-dots" aria-hidden="true">
+      <i style="background:#c81e28"></i><i style="background:#f0c81e"></i><i style="background:#1e46b4"></i><i style="background:#fafaf8"></i><i style="background:#23201e"></i>
+    </div>
+    <h1 class="title">この色、<br>作れる<span class="q">？</span></h1>
+    <p class="howto">お題の色を5秒だけ見て覚える<br>長押しで水に絵の具を垂らして作る<br>にじんで戻せない。混ぜすぎると濁る</p>
+    <button id="startBtn" class="big-btn" type="button">スタート</button>
+    <p class="best-line" id="startBest"></p>
+  </section>
+
+  <!-- memorize -->
+  <section id="memoScreen" class="screen" aria-label="お題の色">
+    <p class="memo-label">お 題 の 色</p>
+    <div id="memoColor"></div>
+    <div id="memoName"></div>
+    <p class="memo-sub">この色、覚えてね</p>
+    <div class="count-wrap">
+      <div id="countNum">5</div>
+      <div class="count-track"><div id="countBar"></div></div>
+    </div>
+  </section>
+
+  <!-- play -->
+  <section id="playScreen" class="screen" aria-label="プレイ画面">
+    <div class="topic-line">
+      <div class="t-label">お 題</div>
+      <div class="t-name" id="playTopicName"></div>
+    </div>
+    <div class="palette-row">
+      <div class="gauge-col">
+        <div class="gauge-track" role="img" aria-label="垂らした絵の具の総量ゲージ"><div id="gaugeFill"></div></div>
+        <div class="gauge-label">垂らした量</div>
+        <div id="muddyNote">濁ってる…</div>
+      </div>
+      <div class="palette-wrap">
+        <div id="palette"><canvas id="bloomCanvas" aria-hidden="true"></canvas><div class="swirl"></div><div class="gloss"></div></div>
+      </div>
+      <div class="gauge-col" aria-hidden="true" style="visibility:hidden">
+        <div class="gauge-track"></div>
+      </div>
+    </div>
+    <button id="finishBtn" type="button" disabled>これで完成</button>
+    <div class="tubes" id="tubes"></div>
+  </section>
+
+  <!-- result -->
+  <section id="resultScreen" class="screen" aria-label="結果画面">
+    <div class="result-head">
+      <p class="r-topic" id="resultTopic"></p>
+      <div class="compare">
+        <figure>
+          <div class="swatch" id="targetSwatch"></div>
+          <figcaption>お手本</figcaption>
+        </figure>
+        <figure>
+          <div class="swatch" id="madeSwatch"></div>
+          <figcaption>あなたの色</figcaption>
+        </figure>
+      </div>
+      <div class="score-row">
+        <div id="scoreNum">0<small>点</small></div>
+        <div class="score-meta">
+          <span class="pill top" id="topPill"></span>
+          <span class="pill title-pill" id="titlePill"></span>
+        </div>
+      </div>
+      <p id="commentLine"></p>
+      <div class="axes" id="axes"></div>
+      <p class="recipe-line" id="recipeLine"></p>
+      <p class="best-next" id="bestNext"></p>
+    </div>
+    <div class="result-actions">
+      <button id="retryBtn" class="big-btn retry-btn" type="button">もう一回</button>
+      <div class="share-row">
+        <button id="videoBtn" class="share-btn" type="button">🎬 動画でシェア</button>
+        <a id="xBtn" class="share-btn" href="#" target="_blank" rel="noopener">𝕏 でシェア</a>
+      </div>
+      <p id="videoStatus"></p>
+      <p class="share-note">好きなだけシェアしてね</p>
+    </div>
+  </section>
+</div>
+
+<script>
+"use strict";
+/* ================= data ================= */
+var PIGMENTS = {
+  R: { name: "赤", rgb: [200, 30, 40],  css: "#c81e28", freq: 220 },
+  Y: { name: "黄", rgb: [240, 200, 30], css: "#f0c81e", freq: 262 },
+  B: { name: "青", rgb: [30, 70, 180],  css: "#1e46b4", freq: 196 },
+  W: { name: "白", rgb: [250, 250, 248], css: "#fafaf8", freq: 330 },
+  K: { name: "黒", rgb: [35, 32, 30],   css: "#23201e", freq: 147 }
+};
+var KEYS = ["R", "Y", "B", "W", "K"];
+var TOPICS = [
+  { name: "夕焼け",   recipe: { R: .55, Y: .35, W: .10 } },
+  { name: "抹茶",     recipe: { Y: .40, B: .25, K: .08, W: .15 } },
+  { name: "藤色",     recipe: { B: .35, R: .20, W: .45 } },
+  { name: "空色",     recipe: { B: .30, W: .60, Y: .05 } },
+  { name: "桜色",     recipe: { R: .18, W: .80 } },
+  { name: "山吹色",   recipe: { Y: .70, R: .15 } },
+  { name: "群青",     recipe: { B: .80, K: .10 } },
+  { name: "若草色",   recipe: { Y: .55, B: .20, W: .20 } },
+  { name: "朱色",     recipe: { R: .75, Y: .20 } },
+  { name: "浅葱色",   recipe: { B: .45, Y: .25, W: .25 } },
+  { name: "葡萄色",   recipe: { R: .45, B: .40, K: .10 } },
+  { name: "苔色",     recipe: { Y: .40, B: .30, K: .20 } },
+  { name: "珊瑚色",   recipe: { R: .45, Y: .20, W: .35 } },
+  { name: "桃色",     recipe: { R: .32, W: .62, Y: .04 } },
+  { name: "萌黄色",   recipe: { Y: .62, B: .24, W: .10 } },
+  { name: "常盤色",   recipe: { Y: .38, B: .38, K: .08 } },
+  { name: "勿忘草色", recipe: { B: .34, R: .08, W: .55 } },
+  { name: "藍色",     recipe: { B: .66, K: .20, Y: .02 } },
+  { name: "菫色",     recipe: { B: .34, R: .30, W: .28 } },
+  { name: "牡丹色",   recipe: { R: .52, B: .18, W: .24 } },
+  { name: "檸檬色",   recipe: { Y: .72, W: .22 } },
+  { name: "蜜柑色",   recipe: { Y: .52, R: .36, W: .04 } },
+  { name: "茶色",     recipe: { R: .36, Y: .34, K: .26 } },
+  { name: "鼠色",     recipe: { K: .34, W: .56 } },
+  { name: "ターコイズ", recipe: { B: .48, Y: .22, W: .26 } },
+  { name: "ラベンダー", recipe: { B: .24, R: .14, W: .60 } }
+];
+var ANCHORS = [[400,99],[500,97],[600,90],[700,72],[750,59],[800,43],[850,27],[900,14],[930,7],[950,4],[980,1]];
+var TITLES = [[600,"色見習い"],[750,"絵の具職人"],[850,"色の職人"],[920,"色彩の達人"],[960,"天下無双の色バカ"]];
+var TOTAL_MAX = 1.4, RATE = 0.35, MEMO_MS = 5000;
+var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ================= color math (spec formula) ================= */
+/* mixColor is the judged color. displayColor only compensates the paper-white
+   blend so the water reads at a glance; it is applied to the topic, the water
+   and the result alike, so visual comparison stays in step with judging. */
+function mixColor(amounts) { return mixWith(amounts, 1.6); }
+function displayColor(amounts) { return mixWith(amounts, 3.0); }
+function mixWith(amounts, covRate) {
+  var total = 0, i, k;
+  for (i = 0; i < KEYS.length; i++) total += amounts[KEYS[i]] || 0;
+  if (total <= 0) return [250, 250, 248];
+  var out = [0, 0, 0];
+  for (var ch = 0; ch < 3; ch++) {
+    var s = 0;
+    for (i = 0; i < KEYS.length; i++) {
+      k = KEYS[i];
+      var a = amounts[k] || 0;
+      if (a > 0) s += a * Math.log(Math.max(PIGMENTS[k].rgb[ch], 1) / 255);
+    }
+    out[ch] = Math.exp(s / total) * 255;
+  }
+  var cov = 1 - Math.exp(-total * covRate);
+  for (ch = 0; ch < 3; ch++) out[ch] = out[ch] * cov + 250 * (1 - cov);
+  if (total > 1.0) {
+    var m = Math.min(0.35, (total - 1.0) * 0.25);
+    var gray = (out[0] + out[1] + out[2]) / 3;
+    for (ch = 0; ch < 3; ch++) out[ch] = out[ch] * (1 - m) + gray * m;
+  }
+  return out;
+}
+function rgbCss(c) {
+  return "rgb(" + Math.round(c[0]) + "," + Math.round(c[1]) + "," + Math.round(c[2]) + ")";
+}
+function srgbToLab(c) {
+  function lin(v) { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }
+  var r = lin(c[0]), g = lin(c[1]), b = lin(c[2]);
+  var x = (r * 0.4124 + g * 0.3576 + b * 0.1805) / 0.95047;
+  var y = (r * 0.2126 + g * 0.7152 + b * 0.0722) / 1.00000;
+  var z = (r * 0.0193 + g * 0.1192 + b * 0.9505) / 1.08883;
+  function f(t) { return t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116; }
+  var fx = f(x), fy = f(y), fz = f(z);
+  return [116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz)];
+}
+function judge(targetRgb, madeRgb) {
+  var t = srgbToLab(targetRgb), m = srgbToLab(madeRgb);
+  var dL = m[0] - t[0], da = m[1] - t[1], db = m[2] - t[2];
+  var dE = Math.sqrt(dL * dL + da * da + db * db);
+  var score = Math.round(1000 * Math.exp(-Math.pow(dE / 32, 1.15)));
+  score = Math.max(0, Math.min(1000, score));
+  var cT = Math.hypot(t[1], t[2]), cM = Math.hypot(m[1], m[2]);
+  var dC = cM - cT;
+  var dH = Math.sqrt(Math.max(0, dE * dE - dL * dL - dC * dC));
+  return { score: score, dE: dE, dL: dL, dC: dC, dH: dH };
+}
+function topPercent(score) {
+  if (score <= ANCHORS[0][0]) return ANCHORS[0][1];
+  for (var i = 1; i < ANCHORS.length; i++) {
+    if (score <= ANCHORS[i][0]) {
+      var a = ANCHORS[i - 1], b = ANCHORS[i];
+      return a[1] + (b[1] - a[1]) * (score - a[0]) / (b[0] - a[0]);
+    }
+  }
+  return 1;
+}
+function titleFor(score) {
+  var t = "色迷子";
+  for (var i = 0; i < TITLES.length; i++) if (score >= TITLES[i][0]) t = TITLES[i][1];
+  return t;
+}
+function nextTitle(score) {
+  for (var i = 0; i < TITLES.length; i++) {
+    if (score < TITLES[i][0]) return { name: TITLES[i][1], gap: TITLES[i][0] - score };
+  }
+  return null;
+}
+
+/* ================= comments ================= */
+var COMMENTS = {
+  hue: [
+    "色の方向がちょっと迷子。水の中で道に迷ったみたい。",
+    "垂らした色、隣の色相に引っ越してるよ。",
+    "色相が家出中。帰り道は水面に残ってるけどね。",
+    "別の色に浮気してない？水は正直だよ。",
+    "色の向きがずれてる。にじむ前に確かめたかったね。",
+    "お題の色、隣の水槽から手を振ってるよ。",
+    "色相だけ別世界を旅してる。お土産はなしでいいよ。",
+    "垂らす色の選択、なかなか大胆。方向は真逆だけど。",
+    "水の中で色同士が喧嘩して、違う色が生まれたね。",
+    "コンパス貸そうか？色の北はそっちじゃないよ。"
+  ],
+  dark: [
+    "暗い。夕方6時の台所みたいな暗さだよ。",
+    "黒を垂らしすぎ。色が夜更かししてる。",
+    "水が深海みたいになってる。お題は浅瀬だよ。",
+    "暗すぎて色が拗ねてる。白を一滴、なだめてあげて。",
+    "影に沈んでるね。光のほうへ引っ張り上げよう。",
+    "これはこれで渋いけど、お題はそっちじゃないんだな。",
+    "墨汁の池みたい。黒の一滴は強いんだよ。",
+    "色が水底で寝てる。起こすなら白だね。",
+    "夜の水たまりみたいな色。綺麗だけど暗い。",
+    "黒、入れすぎ。次は半分で止めてみて。"
+  ],
+  light: [
+    "明るすぎ。白に甘えすぎじゃない？",
+    "色が薄くて、水に溶けて消えそう。もっと主張していいんだよ。",
+    "洗いすぎたTシャツみたいな色になってる。",
+    "白の割合、愛が重い。少し距離を置こう。",
+    "眩しい。サングラスが要る水だね。",
+    "絵の具、遠慮しすぎ。もう一滴いってよかったよ。",
+    "淡いのは水彩の味だけど、淡すぎると味がしないよ。",
+    "色が水に負けてる。顔料、もっと送り込もう。",
+    "白い霧の中みたい。お題の色、見失ってない？",
+    "薄味だねえ。塩ならぬ絵の具を足したいところ。"
+  ],
+  vivid: [
+    "鮮やかすぎ。色が水面で大声で叫んでる。",
+    "派手だねえ。お題の色、びっくりして逃げたよ。",
+    "彩度が暴走してる。ブレーキはどこに置いたの？",
+    "元気なのはいいけど、元気すぎるのも考えものだよ。",
+    "ネオンサインかと思った。落ち着いて、落ち着いて。",
+    "顔料が濃すぎて、水が驚いてるよ。",
+    "夏祭りの屋台みたいな色。楽しいけど濃い。",
+    "一滴のつもりが、だいぶ入ったね？",
+    "色の主張が強すぎて、水面がざわついてる。",
+    "鮮やかさのフルコース。お題は軽食だったんだけど。"
+  ],
+  dull: [
+    "濁ってる。混ぜすぎは恋も色も駄目にするんだよ。",
+    "色が疲れてる。休ませてあげて、その灰色。",
+    "鮮やかさが行方不明。最後に見たのはいつ？",
+    "全部垂らすとこうなるって、図工の時間に習わなかった？",
+    "くすんでるねえ。でもこの渋さ、玄人は好きだよ。",
+    "水が泥水寄りになってる。垂らすのは計画的に。",
+    "色同士が譲り合って、全員灰色になったね。",
+    "にじみすぎて色の個性が溶けちゃった。",
+    "濁りは水彩の敵だよ。次は止める勇気を。",
+    "雨上がりの水たまりみたい。味はあるけど濁ってる。"
+  ],
+  praise: [
+    "お見事。記憶の中の色、ちゃんと連れて帰ってきたね。",
+    "その目、信用できる。画材屋が泣いて喜ぶよ。",
+    "ほぼお手本。色の神様がうなずいてる。",
+    "記憶力と一滴のさじ加減、両方あるなんてずるい。",
+    "これはもう職人の手つきだよ。参りました。",
+    "水面に咲いた色、お手本と見分けがつかないよ。",
+    "垂らす量の感覚、水彩画家みたいだね。",
+    "にじみまで計算してた？だとしたら恐ろしい子。",
+    "お題の色が「ただいま」って言ってるよ。",
+    "その一滴、無駄がなかったね。美しい仕事だよ。"
+  ]
+};
+var lastComment = "";
+function pick(arr) {
+  var pool = arr.filter(function (c) { return c !== lastComment; });
+  var c = pool[Math.floor(Math.random() * pool.length)];
+  lastComment = c;
+  return c;
+}
+function commentFor(j) {
+  if (j.score >= 850) return pick(COMMENTS.praise);
+  var axes = [
+    { key: "hue", v: j.dH },
+    { key: j.dL < 0 ? "dark" : "light", v: Math.abs(j.dL) },
+    { key: j.dC > 0 ? "vivid" : "dull", v: Math.abs(j.dC) }
+  ];
+  axes.sort(function (a, b) { return b.v - a.v; });
+  return pick(COMMENTS[axes[0].key]);
+}
+
+/* ================= audio ================= */
+var AC = null, master = null, muted = false;
+function unlockAudio() {
+  if (AC) { if (AC.state === "suspended") AC.resume(); return; }
+  try {
+    AC = new (window.AudioContext || window.webkitAudioContext)();
+    master = AC.createGain(); master.gain.value = muted ? 0 : 0.9;
+    master.connect(AC.destination);
+  } catch (e) { AC = null; }
+}
+var squeezeNodes = {};
+function squeezeStart(key) {
+  if (!AC || squeezeNodes[key]) return;
+  var t = AC.currentTime;
+  var osc = AC.createOscillator(); osc.type = "sine";
+  osc.frequency.setValueAtTime(PIGMENTS[key].freq, t);
+  osc.frequency.linearRampToValueAtTime(PIGMENTS[key].freq * 1.06, t + 0.4);
+  var og = AC.createGain(); og.gain.setValueAtTime(0, t);
+  og.gain.linearRampToValueAtTime(0.032, t + 0.09);
+  var lp = AC.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 700; lp.Q.value = 0.6;
+  /* soft noise = にゅる */
+  var len = AC.sampleRate * 1.2;
+  var buf = AC.createBuffer(1, len, AC.sampleRate);
+  var d = buf.getChannelData(0), last = 0;
+  for (var i = 0; i < len; i++) { var w = Math.random() * 2 - 1; last = (last + 0.04 * w) / 1.04; d[i] = last * 3.2; }
+  var noise = AC.createBufferSource(); noise.buffer = buf; noise.loop = true;
+  var ng = AC.createGain(); ng.gain.setValueAtTime(0, t);
+  ng.gain.linearRampToValueAtTime(0.10, t + 0.1);
+  var nlp = AC.createBiquadFilter(); nlp.type = "lowpass"; nlp.frequency.value = 320;
+  var lfo = AC.createOscillator(); lfo.type = "sine"; lfo.frequency.value = 6.5;
+  var lfoGain = AC.createGain(); lfoGain.gain.value = 0.035;
+  lfo.connect(lfoGain); lfoGain.connect(ng.gain);
+  osc.connect(og); og.connect(lp); lp.connect(master);
+  noise.connect(ng); ng.connect(nlp); nlp.connect(master);
+  osc.start(); noise.start(); lfo.start();
+  squeezeNodes[key] = { osc: osc, og: og, noise: noise, ng: ng, lfo: lfo };
+}
+function squeezeStop(key, poto) {
+  var n = squeezeNodes[key];
+  if (n && AC) {
+    var t = AC.currentTime;
+    n.og.gain.cancelScheduledValues(t); n.og.gain.setValueAtTime(n.og.gain.value, t);
+    n.og.gain.linearRampToValueAtTime(0, t + 0.09);
+    n.ng.gain.cancelScheduledValues(t); n.ng.gain.setValueAtTime(n.ng.gain.value, t);
+    n.ng.gain.linearRampToValueAtTime(0, t + 0.09);
+    n.osc.stop(t + 0.12); n.noise.stop(t + 0.12); if (n.lfo) n.lfo.stop(t + 0.12);
+    delete squeezeNodes[key];
+  }
+  if (poto && AC) {
+    var t2 = AC.currentTime;
+    var o = AC.createOscillator(); o.type = "sine";
+    o.frequency.setValueAtTime(520, t2);
+    o.frequency.exponentialRampToValueAtTime(190, t2 + 0.13);
+    var g = AC.createGain();
+    g.gain.setValueAtTime(0.09, t2);
+    g.gain.exponentialRampToValueAtTime(0.0001, t2 + 0.16);
+    o.connect(g); g.connect(master); o.start(t2); o.stop(t2 + 0.18);
+  }
+}
+var lastPlopAt = 0;
+function plopSound(key) {
+  if (!AC) return;
+  var now = performance.now();
+  if (now - lastPlopAt < 85) return;
+  lastPlopAt = now;
+  var t = AC.currentTime;
+  var base = PIGMENTS[key].freq;
+  var o = AC.createOscillator(); o.type = "sine";
+  o.frequency.setValueAtTime(base * 2.6, t);
+  o.frequency.exponentialRampToValueAtTime(base * 1.05, t + 0.14);
+  var g = AC.createGain();
+  g.gain.setValueAtTime(0.055, t);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
+  o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.22);
+  var o2 = AC.createOscillator(); o2.type = "sine";
+  o2.frequency.setValueAtTime(base * 4.4, t);
+  o2.frequency.exponentialRampToValueAtTime(base * 2.2, t + 0.07);
+  var g2 = AC.createGain();
+  g2.gain.setValueAtTime(0.018, t);
+  g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
+  o2.connect(g2); g2.connect(master); o2.start(t); o2.stop(t + 0.1);
+}
+function tone(freq, at, dur, vol, type) {
+  if (!AC) return;
+  var o = AC.createOscillator(); o.type = type || "sine"; o.frequency.value = freq;
+  var g = AC.createGain();
+  g.gain.setValueAtTime(0, at);
+  g.gain.linearRampToValueAtTime(vol, at + 0.03);
+  g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+  o.connect(g); g.connect(master); o.start(at); o.stop(at + dur + 0.05);
+}
+function confirmSound(score) {
+  if (!AC) return;
+  var t = AC.currentTime + 0.02;
+  [261.6, 329.6, 392.0].forEach(function (f) { tone(f, t, 1.1, 0.055); });
+  if (score >= 850) {
+    [523.3, 659.3, 784.0, 1046.5, 1318.5].forEach(function (f, i) {
+      tone(f, t + 0.14 + i * 0.11, 0.9, 0.05, "triangle");
+    });
+  }
+}
+
+/* ================= state ================= */
+var $ = function (id) { return document.getElementById(id); };
+var state = "start"; /* start | memo | play | result */
+var topic = null, topicRgb = null, topicDisplayRgb = null, lastTopicIdx = -1;
+var amounts = {}, active = {}, pointers = {};
+var playStart = 0, playHistory = [], lastSample = 0, rafId = null, lastFrame = 0;
+var result = null;
+var best = 0;
+try { best = parseInt(localStorage.getItem("konose-best") || "0", 10) || 0; } catch (e) { best = 0; }
+
+function show(id) {
+  ["startScreen", "memoScreen", "playScreen", "resultScreen"].forEach(function (s) {
+    $(s).classList.toggle("on", s === id);
+  });
+}
+function renderStartBest() {
+  $("startBest").innerHTML = best > 0 ? "自己ベスト <b>" + best + "点</b>" : "自己ベストはまだないよ";
+}
+function totalAmount() {
+  var t = 0; KEYS.forEach(function (k) { t += amounts[k] || 0; }); return t;
+}
+function resetAmounts() {
+  amounts = {}; KEYS.forEach(function (k) { amounts[k] = 0; });
+  active = {}; pointers = {}; playHistory = [];
+}
+
+/* ================= tubes ================= */
+var tubeEls = {};
+KEYS.forEach(function (k) {
+  var b = document.createElement("button");
+  b.type = "button"; b.className = "tube";
+  b.setAttribute("aria-label", PIGMENTS[k].name + "の絵の具を長押しで水に垂らす");
+  var bodyBg = k === "W"
+    ? "linear-gradient(180deg,#ffffff,#e9e4d8)"
+    : "linear-gradient(180deg," + PIGMENTS[k].css + "," + PIGMENTS[k].css + ")";
+  b.innerHTML =
+    '<span class="drip" style="background:' + PIGMENTS[k].css + '"></span>' +
+    '<span class="cap"></span>' +
+    '<span class="body" style="background:' + bodyBg + '"></span>' +
+    '<span class="t-label">' + PIGMENTS[k].name + "</span>";
+  $("tubes").appendChild(b);
+  tubeEls[k] = b;
+
+  b.addEventListener("pointerdown", function (e) {
+    e.preventDefault();
+    if (state !== "play") return;
+    unlockAudio();
+    try { b.setPointerCapture(e.pointerId); } catch (err) {}
+    pointers[e.pointerId] = k;
+    pressTube(k, true);
+  });
+  function release(e) {
+    if (pointers[e.pointerId] !== k) return;
+    delete pointers[e.pointerId];
+    var still = Object.keys(pointers).some(function (id) { return pointers[id] === k; });
+    if (!still) pressTube(k, false);
+  }
+  b.addEventListener("pointerup", release);
+  b.addEventListener("pointercancel", release);
+  b.addEventListener("lostpointercapture", release);
+  b.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+  b.addEventListener("keydown", function (e) {
+    if ((e.key === " " || e.key === "Enter") && !e.repeat && state === "play") {
+      e.preventDefault(); unlockAudio(); pressTube(k, true);
+    }
+  });
+  b.addEventListener("keyup", function (e) {
+    if (e.key === " " || e.key === "Enter") { e.preventDefault(); pressTube(k, false); }
+  });
+  b.addEventListener("click", function (e) { e.preventDefault(); });
+});
+document.addEventListener("contextmenu", function (e) {
+  if (state === "play") e.preventDefault();
+});
+
+var pressAt = {}, pressStartAmount = {};
+function pressTube(k, down) {
+  if (down) {
+    if (active[k]) return;
+    active[k] = true; pressAt[k] = performance.now();
+    pressStartAmount[k] = amounts[k] || 0;
+    tubeEls[k].classList.add("squeezing");
+    $("palette").classList.add("bulge");
+    squeezeStart(k);
+    spawnDrop(k);
+    lastDropAt[k] = performance.now();
+  } else {
+    if (!active[k]) return;
+    delete active[k];
+    /* a quick tap still lets out one small drop */
+    if (state === "play") {
+      var added = (amounts[k] || 0) - (pressStartAmount[k] || 0);
+      if (added < 0.012) {
+        amounts[k] += 0.012 - added;
+        if (totalAmount() > TOTAL_MAX) amounts[k] -= totalAmount() - TOTAL_MAX;
+        updatePalette();
+        sampleHistory(performance.now(), true);
+        if (totalAmount() >= TOTAL_MAX) { finish(); return; }
+      }
+    }
+    tubeEls[k].classList.remove("squeezing");
+    if (Object.keys(active).length === 0) $("palette").classList.remove("bulge");
+    squeezeStop(k, false);
+  }
+}
+/* ---- droplet falling into water + pigment bloom (visual only; judging uses mixColor) ---- */
+var lastDropAt = {};
+var blooms = [], bloomCtx = null, bloomSize = 0;
+function setupBloom() {
+  var canvas = $("bloomCanvas"), pal = $("palette");
+  bloomSize = pal.clientWidth || 300;
+  var dpr = Math.min(2, window.devicePixelRatio || 1);
+  canvas.width = Math.round(bloomSize * dpr);
+  canvas.height = Math.round(bloomSize * dpr);
+  bloomCtx = canvas.getContext("2d");
+  if (bloomCtx) bloomCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  blooms = [];
+}
+function addBloom(x, y, key) {
+  /* a fresh drop stirs the water: older blooms dissolve into the mix faster,
+     so separate hues never sit side by side in the palette */
+  for (var i = 0; i < blooms.length; i++) blooms[i].born -= blooms[i].key === key ? 170 : 480;
+  var lobes = [];
+  for (i = 0; i < 2; i++) {
+    var a = Math.random() * Math.PI * 2, d = 0.16 + Math.random() * 0.22;
+    lobes.push({ dx: Math.cos(a) * d, dy: Math.sin(a) * d, r: 0.5 + Math.random() * 0.25 });
+  }
+  var base = displayColor(amounts), pig = PIGMENTS[key].rgb;
+  var tint = [0, 1, 2].map(function (ch) { return Math.round(pig[ch] * 0.55 + base[ch] * 0.45); });
+  blooms.push({
+    x: x, y: y, key: key, rgb: tint, lobes: lobes,
+    born: performance.now(),
+    dur: reduced ? 1500 : 2600,          /* fully dissolved into the base color */
+    expand: reduced ? 800 : 1500,        /* time to spread across the water */
+    maxR: bloomSize * (0.46 + Math.random() * 0.12)
+  });
+  if (blooms.length > 18) blooms.shift();
+}
+function drawBlooms(now) {
+  if (!bloomCtx) return;
+  bloomCtx.clearRect(0, 0, bloomSize, bloomSize);
+  for (var i = blooms.length - 1; i >= 0; i--) {
+    var b = blooms[i], age = now - b.born;
+    if (age > b.dur) { blooms.splice(i, 1); continue; }
+    var rp = Math.min(1, age / b.expand);
+    var ease = 1 - Math.pow(1 - rp, 3);
+    var r = 8 + (b.maxR - 8) * ease;
+    var peak = b.key === "K" ? 0.36 : (b.key === "W" ? 0.40 : 0.42);
+    if (reduced) peak *= 0.55;
+    /* no residual stain: alpha reaches zero and only the uniform mixed
+       base color (palette background) remains */
+    var alpha = peak * Math.pow(1 - age / b.dur, 1.25);
+    if (alpha < 0.004) continue;
+    var parts = [{ dx: 0, dy: 0, r: 1, a: 1 }].concat(
+      b.lobes.map(function (l) { return { dx: l.dx, dy: l.dy, r: l.r, a: 0.5 }; }));
+    for (var j = 0; j < parts.length; j++) {
+      var cx = b.x + parts[j].dx * r, cy = b.y + parts[j].dy * r, rr = Math.max(2, r * parts[j].r);
+      var pa = alpha * parts[j].a;
+      var g = bloomCtx.createRadialGradient(cx, cy, 0, cx, cy, rr);
+      var c = b.rgb;
+      g.addColorStop(0, "rgba(" + c[0] + "," + c[1] + "," + c[2] + "," + pa.toFixed(3) + ")");
+      g.addColorStop(0.55, "rgba(" + c[0] + "," + c[1] + "," + c[2] + "," + (pa * 0.62).toFixed(3) + ")");
+      g.addColorStop(0.85, "rgba(" + c[0] + "," + c[1] + "," + c[2] + "," + (pa * 0.30).toFixed(3) + ")");
+      g.addColorStop(1, "rgba(" + c[0] + "," + c[1] + "," + c[2] + ",0)");
+      bloomCtx.beginPath(); bloomCtx.arc(cx, cy, rr, 0, Math.PI * 2);
+      bloomCtx.fillStyle = g; bloomCtx.fill();
+    }
+  }
+}
+function landDrop(key, px, py) {
+  addBloom(px, py, key);
+  plopSound(key);
+  if (reduced) return;
+  var r = document.createElement("div");
+  r.className = "ripple";
+  r.style.left = px + "px"; r.style.top = py + "px";
+  r.style.borderColor = key === "W" ? "rgba(160,140,110,.5)" : "rgba(255,255,255,.6)";
+  $("palette").appendChild(r);
+  setTimeout(function () { r.remove(); }, 1000);
+}
+function spawnDrop(key) {
+  if (state !== "play") return;
+  var pal = $("palette");
+  var palRect = pal.getBoundingClientRect();
+  var ang = Math.random() * Math.PI * 2;
+  var rad = Math.sqrt(Math.random()) * 0.30;
+  var tx = palRect.width / 2 + Math.cos(ang) * rad * palRect.width;
+  var ty = palRect.height / 2 + Math.sin(ang) * rad * palRect.height;
+  var px = tx - pal.clientLeft, py = ty - pal.clientTop;
+  if (reduced || !document.body.animate) { landDrop(key, px, py); return; }
+  var appRect = $("app").getBoundingClientRect();
+  var tubeRect = tubeEls[key].getBoundingClientRect();
+  var sx = tubeRect.left + tubeRect.width / 2 - appRect.left;
+  var sy = tubeRect.top + 6 - appRect.top;
+  var ex = palRect.left + tx - appRect.left;
+  var ey = palRect.top + ty - appRect.top;
+  var arc = Math.max(70, (sy - ey) * 0.38 + 55);
+  var drop = document.createElement("div");
+  drop.className = "falling-drop";
+  drop.style.background = key === "W"
+    ? "linear-gradient(180deg,#ffffff,#e6dfd0)" : PIGMENTS[key].css;
+  $("app").appendChild(drop);
+  var frames = [], steps = [0, 0.3, 0.55, 0.8, 1];
+  var scales = [[0.55, 0.7], [0.9, 1.25], [0.95, 1.3], [0.88, 1.35], [1.25, 0.55]];
+  for (var i = 0; i < steps.length; i++) {
+    var t = steps[i];
+    var x = sx + (ex - sx) * t;
+    var y = sy + (ey - sy) * t - arc * Math.sin(Math.PI * t);
+    frames.push({
+      transform: "translate(" + x.toFixed(1) + "px," + y.toFixed(1) + "px) scale(" +
+        scales[i][0] + "," + scales[i][1] + ")",
+      opacity: i === steps.length - 1 ? 0.25 : 1,
+      offset: t
+    });
+  }
+  var anim = drop.animate(frames, { duration: 400 + Math.random() * 80, easing: "linear" });
+  anim.onfinish = function () {
+    drop.remove();
+    if (state === "play") landDrop(key, px, py);
+  };
+  anim.oncancel = function () { drop.remove(); };
+}
+function clearDrops() {
+  document.querySelectorAll(".falling-drop").forEach(function (el) { el.remove(); });
+}
+
+/* ================= flow ================= */
+function startGame() {
+  unlockAudio();
+  var idx;
+  do { idx = Math.floor(Math.random() * TOPICS.length); } while (idx === lastTopicIdx && TOPICS.length > 1);
+  lastTopicIdx = idx;
+  topic = TOPICS[idx];
+  topicRgb = mixColor(topic.recipe);
+  resetAmounts();
+  result = null;
+  state = "memo";
+  topicDisplayRgb = displayColor(topic.recipe);
+  $("memoColor").style.background = rgbCss(topicDisplayRgb);
+  $("memoName").textContent = topic.name;
+  show("memoScreen");
+  var t0 = performance.now();
+  function tick(now) {
+    if (state !== "memo") return;
+    var left = MEMO_MS - (now - t0);
+    if (left <= 0) { beginPlay(); return; }
+    $("countNum").textContent = Math.ceil(left / 1000);
+    $("countBar").style.width = (left / MEMO_MS * 100) + "%";
+    requestAnimationFrame(tick);
+  }
+  $("countNum").textContent = "5";
+  $("countBar").style.width = "100%";
+  requestAnimationFrame(tick);
+}
+function beginPlay() {
+  state = "play";
+  playStart = performance.now(); lastFrame = playStart; lastSample = 0;
+  playHistory = [{ t: 0, amounts: Object.assign({}, amounts), active: [] }];
+  $("playTopicName").textContent = topic.name;
+  KEYS.forEach(function (k) { tubeEls[k].classList.remove("squeezing"); });
+  $("palette").classList.remove("bulge");
+  $("finishBtn").disabled = true;
+  clearDrops();
+  var pal = $("palette");
+  pal.style.transition = "none";
+  updatePalette();
+  show("playScreen");
+  setupBloom();
+  void pal.offsetWidth;
+  pal.style.transition = "";
+  cancelAnimationFrame(rafId);
+  rafId = requestAnimationFrame(playLoop);
+}
+function playLoop(now) {
+  if (state !== "play") return;
+  var dt = Math.min(0.05, (now - lastFrame) / 1000);
+  lastFrame = now;
+  var act = Object.keys(active);
+  act.forEach(function (k) {
+    if (now - (lastDropAt[k] || 0) > 175) { lastDropAt[k] = now; spawnDrop(k); }
+  });
+  drawBlooms(now);
+  if (act.length) {
+    act.forEach(function (k) { amounts[k] += RATE * dt; });
+    if (totalAmount() >= TOTAL_MAX) {
+      var over = totalAmount() - TOTAL_MAX;
+      var last = act[act.length - 1];
+      amounts[last] = Math.max(0, amounts[last] - over);
+      updatePalette(); sampleHistory(now, true);
+      finish();
+      return;
+    }
+    updatePalette();
+  }
+  sampleHistory(now, false);
+  rafId = requestAnimationFrame(playLoop);
+}
+function sampleHistory(now, force) {
+  var t = now - playStart;
+  if (!force && t - lastSample < 110) return;
+  lastSample = t;
+  playHistory.push({ t: t, amounts: Object.assign({}, amounts), active: Object.keys(active) });
+}
+function updatePalette() {
+  $("palette").style.backgroundColor = rgbCss(displayColor(amounts));
+  var total = totalAmount();
+  var fill = $("gaugeFill");
+  fill.style.height = Math.min(100, total / TOTAL_MAX * 100) + "%";
+  var warn = total > 1.0;
+  fill.classList.toggle("warn", warn);
+  $("muddyNote").classList.toggle("show", warn);
+  $("finishBtn").disabled = total < 0.02;
+}
+function finish() {
+  if (state !== "play") return;
+  state = "result";
+  cancelAnimationFrame(rafId);
+  clearDrops();
+  KEYS.forEach(function (k) { if (active[k]) pressTube(k, false); });
+  $("palette").classList.remove("bulge");
+  var madeRgb = mixColor(amounts);
+  var j = judge(topicRgb, madeRgb);
+  var top = Math.max(1, Math.round(topPercent(j.score)));
+  result = { score: j.score, top: top, title: titleFor(j.score), judge: j, madeRgb: madeRgb, madeDisplayRgb: displayColor(amounts) };
+  var isBest = j.score > best;
+  if (isBest) {
+    best = j.score;
+    try { localStorage.setItem("konose-best", String(best)); } catch (e) {}
+  }
+  confirmSound(j.score);
+  renderResult(isBest);
+  show("resultScreen");
+  $("resultScreen").scrollTop = 0;
+}
+function axisWord(v) {
+  if (v < 2.5) return "ほぼぴったり";
+  if (v < 6) return "少しズレ";
+  if (v < 12) return "けっこうズレ";
+  return "大ズレ";
+}
+function renderResult(isBest) {
+  var j = result.judge;
+  $("resultTopic").textContent = "お題「" + topic.name + "」";
+  $("targetSwatch").style.background = rgbCss(topicDisplayRgb);
+  $("madeSwatch").style.background = rgbCss(result.madeDisplayRgb);
+  $("topPill").textContent = "上位" + result.top + "%";
+  $("titlePill").textContent = result.title;
+  $("commentLine").textContent = commentFor(j);
+  var axes = [
+    { name: "色相", v: j.dH, color: "#7a4fa3" },
+    { name: "明るさ", v: Math.abs(j.dL), color: "#e8a13a" },
+    { name: "鮮やかさ", v: Math.abs(j.dC), color: "#c81e28" }
+  ];
+  $("axes").innerHTML = axes.map(function (a) {
+    return '<div class="axis"><span class="a-name">' + a.name + '</span>' +
+      '<span class="a-track"><span class="a-fill" data-w="' + Math.min(100, a.v / 32 * 100) +
+      '" style="background:' + a.color + ';display:block"></span></span>' +
+      '<span class="a-word">' + axisWord(a.v) + "</span></div>";
+  }).join("");
+  requestAnimationFrame(function () {
+    document.querySelectorAll(".a-fill").forEach(function (el) {
+      el.style.width = el.getAttribute("data-w") + "%";
+    });
+  });
+  var rTotal = 0; KEYS.forEach(function (k) { rTotal += topic.recipe[k] || 0; });
+  var parts = KEYS.filter(function (k) { return topic.recipe[k]; }).map(function (k) {
+    return PIGMENTS[k].name + " " + Math.round(topic.recipe[k] / rTotal * 100) + "%";
+  });
+  $("recipeLine").innerHTML = "正解レシピ <b>" + parts.join(" ・ ") + "</b>";
+  var nt = nextTitle(result.score);
+  $("bestNext").textContent =
+    (isBest ? "自己ベスト更新！ " : "自己ベスト " + best + "点 ・ ") +
+    (nt ? "次の称号「" + nt.name + "」まであと" + nt.gap + "点" : "最高称号に到達してるよ");
+  var text = "『この色、作れる？』で" + topic.name + "を再現して" + result.score +
+    "点（上位" + result.top + "%）だった #つくしゲーム #個人開発 #ゲーム開発\nhttps://tsukushigame.com/iro/?score=" + result.score;
+  $("xBtn").href = "https://x.com/intent/post?text=" + encodeURIComponent(text);
+  setupVideoButton();
+  /* score count-up (final value fixed) */
+  var el = $("scoreNum");
+  if (reduced || result.score === 0) {
+    el.innerHTML = result.score + "<small>点</small>";
+  } else {
+    var t0 = performance.now(), dur = 750;
+    (function step(now) {
+      var p = Math.min(1, (now - t0) / dur);
+      var v = Math.round(result.score * (1 - Math.pow(1 - p, 3)));
+      el.innerHTML = v + "<small>点</small>";
+      if (p < 1 && state === "result") requestAnimationFrame(step);
+      else el.innerHTML = result.score + "<small>点</small>";
+    })(t0);
+  }
+}
+
+/* ================= video share (replay) ================= */
+var videoSupported = !!(window.MediaRecorder &&
+  window.HTMLCanvasElement && HTMLCanvasElement.prototype.captureStream);
+var recording = false;
+function setupVideoButton() {
+  var btn = $("videoBtn");
+  $("videoStatus").textContent = "";
+  if (!videoSupported) {
+    btn.disabled = true;
+    $("videoStatus").textContent = "この環境では動画シェアに対応してないよ";
+  } else {
+    btn.disabled = false;
+    btn.textContent = "🎬 動画でシェア";
+  }
+}
+function amountsAt(tMs) {
+  if (!playHistory.length) return { amounts: {}, active: [] };
+  var total = playHistory[playHistory.length - 1].t || 1;
+  var t = Math.min(total, tMs);
+  var i = 0;
+  while (i < playHistory.length - 1 && playHistory[i + 1].t <= t) i++;
+  var a = playHistory[i], b = playHistory[Math.min(i + 1, playHistory.length - 1)];
+  var span = Math.max(1, b.t - a.t);
+  var p = Math.max(0, Math.min(1, (t - a.t) / span));
+  var out = {};
+  KEYS.forEach(function (k) {
+    out[k] = (a.amounts[k] || 0) + ((b.amounts[k] || 0) - (a.amounts[k] || 0)) * p;
+  });
+  return { amounts: out, active: b.active || [] };
+}
+function drawReplayFrame(ctx, W, H, elapsed) {
+  var P1 = 1200, P2 = 3600, P3 = 1900;
+  ctx.fillStyle = "#f7efdd"; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = "#3d2f26"; ctx.textAlign = "center";
+  ctx.font = "900 34px 'Zen Maru Gothic', sans-serif";
+  ctx.fillText("この色、作れる？", W / 2, 74);
+  function circle(cx, cy, r, fill) {
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.fillStyle = "#fffaf0"; ctx.fill();
+    ctx.beginPath(); ctx.arc(cx, cy, r - 9, 0, Math.PI * 2);
+    ctx.fillStyle = fill; ctx.fill();
+    var g = ctx.createRadialGradient(cx - r * .35, cy - r * .4, 6, cx, cy, r);
+    g.addColorStop(0, "rgba(255,255,255,.25)"); g.addColorStop(.55, "rgba(255,255,255,0)");
+    ctx.beginPath(); ctx.arc(cx, cy, r - 9, 0, Math.PI * 2); ctx.fillStyle = g; ctx.fill();
+  }
+  if (elapsed < P1) {
+    ctx.font = "700 22px 'Noto Sans JP', sans-serif"; ctx.fillStyle = "#a1845f";
+    ctx.fillText("お 題 の 色", W / 2, 150);
+    circle(W / 2, 400, 165, rgbCss(topicDisplayRgb));
+    ctx.font = "900 54px 'Zen Maru Gothic', sans-serif"; ctx.fillStyle = "#3d2f26";
+    ctx.fillText(topic.name, W / 2, 660);
+    ctx.font = "700 22px 'Noto Sans JP', sans-serif"; ctx.fillStyle = "#8a6f52";
+    ctx.fillText("覚えてね…", W / 2, 712);
+  } else if (elapsed < P1 + P2) {
+    var playT = playHistory.length ? playHistory[playHistory.length - 1].t : 1;
+    var cur = amountsAt((elapsed - P1) / P2 * playT);
+    ctx.font = "900 36px 'Zen Maru Gothic', sans-serif"; ctx.fillStyle = "#3d2f26";
+    ctx.fillText("お題「" + topic.name + "」", W / 2, 152);
+    circle(W / 2, 415, 180, rgbCss(displayColor(cur.amounts)));
+    cur.active.forEach(function (k, ai) {
+      var seed = Math.floor((elapsed - P1) / 420) + ai * 7;
+      var bx = W / 2 + Math.sin(seed * 2.39) * 55;
+      var by = 415 + Math.cos(seed * 1.71) * 55;
+      var phase = ((elapsed - P1) % 420) / 420;
+      var bg = ctx.createRadialGradient(bx, by, 0, bx, by, 30 + phase * 150);
+      var rgb = PIGMENTS[k].rgb;
+      bg.addColorStop(0, "rgba(" + rgb[0] + "," + rgb[1] + "," + rgb[2] + "," + (0.34 * (1 - phase)).toFixed(3) + ")");
+      bg.addColorStop(0.6, "rgba(" + rgb[0] + "," + rgb[1] + "," + rgb[2] + "," + (0.20 * (1 - phase)).toFixed(3) + ")");
+      bg.addColorStop(1, "rgba(" + rgb[0] + "," + rgb[1] + "," + rgb[2] + ",0)");
+      ctx.beginPath(); ctx.arc(bx, by, 30 + phase * 150, 0, Math.PI * 2);
+      ctx.fillStyle = bg; ctx.fill();
+      var dy = 640 - phase * 0 + (phase < 0.55 ? -Math.sin(phase / 0.55 * Math.PI / 2) * 300 : -300 + (phase - 0.55) / 0.45 * (by - 340));
+      ctx.beginPath(); ctx.ellipse(bx, Math.min(dy, by), 9, 13, 0, 0, Math.PI * 2);
+      ctx.fillStyle = PIGMENTS[k].css; ctx.fill();
+    });
+    KEYS.forEach(function (k, i) {
+      var x = W / 2 + (i - 2) * 86, y = 720;
+      var on = cur.active.indexOf(k) >= 0;
+      ctx.beginPath(); ctx.arc(x, y, on ? 34 : 27, 0, Math.PI * 2);
+      ctx.fillStyle = PIGMENTS[k].css; ctx.fill();
+      ctx.lineWidth = on ? 6 : 3; ctx.strokeStyle = on ? "#3d2f26" : "#fffaf0"; ctx.stroke();
+      ctx.font = "700 20px 'Noto Sans JP', sans-serif"; ctx.fillStyle = "#5c4633";
+      ctx.fillText(PIGMENTS[k].name, x, y + 62);
+    });
+  } else {
+    ctx.font = "700 22px 'Noto Sans JP', sans-serif"; ctx.fillStyle = "#a1845f";
+    ctx.fillText("お題「" + topic.name + "」", W / 2, 150);
+    circle(W / 2 - 120, 330, 105, rgbCss(topicDisplayRgb));
+    circle(W / 2 + 120, 330, 105, rgbCss(result.madeDisplayRgb));
+    ctx.font = "700 20px 'Noto Sans JP', sans-serif"; ctx.fillStyle = "#8a6f52";
+    ctx.fillText("お手本", W / 2 - 120, 478);
+    ctx.fillText("あなたの色", W / 2 + 120, 478);
+    ctx.font = "900 96px 'Zen Maru Gothic', sans-serif"; ctx.fillStyle = "#3d2f26";
+    ctx.fillText(result.score + "点", W / 2, 620);
+    ctx.font = "900 34px 'Zen Maru Gothic', sans-serif"; ctx.fillStyle = "#c81e28";
+    ctx.fillText("上位" + result.top + "% ・ " + result.title, W / 2, 688);
+  }
+  ctx.font = "700 20px 'Noto Sans JP', sans-serif"; ctx.fillStyle = "#a1845f";
+  ctx.fillText("#つくしゲーム", W / 2, H - 44);
+}
+function recordReplay() {
+  if (!videoSupported || recording || !result) return;
+  recording = true;
+  var btn = $("videoBtn"), status = $("videoStatus");
+  btn.disabled = true;
+  status.textContent = "リプレイ動画を作ってるよ…";
+  var W = 540, H = 960;
+  var canvas = document.createElement("canvas");
+  canvas.width = W; canvas.height = H;
+  var ctx = canvas.getContext("2d");
+  var stream = canvas.captureStream(30);
+  var mime = ["video/mp4", "video/webm;codecs=vp9", "video/webm"].filter(function (m) {
+    return window.MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m);
+  })[0] || "";
+  var rec;
+  try {
+    rec = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 4000000 } : undefined);
+  } catch (e) {
+    recording = false; btn.disabled = false;
+    status.textContent = "動画を作れなかった…ごめんね";
+    return;
+  }
+  var chunks = [];
+  rec.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
+  rec.onstop = function () {
+    recording = false;
+    btn.disabled = false;
+    btn.textContent = "🎬 動画でシェア";
+    var type = rec.mimeType || mime || "video/webm";
+    var ext = type.indexOf("mp4") >= 0 ? "mp4" : "webm";
+    var blob = new Blob(chunks, { type: type });
+    var file = null;
+    try { file = new File([blob], "konose-replay." + ext, { type: type }); } catch (e) {}
+    var text = "『この色、作れる？』で" + topic.name + "を再現して" + result.score +
+      "点（上位" + result.top + "%）だった #つくしゲーム #個人開発 #ゲーム開発\nhttps://tsukushigame.com/iro/?score=" + result.score;
+    if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+      navigator.share({ files: [file], text: text }).then(function () {
+        status.textContent = "シェアできたよ";
+      }).catch(function (err) {
+        status.textContent = err && err.name === "AbortError" ? "シェアをキャンセルしたよ" : "シェアできなかった…";
+      });
+    } else {
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url; a.download = "konose-replay." + ext;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+      status.textContent = "動画を保存したよ";
+    }
+  };
+  var TOTAL = 1200 + 3600 + 1900;
+  drawReplayFrame(ctx, W, H, 0);
+  rec.start(200);
+  var t0 = performance.now();
+  (function frame(now) {
+    var el = now - t0;
+    drawReplayFrame(ctx, W, H, Math.min(el, TOTAL - 1));
+    btn.textContent = "🎬 作成中 " + Math.min(100, Math.round(el / TOTAL * 100)) + "%";
+    if (el < TOTAL) requestAnimationFrame(frame);
+    else rec.stop();
+  })(t0);
+}
+
+/* ================= wiring ================= */
+$("startBtn").addEventListener("click", startGame);
+$("retryBtn").addEventListener("click", startGame);
+$("finishBtn").addEventListener("click", function () { if (state === "play") finish(); });
+$("videoBtn").addEventListener("click", recordReplay);
+$("muteBtn").addEventListener("click", function () {
+  muted = !muted;
+  unlockAudio();
+  if (master) master.gain.value = muted ? 0 : 0.9;
+  this.textContent = muted ? "🔇" : "🔊";
+  this.setAttribute("aria-pressed", String(muted));
+  this.setAttribute("aria-label", muted ? "音を出す" : "音を消す");
+});
+renderStartBest();
+</script>
+<section class="seo-desc">
+<h2>この色、作れる？</h2>
+<p>お題の色を5秒だけ見て覚え、水に絵の具を垂らして記憶で再現する一本勝負のミニゲームです。夕焼け・抹茶・藤色・桜色など26色の色見本から1色が出題され、名前だけを頼りに赤・黄・青・白・黒の5色を長押しで垂らして混ぜます。タップで一滴ずつ垂らすこともできます。垂らした絵の具は水面全体ににじんで広がり、1つの混ざった色に溶け込みます。入れた絵の具は戻せないので、少しずつ近づけるか、思い切って入れるかのさじ加減が勝負です。総量が増えるほど色は濃くなりますが、入れすぎると濁って鮮やかさが落ちていきます。判定はお題色との色の近さで1000点満点。結果画面では想定分布にもとづく上位%と、一番外した軸（色相・明るさ・鮮やかさ）への小言、正解レシピが見られます。称号は600点「色見習い」、750点「絵の具職人」、850点「色の職人」、920点「色彩の達人」、960点以上で最高称号「天下無双の色バカ」です。結果は動画とスコアでシェアできます。</p>
+<h3>遊び方とコツ</h3>
+<p>5秒の表示時間に、色の名前と一緒に「明るいか暗いか」「鮮やかか淡いか」「何色寄りか」の3つを覚えるのがコツです。最初は主になる色を控えめに入れて水面の色を見てから、白で明るく、黒で暗く、反対側の色で鮮やかさを落とす、という順に調整すると崩れにくくなります。混色は水彩のように淡くにじむ計算になっているので、赤と黄で橙、青と黄で緑、赤と青で紫という方向は絵の具の感覚のまま使えます。ただし量が増えるほど濁るので、終盤の足しすぎには注意してください。左側の総量ゲージが警告色になったら、濁りが始まる合図です。</p>
+<h3 data-devnote="20261222">開発メモ</h3>
+<p>一本勝負の新作として、八分目の「見えない緊張感」を色の記憶に置き換えた一作です。お題を隠して名前だけ残すことで、色の知識よりも「さっき見た色をどれだけ覚えているか」と「垂らす量のさじ加減」で差が出るようにしました。混色は光の三原色でも色の三原色そのものでもなく、水に絵の具を垂らす水彩のような淡くにじむ近似にしています。結果画面の小言は軸ごとに用意し、正解レシピも見せることで、次はもっと近づけられるという学習の楽しさにつなげています。上位%は人間ペースのシミュレーションから作った想定分布で、普通のプレイで770点前後、最高称号は上手い人でも数%程度の到達率です。</p>
+<p>カテゴリ：一本勝負。あわせて遊ぶなら <a href="/hachibunme/">八分目</a>・<a href="/awahachibunme/">生一つで</a>・<a href="/shabondama/">特大シャボン玉</a> もおすすめです。ほかのゲームは<a href="/">つくしゲームのトップ</a>、制作の記録は<a href="/diary/">開発日記</a>、サイトについては<a href="/about/">このサイトについて</a>をご覧ください。</p>
+</section>
+<script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "5cd1abeb64fa4990a39903d5bd7a2610"}'></script>
+</body>
+</html>
