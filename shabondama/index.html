@@ -238,7 +238,7 @@
   var ADVICE = {
     size: ['遠慮しすぎ。もっと大きくいける', '肺活量という名の勇気が足りない', '小さい玉は風に弱いんだよ'],
     uniform: ['息がプルプル震えてたよ。緊張してる？', '荒れ狂う呼吸だった。深呼吸してからどうぞ', '膜がまだらだと、すぐ割れる'],
-    angle: ['風とケンカしてない？', '明後日の方向に飛んでったよ', '綿毛の流れを見てから離そう'],
+    angle: ['点線と違う向きに払ってない？', '明後日の方向に飛んでったよ', '追い風が強いほど、右斜め上が正解だよ'],
     life: ['はかなすぎる。夏の恋か', 'すぐパチン。優しく育ててあげて', '大きくても、膜が薄けりゃ一瞬']
   };
 
@@ -249,7 +249,7 @@
   var health = 100;            // membrane health
   var growT = 0, inBandT = 0, suddenPenalty = 0, lastPower = 0;
   var sagT = 0;
-  var wind = 0.4, windPhase = rand(0, 6.28), windBase = rand(-0.55, 0.85);
+  var wind = 0.4, windPhase = rand(0, 6.28), windBase = rand(0.20, 0.70); // always a tailwind: strength varies, never reverses
   var bubble = { x: 0, y: 0, vx: 0, vy: 0, r: 30 };
   var camX = 0, distM = 0, flightT = 0, lifeSec = 0, launchAngle = 90, angleScore = 0;
   var failKind = '';           // '' | face | dome | return | ground
@@ -376,7 +376,7 @@
     camX = 0; distM = 0; flightT = 0; lifeSec = 0; failKind = '';
     metrics = null; score = 0; advice = '';
     droplets = []; foam = [];
-    windBase = rand(-0.55, 0.85); windPhase = rand(0, 6.28); hueSeed = rand(0, 360);
+    windBase = rand(0.20, 0.70); windPhase = rand(0, 6.28); hueSeed = rand(0, 360);
     var tip = strawTip();
     bubble.r = bubbleR(); bubble.x = tip.x + bubble.r * 0.82; bubble.y = tip.y - bubble.r * 0.35;
     bubble.vx = 0; bubble.vy = 0;
@@ -409,7 +409,7 @@
     if (speed < 14) { launchAngle = 82; }
     else { launchAngle = Math.atan2(-vy, vx) * 180 / Math.PI; }
     launchAngle = clamp(launchAngle, -30, 175);
-    var ideal = 90 - wind * 38;
+    var ideal = 86 - wind * 36; // 84deg in a whisper of wind .. 52deg in a strong tailwind
     var diff = Math.abs(launchAngle - ideal);
     angleScore = Math.pow(clamp(1 - diff / 55, 0, 1), 1.2);
     var uniform = uniformity();
@@ -420,7 +420,7 @@
     state = 'flight'; flightT = 0;
     document.getElementById('gauge').classList.remove('show');
     breathStop(); chime();
-    hint(wind > 0.25 ? '風に乗った…' : (wind < -0.25 ? '逆風だ、がんばれ…' : 'ふわり…'), 2000);
+    hint(wind > 0.55 ? '強い追い風に乗った…' : (wind > 0.25 ? '追い風に乗った…' : 'ふわり…'), 2000);
   }
   function uniformity() {
     if (growT < 0.4) return 0.3;
@@ -470,7 +470,7 @@
     metrics.forEach(function (m) { if (m.ratio < worst.ratio) worst = m; });
     if (failKind === 'face') advice = '顔の前で弾けた。息、強すぎ。直径' + Math.round(dia) + 'cmまでは育ってたのに。';
     else if (failKind === 'dome') advice = '頭にすっぽり被さった。弱い息のまま放置すると垂れてくるよ。';
-    else if (failKind === 'return') advice = '風に押し戻されて顔面直撃。綿毛の流れを見てから離そう。';
+    else if (failKind === 'return') advice = '左へ払いすぎて顔に戻ってきた。点線の向き、右斜め上へ払って離そう。';
     else advice = ADVICE[worst.key][Math.floor(Math.random() * ADVICE[worst.key].length)];
     var isBest = score > 0 && (!best || score > best.score);
     if (isBest) {
@@ -534,12 +534,11 @@
   function updateHud() {
     document.getElementById('diaText').textContent = '直径 ' + Math.round(dia) + 'cm' +
       (state === 'flight' ? ' ・ ' + distM.toFixed(1) + 'm' : '');
-    var arrows = wind > 0.55 ? '→→→' : wind > 0.22 ? '→→' : wind > 0.06 ? '→' :
-      wind < -0.55 ? '←←←' : wind < -0.22 ? '←←' : wind < -0.06 ? '←' : '・';
+    var arrows = wind > 0.55 ? '→→→' : wind > 0.28 ? '→→' : '→';
     document.getElementById('windText').textContent = '風 ' + arrows;
   }
   function update(dt, tNow) {
-    wind = clamp(windBase + Math.sin(tNow * 0.00021 + windPhase) * 0.38 + Math.sin(tNow * 0.00083) * 0.12, -1, 1);
+    wind = clamp(windBase + Math.sin(tNow * 0.00021 + windPhase) * 0.20 + Math.sin(tNow * 0.00083) * 0.07, 0.05, 0.95);
     fluff.forEach(function (f) {
       f.x += (0.008 + wind * 0.05) * f.s * dt * 3;
       f.y += Math.sin(tNow * 0.001 + f.ph) * 0.0006;
@@ -703,7 +702,7 @@
 
   function drawGuide(c, tNow) {
     if (state !== 'ready' && state !== 'grow') return;
-    var ideal = (90 - wind * 38) * Math.PI / 180;
+    var ideal = (86 - wind * 36) * Math.PI / 180;
     var dx = Math.cos(ideal), dy = -Math.sin(ideal);
     var startD = bubble.r + 14;
     var len = 118;
@@ -747,7 +746,7 @@
     var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var cycle = reduce ? 0.52 : (tNow % 3000) / 3000;
     var baseX = W * 0.70, baseY = H * 0.64;
-    var ideal = (90 - wind * 38) * Math.PI / 180;
+    var ideal = (86 - wind * 36) * Math.PI / 180;
     var dx = Math.cos(ideal), dy = -Math.sin(ideal);
     var px = baseX, py = baseY, alpha = 0, lift = 1;
     if (cycle < 0.10) { alpha = cycle / 0.10; py = baseY + 16; }
@@ -958,7 +957,7 @@
 </script>
 <section class="seo-desc">
 <h2>特大シャボン玉</h2>
-<p>息を吹き込んでシャボン玉を大きく育て、一回だけ風に乗せる一本勝負のミニゲームです。画面に指を置くと息が入り、指を上にスライドするほど強い息、下げるほど弱い息になります。玉が大きくなるほど、膜が安定する息の強さの範囲（画面左のゲージの緑の帯）は弱い側へ移動して幅も狭くなるので、指を少しずつ下げながら帯に合わせ続けるのがコツです。息が強すぎると膜が震えて、やがて顔の前で弾けて泡まみれになります。弱い息のまま放置すると玉が垂れて頭にすっぽり被さります。指は押したまま上下に動かし続け、離すときも止めずに払いながら離すのが操作の要です。離す直前の指の動きが打ち出し角度になるので、払う向きへそのまま飛びます。静止して離すと真上に弱く漂います。育成中は玉から理想の離し方向へ淡い点線と山形が出るので、その向きへ払って離すと離し角度の点が伸びます。開始前の画面では指の動きの見本アニメーションも流れます。点線は風で傾き、風が右向きなら右斜め上、左向きなら左斜め上、弱いときは真上寄りになります。採点は大きさ300点・膜の均一さ250点・離し角度200点・寿命250点の合計1000点満点で、称号は400点「風まかせ」、650点「虹の配達人」、780点「空の旅人」、850点「虹色の彗星」、930点以上で最高称号「天下無双のシャボンバカ」です。結果画面では一番悪い指標への一言アドバイスが見られます。育て始めから割れるまでは自動で動画録画され、結果画面から動画やスコアをシェアできます。</p>
+<p>息を吹き込んでシャボン玉を大きく育て、一回だけ風に乗せる一本勝負のミニゲームです。画面に指を置くと息が入り、指を上にスライドするほど強い息、下げるほど弱い息になります。玉が大きくなるほど、膜が安定する息の強さの範囲（画面左のゲージの緑の帯）は弱い側へ移動して幅も狭くなるので、指を少しずつ下げながら帯に合わせ続けるのがコツです。息が強すぎると膜が震えて、やがて顔の前で弾けて泡まみれになります。弱い息のまま放置すると玉が垂れて頭にすっぽり被さります。指は押したまま上下に動かし続け、離すときも止めずに払いながら離すのが操作の要です。離す直前の指の動きが打ち出し角度になるので、払う向きへそのまま飛びます。静止して離すと真上に弱く漂います。育成中は玉から理想の離し方向へ淡い点線と山形が出るので、その向きへ払って離すと離し角度の点が伸びます。開始前の画面では指の動きの見本アニメーションも流れます。風は常に右向きの追い風で、強さだけが変わります。点線は追い風の強さで傾き、弱いときは真上寄り、強いときは右斜め上になります。左へ払う必要はありません。採点は大きさ300点・膜の均一さ250点・離し角度200点・寿命250点の合計1000点満点で、称号は400点「風まかせ」、650点「虹の配達人」、780点「空の旅人」、850点「虹色の彗星」、930点以上で最高称号「天下無双のシャボンバカ」です。結果画面では一番悪い指標への一言アドバイスが見られます。育て始めから割れるまでは自動で動画録画され、結果画面から動画やスコアをシェアできます。</p>
 <h3>遊び方とコツ</h3>
 <p>最初は息を強めに、玉が育つにつれて指を下げて息を弱めるのが基本です。ゲージの緑の帯は玉の大きさと一緒にゆっくり揺れるので、同位置に指を固定したり、一定の速さで下げ続けたりするだけでは帯から外れてしまいます。膜の虹色が濃く澄んでいるときが適正帯の中で、透明に近づいて震えたら強すぎの合図です。離す向きは玉から出る点線が教えてくれます。点線の向きへ指を止めずに払って離すのが基本で、静止して離すと真上寄りの弱い放ち方になります。大きく育てるほど大きさの点は伸びますが、膜は薄くなって寿命は短くなります。直径50cm前後で均一さを保って放つのが、点の伸びやすいバランスです。</p>
 <h3 data-devnote="20261221">開発メモ</h3>
