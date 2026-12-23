@@ -348,6 +348,7 @@
           <div class="stat-cell"><span class="sv num" id="resChain">0</span><span class="sl">連鎖破壊</span></div>
         </div>
         <button id="btnFeverShare" class="btn btn-gold" type="button" hidden>フィーバー動画をシェア</button>
+        <p class="share-note" id="videoNote" hidden></p>
         <button id="btnRetry" class="btn btn-gold" type="button">もう一度遊ぶ</button>
         <div class="share-row">
           <a id="shareX" class="btn btn-share" href="#" target="_blank" rel="noopener">Xでシェア</a>
@@ -1278,7 +1279,14 @@
         if (feverClipFile && navigator.canShare) {
           try { show = navigator.canShare({ files: [feverClipFile] }); } catch (e) { show = false; }
         }
-        btnFeverShare.hidden = !show;
+        btnFeverShare.hidden = !feverClipFile;
+        if(!btnFeverShare.dataset.origLabel)btnFeverShare.dataset.origLabel=btnFeverShare.textContent;
+        btnFeverShare.textContent = (show||!feverClipFile) ? btnFeverShare.dataset.origLabel : "🎬 動画を保存";
+        var vnote = document.getElementById("videoNote");
+        if (vnote) {
+          if (feverClipFile && !show) { vnote.innerHTML = "この画面では直接シェアできないみたい。保存してから投稿するか、ブラウザで開いて遊ぶと動画シェアできるよ<br><a href='https://tsukushigame.com/glass/' target='_blank' rel='noopener' style='font-weight:800'>ブラウザで開く</a>"; vnote.hidden = false; }
+          else { vnote.innerHTML = ""; vnote.hidden = true; }
+        }
       }
       function startFeverRec() {
         if (recStopTimer) { clearTimeout(recStopTimer); recStopTimer = null; }
@@ -1362,8 +1370,14 @@
         recBadge.hidden = true;
       }
       btnFeverShare.addEventListener("click", function () {
-        if (!feverClipFile || !navigator.share) return;
-        navigator.share({ files: [feverClipFile], text: feverShareText }).catch(function () {});
+        if (!feverClipFile) return;
+        function downloadRec() { try { var url = URL.createObjectURL(feverClipFile); var a = document.createElement("a"); a.href = url; a.download = feverClipFile.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 60000); } catch (e) {} }
+        var _cs = false; try { _cs = !!(navigator.canShare && navigator.canShare({ files: [feverClipFile] })); } catch (e) {}
+        if (!navigator.share || !_cs) { downloadRec(); return; }
+        navigator.share({ files: [feverClipFile], text: feverShareText }).catch(function (e) {
+          if (e && e.name === "AbortError") return;
+          navigator.share({ files: [feverClipFile] }).catch(function (e2) { if (!e2 || e2.name !== "AbortError") downloadRec(); });
+        });
       });
 
       /* ================= flow ================= */
