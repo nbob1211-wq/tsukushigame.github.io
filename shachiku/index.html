@@ -226,7 +226,7 @@ body{-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
               <button class="mode-btn" id="modeShachikuBtn" type="button">💼 社員モード</button>
               <button class="mode-btn active" id="modeGyozaBtn" type="button">🥟 餃子モード</button>
             </div>
-            <div class="special-note" id="specialNote">🔥 黄金餃子でフィーバー！　🥟 パリパリでおかわり　🌈 3連続合体で連鎖</div>
+            <div class="special-note" id="specialNote">🔥 黄金餃子でフィーバー！　🥟 パリパリでおかわり　🌈 3連続合体で連鎖</div><p class="vs-guide" style="font-size:11px;font-weight:700;text-align:center;margin:4px 0;opacity:.75;line-height:1.4">🎬 Safariなどブラウザで開くと動画シェアできるよ</p>
             <div id="resultBox" hidden>
               <div class="big-score" id="finalScore">0</div>
               <div class="result-row">
@@ -241,7 +241,7 @@ body{-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
             <button class="primary" id="mainBtn">▶ 焼き始める</button>
             <a class="share-btn" id="shareBtn" href="#" target="_blank" rel="noopener" hidden>𝕏&nbsp; 結果をXでシェアする</a>
             <button class="share-btn" id="polVideoBtn" type="button" hidden style="display:none">🎬 見せ場動画をシェア</button>
-            <div id="polVideoNote"></div>
+            <div id="polVideoNote"></div><p class="vs-guide" style="font-size:11px;font-weight:700;text-align:center;margin:4px 0;opacity:.75;line-height:1.4">🎬 Safariなどブラウザで開くと動画シェアできるよ</p>
             <a class="share-btn" href="/" style="text-decoration:none">← ポータルに戻る</a>
             <div class="howto">
               <span id="howtoMove">👆 動かして位置を決める</span><span id="howtoDrop">👇 離す／クリックで落とす</span><span id="howtoMerge">🥟 同じ餃子で焼き上がり！</span>
@@ -691,6 +691,10 @@ body{-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
   /* ===== 磨き上げ: ハイライト動画シェア＋金属ベル（1568Hz起点・+2半音） ===== */
   var polRecDest=null, polRecFile=null, polRecorder=null;
   var polRecDiag='', polRecHappened=false, polRecCleanup=null;
+var vsInApp=/Twitter|FBAN|FBAV|Instagram|Line\/|TikTok|musical_ly/i.test(navigator.userAgent||'');
+var vsShareFailed=false;
+function vsCanShareFile(f){ if(vsInApp||vsShareFailed||!f||!navigator.canShare) return false; try{ return !!navigator.canShare({files:[f]}); }catch(e){ return false; } }
+function vsShareFail(){ vsShareFailed=true; polUpdateVideoBtn(); polDownloadRec(); }
   var polRecStopTimer=0, polRecMaxTimer=0, polRecRaf=0, polRecGen=0, polRecStopAt=0;
   var polRecPending=false, polRecPendingMs=30000;
   var polRecCanvas=document.createElement('canvas'); var polRecCtx=null;
@@ -745,10 +749,7 @@ body{-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
   }
   function polUpdateVideoBtn(){
     var b=document.getElementById('polVideoBtn');
-    var show=false;
-    if(polRecFile && navigator.canShare){
-      try{ show=!!navigator.canShare({files:[polRecFile]}); }catch(e){ show=false; }
-    }
+    var show=vsCanShareFile(polRecFile);
     if(b){ b.hidden=!polRecFile; b.style.display=polRecFile?'':'none'; if(!b.dataset.origLabel)b.dataset.origLabel=b.textContent; b.textContent=(show||!polRecFile)?b.dataset.origLabel:'🎬 動画を保存'; }
     var note=document.getElementById('polVideoNote');
     if(note){
@@ -821,7 +822,7 @@ body{-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
         if(att.mime) opts.mimeType=att.mime;
         var rec=new MediaRecorder(stream,opts);
         var chunks=[];
-        var outMime=rec.mimeType||att.mime||'video/webm';
+        var outMime=(rec.mimeType||att.mime||'video/webm').split(';')[0];
         (function(rec,chunks,outMime,stream,audioDest,gen){
           function cleanup(){
             if(polRecCleanup===cleanup) polRecCleanup=null;
@@ -843,7 +844,7 @@ body{-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
                 var blob=new Blob(chunks,{type:outMime});
                 if(blob.size>0){
                   var ext=outMime.indexOf('mp4')>=0?'mp4':'webm';
-                  polRecFile=new File([blob],'shachiku-highlight.'+ext,{type:outMime});
+                  vsShareFailed=false; polRecFile=new File([blob],'shachiku-highlight.'+ext,{type:outMime});
                   polRecDiag='';
                 }else polRecDiag='録画データが空だった';
               }else polRecDiag='録画データが空だった';
@@ -905,7 +906,8 @@ body{-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
     }
   }
   function polDiscardRec(){
-    polRecGen++; polRecPending=false; polRecFile=null; polRecStopAt=0;
+    polRecGen++;
+    vsShareFailed=false; polRecPending=false; polRecFile=null; polRecStopAt=0;
     polRecDiag=''; polRecHappened=false;
     clearTimeout(polRecStopTimer); clearTimeout(polRecMaxTimer);
     cancelAnimationFrame(polRecRaf);
@@ -932,22 +934,24 @@ body{-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
     var b=document.getElementById('polVideoBtn');
     if(b) b.addEventListener('click',function(){
       if(!polRecFile) return;
-      var _cs=false; try{_cs=!!(navigator.canShare&&navigator.canShare({files:[polRecFile]}));}catch(e){} if(!navigator.share||!_cs){ polDownloadRec(); return; }
+      if(!navigator.share||!vsCanShareFile(polRecFile)){ polDownloadRec(); return; }
+      function vsFilesOnly(){
+        try{
+          var p2=navigator.share({files:[polRecFile]});
+          if(p2 && p2.catch) p2.catch(function(e2){ if(e2 && e2.name==='AbortError') return; vsShareFail(); });
+        }catch(e2){ if(e2 && e2.name==='AbortError') return; vsShareFail(); }
+      }
       try{
         var p=navigator.share({files:[polRecFile],text:polVideoText()});
         if(p && p.catch) p.catch(function(e){
           if(e && e.name==='AbortError') return;
-          try{
-            var p2=navigator.share({files:[polRecFile]});
-            if(p2 && p2.catch) p2.catch(function(e2){
-              if(e2 && e2.name==='AbortError') return;
-              polDownloadRec();
-            });
-          }catch(e3){ polDownloadRec(); }
+          if(e && e.name==='TypeError'){ vsFilesOnly(); return; }
+          vsShareFail();
         });
       }catch(e){
         if(e && e.name==='AbortError') return;
-        polDownloadRec();
+        if(e && e.name==='TypeError'){ vsFilesOnly(); return; }
+        vsShareFail();
       }
     });
     document.addEventListener('visibilitychange',function(){
