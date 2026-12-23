@@ -1811,7 +1811,7 @@
   $('shareBtn').addEventListener('click', function () {
     var title = titleFor(score);
     var text = 'ビル解体クレーンで ' + score.toLocaleString('ja-JP') + '点！称号『' + title.name + '』\n' +
-      '最大' + maxChain + '連鎖・' + floorsDown + '階解体。鉄球ぶんぶん振り回すの気持ちいい\n' +
+      '最大' + maxChain + '連鎖・' + floorsDown + '階解体。鉄球ぶんぶん振り回すの楽しい\n' +
       'https://tsukushigame.com/kaitai/?score=' + score + '\n' +
       '#ビル解体クレーン #つくしゲーム #個人開発 #ゲーム開発\nhttps://x.com/tsukushi_game_/status/2134966767873351704';
     window.open('https://twitter.com/intent/tweet?text=' + encodeURIComponent(text), '_blank');
@@ -1827,7 +1827,7 @@
   }
   $('videoBtn').addEventListener('click', function () {
     if (!recFile) return;
-    var text = 'ビル解体クレーンで ' + score.toLocaleString('ja-JP') + '点！フィーバーの崩落見て\nhttps://tsukushigame.com/kaitai/?score=' + score + '\n#ビル解体クレーン #つくしゲーム #個人開発 #ゲーム開発\nhttps://x.com/tsukushi_game_/status/2134966767873351704';
+    var text = '鉄球ぶんぶん振り回してビル崩した。' + score.toLocaleString('ja-JP') + '点、フィーバーの崩落見て\nhttps://tsukushigame.com/kaitai/?score=' + score + '\n#ビル解体クレーン #つくしゲーム #個人開発 #ゲーム開発\nhttps://x.com/tsukushi_game_/status/2134966767873351704';
     if (!navigator.share) { downloadRec(); return; }
     navigator.share({ files: [recFile], text: text }).catch(function (e) {
       if (e && e.name === 'AbortError') return;
