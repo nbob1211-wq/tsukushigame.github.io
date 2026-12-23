@@ -389,17 +389,18 @@ function drawRecFrame(force){
 function refreshVideoBtn() {
   var btn=document.getElementById('videoBtn'), ok=false;
   if(recFile&&navigator.canShare) { try{ ok=navigator.canShare({files:[recFile]}); }catch(e){ ok=false; } }
-  btn.style.display=ok?'block':'none';
+  btn.style.display=recFile?'block':'none'; if(!btn.dataset.origLabel)btn.dataset.origLabel=btn.textContent; btn.textContent=(ok||!recFile)?btn.dataset.origLabel:'🎬 動画を保存';
   var note = document.getElementById('videoNote');
   if (note) {
     if (ok) note.textContent = '';
-    else if (recFile) note.textContent = '動画は録れたけど、この端末ではシェアできないみたい';
+    else if (recFile) note.innerHTML = 'この画面では直接シェアできないみたい。保存してから投稿するか、ブラウザで開いて遊ぶと動画シェアできるよ<br><a href="https://tsukushigame.com/tornado/" target="_blank" rel="noopener" style="font-weight:800">ブラウザで開く</a>';
     else if (S.mode==='result') {
       note.textContent = recHappened
         ? ('フィーバー動画なし' + (recDiag ? '（' + recDiag + '）' : (recorder ? '（動画を準備中…）' : '')))
         : 'フィーバーで動画が自動録画されるよ';
     } else note.textContent = '';
   }
+    if(note && !recFile && recDiag && !recorder && note.textContent.indexOf('動画なし')>=0) { note.innerHTML = note.textContent + '<br>ブラウザで開いて遊ぶと動画シェアできるよ<br><a href="https://tsukushigame.com/tornado/" target="_blank" rel="noopener" style="font-weight:800">ブラウザで開く</a>'; }
 }
 
 /* ===== gameplay ===== */
@@ -945,7 +946,7 @@ document.getElementById('videoBtn').addEventListener('click',function(){
   if(!recFile) return;
   var text='竜巻フィーバーで街が粉砕されて吸い込まれていく。'+S.score.toLocaleString()+'点、この爽快感見て\n#竜巻で全部吸い込め #つくしゲーム #個人開発 #ゲーム開発\nhttps://tsukushigame.com/tornado/?score='+S.score;
   function downloadRec(){ try{ var url=URL.createObjectURL(recFile); var a=document.createElement('a'); a.href=url; a.download=recFile.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){URL.revokeObjectURL(url);},4000); }catch(e){} }
-  if(!navigator.share){ downloadRec(); return; }
+  var _cs=false; try{_cs=!!(navigator.canShare&&navigator.canShare({files:[recFile]}));}catch(e){} if(!navigator.share||!_cs){downloadRec();return;}
   navigator.share({files:[recFile],text:text}).catch(function(e){
     if(e&&e.name==='AbortError') return;
     navigator.share({files:[recFile]}).catch(function(e2){
