@@ -259,7 +259,7 @@ button,a{touch-action:manipulation;-webkit-touch-callout:none}
   <div id="msgbar">
     <span id="nextChip">次：書類の束</span>
     <span id="commentText">机の上に、どんどん積んでいこう。</span>
-  </div>
+  </div><p class="vs-guide" style="font-size:11px;font-weight:700;text-align:center;margin:4px 0;opacity:.75;line-height:1.4">🎬 Safariなどブラウザで開くと動画シェアできるよ</p>
 
   <div id="stage">
     <canvas id="game"></canvas>
@@ -272,7 +272,7 @@ button,a{touch-action:manipulation;-webkit-touch-callout:none}
       <div class="card">
         <h1 id="startTitle">📄 デスクタワー</h1>
         <p class="sub" id="startSub">オフィス用品を物理で積むだけの、平和（？）なゲーム</p>
-        <p class="howto-lines">ドラッグで位置を決めて、離して落とす。<br>ピタッ連続と神収納で高さを伸ばそう。</p>
+        <p class="howto-lines">ドラッグで位置を決めて、離して落とす。<br>ピタッ連続と神収納で高さを伸ばそう。</p><p class="vs-guide" style="font-size:11px;font-weight:700;text-align:center;margin:4px 0;opacity:.75;line-height:1.4">🎬 Safariなどブラウザで開くと動画シェアできるよ</p>
         <button class="big-btn" id="startBtn" type="button">▶ 積み始める</button>
       </div>
     </div>
@@ -296,7 +296,7 @@ button,a{touch-action:manipulation;-webkit-touch-callout:none}
         <a class="ghost-btn" id="shareBtn" href="#" target="_blank" rel="noopener">𝕏 で結果をポスト</a>
         <p class="pol-share-note">好きなだけシェアしてね</p>
         <button class="ghost-btn" id="polVideoBtn" type="button" hidden style="display:none">🎬 積み上げ動画をシェア</button>
-        <div id="polVideoNote"></div>
+        <div id="polVideoNote"></div><p class="vs-guide" style="font-size:11px;font-weight:700;text-align:center;margin:4px 0;opacity:.75;line-height:1.4">🎬 Safariなどブラウザで開くと動画シェアできるよ</p>
         <a class="ghost-btn" href="/" style="text-decoration:none">← ポータルに戻る</a>
         <button class="plain-btn" id="closeResultBtn" type="button">崩れたタワーを見てみる</button>
       </div>
@@ -582,6 +582,10 @@ button,a{touch-action:manipulation;-webkit-touch-callout:none}
   /* ===== 磨き上げ: ハイライト動画シェア＋金属ベル（1568Hz起点・+2半音） ===== */
   var polRecDest=null, polRecFile=null, polRecorder=null;
   var polRecDiag='', polRecHappened=false, polRecCleanup=null;
+var vsInApp=/Twitter|FBAN|FBAV|Instagram|Line\/|TikTok|musical_ly/i.test(navigator.userAgent||'');
+var vsShareFailed=false;
+function vsCanShareFile(f){ if(vsInApp||vsShareFailed||!f||!navigator.canShare) return false; try{ return !!navigator.canShare({files:[f]}); }catch(e){ return false; } }
+function vsShareFail(){ vsShareFailed=true; polUpdateVideoBtn(); polDownloadRec(); }
   var polRecStopTimer=0, polRecMaxTimer=0, polRecRaf=0, polRecGen=0, polRecStopAt=0;
   var polRecPending=false, polRecPendingMs=30000;
   var polRecCanvas=document.createElement('canvas'); var polRecCtx=null;
@@ -636,10 +640,7 @@ button,a{touch-action:manipulation;-webkit-touch-callout:none}
   }
   function polUpdateVideoBtn(){
     var b=document.getElementById('polVideoBtn');
-    var show=false;
-    if(polRecFile && navigator.canShare){
-      try{ show=!!navigator.canShare({files:[polRecFile]}); }catch(e){ show=false; }
-    }
+    var show=vsCanShareFile(polRecFile);
     if(b){ b.hidden=!polRecFile; b.style.display=polRecFile?'':'none'; if(!b.dataset.origLabel)b.dataset.origLabel=b.textContent; b.textContent=(show||!polRecFile)?b.dataset.origLabel:'🎬 動画を保存'; }
     var note=document.getElementById('polVideoNote');
     if(note){
@@ -712,7 +713,7 @@ button,a{touch-action:manipulation;-webkit-touch-callout:none}
         if(att.mime) opts.mimeType=att.mime;
         var rec=new MediaRecorder(stream,opts);
         var chunks=[];
-        var outMime=rec.mimeType||att.mime||'video/webm';
+        var outMime=(rec.mimeType||att.mime||'video/webm').split(';')[0];
         (function(rec,chunks,outMime,stream,audioDest,gen){
           function cleanup(){
             if(polRecCleanup===cleanup) polRecCleanup=null;
@@ -734,7 +735,7 @@ button,a{touch-action:manipulation;-webkit-touch-callout:none}
                 var blob=new Blob(chunks,{type:outMime});
                 if(blob.size>0){
                   var ext=outMime.indexOf('mp4')>=0?'mp4':'webm';
-                  polRecFile=new File([blob],'desk-highlight.'+ext,{type:outMime});
+                  vsShareFailed=false; polRecFile=new File([blob],'desk-highlight.'+ext,{type:outMime});
                   polRecDiag='';
                 }else polRecDiag='録画データが空だった';
               }else polRecDiag='録画データが空だった';
@@ -796,7 +797,8 @@ button,a{touch-action:manipulation;-webkit-touch-callout:none}
     }
   }
   function polDiscardRec(){
-    polRecGen++; polRecPending=false; polRecFile=null; polRecStopAt=0;
+    polRecGen++;
+    vsShareFailed=false; polRecPending=false; polRecFile=null; polRecStopAt=0;
     polRecDiag=''; polRecHappened=false;
     clearTimeout(polRecStopTimer); clearTimeout(polRecMaxTimer);
     cancelAnimationFrame(polRecRaf);
@@ -823,22 +825,24 @@ button,a{touch-action:manipulation;-webkit-touch-callout:none}
     var b=document.getElementById('polVideoBtn');
     if(b) b.addEventListener('click',function(){
       if(!polRecFile) return;
-      var _cs=false; try{_cs=!!(navigator.canShare&&navigator.canShare({files:[polRecFile]}));}catch(e){} if(!navigator.share||!_cs){ polDownloadRec(); return; }
+      if(!navigator.share||!vsCanShareFile(polRecFile)){ polDownloadRec(); return; }
+      function vsFilesOnly(){
+        try{
+          var p2=navigator.share({files:[polRecFile]});
+          if(p2 && p2.catch) p2.catch(function(e2){ if(e2 && e2.name==='AbortError') return; vsShareFail(); });
+        }catch(e2){ if(e2 && e2.name==='AbortError') return; vsShareFail(); }
+      }
       try{
         var p=navigator.share({files:[polRecFile],text:polVideoText()});
         if(p && p.catch) p.catch(function(e){
           if(e && e.name==='AbortError') return;
-          try{
-            var p2=navigator.share({files:[polRecFile]});
-            if(p2 && p2.catch) p2.catch(function(e2){
-              if(e2 && e2.name==='AbortError') return;
-              polDownloadRec();
-            });
-          }catch(e3){ polDownloadRec(); }
+          if(e && e.name==='TypeError'){ vsFilesOnly(); return; }
+          vsShareFail();
         });
       }catch(e){
         if(e && e.name==='AbortError') return;
-        polDownloadRec();
+        if(e && e.name==='TypeError'){ vsFilesOnly(); return; }
+        vsShareFail();
       }
     });
     document.addEventListener('visibilitychange',function(){
