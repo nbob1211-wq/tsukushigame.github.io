@@ -260,7 +260,7 @@
           <h1 class="game-title">キュイン・<br />ピンボール<span class="accent">フィーバー</span></h1>
           <p class="tagline">60秒、玉を弾き続けてキュインを駆け上がらせろ。</p>
           <div id="challengeBadge" class="challenge-badge" hidden></div>
-          <div class="best-line">ベストスコア <strong id="bestVal">0</strong></div>
+          <div class="best-line">ベストスコア <strong id="bestVal">0</strong></div><p class="vs-guide" style="font-size:11px;font-weight:700;text-align:center;margin:4px 0;opacity:.75;line-height:1.4">🎬 Safariなどブラウザで開くと動画シェアできるよ</p>
           <button id="startBtn" class="btn primary" type="button">スタート</button>
           <div class="howto" aria-label="遊び方">
             <div class="howto-item">
@@ -310,7 +310,7 @@
           <div id="videoShareRow" hidden>
             <button id="shareVideo" class="btn video-share" type="button">フィーバー動画をシェア</button>
             <p class="share-note" id="videoNote" hidden></p>
-          </div>
+          </div><p class="vs-guide" style="font-size:11px;font-weight:700;text-align:center;margin:4px 0;opacity:.75;line-height:1.4">🎬 Safariなどブラウザで開くと動画シェアできるよ</p>
           <div class="share-row">
             <button id="shareX" class="btn small" type="button">Xでシェア</button>
             <button id="shareLine" class="btn small" type="button">LINE</button>
@@ -749,6 +749,11 @@ var recCtx=null;
 try{ recCtx=recCanvas.getContext('2d'); }catch(e){}
 var recSrc=null;
 var recRecorder=null, recChunks=[], recMime='', recFile=null;
+var vsInApp=/Twitter|FBAN|FBAV|Instagram|Line\/|TikTok|musical_ly/i.test(navigator.userAgent||'');
+var vsShareFailed=false;
+function vsCanShareFile(f){ if(vsInApp||vsShareFailed||!f||!navigator.canShare) return false; try{ return !!navigator.canShare({files:[f]}); }catch(e){ return false; } }
+function vsShareFail(){ vsShareFailed=true; updateVideoShareBtn(); vsDownloadRec(); }
+function vsDownloadRec(){ if(!recFile) return; try{ var url=URL.createObjectURL(recFile); var a=document.createElement('a'); a.href=url; a.download=recFile.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){URL.revokeObjectURL(url);},60000); }catch(e){} }
 var recAudioDest=null, recStopTimer=0;
 var recDiscard=false, recPendingStart=false;
 var recLastJackpotT=-99;
@@ -778,10 +783,7 @@ function positionRecBadge(){
 }
 function updateVideoShareBtn(){
   var row=document.getElementById('videoShareRow'); if(!row) return;
-  var show=false;
-  if(recFile && navigator.canShare){
-    try{ show=!!navigator.canShare({files:[recFile]}); }catch(e){ show=false; }
-  }
+  var show=vsCanShareFile(recFile);
   row.hidden=!recFile;
   var vbtn=document.getElementById('shareVideo');
   if(vbtn){ if(!vbtn.dataset.origLabel)vbtn.dataset.origLabel=vbtn.textContent; vbtn.textContent=(show||!recFile)?vbtn.dataset.origLabel:'🎬 動画を保存'; }
@@ -878,7 +880,7 @@ function finalizeRecording(rec,stream){
       var blob=new Blob(recChunks,{type:base});
       if(blob.size>0){
         var ext=base.indexOf('mp4')>=0?'mp4':'webm';
-        recFile=new File([blob],'pinball-fever.'+ext,{type:base});
+        vsShareFailed=false; recFile=new File([blob],'pinball-fever.'+ext,{type:base});
       }
     }catch(e){}
   }
@@ -917,7 +919,7 @@ function startFeverRecording(){
   }catch(e){}
 }
 function cancelRecordingForReset(){
-  recPendingStart=false;
+  recPendingStart=false; vsShareFailed=false;
   recFile=null;
   stopRecording(true);
   updateVideoShareBtn();
@@ -1945,17 +1947,22 @@ function shareUrl(){
 document.getElementById('shareVideo').addEventListener('click',function(){
   if(!recFile) return;
   function downloadRec(){ try{ var url=URL.createObjectURL(recFile); var a=document.createElement('a'); a.href=url; a.download=recFile.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){URL.revokeObjectURL(url);},60000); }catch(e){} }
-  var _cs=false; try{_cs=!!(navigator.canShare&&navigator.canShare({files:[recFile]}));}catch(e){}
-  if(!navigator.share||!_cs){ downloadRec(); return; }
+  if(!navigator.share||!vsCanShareFile(recFile)){ downloadRec(); return; }
   var msg=document.getElementById('copyMsg');
   var info=rankFor(score);
   var text='キュインキュイン鳴らして'+fmt(score)+'点。フィーバーの音が脳に直接来る🎰 称号は『'+info.rank.name+'』 #キュインピンボールフィーバー #つくしゲーム #個人開発 #ゲーム開発 '+shareUrl();
+  function vsFilesOnly(){
+    try{ navigator.share({files:[recFile]}).catch(function(e2){ if(e2&&e2.name==='AbortError')return; vsShareFail(); }); }
+    catch(e2){ if(e2&&e2.name==='AbortError')return; vsShareFail(); }
+  }
   try{
     var p=navigator.share({files:[recFile],text:text});
     if(p && p.catch) p.catch(function(err){
-      if(!err || err.name!=='AbortError'){ navigator.share({files:[recFile]}).catch(function(e2){ if(!e2||e2.name!=='AbortError')downloadRec(); }); }
+      if(err && err.name==='AbortError') return;
+      if(err && err.name==='TypeError'){ vsFilesOnly(); return; }
+      vsShareFail();
     });
-  }catch(e){ downloadRec(); }
+  }catch(e){ if(e&&e.name==='AbortError')return; if(e&&e.name==='TypeError'){ vsFilesOnly(); return; } vsShareFail(); }
 });
 if(recordingSupported()) document.getElementById('recNote').hidden=false;
 document.getElementById('shareX').addEventListener('click',function(){
