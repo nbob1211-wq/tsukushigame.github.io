@@ -231,7 +231,7 @@ button.on{background:var(--teal); color:#fff;}
   <button id="btnThemeFree" aria-label="お題なしで自由に描く">自由</button>
 </div>
 <button id="btnThemeShow" style="display:none">🎯 お題を出す</button>
-<div id="hint">好きな形に描いて、倒して、見せびらかそう</div>
+<div id="hint">好きな形に描いて、倒して、見せびらかそう</div><p class="vs-guide" style="position:fixed;top:calc(env(safe-area-inset-top) + 172px);left:50%;transform:translateX(-50%);z-index:9;font-size:11px;font-weight:700;text-align:center;margin:0;opacity:.9;line-height:1.4;background:rgba(38,48,42,.75);color:#fff;padding:3px 10px;border-radius:12px;pointer-events:none;white-space:nowrap">🎬 Safariなどブラウザで開くと動画シェアできるよ</p>
 <div class="pill" id="fallcount">倒れた数 0</div>
 <div class="pill" id="speedbadge">⏩ ×2 で再生中</div>
 <div id="recBadge" style="display:none" aria-hidden="true"><span class="rec-dot"></span>REC</div>
@@ -313,7 +313,7 @@ button.on{background:var(--teal); color:#fff;}
     <div id="resultBtns">
       <button class="primary" id="btnAgain">🔁 もう一回倒す</button>
       <button class="video" id="btnVideoShare" style="display:none">🎬 ドミノ動画をシェア</button>
-      <p class="share-note" id="videoNote" style="display:none"></p>
+      <p class="share-note" id="videoNote" style="display:none"></p><p class="vs-guide" style="font-size:11px;font-weight:700;text-align:center;margin:4px 0;opacity:.75;line-height:1.4">🎬 Safariなどブラウザで開くと動画シェアできるよ</p>
       <button class="share" id="btnShare">𝕏 Xで共有</button>
       <p class="share-note">好きなだけシェアしてね</p>
       <a class="theme-search" id="btnThemeSearch" href="#" target="_blank" rel="noopener" style="display:none">🔎 みんなの作品を見る</a>
@@ -675,6 +675,11 @@ var recCtx = null;
 try{ recCtx = recCanvas.getContext("2d"); }catch(e){}
 var mediaRecorder = null, recStopTimer = null, recMaxTimer = null;
 var recClipFile = null, recShareText = "", recScore = null, recRank = "", recGen = 0;
+var vsInApp=/Twitter|FBAN|FBAV|Instagram|Line\/|TikTok|musical_ly/i.test(navigator.userAgent||'');
+var vsShareFailed=false;
+function vsCanShareFile(f){ if(vsInApp||vsShareFailed||!f||!navigator.canShare) return false; try{ return !!navigator.canShare({files:[f]}); }catch(e){ return false; } }
+function vsShareFail(){ vsShareFailed=true; updateVideoShareBtn(); vsDownloadRec(); }
+function vsDownloadRec(){ if(!recClipFile) return; try{ var url=URL.createObjectURL(recClipFile); var a=document.createElement('a'); a.href=url; a.download=recClipFile.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){URL.revokeObjectURL(url);},60000); }catch(e){} }
 function recSupported(){
   return typeof MediaRecorder !== "undefined" && !!recCtx &&
     typeof recCanvas.captureStream === "function";
@@ -737,10 +742,7 @@ function drawRecFrame(){
 function updateVideoShareBtn(){
   var btn = document.getElementById("btnVideoShare");
   if(!btn) return;
-  var show = false;
-  if(recClipFile && navigator.canShare){
-    try{ show = navigator.canShare({files:[recClipFile]}); }catch(e){ show = false; }
-  }
+  var show = vsCanShareFile(recClipFile);
   btn.style.display = recClipFile ? "" : "none";
   if(!btn.dataset.origLabel)btn.dataset.origLabel=btn.textContent;
   btn.textContent = (show||!recClipFile) ? btn.dataset.origLabel : "🎬 動画を保存";
@@ -759,7 +761,7 @@ function clearRecTimers(){
   if(recMaxTimer){ clearTimeout(recMaxTimer); recMaxTimer = null; }
 }
 function discardDominoRec(){
-  clearRecTimers();
+  clearRecTimers(); vsShareFailed=false;
   recGen++;
   recClipFile = null; recScore = null; recRank = "";
   updateVideoShareBtn();
@@ -793,7 +795,7 @@ function startDominoRec(){
     if(mime) opts.mimeType = mime;
     var recorder = new MediaRecorder(stream, opts);
     var chunks = [], gen = ++recGen;
-    var outMime = recorder.mimeType || mime || "video/webm";
+    var outMime = (recorder.mimeType || mime || "video/webm").split(";")[0];
     recorder.ondataavailable = function(e){
       if(e.data && e.data.size > 0) chunks.push(e.data);
     };
@@ -807,7 +809,7 @@ function startDominoRec(){
           var blob = new Blob(chunks, {type: outMime});
           if(blob.size > 0){
             var ext = outMime.indexOf("mp4") >= 0 ? "mp4" : "webm";
-            recClipFile = new File([blob], "domino-art." + ext, {type: outMime});
+            vsShareFailed=false; recClipFile = new File([blob], "domino-art." + ext, {type: outMime});
           }
         }
       }catch(e){}
@@ -818,6 +820,7 @@ function startDominoRec(){
       if(mediaRecorder === recorder) mediaRecorder = null;
       clearRecTimers();
       setRecBadge(false);
+      updateVideoShareBtn();
     };
     mediaRecorder = recorder;
     recorder.start(250);
@@ -2385,14 +2388,18 @@ $("btnShare").addEventListener("click", function(){ shareResult(); });
 $("btnVideoShare").addEventListener("click", function(){
   if(!recClipFile) return;
   function downloadRec(){ try{ var url=URL.createObjectURL(recClipFile); var a=document.createElement("a"); a.href=url; a.download=recClipFile.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){URL.revokeObjectURL(url)},60000); }catch(e){} }
-  var _cs=false; try{_cs=!!(navigator.canShare&&navigator.canShare({files:[recClipFile]}));}catch(e){}
-  if(!navigator.share||!_cs){ downloadRec(); return; }
+  if(!navigator.share||!vsCanShareFile(recClipFile)){ downloadRec(); return; }
+  function vsFilesOnly(){
+    try{ navigator.share({files:[recClipFile]}).catch(function(e2){ if(e2&&e2.name==="AbortError")return; vsShareFail(); }); }
+    catch(e2){ if(e2&&e2.name==="AbortError")return; vsShareFail(); }
+  }
   try{
     navigator.share({files:[recClipFile], text: recShareText || shareText()}).catch(function(e){
       if(e&&e.name==="AbortError")return;
-      navigator.share({files:[recClipFile]}).catch(function(e2){ if(!e2||e2.name!=="AbortError")downloadRec(); });
+      if(e&&e.name==="TypeError"){ vsFilesOnly(); return; }
+      vsShareFail();
     });
-  }catch(e){ downloadRec(); }
+  }catch(e){ if(e&&e.name==="AbortError")return; if(e&&e.name==="TypeError"){ vsFilesOnly(); return; } vsShareFail(); }
 });
 $("btnView").addEventListener("click", function(){ toView(); });
 $("btnBackResult").addEventListener("click", function(){ backToResult(); });
