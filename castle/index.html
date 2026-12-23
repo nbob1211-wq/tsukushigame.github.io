@@ -281,6 +281,7 @@ body{position:static;display:block;min-height:0;overflow-y:auto;touch-action:aut
         FEVER満タンで<b>巨大石3連射</b>。最高称号は<b>150万点</b>。
       </div>
       <button class="bigBtn" id="startBtn" type="button">攻城開始</button>
+      <div style="font-size:11px;opacity:.75;margin-top:8px">🎬 Safariなどのブラウザで開くと動画シェアできるよ</div>
     </section>
 
     <section class="overlay hidden" id="resultOverlay">
@@ -301,6 +302,7 @@ body{position:static;display:block;min-height:0;overflow-y:auto;touch-action:aut
         <button class="subBtn" id="retryBtn" type="button">もう一戦</button>
       </div>
       <div id="videoNote"></div>
+      <div style="font-size:11px;opacity:.75;margin-top:4px">🎬 Safariなどのブラウザで開くと動画シェアできるよ</div>
       <div id="shareNote">好きなだけシェアしてね</div>
       <div class="portal-link"><a href="https://tsukushigame.com/">ほかのゲームも遊ぶ</a></div>
     </section>
@@ -1718,6 +1720,8 @@ body{position:static;display:block;min-height:0;overflow-y:auto;touch-action:aut
      recorder.mimeType, button shown by canShare({files}) alone,
      recGen guards stale onstop, recDiag shown on the result screen. */
   var recorder = null, recFile = null, recGen = 0, recDiag = '', recHappened = false;
+  var recShareFailed=false;
+  var inAppBrowser=/Twitter|FBAN|FBAV|Instagram|Line\/|TikTok|musical_ly/i.test(navigator.userAgent||'');
   var recCanvas = document.createElement('canvas');
   recCanvas.width = 420; recCanvas.height = 740;
   var recCtx = null;
@@ -1743,7 +1747,7 @@ body{position:static;display:block;min-height:0;overflow-y:auto;touch-action:aut
   }
   function discardRecording() {
     recGen++;
-    recFile = null; recDiag = ''; recHappened = false;
+    recFile = null; recDiag = ''; recShareFailed=false; recHappened = false;
     if (recorder) {
       var old = recorder;
       recorder = null;
@@ -1757,7 +1761,7 @@ body{position:static;display:block;min-height:0;overflow-y:auto;touch-action:aut
     updateVideoButton();
   }
   function startRecording() {
-    recHappened = true;
+    recHappened = true; recShareFailed=false;
     if (!recSupported()) { recDiag = 'このブラウザは録画非対応'; updateVideoButton(); return; }
     /* previous clip tail still rolling: discard it, record this one */
     if (recorder) {
@@ -1812,6 +1816,7 @@ body{position:static;display:block;min-height:0;overflow-y:auto;touch-action:aut
             setRecBadge(false);
             try {
               if (chunks.length > 0) {
+                outMime=outMime.split(';')[0].trim()||'video/webm';
                 var blob = new Blob(chunks, { type: outMime });
                 if (blob.size > 0) {
                   var ext = outMime.indexOf('mp4') >= 0 ? 'mp4' : 'webm';
@@ -1856,11 +1861,12 @@ body{position:static;display:block;min-height:0;overflow-y:auto;touch-action:aut
     if (recFile && navigator.canShare) {
       try { ok = navigator.canShare({ files: [recFile] }); } catch (e) { ok = false; }
     }
+    if(inAppBrowser||recShareFailed)ok=false;
     btn.style.display=recFile?'inline-block':'none'; if(!btn.dataset.origLabel)btn.dataset.origLabel=btn.textContent; btn.textContent=(ok||!recFile)?btn.dataset.origLabel:'🎬 動画を保存';
     var note = document.getElementById('videoNote');
     if (note) {
       if (ok) note.textContent = '';
-      else if (recFile) note.innerHTML = 'この画面では直接シェアできないみたい。保存してから投稿するか、ブラウザで開いて遊ぶと動画シェアできるよ<br><a href="https://tsukushigame.com/castle/" target="_blank" rel="noopener" style="font-weight:800">ブラウザで開く</a>';
+      else if (recFile) note.innerHTML = (recShareFailed?'シェアに失敗したみたい。保存してから投稿するか、ブラウザで開いて遊ぶと動画シェアできるよ':'この画面では直接シェアできないみたい。保存してから投稿するか、ブラウザで開いて遊ぶと動画シェアできるよ')+'<br><a href="https://tsukushigame.com/castle/" target="_blank" rel="noopener" style="font-weight:800">ブラウザで開く</a>';
       else if (state === 'result') {
         note.textContent = recHappened
           ? ('動画なし' + (recDiag ? '（' + recDiag + '）' : (recorder ? '（動画を準備中…）' : '')))
@@ -1963,14 +1969,11 @@ body{position:static;display:block;min-height:0;overflow-y:auto;touch-action:aut
   $('videoBtn').addEventListener('click', function () {
     if (!recFile) return;
     var text = '石ぶん投げて城をぶっ壊して ' + score.toLocaleString('ja-JP') + '点！殿様が吹っ飛ぶとこ見て #城攻め投石 #つくしゲーム #個人開発 #ゲーム開発\nhttps://tsukushigame.com/castle/?score=' + score + '\nhttps://x.com/tsukushi_game_/status/2132461944691196408';
-    var _cs=false; try{_cs=!!(navigator.canShare&&navigator.canShare({files:[recFile]}));}catch(e){} if(!navigator.share||!_cs){downloadRec();return;}
-    navigator.share({ files: [recFile], text: text }).catch(function (e) {
-      if (e && e.name === 'AbortError') return;
-      navigator.share({ files: [recFile] }).catch(function (e2) {
-        if (e2 && e2.name === 'AbortError') return;
-        downloadRec();
-      });
-    });
+    function failToSave(){recShareFailed=true;updateVideoButton();downloadRec();}
+    var _cs=false; try{_cs=!!(navigator.canShare&&navigator.canShare({files:[recFile]}));}catch(e){}
+    if(inAppBrowser||recShareFailed||!navigator.share||!_cs){downloadRec();return;}
+    function retryFilesOnly(){try{navigator.share({files:[recFile]}).then(function(){},function(e2){if(e2&&e2.name==='AbortError')return;failToSave();});}catch(e2){if(e2&&e2.name==='AbortError')return;failToSave();}}
+    try{navigator.share({files:[recFile],text:text}).then(function(){},function(e){if(e&&e.name==='AbortError')return;if(e&&e.name==='TypeError'){retryFilesOnly();return;}failToSave();});}catch(e){if(e&&e.name==='AbortError')return;if(e&&e.name==='TypeError'){retryFilesOnly();return;}failToSave();}
   });
 
   /* ---------------- input ---------------- */
