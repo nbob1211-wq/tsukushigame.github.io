@@ -1856,18 +1856,19 @@ body{position:static;display:block;min-height:0;overflow-y:auto;touch-action:aut
     if (recFile && navigator.canShare) {
       try { ok = navigator.canShare({ files: [recFile] }); } catch (e) { ok = false; }
     }
-    btn.style.display = ok ? 'inline-block' : 'none';
+    btn.style.display=recFile?'inline-block':'none'; if(!btn.dataset.origLabel)btn.dataset.origLabel=btn.textContent; btn.textContent=(ok||!recFile)?btn.dataset.origLabel:'🎬 動画を保存';
     var note = document.getElementById('videoNote');
     if (note) {
       if (ok) note.textContent = '';
-      else if (recFile) note.textContent = '動画は録れたけど、この端末ではシェアできないみたい';
+      else if (recFile) note.innerHTML = 'この画面では直接シェアできないみたい。保存してから投稿するか、ブラウザで開いて遊ぶと動画シェアできるよ<br><a href="https://tsukushigame.com/castle/" target="_blank" rel="noopener" style="font-weight:800">ブラウザで開く</a>';
       else if (state === 'result') {
         note.textContent = recHappened
           ? ('動画なし' + (recDiag ? '（' + recDiag + '）' : (recorder ? '（動画を準備中…）' : '')))
           : 'プレイで動画が自動録画されるよ';
       } else note.textContent = '';
     }
-  }
+      if(note && !recFile && recDiag && !recorder && note.textContent.indexOf('動画なし')>=0) { note.innerHTML = note.textContent + '<br>ブラウザで開いて遊ぶと動画シェアできるよ<br><a href="https://tsukushigame.com/castle/" target="_blank" rel="noopener" style="font-weight:800">ブラウザで開く</a>'; }
+}
 
   /* ---------------- game flow ---------------- */
   function startGame() {
@@ -1962,7 +1963,7 @@ body{position:static;display:block;min-height:0;overflow-y:auto;touch-action:aut
   $('videoBtn').addEventListener('click', function () {
     if (!recFile) return;
     var text = '石ぶん投げて城をぶっ壊して ' + score.toLocaleString('ja-JP') + '点！殿様が吹っ飛ぶとこ見て #城攻め投石 #つくしゲーム #個人開発 #ゲーム開発\nhttps://tsukushigame.com/castle/?score=' + score + '\nhttps://x.com/tsukushi_game_/status/2132461944691196408';
-    if (!navigator.share) { downloadRec(); return; }
+    var _cs=false; try{_cs=!!(navigator.canShare&&navigator.canShare({files:[recFile]}));}catch(e){} if(!navigator.share||!_cs){downloadRec();return;}
     navigator.share({ files: [recFile], text: text }).catch(function (e) {
       if (e && e.name === 'AbortError') return;
       navigator.share({ files: [recFile] }).catch(function (e2) {
