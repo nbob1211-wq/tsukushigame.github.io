@@ -805,7 +805,7 @@ button,a{touch-action:manipulation;-webkit-touch-callout:none}
       });
     }catch(e){}
   }
-  function polVideoText(){ var pts=Math.round(totalDistM+destroyedCount*2+maxChain*3+glassBrokenCount*15+damageYen/25000+explosionCount*6); return '上司を'+totalDistM.toFixed(1)+'m左遷させた！連鎖の瞬間 #上司発射します #つくしゲーム #個人開発 #ゲーム開発 '+polShareUrl(pts); }
+  function polVideoText(){ var pts=Math.round(totalDistM+destroyedCount*2+maxChain*3+glassBrokenCount*15+damageYen/25000+explosionCount*6); return '上司を'+totalDistM.toFixed(1)+'m左遷させた。飛んでいく姿が爽快すぎる #上司発射します #つくしゲーム #個人開発 #ゲーム開発 '+polShareUrl(pts); }
   function polRecLabel(){ try{ return Math.round(totalDistM)+'m・'+maxChain+'連鎖'; }catch(e){ return ''; } }
   function polRecSupported(){ return !!(window.MediaRecorder && polRecCtx && polRecCanvas.captureStream); }
   /* Recording core unified with kaitai (device-verified pattern):
@@ -3035,7 +3035,7 @@ button,a{touch-action:manipulation;-webkit-touch-callout:none}
         document.getElementById("resGlass").textContent = glassBrokenCount > 0 ? "粉砕！" : "無事";
         document.getElementById("resPresident").textContent = presidentBlown ? "ぶっ飛ばした！" : "無事";
         { const bn = document.getElementById("polBestNote"); if (bn) { let prev = 0; try { prev = parseFloat(localStorage.getItem("tsukushi.boss.bestDist")) || 0; } catch (e) {} const isNew = totalDistM > prev; if (isNew) { try { localStorage.setItem("tsukushi.boss.bestDist", totalDistM.toFixed(1)); } catch (e) {} } bn.textContent = isNew && prev > 0 ? "🎉 自己ベスト更新！左遷距離 " + totalDistM.toFixed(1) + "m" : "自己ベスト 左遷距離 " + Math.max(prev, totalDistM).toFixed(1) + "m"; } }
-        const text = "上司を" + totalDistM.toFixed(1) + "m左遷させた！" + (presidentBlown ? "社長もぶっ飛ばした！" : "") + " #上司発射します #つくしゲーム #個人開発 #ゲーム開発";
+        const text = "上司を" + totalDistM.toFixed(1) + "m左遷させた。飛んでいく姿が爽快すぎる" + (presidentBlown ? "。社長もぶっ飛ばした！" : "") + " #上司発射します #つくしゲーム #個人開発 #ゲーム開発";
         document.getElementById("shareBtn").href = "https://x.com/intent/post?text=" + encodeURIComponent(text + " " + polShareUrl(pts));
         document.getElementById("result").classList.add("show");
       }
