@@ -144,6 +144,8 @@
   #adviceText { margin: 14px 0 0; font-size: 14px; font-weight: 700; line-height: 1.65; color: #3f3b58; }
   #nextText { margin: 8px 0 0; font-size: 12.5px; font-weight: 700; color: #7a7396; font-variant-numeric: tabular-nums; }
   .shareNote { margin: 12px 0 0; font-size: 12px; color: #8a84a6; letter-spacing: .1em; }
+  #videoNote { letter-spacing: 0; line-height: 1.7; color: #7a7396; }
+  #videoNote a { color: #8a4a9e; font-weight: 800; }
   .seo-desc { max-width: 720px; margin: 0 auto; padding: 28px 18px 48px; color: #4a4460; line-height: 1.85; font-size: 14px; background: #fdf6ec; }
   .seo-desc h2 { font-size: 20px; color: #33304e; margin: 0 0 10px; }
   .seo-desc h3 { font-size: 15.5px; color: #33304e; margin: 22px 0 6px; }
@@ -198,6 +200,7 @@
       <p id="adviceText"></p>
       <p id="nextText"></p>
       <button class="subBtn" id="videoBtn" type="button" hidden>動画をシェア</button>
+      <p id="videoNote" class="shareNote" hidden></p>
       <button class="subBtn" id="shareBtn" type="button">Xでシェア</button>
       <button class="bigBtn" id="retryBtn" type="button">もう一度吹く</button>
       <button class="subBtn" id="portalBtn" type="button">ほかのゲームも遊ぶ</button>
@@ -290,9 +293,9 @@
   function bubbleR() { return clamp(dia * Math.min(W, H) / 165, 14, Math.min(W, H) * 0.42); }
 
   /* ---------------- audio ---------------- */
-  var AC = null, muted = false, breathOsc = null, breathGain = null, breathOsc2 = null;
+  var AC = null, master = null, muted = false, breathOsc = null, breathGain = null, breathOsc2 = null;
   function audio() {
-    if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { AC = null; } }
+    if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); master = AC.createGain(); master.connect(AC.destination); } catch (e) { AC = null; master = null; } }
     if (AC && AC.state === 'suspended') AC.resume();
     return AC;
   }
@@ -301,7 +304,7 @@
     breathOsc = AC.createOscillator(); breathOsc.type = 'sine';
     breathOsc2 = AC.createOscillator(); breathOsc2.type = 'sine';
     breathGain = AC.createGain(); breathGain.gain.value = 0;
-    breathOsc.connect(breathGain); breathOsc2.connect(breathGain); breathGain.connect(AC.destination);
+    breathOsc.connect(breathGain); breathOsc2.connect(breathGain); breathGain.connect(master);
     breathOsc.start(); breathOsc2.start();
   }
   function breathUpdate(inBand, tooStrong) {
@@ -330,7 +333,7 @@
       o.type = 'sine'; o.frequency.value = fr;
       g.gain.setValueAtTime(idx ? 0.018 : 0.05, AC.currentTime);
       g.gain.exponentialRampToValueAtTime(0.0001, AC.currentTime + 1.4);
-      o.connect(g); g.connect(AC.destination); o.start(); o.stop(AC.currentTime + 1.45);
+      o.connect(g); g.connect(master); o.start(); o.stop(AC.currentTime + 1.45);
     });
   }
   function popSound() {
@@ -341,13 +344,13 @@
     var src = AC.createBufferSource(); src.buffer = buf;
     var hp = AC.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 2400;
     var g = AC.createGain(); g.gain.value = 0.22;
-    src.connect(hp); hp.connect(g); g.connect(AC.destination); src.start();
+    src.connect(hp); hp.connect(g); g.connect(master); src.start();
     var o = AC.createOscillator(), og = AC.createGain();
     o.type = 'sine'; o.frequency.setValueAtTime(3400, AC.currentTime);
     o.frequency.exponentialRampToValueAtTime(900, AC.currentTime + 0.12);
     og.gain.setValueAtTime(0.045, AC.currentTime);
     og.gain.exponentialRampToValueAtTime(0.0001, AC.currentTime + 0.16);
-    o.connect(og); og.connect(AC.destination); o.start(); o.stop(AC.currentTime + 0.18);
+    o.connect(og); og.connect(master); o.start(); o.stop(AC.currentTime + 0.18);
   }
   document.getElementById('muteBtn').addEventListener('click', function () {
     muted = !muted;
@@ -355,28 +358,151 @@
     if (muted) breathStop();
   });
 
-  /* ---------------- video recording ---------------- */
-  var recorder = null, recChunks = [], recFile = null, recDiag = '';
-  function recStart() {
-    recFile = null; recDiag = ''; recChunks = [];
-    if (typeof MediaRecorder === 'undefined' || typeof canvas.captureStream !== 'function') { recDiag = 'この端末では録画できないみたい'; return; }
-    var mime = '';
-    ['video/mp4', 'video/webm'].forEach(function (m) { if (!mime) { try { if (MediaRecorder.isTypeSupported(m)) mime = m; } catch (e) {} } });
+  /* ---------------- video recording (gen2, unified with hachibunme/kaitai) ---------------- */
+  /* Fixed-size offscreen canvas: the live canvas resizes with 100dvh on iOS and
+     odd/huge dimensions break the H.264 encoder. In-app WebViews (e.g. X) often
+     cannot share files, so the result screen falls back to saving the file and
+     shows how to share from a real browser instead of failing silently. */
+  var recorder = null, recFile = null, recGen = 0, recDiag = '', recHappened = false;
+  var recCanvas = document.createElement('canvas'); recCanvas.width = 420; recCanvas.height = 740;
+  var recCtx = null; try { recCtx = recCanvas.getContext('2d'); } catch (e) {}
+  function recSupported() { return typeof MediaRecorder !== 'undefined' && !!recCtx && typeof recCanvas.captureStream === 'function'; }
+  function pickMime() {
+    var cands = ['video/mp4', 'video/webm'];
+    for (var i = 0; i < cands.length; i++) { try { if (MediaRecorder.isTypeSupported(cands[i])) return cands[i]; } catch (e) {} }
+    return '';
+  }
+  function drawRecFrame() {
+    if (!recCtx || !canvas.width || !canvas.height) return;
     try {
-      recorder = new MediaRecorder(canvas.captureStream(30), mime ? { mimeType: mime } : undefined);
-      recorder.ondataavailable = function (e) { if (e.data && e.data.size) recChunks.push(e.data); };
-      recorder.onstop = function () {
-        var type = (recorder && recorder.mimeType) || mime || 'video/webm';
-        var ext = type.indexOf('mp4') >= 0 ? 'mp4' : 'webm';
-        if (recChunks.length) recFile = new File(recChunks, 'shabondama-' + score + '.' + ext, { type: type });
-        var vb = document.getElementById('videoBtn');
-        if (recFile && state === 'result') vb.hidden = false;
-      };
-      recorder.start(250);
-    } catch (e) { recorder = null; recDiag = '録画を開始できなかった'; }
+      recCtx.fillStyle = '#bfe3f2'; recCtx.fillRect(0, 0, 420, 740);
+      var sc = Math.max(420 / canvas.width, 740 / canvas.height);
+      var dw = canvas.width * sc, dh = canvas.height * sc;
+      recCtx.drawImage(canvas, (420 - dw) / 2, (740 - dh) / 2, dw, dh);
+    } catch (e) {}
+  }
+  function killRecorder() {
+    if (!recorder) return;
+    var old = recorder; recorder = null;
+    old.onstop = function () {}; old.ondataavailable = function () {}; old.onerror = function () {};
+    if (old._recCleanup) old._recCleanup();
+    if (old.state !== 'inactive') { try { old.stop(); } catch (e) {} }
+  }
+  function discardRecording() {
+    recGen++; recFile = null; recDiag = ''; recHappened = false;
+    killRecorder(); updateVideoButton();
+  }
+  function recStart() {
+    recHappened = true;
+    if (!recSupported()) { recDiag = 'この画面では録画できないみたい'; updateVideoButton(); return; }
+    killRecorder();
+    var gen = ++recGen, mime = pickMime();
+    var attempts = [{ mime: mime, audio: true }, { mime: '', audio: true }, { mime: mime, audio: false }, { mime: '', audio: false }];
+    for (var a = 0; a < attempts.length; a++) {
+      var att = attempts[a];
+      if (a > 0 && att.mime === attempts[a - 1].mime && att.audio === attempts[a - 1].audio) continue;
+      var audioDest = null, stream = null;
+      try {
+        drawRecFrame();
+        stream = recCanvas.captureStream(30);
+        if (att.audio && AC && master) {
+          if (AC.state === 'suspended') AC.resume();
+          audioDest = AC.createMediaStreamDestination(); master.connect(audioDest);
+          var tracks = audioDest.stream.getAudioTracks();
+          for (var i = 0; i < tracks.length; i++) stream.addTrack(tracks[i]);
+        }
+        var opts = { videoBitsPerSecond: 2500000 };
+        if (att.mime) opts.mimeType = att.mime;
+        var rec = new MediaRecorder(stream, opts);
+        var chunks = [], outMime = rec.mimeType || att.mime || 'video/webm';
+        (function (rec, chunks, outMime, stream, audioDest, gen) {
+          function cleanup() {
+            if (audioDest && master) { try { master.disconnect(audioDest); } catch (e) {} }
+            try { stream.getTracks().forEach(function (tr) { tr.stop(); }); } catch (e) {}
+          }
+          rec._recCleanup = cleanup;
+          rec.ondataavailable = function (e) { if (e.data && e.data.size > 0) chunks.push(e.data); };
+          rec.onstop = function () {
+            cleanup(); if (gen !== recGen) return;
+            if (recorder === rec) recorder = null;
+            try {
+              if (chunks.length > 0) {
+                var blob = new Blob(chunks, { type: outMime });
+                if (blob.size > 0) {
+                  var ext = outMime.indexOf('mp4') >= 0 ? 'mp4' : 'webm';
+                  recFile = new File([blob], 'shabondama-' + (score || 0) + '.' + ext, { type: outMime });
+                  recDiag = '';
+                } else recDiag = '録画データが空だった';
+              } else recDiag = '録画データが空だった';
+            } catch (e) { recDiag = '動画ファイル化に失敗'; }
+            updateVideoButton();
+          };
+          rec.onerror = function () {
+            cleanup(); if (gen !== recGen) return;
+            if (recorder === rec) recorder = null;
+            if (!recFile) recDiag = '録画エラー';
+            updateVideoButton();
+          };
+        })(rec, chunks, outMime, stream, audioDest, gen);
+        recorder = rec; rec.start(250);
+        (function (r, g) { setTimeout(function () { if (g === recGen && recorder === r && r.state !== 'inactive') r.stop(); }, 25000); })(rec, gen);
+        return;
+      } catch (e) {
+        if (audioDest && master) { try { master.disconnect(audioDest); } catch (e2) {} }
+        if (stream) { try { stream.getTracks().forEach(function (tr) { tr.stop(); }); } catch (e3) {} }
+        recorder = null; recDiag = '録画開始に失敗';
+      }
+    }
+    updateVideoButton();
   }
   function recStop() {
     if (recorder && recorder.state !== 'inactive') { try { recorder.stop(); } catch (e) {} }
+  }
+  function canShareFile() {
+    if (!recFile || !navigator.share || !navigator.canShare) return false;
+    try { return navigator.canShare({ files: [recFile] }); } catch (e) { return false; }
+  }
+  var BROWSER_HINT = 'ブラウザで開いて遊ぶと動画シェアできるよ<br><a href="https://tsukushigame.com/shabondama/" target="_blank" rel="noopener">ブラウザで開く</a>';
+  function updateVideoButton() {
+    var btn = document.getElementById('videoBtn'), note = document.getElementById('videoNote');
+    if (!btn || !note) return;
+    if (recFile) {
+      btn.hidden = false;
+      if (canShareFile()) {
+        btn.textContent = '動画をシェア';
+        note.hidden = true; note.innerHTML = '';
+      } else {
+        /* X in-app browser etc.: file sharing is unavailable, saving may work */
+        btn.textContent = '動画を保存';
+        note.innerHTML = 'この画面では直接シェアできないみたい。保存してから投稿するか、' + BROWSER_HINT;
+        note.hidden = state !== 'result';
+      }
+    } else {
+      btn.hidden = true;
+      if (state === 'result' && recHappened) {
+        note.innerHTML = recorder ? '動画を準備中…' :
+          ('この画面では動画を録れなかったみたい。' + BROWSER_HINT);
+        note.hidden = false;
+      } else { note.hidden = true; note.innerHTML = ''; }
+    }
+  }
+  function saveRecFile() {
+    /* Last resort for WebViews: try download, then opening the blob so the
+       player can long-press to save. Always leave a visible explanation. */
+    var note = document.getElementById('videoNote');
+    try {
+      var url = URL.createObjectURL(recFile);
+      var a = document.createElement('a');
+      a.href = url; a.download = recFile.name;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+      if (note) {
+        note.innerHTML = '保存が始まらなかったら、' + BROWSER_HINT;
+        note.hidden = false;
+      }
+    } catch (e) {
+      if (note) { note.innerHTML = 'この画面では保存もできないみたい。' + BROWSER_HINT; note.hidden = false; }
+    }
   }
 
   /* ---------------- game flow ---------------- */
@@ -400,6 +526,7 @@
     updateHud();
   }
   function startReady() {
+    discardRecording();
     reset(); state = 'ready';
     document.getElementById('startOverlay').hidden = true;
     document.getElementById('resultOverlay').hidden = true;
@@ -506,9 +633,9 @@
     var nx = nextTitle(score);
     document.getElementById('nextText').textContent = (nx ? 'あと' + (nx.n - score) + '点で「' + nx.name + '」' : '最高称号に到達した') +
       (best ? '　自己ベスト ' + best.score + '点' : '');
-    document.getElementById('videoBtn').hidden = !recFile;
     document.getElementById('resultOverlay').hidden = false;
-    recStop();
+    recStop(); updateVideoButton();
+    setTimeout(updateVideoButton, 600);
     showBest();
   }
   function showBest() {
@@ -940,13 +1067,14 @@
   });
   document.getElementById('videoBtn').addEventListener('click', function () {
     if (!recFile) return;
-    if (navigator.share && (!navigator.canShare || navigator.canShare({ files: [recFile] }))) {
-      navigator.share({ files: [recFile], text: shareText() }).catch(function () {});
-      return;
-    }
-    var a = document.createElement('a');
-    a.download = recFile.name; a.href = URL.createObjectURL(recFile);
-    document.body.appendChild(a); a.click(); a.remove();
+    if (!canShareFile()) { saveRecFile(); return; }
+    navigator.share({ files: [recFile], text: shareText() }).catch(function (e) {
+      if (e && e.name === 'AbortError') return;
+      navigator.share({ files: [recFile] }).catch(function (e2) {
+        if (e2 && e2.name === 'AbortError') return;
+        saveRecFile();
+      });
+    });
   });
   document.getElementById('portalBtn').addEventListener('click', function () {
     location.href = /tsukushigame\.com$/.test(location.hostname) ? '../' : 'https://tsukushigame.com/';
@@ -958,6 +1086,7 @@
     var dt = Math.min((now - lastT) / 1000, 0.05); lastT = now;
     update(dt, now);
     draw(now);
+    if (recorder && recorder.state === 'recording') drawRecFrame();
     requestAnimationFrame(frame);
   }
   reset();
