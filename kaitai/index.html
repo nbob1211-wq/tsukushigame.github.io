@@ -164,6 +164,7 @@
       <div class="challengeLine" id="challengeLine"></div>
       <div class="bestLine" id="startBest"></div>
       <button class="btnStart" id="startBtn">解体開始！</button>
+      <div style="font-size:11px;opacity:.75;margin-top:8px">🎬 Safariなどのブラウザで開くと動画シェアできるよ</div>
       <a class="btnSub btnLink" href="https://tsukushigame.com/">ほかのゲームも遊ぶ</a>
     </div>
   </div>
@@ -177,6 +178,7 @@
       <div id="nextTitle"></div>
       <button class="btnGold" id="videoBtn" style="display:none">🎬 フィーバー動画をシェア</button>
       <div id="videoNote"></div>
+      <div style="font-size:11px;opacity:.75;margin-top:4px">🎬 Safariなどのブラウザで開くと動画シェアできるよ</div>
       <button class="btnX" id="shareBtn">Xでシェア</button>
       <button class="btnSub" id="retryBtn">もう一回</button>
       <a class="btnSub btnLink" href="https://tsukushigame.com/">ほかのゲームも遊ぶ</a>
@@ -1606,6 +1608,8 @@
      then video-only. recDiag is shown on the result screen when no
      clip exists, so a failure reports its stage instead of silence. */
   var recorder = null, recFile = null, recGen = 0, recDiag = '';
+  var recShareFailed=false;
+  var inAppBrowser=/Twitter|FBAN|FBAV|Instagram|Line\/|TikTok|musical_ly/i.test(navigator.userAgent||'');
   var recCanvas = document.createElement('canvas');
   recCanvas.width = W; recCanvas.height = H;
   var recCtx = null;
@@ -1631,7 +1635,7 @@
   }
   function discardRecording() {
     recGen++;
-    recFile = null; recDiag = '';
+    recFile = null; recDiag = ''; recShareFailed=false;
     if (recorder) {
       var old = recorder;
       recorder = null;
@@ -1643,7 +1647,7 @@
     setRecBadge(false);
     updateVideoButton();
   }
-  function startRecording() {
+  function startRecording() { recShareFailed=false;
     if (!recSupported()) { recDiag = 'このブラウザは録画非対応'; return; }
     /* previous clip tail still rolling: discard it, record this fever */
     if (recorder) {
@@ -1696,6 +1700,7 @@
             setRecBadge(false);
             try {
               if (chunks.length > 0) {
+                outMime=outMime.split(';')[0].trim()||'video/webm';
                 var blob = new Blob(chunks, { type: outMime });
                 if (blob.size > 0) {
                   var ext = outMime.indexOf('mp4') >= 0 ? 'mp4' : 'webm';
@@ -1740,11 +1745,12 @@
     if (recFile && navigator.canShare) {
       try { ok = navigator.canShare({ files: [recFile] }); } catch (e) { ok = false; }
     }
+    if(inAppBrowser||recShareFailed)ok=false;
     btn.style.display=recFile?'block':'none'; if(!btn.dataset.origLabel)btn.dataset.origLabel=btn.textContent; btn.textContent=(ok||!recFile)?btn.dataset.origLabel:'🎬 動画を保存';
     var note = $('videoNote');
     if (note) {
       if (ok) note.textContent = '';
-      else if (recFile) note.innerHTML = 'この画面では直接シェアできないみたい。保存してから投稿するか、ブラウザで開いて遊ぶと動画シェアできるよ<br><a href="https://tsukushigame.com/kaitai/" target="_blank" rel="noopener" style="font-weight:800">ブラウザで開く</a>';
+      else if (recFile) note.innerHTML = (recShareFailed?'シェアに失敗したみたい。保存してから投稿するか、ブラウザで開いて遊ぶと動画シェアできるよ':'この画面では直接シェアできないみたい。保存してから投稿するか、ブラウザで開いて遊ぶと動画シェアできるよ')+'<br><a href="https://tsukushigame.com/kaitai/" target="_blank" rel="noopener" style="font-weight:800">ブラウザで開く</a>';
       else if (state === 'result') {
         note.textContent = feverHappened
           ? ('フィーバー動画なし' + (recDiag ? '（' + recDiag + '）' : ''))
@@ -1829,14 +1835,11 @@
   $('videoBtn').addEventListener('click', function () {
     if (!recFile) return;
     var text = '鉄球ぶんぶん振り回してビル崩した。' + score.toLocaleString('ja-JP') + '点、フィーバーの崩落見て\nhttps://tsukushigame.com/kaitai/?score=' + score + '\n#ビル解体クレーン #つくしゲーム #個人開発 #ゲーム開発\nhttps://x.com/tsukushi_game_/status/2134966767873351704';
-    var _cs=false; try{_cs=!!(navigator.canShare&&navigator.canShare({files:[recFile]}));}catch(e){} if(!navigator.share||!_cs){downloadRec();return;}
-    navigator.share({ files: [recFile], text: text }).catch(function (e) {
-      if (e && e.name === 'AbortError') return;
-      navigator.share({ files: [recFile] }).catch(function (e2) {
-        if (e2 && e2.name === 'AbortError') return;
-        downloadRec();
-      });
-    });
+    function failToSave(){recShareFailed=true;updateVideoButton();downloadRec();}
+    var _cs=false; try{_cs=!!(navigator.canShare&&navigator.canShare({files:[recFile]}));}catch(e){}
+    if(inAppBrowser||recShareFailed||!navigator.share||!_cs){downloadRec();return;}
+    function retryFilesOnly(){try{navigator.share({files:[recFile]}).then(function(){},function(e2){if(e2&&e2.name==='AbortError')return;failToSave();});}catch(e2){if(e2&&e2.name==='AbortError')return;failToSave();}}
+    try{navigator.share({files:[recFile],text:text}).then(function(){},function(e){if(e&&e.name==='AbortError')return;if(e&&e.name==='TypeError'){retryFilesOnly();return;}failToSave();});}catch(e){if(e&&e.name==='AbortError')return;if(e&&e.name==='TypeError'){retryFilesOnly();return;}failToSave();}
   });
 
   /* ================= input ================= */
