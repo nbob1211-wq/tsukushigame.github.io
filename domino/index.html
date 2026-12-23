@@ -313,6 +313,7 @@ button.on{background:var(--teal); color:#fff;}
     <div id="resultBtns">
       <button class="primary" id="btnAgain">🔁 もう一回倒す</button>
       <button class="video" id="btnVideoShare" style="display:none">🎬 ドミノ動画をシェア</button>
+      <p class="share-note" id="videoNote" style="display:none"></p>
       <button class="share" id="btnShare">𝕏 Xで共有</button>
       <p class="share-note">好きなだけシェアしてね</p>
       <a class="theme-search" id="btnThemeSearch" href="#" target="_blank" rel="noopener" style="display:none">🔎 みんなの作品を見る</a>
@@ -740,7 +741,14 @@ function updateVideoShareBtn(){
   if(recClipFile && navigator.canShare){
     try{ show = navigator.canShare({files:[recClipFile]}); }catch(e){ show = false; }
   }
-  btn.style.display = show ? "" : "none";
+  btn.style.display = recClipFile ? "" : "none";
+  if(!btn.dataset.origLabel)btn.dataset.origLabel=btn.textContent;
+  btn.textContent = (show||!recClipFile) ? btn.dataset.origLabel : "🎬 動画を保存";
+  var vnote = document.getElementById("videoNote");
+  if(vnote){
+    if(recClipFile && !show){ vnote.innerHTML = "この画面では直接シェアできないみたい。保存してから投稿するか、ブラウザで開いて遊ぶと動画シェアできるよ<br><a href='https://tsukushigame.com/domino/' target='_blank' rel='noopener' style='font-weight:800'>ブラウザで開く</a>"; vnote.style.display=""; }
+    else { vnote.innerHTML=""; vnote.style.display="none"; }
+  }
 }
 function setRecBadge(on){
   var b = document.getElementById("recBadge");
@@ -2375,10 +2383,16 @@ $("btnAgain").addEventListener("click", function(){ $("result").classList.remove
 $("btnToEdit").addEventListener("click", function(){ toEdit(); });
 $("btnShare").addEventListener("click", function(){ shareResult(); });
 $("btnVideoShare").addEventListener("click", function(){
-  if(!recClipFile || !navigator.share) return;
+  if(!recClipFile) return;
+  function downloadRec(){ try{ var url=URL.createObjectURL(recClipFile); var a=document.createElement("a"); a.href=url; a.download=recClipFile.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){URL.revokeObjectURL(url)},60000); }catch(e){} }
+  var _cs=false; try{_cs=!!(navigator.canShare&&navigator.canShare({files:[recClipFile]}));}catch(e){}
+  if(!navigator.share||!_cs){ downloadRec(); return; }
   try{
-    navigator.share({files:[recClipFile], text: recShareText || shareText()}).catch(function(){});
-  }catch(e){}
+    navigator.share({files:[recClipFile], text: recShareText || shareText()}).catch(function(e){
+      if(e&&e.name==="AbortError")return;
+      navigator.share({files:[recClipFile]}).catch(function(e2){ if(!e2||e2.name!=="AbortError")downloadRec(); });
+    });
+  }catch(e){ downloadRec(); }
 });
 $("btnView").addEventListener("click", function(){ toView(); });
 $("btnBackResult").addEventListener("click", function(){ backToResult(); });
