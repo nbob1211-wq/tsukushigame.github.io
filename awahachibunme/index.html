@@ -78,6 +78,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
         <p class="small" id="startBest"></p>
         <p class="small" id="challengeLine"></p>
         <button class="btn btn-main" id="startBtn">生一つで！</button>
+        <div style="font-size:11px;opacity:.75;margin-top:8px">🎬 Safariなどのブラウザで開くと動画シェアできるよ</div>
       </div>
     </div>
     <div class="overlay hidden" id="resultOv">
@@ -90,6 +91,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
         <p class="small" id="resultBest"></p>
         <button class="btn btn-gold hidden" id="videoBtn">🎬 一本勝負の動画をシェア</button>
         <div id="videoNote"></div>
+        <div style="font-size:11px;opacity:.75;margin-top:4px">🎬 Safariなどのブラウザで開くと動画シェアできるよ</div>
         <button class="btn btn-sub" id="shareBtn">Xでシェア</button>
         <button class="btn btn-main" id="retryBtn">もう一杯</button>
         <button class="btn btn-sub" id="portalBtn">ほかのゲームも遊ぶ</button>
@@ -516,6 +518,8 @@ function draw(){
 
 /* video share (gen2) */
  var recorder=null,recFile=null,recGen=0,recDiag='',recHappened=false;
+ var recShareFailed=false;
+ var inAppBrowser=/Twitter|FBAN|FBAV|Instagram|Line\/|TikTok|musical_ly/i.test(navigator.userAgent||'');
  var recCanvas=document.createElement('canvas');recCanvas.width=420;recCanvas.height=740;
  var recCtx=null;try{recCtx=recCanvas.getContext('2d')}catch(e){}
  function recSupported(){return typeof MediaRecorder!=='undefined'&&!!recCtx&&typeof recCanvas.captureStream==='function'}
@@ -523,12 +527,12 @@ function draw(){
  function drawRecFrame(){if(!recCtx)return;try{recCtx.fillStyle='#160d04';recCtx.fillRect(0,0,420,740);recCtx.drawImage(cv,0,50,420,640)}catch(e){}}
  function setRecBadge(on){var b=$('recBadge');if(b)b.style.display=on?'block':'none'}
  function discardRecording(){
-  recGen++;recFile=null;recDiag='';recHappened=false;
+  recGen++;recFile=null;recDiag=''; recShareFailed=false;recHappened=false;
   if(recorder){var old=recorder;recorder=null;old.onstop=function(){};old.ondataavailable=function(){};old.onerror=function(){};if(old._recCleanup)old._recCleanup();if(old.state!=='inactive'){try{old.stop()}catch(e){}}}
   setRecBadge(false);updateVideoButton();
  }
  function startRec(){
-  recHappened=true;
+  recHappened=true; recShareFailed=false;
   if(!recSupported()){recDiag='このブラウザは録画非対応';updateVideoButton();return}
   if(recorder){var old=recorder;recorder=null;old.onstop=function(){};old.ondataavailable=function(){};old.onerror=function(){};if(old._recCleanup)old._recCleanup();if(old.state!=='inactive'){try{old.stop()}catch(e){}}}
   var gen=++recGen,mime=pickMime();
@@ -560,6 +564,7 @@ function draw(){
       setRecBadge(false);
       try{
        if(chunks.length>0){
+        outMime=outMime.split(';')[0].trim()||'video/webm';
         var blob=new Blob(chunks,{type:outMime});
         if(blob.size>0){var ext=outMime.indexOf('mp4')>=0?'mp4':'webm';recFile=new File([blob],'nama-hitotsu.'+ext,{type:outMime});recDiag=''}
         else recDiag='録画データが空だった';
@@ -584,11 +589,12 @@ function draw(){
  function updateVideoButton(){
   var btn=$('videoBtn'),ok=false;
   if(recFile&&navigator.canShare){try{ok=navigator.canShare({files:[recFile]})}catch(e){ok=false}}
+  if(inAppBrowser||recShareFailed)ok=false;
   btn.classList.toggle('hidden',!recFile); if(!btn.dataset.origLabel)btn.dataset.origLabel=btn.textContent; btn.textContent=(ok||!recFile)?btn.dataset.origLabel:'🎬 動画を保存';
   var note=$('videoNote');
   if(note){
    if(ok)note.textContent='';
-   else if(recFile)note.innerHTML = 'この画面では直接シェアできないみたい。保存してから投稿するか、ブラウザで開いて遊ぶと動画シェアできるよ<br><a href="https://tsukushigame.com/awahachibunme/" target="_blank" rel="noopener" style="font-weight:800">ブラウザで開く</a>';
+   else if(recFile)note.innerHTML = (recShareFailed?'シェアに失敗したみたい。保存してから投稿するか、ブラウザで開いて遊ぶと動画シェアできるよ':'この画面では直接シェアできないみたい。保存してから投稿するか、ブラウザで開いて遊ぶと動画シェアできるよ')+'<br><a href="https://tsukushigame.com/awahachibunme/" target="_blank" rel="noopener" style="font-weight:800">ブラウザで開く</a>';
    else if(state==='result'){
     note.textContent=recHappened?('動画なし'+(recDiag?'（'+recDiag+'）':(recorder?'（動画を準備中…）':''))):'注ぎ始めから自動録画されるよ';
    }else note.textContent='';
@@ -630,14 +636,11 @@ $('shareBtn').addEventListener('click',function(){
 $('videoBtn').addEventListener('click',function(){
  if(!recFile)return;
  function downloadRec(){try{var url=URL.createObjectURL(recFile);var a=document.createElement('a');a.href=url;a.download=recFile.name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url)},4000)}catch(e){}}
- var _cs=false; try{_cs=!!(navigator.canShare&&navigator.canShare({files:[recFile]}));}catch(e){} if(!navigator.share||!_cs){downloadRec();return;}
- navigator.share({files:[recFile],text:shareText()}).catch(function(e){
-  if(e&&e.name==='AbortError')return;
-  navigator.share({files:[recFile]}).catch(function(e2){
-   if(e2&&e2.name==='AbortError')return;
-   downloadRec();
-  });
- });
+ function failToSave(){recShareFailed=true;updateVideoButton();downloadRec();}
+ var _cs=false; try{_cs=!!(navigator.canShare&&navigator.canShare({files:[recFile]}));}catch(e){}
+ if(inAppBrowser||recShareFailed||!navigator.share||!_cs){downloadRec();return;}
+ function retryFilesOnly(){try{navigator.share({files:[recFile]}).then(function(){},function(e2){if(e2&&e2.name==='AbortError')return;failToSave();});}catch(e2){if(e2&&e2.name==='AbortError')return;failToSave();}}
+ try{navigator.share({files:[recFile],text:shareText()}).then(function(){},function(e){if(e&&e.name==='AbortError')return;if(e&&e.name==='TypeError'){retryFilesOnly();return;}failToSave();});}catch(e){if(e&&e.name==='AbortError')return;if(e&&e.name==='TypeError'){retryFilesOnly();return;}failToSave();}
 });
 $('muteBtn').textContent=muted?'🔇':'🔊';
 $('muteBtn').addEventListener('click',function(e){e.stopPropagation();muted=!muted;try{localStorage.setItem('awahachibunme-muted',muted?'1':'0')}catch(err){}if(master)master.gain.value=muted?0:0.9;$('muteBtn').textContent=muted?'🔇':'🔊'});
