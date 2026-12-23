@@ -166,6 +166,7 @@ border-radius:12px;padding:9px 12px;font-size:12.5px;font-weight:800;color:#ffe9
 <p><b>マグマ満タン／7連続ジャスト</b>で大噴火！</p>
 </div>
 <button class="btn" id="startBtn" type="button">登り始める</button>
+<div style="font-size:11px;opacity:.75;margin-top:8px">🎬 Safariなどのブラウザで開くと動画シェアできるよ</div>
 <div id="startBest"></div>
 </div>
 </div>
@@ -187,6 +188,7 @@ border-radius:12px;padding:9px 12px;font-size:12.5px;font-weight:800;color:#ffe9
 <button class="btn" id="againBtn" type="button">もう一回登る</button>
 <button class="btn" id="videoBtn" type="button">大噴火の動画をシェア</button>
 <div id="videoNote"></div>
+<div style="font-size:11px;opacity:.75;margin-top:4px">🎬 Safariなどのブラウザで開くと動画シェアできるよ</div>
 <button class="btn" id="xBtn" type="button">Xでシェア</button>
 <a class="btn" id="portalBtn" href="https://tsukushigame.com/">つくしゲーム一覧へ戻る</a>
 <div id="shareNote">好きなだけシェアしてね</div>
@@ -379,6 +381,8 @@ kyuin();
    recorder.mimeType, button shown by canShare({files}) alone,
    recGen guards stale onstop, recDiag shown on the result screen. */
 var recorder = null, recFile = null, recGen = 0, recDiag = '', recHappened = false, recStopTimer = null, recording = false;
+var recShareFailed=false;
+var inAppBrowser=/Twitter|FBAN|FBAV|Instagram|Line\/|TikTok|musical_ly/i.test(navigator.userAgent||'');
 var recCanvas = document.createElement('canvas');
 recCanvas.width = 420; recCanvas.height = 740;
 var recCtx = null;
@@ -403,7 +407,7 @@ function setRecBadge(on) {
 }
 function discardRecording() {
   recGen++;
-  recFile = null; recDiag = ''; recHappened = false;
+  recFile = null; recDiag = ''; recShareFailed=false; recHappened = false;
   if(recStopTimer){clearTimeout(recStopTimer);recStopTimer=null;}
   if (recorder) {
     var old = recorder;
@@ -418,7 +422,7 @@ function discardRecording() {
   updateVideoBtn();
 }
 function startRec() {
-  recHappened = true;
+  recHappened = true; recShareFailed=false;
   if(recStopTimer){clearTimeout(recStopTimer);recStopTimer=null;}
   if (!recSupported()) { recDiag = 'このブラウザは録画非対応'; updateVideoBtn(); return; }
   /* previous clip tail still rolling: discard it, record this one */
@@ -474,6 +478,7 @@ function startRec() {
           setRecBadge(false);
           try {
             if (chunks.length > 0) {
+              outMime=outMime.split(';')[0].trim()||'video/webm';
               var blob = new Blob(chunks, { type: outMime });
               if (blob.size > 0) {
                 var ext = outMime.indexOf('mp4') >= 0 ? 'mp4' : 'webm';
@@ -561,11 +566,12 @@ function updateVideoBtn() {
   if(recFile&&navigator.canShare) {
     try{ok=navigator.canShare({files:[recFile]});}catch(e){ok=false;}
   }
+  if(inAppBrowser||recShareFailed)ok=false;
   b.style.display=recFile?'block':'none'; if(!b.dataset.origLabel)b.dataset.origLabel=b.textContent; b.textContent=(ok||!recFile)?b.dataset.origLabel:'🎬 動画を保存';
   var note = document.getElementById('videoNote');
   if (note) {
     if (ok) note.textContent = '';
-    else if (recFile) note.innerHTML = 'この画面では直接シェアできないみたい。保存してから投稿するか、ブラウザで開いて遊ぶと動画シェアできるよ<br><a href="https://tsukushigame.com/magma/" target="_blank" rel="noopener" style="font-weight:800">ブラウザで開く</a>';
+    else if (recFile) note.innerHTML = (recShareFailed?'シェアに失敗したみたい。保存してから投稿するか、ブラウザで開いて遊ぶと動画シェアできるよ':'この画面では直接シェアできないみたい。保存してから投稿するか、ブラウザで開いて遊ぶと動画シェアできるよ')+'<br><a href="https://tsukushigame.com/magma/" target="_blank" rel="noopener" style="font-weight:800">ブラウザで開く</a>';
     else if (state==='result') {
       note.textContent = recHappened
         ? ('大噴火動画なし' + (recDiag ? '（' + recDiag + '）' : (recorder ? '（動画を準備中…）' : '')))
@@ -1412,14 +1418,11 @@ function downloadRec(){
 $('videoBtn').addEventListener('click',function(){
   if(!recFile)return;
   var text=shareText();
-  var _cs=false; try{_cs=!!(navigator.canShare&&navigator.canShare({files:[recFile]}));}catch(e){} if(!navigator.share||!_cs){downloadRec();return;}
-  navigator.share({files:[recFile],text:text}).catch(function(e){
-    if(e&&e.name==='AbortError')return;
-    navigator.share({files:[recFile]}).catch(function(e2){
-      if(e2&&e2.name==='AbortError')return;
-      downloadRec();
-    });
-  });
+  function failToSave(){recShareFailed=true;updateVideoBtn();downloadRec();}
+  var _cs=false; try{_cs=!!(navigator.canShare&&navigator.canShare({files:[recFile]}));}catch(e){}
+  if(inAppBrowser||recShareFailed||!navigator.share||!_cs){downloadRec();return;}
+  function retryFilesOnly(){try{navigator.share({files:[recFile]}).then(function(){},function(e2){if(e2&&e2.name==='AbortError')return;failToSave();});}catch(e2){if(e2&&e2.name==='AbortError')return;failToSave();}}
+  try{navigator.share({files:[recFile],text:text}).then(function(){},function(e){if(e&&e.name==='AbortError')return;if(e&&e.name==='TypeError'){retryFilesOnly();return;}failToSave();});}catch(e){if(e&&e.name==='AbortError')return;if(e&&e.name==='TypeError'){retryFilesOnly();return;}failToSave();}
 });
 
 /* ================= boot & main loop ================= */
