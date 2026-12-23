@@ -565,7 +565,7 @@
           <div class="tick" id="tick-lo"></div>
           <div class="tick" id="tick-hi"></div>
         </div>
-        <div id="gauge-scale"><span>0</span><span>50</span><span>100</span></div>
+        <div id="gauge-scale"><span>0</span><span>50</span><span>100</span></div><p class="vs-guide" style="font-size:11px;font-weight:700;text-align:center;margin:4px 0;opacity:.75;line-height:1.4">🎬 Safariなどブラウザで開くと動画シェアできるよ</p>
       </div>
 
       <div id="result" hidden>
@@ -587,7 +587,7 @@
         <div id="result-btns">
           <button class="btn primary" id="retry-btn" type="button">もう一度あそぶ</button>
           <button class="btn video-share" id="video-btn" type="button" hidden>見せ場動画をシェア</button>
-          <div id="video-note"></div>
+          <div id="video-note"></div><p class="vs-guide" style="font-size:11px;font-weight:700;text-align:center;margin:4px 0;opacity:.75;line-height:1.4">🎬 Safariなどブラウザで開くと動画シェアできるよ</p>
           <div class="btn-row">
             <button class="btn" id="share-btn" type="button">シェアする</button>
             <button class="btn" id="copy-btn" type="button">LINE文コピー</button>
@@ -1465,6 +1465,10 @@
       var recCtx = null;
       try { recCtx = recCanvas.getContext('2d'); } catch (e) { recCtx = null; }
       var recRecorder = null, recFile = null, recGen = 0, recDiag = '', recTriggered = false, recRetryAfter = 0, recCleanup = null;
+var vsInApp=/Twitter|FBAN|FBAV|Instagram|Line\/|TikTok|musical_ly/i.test(navigator.userAgent||'');
+var vsShareFailed=false;
+function vsCanShareFile(f){ if(vsInApp||vsShareFailed||!f||!navigator.canShare) return false; try{ return !!navigator.canShare({files:[f]}); }catch(e){ return false; } }
+function vsShareFail(){ vsShareFailed=true; updateRecBtn(); downloadRec(); }
       var recPeak = -1, recCurPeak = 0, recStopTimer = 0, recStopSoon = false;
       var recBadgeEl = document.getElementById('rec-badge');
       var videoBtnEl = document.getElementById('video-btn');
@@ -1480,10 +1484,7 @@
         return '';
       }
       function updateRecBtn() {
-        var show = false;
-        if (recFile && navigator.canShare) {
-          try { show = !!navigator.canShare({ files: [recFile] }); } catch (e) { show = false; }
-        }
+        var show = vsCanShareFile(recFile);
         videoBtnEl.hidden = !recFile; if(!videoBtnEl.dataset.origLabel)videoBtnEl.dataset.origLabel=videoBtnEl.textContent; videoBtnEl.textContent=(show||!recFile)?videoBtnEl.dataset.origLabel:'🎬 動画を保存';
         var noteText = '';
         if (show) noteText = '';
@@ -1548,7 +1549,7 @@
             if (att.mime) opts.mimeType = att.mime;
             rec = new MediaRecorder(stream, opts);
             var chunks = [];
-            var outMime = rec.mimeType || att.mime || 'video/webm';
+            var outMime = (rec.mimeType || att.mime || 'video/webm').split(';')[0];
             var cleanupFn = (function (rec, chunks, outMime, stream, audioDest, gen) {
               var recErrored = false;
               function cleanup() {
@@ -1568,7 +1569,7 @@
                       var blob = new Blob(chunks, { type: outMime });
                       if (blob.size > 0) {
                         var ext = outMime.indexOf('mp4') >= 0 ? 'mp4' : 'webm';
-                        recFile = new File([blob], 'punch-just.' + ext, { type: outMime });
+                        vsShareFailed=false; recFile = new File([blob], 'punch-just.' + ext, { type: outMime });
                         recPeak = recCurPeak;
                         recDiag = '';
                       } else if (!recFile) recDiag = recErrored ? '録画エラー' : '録画データが空だった';
@@ -1644,7 +1645,7 @@
         recBadgeEl.hidden = true;
       }
       function discardRec() {
-        recGen++;
+        recGen++; vsShareFailed=false;
         recFile = null; recPeak = -1; recCurPeak = 0; recDiag = ''; recTriggered = false; recRetryAfter = 0;
         stopRec(true);
         recRecorder = null;
@@ -1661,23 +1662,24 @@
       }
       function shareRecVideo(text) {
         if (!recFile) return;
-        var _cs=false; try{_cs=!!(navigator.canShare&&navigator.canShare({files:[recFile]}));}catch(e){} if(!navigator.share||!_cs){downloadRec();return;}
+        if(!navigator.share||!vsCanShareFile(recFile)){downloadRec();return;}
         function filesOnly() {
           try {
             var pr2 = navigator.share({ files: [recFile] });
             if (pr2 && pr2.catch) pr2.catch(function (e2) {
               if (e2 && e2.name === 'AbortError') return;
-              downloadRec();
+              vsShareFail();
             });
-          } catch (e2) { downloadRec(); }
+          } catch (e2) { if (e2 && e2.name === 'AbortError') return; vsShareFail(); }
         }
         try {
           var pr = navigator.share({ files: [recFile], text: text });
           if (pr && pr.catch) pr.catch(function (e) {
             if (e && e.name === 'AbortError') return;
-            filesOnly();
+            if (e && e.name === 'TypeError') { filesOnly(); return; }
+            vsShareFail();
           });
-        } catch (e) { filesOnly(); }
+        } catch (e) { if (e && e.name === 'AbortError') return; if (e && e.name === 'TypeError') { filesOnly(); return; } vsShareFail(); }
       }
       videoBtnEl.addEventListener('click', function () {
         var reach = '';
