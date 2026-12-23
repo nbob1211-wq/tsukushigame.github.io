@@ -1215,13 +1215,14 @@ function refreshVideoButtons() {
   var vnote = document.getElementById('videoNote');
   if (vnote) {
     if (ok) vnote.textContent = '';
-    else if (recFile) vnote.textContent = '動画は録れたけど、この端末ではシェアできないみたい（保存ボタンから保存してね）';
+    else if (recFile) vnote.innerHTML = 'この画面では直接シェアできないみたい。保存ボタンから保存して投稿するか、ブラウザで開いて遊ぶと動画シェアできるよ<br><a href="https://tsukushigame.com/parry/" target="_blank" rel="noopener" style="font-weight:800">ブラウザで開く</a>';
     else if (G.state==="result") {
       vnote.textContent = recHappened
         ? ('フィーバー動画なし' + (recDiag ? '（' + recDiag + '）' : (recorder ? '（動画を準備中…）' : '')))
         : 'フィーバーで動画が自動録画されるよ';
     } else vnote.textContent = '';
   }
+  if(vnote && !recFile && recDiag && !recorder && vnote.textContent.indexOf('動画なし')>=0) { vnote.innerHTML = vnote.textContent + '<br>ブラウザで開いて遊ぶと動画シェアできるよ<br><a href="https://tsukushigame.com/parry/" target="_blank" rel="noopener" style="font-weight:800">ブラウザで開く</a>'; }
 }
 var toastTimer=null;
 function toast(msg){
