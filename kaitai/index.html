@@ -1740,18 +1740,19 @@
     if (recFile && navigator.canShare) {
       try { ok = navigator.canShare({ files: [recFile] }); } catch (e) { ok = false; }
     }
-    btn.style.display = ok ? 'block' : 'none';
+    btn.style.display=recFile?'block':'none'; if(!btn.dataset.origLabel)btn.dataset.origLabel=btn.textContent; btn.textContent=(ok||!recFile)?btn.dataset.origLabel:'🎬 動画を保存';
     var note = $('videoNote');
     if (note) {
       if (ok) note.textContent = '';
-      else if (recFile) note.textContent = '動画は録れたけど、この端末ではシェアできないみたい';
+      else if (recFile) note.innerHTML = 'この画面では直接シェアできないみたい。保存してから投稿するか、ブラウザで開いて遊ぶと動画シェアできるよ<br><a href="https://tsukushigame.com/kaitai/" target="_blank" rel="noopener" style="font-weight:800">ブラウザで開く</a>';
       else if (state === 'result') {
         note.textContent = feverHappened
           ? ('フィーバー動画なし' + (recDiag ? '（' + recDiag + '）' : ''))
           : 'フィーバーで動画が自動録画されるよ';
       } else note.textContent = '';
     }
-  }
+      if(note && !recFile && recDiag && !recorder && note.textContent.indexOf('動画なし')>=0) { note.innerHTML = note.textContent + '<br>ブラウザで開いて遊ぶと動画シェアできるよ<br><a href="https://tsukushigame.com/kaitai/" target="_blank" rel="noopener" style="font-weight:800">ブラウザで開く</a>'; }
+}
 
   /* ================= game flow ================= */
   function startGame() {
@@ -1828,7 +1829,7 @@
   $('videoBtn').addEventListener('click', function () {
     if (!recFile) return;
     var text = '鉄球ぶんぶん振り回してビル崩した。' + score.toLocaleString('ja-JP') + '点、フィーバーの崩落見て\nhttps://tsukushigame.com/kaitai/?score=' + score + '\n#ビル解体クレーン #つくしゲーム #個人開発 #ゲーム開発\nhttps://x.com/tsukushi_game_/status/2134966767873351704';
-    if (!navigator.share) { downloadRec(); return; }
+    var _cs=false; try{_cs=!!(navigator.canShare&&navigator.canShare({files:[recFile]}));}catch(e){} if(!navigator.share||!_cs){downloadRec();return;}
     navigator.share({ files: [recFile], text: text }).catch(function (e) {
       if (e && e.name === 'AbortError') return;
       navigator.share({ files: [recFile] }).catch(function (e2) {
