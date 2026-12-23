@@ -1928,7 +1928,7 @@ document.getElementById('toTitleBtn').addEventListener('click',function(){
 });
 function shareText(){
   var info=rankFor(score);
-  return 'ピンボールで'+fmt(score)+'点！称号は『'+info.rank.name+'』 #キュインピンボールフィーバー #つくしゲーム #個人開発 #ゲーム開発';
+  return 'キュインキュイン鳴らして'+fmt(score)+'点。耳が幸せすぎる。称号は『'+info.rank.name+'』 #キュインピンボールフィーバー #つくしゲーム #個人開発 #ゲーム開発';
 }
 function shareUrl(){
   var base='https://tsukushigame.com/pinball/';
@@ -1938,7 +1938,7 @@ document.getElementById('shareVideo').addEventListener('click',function(){
   if(!recFile || !navigator.share) return;
   var msg=document.getElementById('copyMsg');
   var info=rankFor(score);
-  var text='キュイン・ピンボールフィーバーで'+fmt(score)+'点！称号は『'+info.rank.name+'』フィーバーの瞬間🎰 #キュインピンボールフィーバー #つくしゲーム #個人開発 #ゲーム開発 '+shareUrl();
+  var text='キュインキュイン鳴らして'+fmt(score)+'点。フィーバーの音が脳に直接来る🎰 称号は『'+info.rank.name+'』 #キュインピンボールフィーバー #つくしゲーム #個人開発 #ゲーム開発 '+shareUrl();
   try{
     var p=navigator.share({files:[recFile],text:text});
     if(p && p.catch) p.catch(function(err){
