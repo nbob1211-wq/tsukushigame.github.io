@@ -1633,7 +1633,8 @@ function shareText(){
       ? "『" + workTitle + "』をドミノで作って倒した。"
       : "好きな形をドミノで作って倒した。";
   }
-  return main + lastTotal + "個中" + lastFallen + "個倒れた！芸術点は" + lastScore + "点" +
+  var feel = lastTotal > 0 && lastFallen === lastTotal ? "全部倒れた瞬間、鳥肌立った。" : (lastTotal > 0 && lastFallen >= lastTotal * 0.7 ? "倒れていく音が気持ちよすぎる。" : "途中で止まったのも含めて愛着ある。");
+  return main + feel + lastTotal + "個中" + lastFallen + "個倒れた！芸術点は" + lastScore + "点" +
     (lastRank ? "（" + lastRank + "）" : "") +
     " #つくしゲーム #個人開発 #ゲーム開発 https://tsukushigame.com/domino/";
 }
