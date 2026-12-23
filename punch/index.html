@@ -1484,13 +1484,13 @@
         if (recFile && navigator.canShare) {
           try { show = !!navigator.canShare({ files: [recFile] }); } catch (e) { show = false; }
         }
-        videoBtnEl.hidden = !show;
+        videoBtnEl.hidden = !recFile; if(!videoBtnEl.dataset.origLabel)videoBtnEl.dataset.origLabel=videoBtnEl.textContent; videoBtnEl.textContent=(show||!recFile)?videoBtnEl.dataset.origLabel:'🎬 動画を保存';
         var noteText = '';
         if (show) noteText = '';
-        else if (recFile) noteText = '動画は録れたけど、この端末ではシェアできないみたい';
-        else if (recTriggered) noteText = '見せ場動画なし' + (recDiag ? '（' + recDiag + '）' : '');
+        else if (recFile) noteText = 'この画面では直接シェアできないみたい。保存してから投稿するか、ブラウザで開いて遊ぶと動画シェアできるよ<br><a href="https://tsukushigame.com/punch/" target="_blank" rel="noopener" style="font-weight:800">ブラウザで開く</a>';
+        else if (recTriggered) noteText = '見せ場動画なし' + (recDiag ? '（' + recDiag + '）<br>ブラウザで開いて遊ぶと動画シェアできるよ<br><a href="https://tsukushigame.com/punch/" target="_blank" rel="noopener" style="font-weight:800">ブラウザで開く</a>' : '');
         else noteText = 'JUSTコンボ5以上で動画が自動録画されるよ';
-        videoNoteEl.textContent = noteText;
+        videoNoteEl.innerHTML = noteText;
       }
       function drawRecFrame() {
         if (!recCtx || !canvas.width || !canvas.height) return;
@@ -1661,7 +1661,7 @@
       }
       function shareRecVideo(text) {
         if (!recFile) return;
-        if (!navigator.share) { downloadRec(); return; }
+        var _cs=false; try{_cs=!!(navigator.canShare&&navigator.canShare({files:[recFile]}));}catch(e){} if(!navigator.share||!_cs){downloadRec();return;}
         function filesOnly() {
           try {
             var pr2 = navigator.share({ files: [recFile] });
