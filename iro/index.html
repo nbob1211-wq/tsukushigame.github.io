@@ -1124,8 +1124,8 @@ function renderResult(isBest) {
   $("bestNext").textContent =
     (isBest ? "自己ベスト更新！ " : "自己ベスト " + best + "点 ・ ") +
     (nt ? "次の称号「" + nt.name + "」まであと" + nt.gap + "点" : "最高称号に到達してるよ");
-  var text = "『この色、作れる？』で" + topic.name + "を再現して" + result.score +
-    "点（上位" + result.top + "%）だった #つくしゲーム #個人開発 #ゲーム開発\nhttps://tsukushigame.com/iro/?score=" + result.score;
+  var text = "5秒だけ見た" + topic.name + "を記憶で再現して" + result.score +
+    "点（上位" + result.top + "%）。絵の具垂らす手が止まらなくなる #つくしゲーム #個人開発 #ゲーム開発\nhttps://tsukushigame.com/iro/?score=" + result.score;
   $("xBtn").href = "https://x.com/intent/post?text=" + encodeURIComponent(text);
   setupVideoButton();
   /* score count-up (final value fixed) */
@@ -1277,8 +1277,8 @@ function recordReplay() {
     var blob = new Blob(chunks, { type: type });
     var file = null;
     try { file = new File([blob], "konose-replay." + ext, { type: type }); } catch (e) {}
-    var text = "『この色、作れる？』で" + topic.name + "を再現して" + result.score +
-      "点（上位" + result.top + "%）だった #つくしゲーム #個人開発 #ゲーム開発\nhttps://tsukushigame.com/iro/?score=" + result.score;
+    var text = "5秒だけ見た" + topic.name + "を記憶で再現して" + result.score +
+      "点（上位" + result.top + "%）。絵の具垂らす手が止まらなくなる #つくしゲーム #個人開発 #ゲーム開発\nhttps://tsukushigame.com/iro/?score=" + result.score;
     if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
       navigator.share({ files: [file], text: text }).then(function () {
         status.textContent = "シェアできたよ";
