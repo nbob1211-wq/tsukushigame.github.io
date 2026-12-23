@@ -3091,15 +3091,15 @@
         var shareText;
         var titleBit = titleUnlocked ? "称号「" + displayTitle + "」解禁！ " : "";
         if (p.dnf) {
-          shareText = diffName + "CPUに負けた…ゴールまであと" + Math.max(0, Math.ceil(RACE_LEN - p.s)) + "mだった🐧 " + titleBit + " #ペンギンすべり #つくしゲーム #個人開発 #ゲーム開発 #ブラウザゲーム";
+          shareText = diffName + "CPUに負けた…お腹で滑るの気持ちよかったのに、ゴールまであと" + Math.max(0, Math.ceil(RACE_LEN - p.s)) + "mだった🐧 " + titleBit + " #ペンギンすべり #つくしゲーム #個人開発 #ゲーム開発 #ブラウザゲーム";
         } else if (!win && raceStore.streak[raceDiff] >= 3) {
-          shareText = diffName + "CPUに" + raceStore.streak[raceDiff] + "連敗中。あの岩さえなければ…🐧 " + titleBit + " #ペンギンすべり #つくしゲーム #個人開発 #ゲーム開発 #ブラウザゲーム";
+          shareText = diffName + "CPUに" + raceStore.streak[raceDiff] + "連敗中。あの岩さえなければ勝ってた（たぶん）🐧 " + titleBit + " #ペンギンすべり #つくしゲーム #個人開発 #ゲーム開発 #ブラウザゲーム";
         } else if (win && c.dnf) {
-          shareText = diffName + "CPUが脱落！500mを" + p.finishTime.toFixed(2) + "秒で滑走🐧 " + titleBit + " #ペンギンすべり #つくしゲーム #個人開発 #ゲーム開発 #ブラウザゲーム";
+          shareText = diffName + "CPUが脱落して勝った！お腹滑走で500mを" + p.finishTime.toFixed(2) + "秒🐧 " + titleBit + " #ペンギンすべり #つくしゲーム #個人開発 #ゲーム開発 #ブラウザゲーム";
         } else if (win) {
-          shareText = (anyEst ? "約" : "") + diffSec.toFixed(2) + "秒差で" + diffName + "CPUに勝った！500mを" + p.finishTime.toFixed(2) + "秒で滑走🐧 " + titleBit + " #ペンギンすべり #つくしゲーム #個人開発 #ゲーム開発 #ブラウザゲーム";
+          shareText = (anyEst ? "約" : "") + diffSec.toFixed(2) + "秒差で" + diffName + "CPUに勝った！お腹で滑るの気持ちよすぎる、500mを" + p.finishTime.toFixed(2) + "秒🐧 " + titleBit + " #ペンギンすべり #つくしゲーム #個人開発 #ゲーム開発 #ブラウザゲーム";
         } else {
-          shareText = diffName + "CPUに" + (anyEst ? "約" : "") + diffSec.toFixed(2) + "秒差で負けた…あと一歩だった🐧 " + titleBit + " #ペンギンすべり #つくしゲーム #個人開発 #ゲーム開発 #ブラウザゲーム";
+          shareText = diffName + "CPUに" + (anyEst ? "約" : "") + diffSec.toFixed(2) + "秒差で負けた…悔しくてもう1回やる🐧 " + titleBit + " #ペンギンすべり #つくしゲーム #個人開発 #ゲーム開発 #ブラウザゲーム";
         }
         if (shareText.length > 120) shareText = shareText.replace(titleBit, "");
         lastShareText = shareText;
@@ -3273,7 +3273,7 @@
         resultDist.innerHTML = d + "<small> m</small>";
         resultBest.textContent = "ベスト " + best + "m";
         resultNew.style.display = isNew ? "inline-block" : "none";
-        var text = "ペンギンが氷の坂を" + d + "m滑った！ #ペンギンすべり #つくしゲーム #個人開発 #ゲーム開発 #ブラウザゲーム";
+        var text = "ペンギンのお腹で氷の坂を" + d + "m滑った。魚取るのに必死だった🐧 #ペンギンすべり #つくしゲーム #個人開発 #ゲーム開発 #ブラウザゲーム";
         lastShareText = text;
         lastShareUrl = shareUrlFor(d, "dist");
         shareBtn.href = "https://x.com/intent/post?text=" + encodeURIComponent(text) + '&url=' + encodeURIComponent(lastShareUrl);
