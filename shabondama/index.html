@@ -931,8 +931,7 @@
 
   /* ---------------- share ---------------- */
   function shareText() {
-    return '『特大シャボン玉』で' + score + '点。称号「' + titleFor(score).name + '」直径' +
-      Math.round(dia) + 'cm・' + distM.toFixed(1) + 'm 🫧 #つくしゲーム #個人開発 #ゲーム開発\n' +
+    return '直径' + Math.round(dia) + 'cmのシャボン玉を風に乗せた。割れるかどうかのヒヤヒヤが楽しい。' + score + '点、称号「' + titleFor(score).name + '」' + distM.toFixed(1) + 'm 🫧 #つくしゲーム #個人開発 #ゲーム開発\n' +
       'https://tsukushigame.com/shabondama/?score=' + score;
   }
   document.getElementById('shareBtn').addEventListener('click', function () {
