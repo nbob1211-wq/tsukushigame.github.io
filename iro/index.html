@@ -1148,8 +1148,13 @@ function renderResult(isBest) {
 var videoSupported = !!(window.MediaRecorder &&
   window.HTMLCanvasElement && HTMLCanvasElement.prototype.captureStream);
 var recording = false;
+var replayFile = null, replayBlob = null, replayExt = "mp4", replayText = "";
+/* X/Instagram/LINE in-app WebViews may report canShare({files}) === true
+   yet fail the actual share; treat them as share-unavailable up front. */
+var inAppBrowser = /(Twitter|FBAN|FBAV|Instagram|Line\/|TikTok|musical_ly)/i.test(navigator.userAgent || "");
 function setupVideoButton() {
   var btn = $("videoBtn");
+  replayFile = null; replayBlob = null; replayText = "";
   $("videoStatus").textContent = "";
   if (!videoSupported) {
     btn.disabled = true;
@@ -1267,42 +1272,30 @@ function recordReplay() {
     return;
   }
   var chunks = [];
+  rec.onerror = function () {
+    recording = false; btn.disabled = false; btn.textContent = "🎬 動画でシェア";
+    status.innerHTML = "動画を作れなかった…ごめんね。ブラウザで開いて遊ぶと動画シェアできるよ<br><a href='https://tsukushigame.com/iro/' target='_blank' rel='noopener' style='font-weight:800'>ブラウザで開く</a>";
+  };
   rec.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
   rec.onstop = function () {
     recording = false;
     btn.disabled = false;
-    btn.textContent = "🎬 動画でシェア";
-    var type = rec.mimeType || mime || "video/webm";
-    var ext = type.indexOf("mp4") >= 0 ? "mp4" : "webm";
-    var blob = new Blob(chunks, { type: type });
-    var file = null;
-    try { file = new File([blob], "konose-replay." + ext, { type: type }); } catch (e) {}
-    var text = "5秒だけ見た" + topic.name + "を記憶で再現して" + result.score +
+    /* Do NOT call navigator.share here: the replay takes ~6.7s to render,
+       so the tap's user activation has expired and Safari rejects the
+       share. Keep the file and let the next tap share it synchronously. */
+    var type = (rec.mimeType || mime || "video/webm").split(";")[0].trim();
+    replayExt = type.indexOf("mp4") >= 0 ? "mp4" : "webm";
+    replayBlob = new Blob(chunks, { type: type });
+    replayFile = null;
+    try { replayFile = new File([replayBlob], "konose-replay." + replayExt, { type: type }); } catch (e) {}
+    replayText = "5秒だけ見た" + topic.name + "を記憶で再現して" + result.score +
       "点（上位" + result.top + "%）。絵の具垂らす手が止まらなくなる #つくしゲーム #個人開発 #ゲーム開発\nhttps://tsukushigame.com/iro/?score=" + result.score;
-    if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
-      navigator.share({ files: [file], text: text }).then(function () {
-        status.textContent = "シェアできたよ";
-      }).catch(function (err) {
-        if (err && err.name === "AbortError") { status.textContent = "シェアをキャンセルしたよ"; return; }
-        navigator.share({ files: [file] }).then(function () {
-          status.textContent = "シェアできたよ";
-        }).catch(function (err2) {
-          if (err2 && err2.name === "AbortError") { status.textContent = "シェアをキャンセルしたよ"; return; }
-          var url2 = URL.createObjectURL(blob);
-          var a2 = document.createElement("a");
-          a2.href = url2; a2.download = "konose-replay." + ext;
-          document.body.appendChild(a2); a2.click(); a2.remove();
-          setTimeout(function () { URL.revokeObjectURL(url2); }, 60000);
-          status.innerHTML = "この画面では直接シェアできないみたい。保存してから投稿するか、ブラウザで開いて遊ぶと動画シェアできるよ<br><a href='https://tsukushigame.com/iro/' target='_blank' rel='noopener' style='font-weight:800'>ブラウザで開く</a>";
-        });
-      });
+    if (replayFile && !inAppBrowser && navigator.canShare && navigator.canShare({ files: [replayFile] })) {
+      btn.textContent = "🎬 できた！タップしてシェア";
+      status.textContent = "動画ができたよ。もう一回タップするとシェアできる";
     } else {
-      var url = URL.createObjectURL(blob);
-      var a = document.createElement("a");
-      a.href = url; a.download = "konose-replay." + ext;
-      document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
-      status.innerHTML = "動画の保存を試みたよ。保存が始まらなかったら、ブラウザで開いて遊ぶと動画シェアできるよ<br><a href='https://tsukushigame.com/iro/' target='_blank' rel='noopener' style='font-weight:800'>ブラウザで開く</a>";
+      btn.textContent = "🎬 動画を保存";
+      status.innerHTML = "動画ができたよ。この画面では直接シェアできないみたい。保存してから投稿するか、ブラウザで開いて遊ぶと動画シェアできるよ<br><a href='https://tsukushigame.com/iro/' target='_blank' rel='noopener' style='font-weight:800'>ブラウザで開く</a>";
     }
   };
   var TOTAL = 1200 + 3600 + 1900;
@@ -1322,7 +1315,51 @@ function recordReplay() {
 $("startBtn").addEventListener("click", startGame);
 $("retryBtn").addEventListener("click", startGame);
 $("finishBtn").addEventListener("click", function () { if (state === "play") finish(); });
-$("videoBtn").addEventListener("click", recordReplay);
+function downloadReplay() {
+  var status = $("videoStatus");
+  $("videoBtn").textContent = "🎬 動画を保存";
+  try {
+    var url = URL.createObjectURL(replayBlob);
+    var a = document.createElement("a");
+    a.href = url; a.download = "konose-replay." + replayExt;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+    status.innerHTML = "動画の保存を試みたよ。保存が始まらなかったら、ブラウザで開いて遊ぶと動画シェアできるよ<br><a href='https://tsukushigame.com/iro/' target='_blank' rel='noopener' style='font-weight:800'>ブラウザで開く</a>";
+  } catch (e) {
+    status.innerHTML = "この画面では保存もできないみたい。ブラウザで開いて遊ぶと動画シェアできるよ<br><a href='https://tsukushigame.com/iro/' target='_blank' rel='noopener' style='font-weight:800'>ブラウザで開く</a>";
+  }
+}
+function shareReplay() {
+  /* Called directly from the tap so Safari keeps the user activation. */
+  var status = $("videoStatus");
+  if (!replayFile || inAppBrowser || !navigator.share ||
+      !(navigator.canShare && navigator.canShare({ files: [replayFile] }))) {
+    downloadReplay(); return;
+  }
+  function onShareError(err) {
+    if (err && err.name === "AbortError") { status.textContent = "シェアをキャンセルしたよ"; return; }
+    if (err && err.name === "TypeError") {
+      try {
+        navigator.share({ files: [replayFile] }).then(function () {
+          status.textContent = "シェアできたよ";
+        }).catch(function (err2) {
+          if (err2 && err2.name === "AbortError") { status.textContent = "シェアをキャンセルしたよ"; return; }
+          downloadReplay();
+        });
+        return;
+      } catch (e) { /* fall through */ }
+    }
+    downloadReplay();
+  }
+  try {
+    navigator.share({ files: [replayFile], text: replayText }).then(function () {
+      status.textContent = "シェアできたよ";
+    }).catch(onShareError);
+  } catch (err) { onShareError(err); }
+}
+$("videoBtn").addEventListener("click", function () {
+  if (replayFile) shareReplay(); else recordReplay();
+});
 $("muteBtn").addEventListener("click", function () {
   muted = !muted;
   unlockAudio();
