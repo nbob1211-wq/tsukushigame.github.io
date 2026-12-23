@@ -289,7 +289,7 @@
 
         <p class="tagline">傾けて転がし、ガラスの塔を粉々に壊せ</p>
         <p class="subline">45秒で何個壊せるか勝負。コンボを繋ぐと金の塔が現れる</p>
-        <p class="share-note">フィーバーは自動録画。結果から動画シェアできるよ</p>
+        <p class="share-note">フィーバーは自動録画。結果から動画シェアできるよ</p><p class="vs-guide" style="font-size:11px;font-weight:700;text-align:center;margin:4px 0;opacity:.75;line-height:1.4">🎬 Safariなどブラウザで開くと動画シェアできるよ</p>
 
         <div class="start-buttons">
           <button id="btnSensor" class="btn btn-primary" type="button">センサーで遊ぶ</button>
@@ -348,7 +348,7 @@
           <div class="stat-cell"><span class="sv num" id="resChain">0</span><span class="sl">連鎖破壊</span></div>
         </div>
         <button id="btnFeverShare" class="btn btn-gold" type="button" hidden>フィーバー動画をシェア</button>
-        <p class="share-note" id="videoNote" hidden></p>
+        <p class="share-note" id="videoNote" hidden></p><p class="vs-guide" style="font-size:11px;font-weight:700;text-align:center;margin:4px 0;opacity:.75;line-height:1.4">🎬 Safariなどブラウザで開くと動画シェアできるよ</p>
         <button id="btnRetry" class="btn btn-gold" type="button">もう一度遊ぶ</button>
         <div class="share-row">
           <a id="shareX" class="btn btn-share" href="#" target="_blank" rel="noopener">Xでシェア</a>
@@ -1214,6 +1214,11 @@
       var mediaRecorder = null, recChunks = [], recMime = "";
       var recStopTimer = null, recAudioDest = null;
       var feverClipFile = null, feverShareText = "";
+var vsInApp=/Twitter|FBAN|FBAV|Instagram|Line\/|TikTok|musical_ly/i.test(navigator.userAgent||'');
+var vsShareFailed=false;
+function vsCanShareFile(f){ if(vsInApp||vsShareFailed||!f||!navigator.canShare) return false; try{ return !!navigator.canShare({files:[f]}); }catch(e){ return false; } }
+function vsShareFail(){ vsShareFailed=true; updateFeverShareBtn(); vsDownloadRec(); }
+function vsDownloadRec(){ if(!feverClipFile) return; try{ var url=URL.createObjectURL(feverClipFile); var a=document.createElement('a'); a.href=url; a.download=feverClipFile.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){URL.revokeObjectURL(url);},60000); }catch(e){} }
 
       function recSupported() {
         return typeof MediaRecorder !== "undefined" &&
@@ -1275,10 +1280,7 @@
         c.drawImage(canvas, 0, REC_HUD_H, W, H);
       }
       function updateFeverShareBtn() {
-        var show = false;
-        if (feverClipFile && navigator.canShare) {
-          try { show = navigator.canShare({ files: [feverClipFile] }); } catch (e) { show = false; }
-        }
+        var show = vsCanShareFile(feverClipFile);
         btnFeverShare.hidden = !feverClipFile;
         if(!btnFeverShare.dataset.origLabel)btnFeverShare.dataset.origLabel=btnFeverShare.textContent;
         btnFeverShare.textContent = (show||!feverClipFile) ? btnFeverShare.dataset.origLabel : "🎬 動画を保存";
@@ -1308,7 +1310,7 @@
           if (recMime) opts.mimeType = recMime;
           var recorder = new MediaRecorder(stream, opts);
           var chunks = [];
-          var mime = recorder.mimeType || recMime || "video/webm";
+          var mime = (recorder.mimeType || recMime || "video/webm").split(";")[0];
           recorder.ondataavailable = function (e) {
             if (e.data && e.data.size > 0) chunks.push(e.data);
           };
@@ -1320,7 +1322,7 @@
                 var blob = new Blob(chunks, { type: mime });
                 if (blob.size > 0) {
                   var ext = mime.indexOf("mp4") >= 0 ? "mp4" : "webm";
-                  feverClipFile = new File([blob], "glass-fever." + ext, { type: mime });
+                  vsShareFailed=false; feverClipFile = new File([blob], "glass-fever." + ext, { type: mime });
                 }
               }
             } catch (e) {}
@@ -1329,10 +1331,13 @@
           recorder.onerror = function () {
             if (mediaRecorder === recorder) mediaRecorder = null;
             recBadge.hidden = true;
+            updateFeverShareBtn();
           };
           mediaRecorder = recorder;
           recChunks = chunks;
           recorder.start(250);
+          if (recStopTimer) clearTimeout(recStopTimer);
+          recStopTimer = setTimeout(function () { recStopTimer = null; stopFeverRec(); }, 30000);
           recBadge.hidden = false;
         } catch (e) {
           mediaRecorder = null;
@@ -1354,7 +1359,7 @@
           recBadge.hidden = true;
         }
       }
-      function discardFeverRec() {
+      function discardFeverRec() { vsShareFailed=false;
         if (recStopTimer) { clearTimeout(recStopTimer); recStopTimer = null; }
         feverClipFile = null;
         updateFeverShareBtn();
@@ -1372,12 +1377,18 @@
       btnFeverShare.addEventListener("click", function () {
         if (!feverClipFile) return;
         function downloadRec() { try { var url = URL.createObjectURL(feverClipFile); var a = document.createElement("a"); a.href = url; a.download = feverClipFile.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 60000); } catch (e) {} }
-        var _cs = false; try { _cs = !!(navigator.canShare && navigator.canShare({ files: [feverClipFile] })); } catch (e) {}
-        if (!navigator.share || !_cs) { downloadRec(); return; }
-        navigator.share({ files: [feverClipFile], text: feverShareText }).catch(function (e) {
-          if (e && e.name === "AbortError") return;
-          navigator.share({ files: [feverClipFile] }).catch(function (e2) { if (!e2 || e2.name !== "AbortError") downloadRec(); });
-        });
+        if (!navigator.share || !vsCanShareFile(feverClipFile)) { downloadRec(); return; }
+        function vsFilesOnly() {
+          try { navigator.share({ files: [feverClipFile] }).catch(function (e2) { if (e2 && e2.name === "AbortError") return; vsShareFail(); }); }
+          catch (e2) { if (e2 && e2.name === "AbortError") return; vsShareFail(); }
+        }
+        try {
+          navigator.share({ files: [feverClipFile], text: feverShareText }).catch(function (e) {
+            if (e && e.name === "AbortError") return;
+            if (e && e.name === "TypeError") { vsFilesOnly(); return; }
+            vsShareFail();
+          });
+        } catch (e) { if (e && e.name === "AbortError") return; if (e && e.name === "TypeError") { vsFilesOnly(); return; } vsShareFail(); }
       });
 
       /* ================= flow ================= */
