@@ -1522,8 +1522,8 @@
     if (fallen) bits.push('落ちたのは「' + nameOf(fallen.plugin.itemType) + '」でした。');
     $('resultDetail').textContent = bits.join(' ／ ');
     const text = isG()
-      ? '川井デスク・餃子モードで ' + cm + 'cm 積んだ！ 称号は「' + title + '」、作り直し理由は「' + failReason.title + '」（' + dropCount + '個）🥟 #川井デスク'
-      : '川井デスクで ' + cm + 'cm 積んだ！ 称号は「' + title + '」、差し戻し理由は「' + failReason.title + '」（' + dropCount + '個）📄 #川井デスク';
+      ? '餃子を積み上げて' + cm + 'cm。崩れる寸前のプルプルがたまらん。称号「' + title + '」、作り直し理由は「' + failReason.title + '」🥟 #川井デスク #つくしゲーム #個人開発 #ゲーム開発'
+      : '机の上のモノ全部積んだら' + cm + 'cmいった。いつ崩れるかヒヤヒヤが楽しい。称号「' + title + '」、差し戻し理由は「' + failReason.title + '」📄 #川井デスク #つくしゲーム #個人開発 #ゲーム開発';
     $('shareBtn').href = 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(text);
     setTimeout(() => { $('viewBar').hidden = true; $('resultOverlay').hidden = false; }, 650);
   }
