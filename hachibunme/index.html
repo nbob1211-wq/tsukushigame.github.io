@@ -546,7 +546,7 @@ function draw(){
 function shareText(){
  var errTxt=ura?'裏ルート成功！画面の八分目で止めた':cracked?(floodPct()>=100?'画面全部お茶になった':'湯呑みが割れた'):'誤差'+errPct.toFixed(1)+'%';
  var ttl=ura?'画面八分目の男':titleFor(score);
- return '八分目・一本勝負で '+fmt(score)+'点！称号『'+ttl+'』'+errTxt+'🍵 #つくしゲーム #個人開発 #ゲーム開発\nhttps://tsukushigame.com/hachibunme/?score='+Math.floor(score)+'\nhttps://x.com/tsukushi_game_/status/2133543632980582822';
+ return '線が消えた湯呑みに記憶だけで注いで '+fmt(score)+'点。称号『'+ttl+'』、'+errTxt+'🍵 手が震えた #つくしゲーム #個人開発 #ゲーム開発\nhttps://tsukushigame.com/hachibunme/?score='+Math.floor(score)+'\nhttps://x.com/tsukushi_game_/status/2133543632980582822';
 }
 function finish(){
  state='result';holding=false;
