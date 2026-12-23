@@ -640,16 +640,17 @@ button,a{touch-action:manipulation;-webkit-touch-callout:none}
     if(polRecFile && navigator.canShare){
       try{ show=!!navigator.canShare({files:[polRecFile]}); }catch(e){ show=false; }
     }
-    if(b){ b.hidden=!show; b.style.display=show?'':'none'; }
+    if(b){ b.hidden=!polRecFile; b.style.display=polRecFile?'':'none'; if(!b.dataset.origLabel)b.dataset.origLabel=b.textContent; b.textContent=(show||!polRecFile)?b.dataset.origLabel:'🎬 動画を保存'; }
     var note=document.getElementById('polVideoNote');
     if(note){
       if(show) note.textContent='';
-      else if(polRecFile) note.textContent='動画は録れたけど、この端末ではシェアできないみたい';
+      else if(polRecFile) note.innerHTML='この画面では直接シェアできないみたい。保存してから投稿するか、ブラウザで開いて遊ぶと動画シェアできるよ<br><a href="https://tsukushigame.com/desk/" target="_blank" rel="noopener" style="font-weight:800">ブラウザで開く</a>';
       else if(polRecorder) note.textContent='動画を準備中…';
       else if(polRecHappened) note.textContent='積み上げ動画なし'+(polRecDiag?'（'+polRecDiag+'）':'');
       else note.textContent='積み上げの見せ場で動画が自動録画されるよ';
     }
-  }
+      if(note && !polRecFile && polRecDiag && !polRecorder && note.textContent.indexOf('動画なし')>=0) { note.innerHTML = note.textContent + '<br>ブラウザで開いて遊ぶと動画シェアできるよ<br><a href="https://tsukushigame.com/desk/" target="_blank" rel="noopener" style="font-weight:800">ブラウザで開く</a>'; }
+}
   function polDrawRecFrame(){
     if(!polRecCtx) return;
     var src=document.getElementById('game'); if(!src) return;
@@ -822,7 +823,7 @@ button,a{touch-action:manipulation;-webkit-touch-callout:none}
     var b=document.getElementById('polVideoBtn');
     if(b) b.addEventListener('click',function(){
       if(!polRecFile) return;
-      if(!navigator.share){ polDownloadRec(); return; }
+      var _cs=false; try{_cs=!!(navigator.canShare&&navigator.canShare({files:[polRecFile]}));}catch(e){} if(!navigator.share||!_cs){ polDownloadRec(); return; }
       try{
         var p=navigator.share({files:[polRecFile],text:polVideoText()});
         if(p && p.catch) p.catch(function(e){
