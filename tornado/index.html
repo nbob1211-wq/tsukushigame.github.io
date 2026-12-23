@@ -935,7 +935,7 @@ stage.addEventListener('contextmenu',function(e){ e.preventDefault(); });
 document.getElementById('startBtn').addEventListener('click',startGame);
 document.getElementById('retryBtn').addEventListener('click',startGame);
 document.getElementById('xBtn').addEventListener('click',function(){
-  var text='竜巻で全部吸い込め！で'+S.score.toLocaleString()+'点（'+S.weight.toLocaleString()+'t吸い込んで更地率'+Math.round(clearedRate()*100)+'%）！称号「'+titleFor(S.score)+'」\n'
+  var text='竜巻で街を'+S.weight.toLocaleString()+'t吸い込んで更地率'+Math.round(clearedRate()*100)+'%にした。全部吸い込まれるの見てるだけで楽しい。'+S.score.toLocaleString()+'点、称号「'+titleFor(S.score)+'」\n'
     +'#竜巻で全部吸い込め #つくしゲーム #個人開発 #ゲーム開発\n'
     +'https://tsukushigame.com/tornado/?score='+S.score;
   if(navigator.share){ navigator.share({text:text}).catch(function(){}); }
@@ -943,7 +943,7 @@ document.getElementById('xBtn').addEventListener('click',function(){
 });
 document.getElementById('videoBtn').addEventListener('click',function(){
   if(!recFile) return;
-  var text='竜巻で全部吸い込め！フィーバーで街を粉砕！'+S.score.toLocaleString()+'点\n#竜巻で全部吸い込め #つくしゲーム #個人開発 #ゲーム開発\nhttps://tsukushigame.com/tornado/?score='+S.score;
+  var text='竜巻フィーバーで街が粉砕されて吸い込まれていく。'+S.score.toLocaleString()+'点、この爽快感見て\n#竜巻で全部吸い込め #つくしゲーム #個人開発 #ゲーム開発\nhttps://tsukushigame.com/tornado/?score='+S.score;
   function downloadRec(){ try{ var url=URL.createObjectURL(recFile); var a=document.createElement('a'); a.href=url; a.download=recFile.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){URL.revokeObjectURL(url);},4000); }catch(e){} }
   if(!navigator.share){ downloadRec(); return; }
   navigator.share({files:[recFile],text:text}).catch(function(e){
