@@ -309,6 +309,7 @@
           </div>
           <div id="videoShareRow" hidden>
             <button id="shareVideo" class="btn video-share" type="button">フィーバー動画をシェア</button>
+            <p class="share-note" id="videoNote" hidden></p>
           </div>
           <div class="share-row">
             <button id="shareX" class="btn small" type="button">Xでシェア</button>
@@ -781,7 +782,14 @@ function updateVideoShareBtn(){
   if(recFile && navigator.canShare){
     try{ show=!!navigator.canShare({files:[recFile]}); }catch(e){ show=false; }
   }
-  row.hidden=!show;
+  row.hidden=!recFile;
+  var vbtn=document.getElementById('shareVideo');
+  if(vbtn){ if(!vbtn.dataset.origLabel)vbtn.dataset.origLabel=vbtn.textContent; vbtn.textContent=(show||!recFile)?vbtn.dataset.origLabel:'🎬 動画を保存'; }
+  var vnote=document.getElementById('videoNote');
+  if(vnote){
+    if(recFile && !show){ vnote.innerHTML='この画面では直接シェアできないみたい。保存してから投稿するか、ブラウザで開いて遊ぶと動画シェアできるよ<br><a href="https://tsukushigame.com/pinball/" target="_blank" rel="noopener" style="font-weight:800">ブラウザで開く</a>'; vnote.hidden=false; }
+    else { vnote.innerHTML=''; vnote.hidden=true; }
+  }
 }
 function cleanupRecAudio(){
   if(recAudioDest){
@@ -1935,16 +1943,19 @@ function shareUrl(){
   return base+'?score='+Math.floor(score);
 }
 document.getElementById('shareVideo').addEventListener('click',function(){
-  if(!recFile || !navigator.share) return;
+  if(!recFile) return;
+  function downloadRec(){ try{ var url=URL.createObjectURL(recFile); var a=document.createElement('a'); a.href=url; a.download=recFile.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){URL.revokeObjectURL(url);},60000); }catch(e){} }
+  var _cs=false; try{_cs=!!(navigator.canShare&&navigator.canShare({files:[recFile]}));}catch(e){}
+  if(!navigator.share||!_cs){ downloadRec(); return; }
   var msg=document.getElementById('copyMsg');
   var info=rankFor(score);
   var text='キュインキュイン鳴らして'+fmt(score)+'点。フィーバーの音が脳に直接来る🎰 称号は『'+info.rank.name+'』 #キュインピンボールフィーバー #つくしゲーム #個人開発 #ゲーム開発 '+shareUrl();
   try{
     var p=navigator.share({files:[recFile],text:text});
     if(p && p.catch) p.catch(function(err){
-      if(!err || err.name!=='AbortError') msg.textContent='動画の共有に失敗しました';
+      if(!err || err.name!=='AbortError'){ navigator.share({files:[recFile]}).catch(function(e2){ if(!e2||e2.name!=='AbortError')downloadRec(); }); }
     });
-  }catch(e){ msg.textContent='動画の共有に失敗しました'; }
+  }catch(e){ downloadRec(); }
 });
 if(recordingSupported()) document.getElementById('recNote').hidden=false;
 document.getElementById('shareX').addEventListener('click',function(){
