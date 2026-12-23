@@ -363,7 +363,7 @@
      odd/huge dimensions break the H.264 encoder. In-app WebViews (e.g. X) often
      cannot share files, so the result screen falls back to saving the file and
      shows how to share from a real browser instead of failing silently. */
-  var recorder = null, recFile = null, recGen = 0, recDiag = '', recHappened = false;
+  var recorder = null, recFile = null, recGen = 0, recDiag = '', recHappened = false, shareFailed = false;
   var recCanvas = document.createElement('canvas'); recCanvas.width = 420; recCanvas.height = 740;
   var recCtx = null; try { recCtx = recCanvas.getContext('2d'); } catch (e) {}
   function recSupported() { return typeof MediaRecorder !== 'undefined' && !!recCtx && typeof recCanvas.captureStream === 'function'; }
@@ -389,7 +389,7 @@
     if (old.state !== 'inactive') { try { old.stop(); } catch (e) {} }
   }
   function discardRecording() {
-    recGen++; recFile = null; recDiag = ''; recHappened = false;
+    recGen++; recFile = null; recDiag = ''; recHappened = false; shareFailed = false;
     killRecorder(); updateVideoButton();
   }
   function recStart() {
@@ -427,10 +427,11 @@
             if (recorder === rec) recorder = null;
             try {
               if (chunks.length > 0) {
-                var blob = new Blob(chunks, { type: outMime });
+                var baseMime = outMime.split(';')[0].trim();
+                var blob = new Blob(chunks, { type: baseMime });
                 if (blob.size > 0) {
-                  var ext = outMime.indexOf('mp4') >= 0 ? 'mp4' : 'webm';
-                  recFile = new File([blob], 'shabondama-' + (score || 0) + '.' + ext, { type: outMime });
+                  var ext = baseMime.indexOf('mp4') >= 0 ? 'mp4' : 'webm';
+                  recFile = new File([blob], 'shabondama-' + (score || 0) + '.' + ext, { type: baseMime });
                   recDiag = '';
                 } else recDiag = '録画データが空だった';
               } else recDiag = '録画データが空だった';
@@ -458,8 +459,12 @@
   function recStop() {
     if (recorder && recorder.state !== 'inactive') { try { recorder.stop(); } catch (e) {} }
   }
+  /* X/Instagram/LINE in-app WebViews may report canShare({files}) === true
+     yet fail or silently drop the actual share, so treat them as
+     share-unavailable up front and show the save + browser hint instead. */
+  var inAppBrowser = /(Twitter|FBAN|FBAV|Instagram|Line\/|TikTok|musical_ly)/i.test(navigator.userAgent || '');
   function canShareFile() {
-    if (!recFile || !navigator.share || !navigator.canShare) return false;
+    if (!recFile || shareFailed || inAppBrowser || !navigator.share || !navigator.canShare) return false;
     try { return navigator.canShare({ files: [recFile] }); } catch (e) { return false; }
   }
   var BROWSER_HINT = 'ブラウザで開いて遊ぶと動画シェアできるよ<br><a href="https://tsukushigame.com/shabondama/" target="_blank" rel="noopener">ブラウザで開く</a>';
@@ -487,8 +492,12 @@
     }
   }
   function saveRecFile() {
-    /* Last resort for WebViews: try download, then opening the blob so the
-       player can long-press to save. Always leave a visible explanation. */
+    /* Last resort for WebViews: try download and always leave a visible
+       explanation. Remember the failure so the button stays in save mode
+       with the hint even if updateVideoButton runs again. */
+    shareFailed = true;
+    var btn = document.getElementById('videoBtn');
+    if (btn && recFile) { btn.hidden = false; btn.textContent = '動画を保存'; }
     var note = document.getElementById('videoNote');
     try {
       var url = URL.createObjectURL(recFile);
@@ -1068,13 +1077,25 @@
   document.getElementById('videoBtn').addEventListener('click', function () {
     if (!recFile) return;
     if (!canShareFile()) { saveRecFile(); return; }
-    navigator.share({ files: [recFile], text: shareText() }).catch(function (e) {
+    function onShareError(e) {
       if (e && e.name === 'AbortError') return;
-      navigator.share({ files: [recFile] }).catch(function (e2) {
-        if (e2 && e2.name === 'AbortError') return;
-        saveRecFile();
-      });
-    });
+      /* Only a TypeError (text+files combo rejected) is worth a files-only
+         retry; anything else means this environment cannot share the file,
+         so fall back to save + hint immediately. */
+      if (e && e.name === 'TypeError') {
+        try {
+          navigator.share({ files: [recFile] }).catch(function (e2) {
+            if (e2 && e2.name === 'AbortError') return;
+            saveRecFile();
+          });
+          return;
+        } catch (e2) { /* fall through to save */ }
+      }
+      saveRecFile();
+    }
+    try {
+      navigator.share({ files: [recFile], text: shareText() }).catch(onShareError);
+    } catch (e) { onShareError(e); }
   });
   document.getElementById('portalBtn').addEventListener('click', function () {
     location.href = /tsukushigame\.com$/.test(location.hostname) ? '../' : 'https://tsukushigame.com/';
