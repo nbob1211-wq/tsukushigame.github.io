@@ -85,6 +85,7 @@
       フィーバーで戦車も怪獣も粉砕して更地にしよう</p>
       <div class="best" id="startBest"></div>
       <button id="startBtn">スタート</button>
+      <div style="font-size:11px;opacity:.75;margin-top:8px">🎬 Safariなどのブラウザで開くと動画シェアできるよ</div>
     </div>
 
     <div class="overlay hidden" id="resultScreen">
@@ -101,6 +102,7 @@
       <div class="btnCol">
         <button id="videoBtn">🎬 フィーバー動画をシェア</button>
         <div id="videoNote"></div>
+        <div style="font-size:11px;opacity:.75;margin-top:4px">🎬 Safariなどのブラウザで開くと動画シェアできるよ</div>
         <button id="xBtn">Xでシェア</button>
         <button id="retryBtn">もう一回</button>
         <a id="portalBtn" href="https://tsukushigame.com/">ほかのゲームであそぶ</a>
@@ -245,6 +247,8 @@ function unlockSnd(){ tone(1046,0.16,'triangle',0.2); tone(1318,0.16,'triangle',
    recorder.mimeType, button shown by canShare({files}) alone,
    recGen guards stale onstop, recDiag shown on the result screen. */
 var recorder = null, recFile = null, recGen = 0, recDiag = '', recHappened = false, recording = false;
+var recShareFailed=false;
+var inAppBrowser=/Twitter|FBAN|FBAV|Instagram|Line\/|TikTok|musical_ly/i.test(navigator.userAgent||'');
 var recCanvas = document.createElement('canvas');
 recCanvas.width = 420; recCanvas.height = 740;
 var recCtx = null;
@@ -266,7 +270,7 @@ function setRecBadge(on) {
 }
 function discardRecording() {
   recGen++;
-  recFile = null; recDiag = ''; recHappened = false;
+  recFile = null; recDiag = ''; recShareFailed=false; recHappened = false;
   if (recorder) {
     var old = recorder;
     recorder = null;
@@ -280,7 +284,7 @@ function discardRecording() {
   refreshVideoBtn();
 }
 function startRec() {
-  recHappened = true;
+  recHappened = true; recShareFailed=false;
   if (!recSupported()) { recDiag = 'このブラウザは録画非対応'; refreshVideoBtn(); return; }
   /* previous clip tail still rolling: discard it, record this one */
   if (recorder) {
@@ -335,6 +339,7 @@ function startRec() {
           setRecBadge(false);
           try {
             if (chunks.length > 0) {
+              outMime=outMime.split(';')[0].trim()||'video/webm';
               var blob = new Blob(chunks, { type: outMime });
               if (blob.size > 0) {
                 var ext = outMime.indexOf('mp4') >= 0 ? 'mp4' : 'webm';
@@ -389,11 +394,12 @@ function drawRecFrame(force){
 function refreshVideoBtn() {
   var btn=document.getElementById('videoBtn'), ok=false;
   if(recFile&&navigator.canShare) { try{ ok=navigator.canShare({files:[recFile]}); }catch(e){ ok=false; } }
+  if(inAppBrowser||recShareFailed)ok=false;
   btn.style.display=recFile?'block':'none'; if(!btn.dataset.origLabel)btn.dataset.origLabel=btn.textContent; btn.textContent=(ok||!recFile)?btn.dataset.origLabel:'🎬 動画を保存';
   var note = document.getElementById('videoNote');
   if (note) {
     if (ok) note.textContent = '';
-    else if (recFile) note.innerHTML = 'この画面では直接シェアできないみたい。保存してから投稿するか、ブラウザで開いて遊ぶと動画シェアできるよ<br><a href="https://tsukushigame.com/tornado/" target="_blank" rel="noopener" style="font-weight:800">ブラウザで開く</a>';
+    else if (recFile) note.innerHTML = (recShareFailed?'シェアに失敗したみたい。保存してから投稿するか、ブラウザで開いて遊ぶと動画シェアできるよ':'この画面では直接シェアできないみたい。保存してから投稿するか、ブラウザで開いて遊ぶと動画シェアできるよ')+'<br><a href="https://tsukushigame.com/tornado/" target="_blank" rel="noopener" style="font-weight:800">ブラウザで開く</a>';
     else if (S.mode==='result') {
       note.textContent = recHappened
         ? ('フィーバー動画なし' + (recDiag ? '（' + recDiag + '）' : (recorder ? '（動画を準備中…）' : '')))
@@ -946,14 +952,11 @@ document.getElementById('videoBtn').addEventListener('click',function(){
   if(!recFile) return;
   var text='竜巻フィーバーで街が粉砕されて吸い込まれていく。'+S.score.toLocaleString()+'点、この爽快感見て\n#竜巻で全部吸い込め #つくしゲーム #個人開発 #ゲーム開発\nhttps://tsukushigame.com/tornado/?score='+S.score;
   function downloadRec(){ try{ var url=URL.createObjectURL(recFile); var a=document.createElement('a'); a.href=url; a.download=recFile.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){URL.revokeObjectURL(url);},4000); }catch(e){} }
-  var _cs=false; try{_cs=!!(navigator.canShare&&navigator.canShare({files:[recFile]}));}catch(e){} if(!navigator.share||!_cs){downloadRec();return;}
-  navigator.share({files:[recFile],text:text}).catch(function(e){
-    if(e&&e.name==='AbortError') return;
-    navigator.share({files:[recFile]}).catch(function(e2){
-      if(e2&&e2.name==='AbortError') return;
-      downloadRec();
-    });
-  });
+  function failToSave(){recShareFailed=true;refreshVideoBtn();downloadRec();}
+  var _cs=false; try{_cs=!!(navigator.canShare&&navigator.canShare({files:[recFile]}));}catch(e){}
+  if(inAppBrowser||recShareFailed||!navigator.share||!_cs){downloadRec();return;}
+  function retryFilesOnly(){try{navigator.share({files:[recFile]}).then(function(){},function(e2){if(e2&&e2.name==='AbortError')return;failToSave();});}catch(e2){if(e2&&e2.name==='AbortError')return;failToSave();}}
+  try{navigator.share({files:[recFile],text:text}).then(function(){},function(e){if(e&&e.name==='AbortError')return;if(e&&e.name==='TypeError'){retryFilesOnly();return;}failToSave();});}catch(e){if(e&&e.name==='AbortError')return;if(e&&e.name==='TypeError'){retryFilesOnly();return;}failToSave();}
 });
 
 /* ===== main loop ===== */
