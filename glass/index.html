@@ -1435,10 +1435,10 @@
         $("resChain").textContent = chainCount;
         $("copyFeedback").textContent = "";
 
-        var shareText = "ガラスを" + broken + "個粉砕！称号は『" + titleName + "』 #ガラス粉砕ローリング #つくしゲーム #個人開発 #ゲーム開発";
+        var shareText = "鉄球転がしてガラスを" + broken + "個粉砕。キンキン鳴りながら砕けるのが爽快。称号は『" + titleName + "』 #ガラス粉砕ローリング #つくしゲーム #個人開発 #ゲーム開発";
         var shareUrl = location.origin + location.pathname + "?score=" + s;
         var shareTextWithUrl = shareText + "\n" + shareUrl;
-        feverShareText = "ガラス粉砕ローリングで" + s + "点！称号は『" + titleName + "』フィーバーの瞬間 #ガラス粉砕ローリング #つくしゲーム #個人開発 #ゲーム開発\n" + shareUrl;
+        feverShareText = "鉄球転がしてガラス粉砕" + s + "点。フィーバーでキンキン鳴りまくった。称号は『" + titleName + "』 #ガラス粉砕ローリング #つくしゲーム #個人開発 #ゲーム開発\n" + shareUrl;
         stopFeverRec();
         updateFeverShareBtn();
         $("shareX").href = "https://twitter.com/intent/tweet?text=" + encodeURIComponent(shareText) + "&url=" + encodeURIComponent(shareUrl);
