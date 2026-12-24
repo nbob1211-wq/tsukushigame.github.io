@@ -330,6 +330,33 @@
   .share-note { text-align: center; font-size: 13px; color: #a1845f; font-weight: 700; margin: 2px 0 0; }
   #videoStatus { text-align: center; font-size: 13px; color: #8a6f52; font-weight: 700; min-height: 18px; margin: 0; }
   .retry-btn { margin-top: 4px; }
+  #imageOverlay {
+    position: fixed; inset: 0; z-index: 60; display: none;
+    background: rgba(38,28,20,.88); padding: 18px 16px calc(18px + env(safe-area-inset-bottom));
+    box-sizing: border-box; overflow-y: auto;
+    -webkit-user-select: auto; user-select: auto; -webkit-touch-callout: default;
+  }
+  #imageOverlay.on { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; }
+  #imageOverlay img {
+    width: min(94vw, 560px); height: auto; border-radius: 14px; background: #f7efdd;
+    -webkit-touch-callout: default; -webkit-user-select: auto; user-select: auto; pointer-events: auto;
+  }
+  #imageOverlay .ov-note { color: #fff8ee; font-weight: 800; font-size: 16px; text-align: center; margin: 0; line-height: 1.6; }
+  #imageOverlay .ov-sub { color: #e8dcc4; font-size: 12.5px; text-align: center; margin: 0; line-height: 1.6; }
+  #imageOverlay .ov-row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; width: min(94vw, 560px); }
+  #imageOverlay .ov-btn {
+    min-height: 46px; padding: 10px 16px; border-radius: 999px; cursor: pointer; flex: 1; min-width: 140px;
+    font-family: "Zen Maru Gothic", sans-serif; font-size: 14.5px; font-weight: 900;
+    display: inline-flex; align-items: center; justify-content: center; text-decoration: none; box-sizing: border-box;
+  }
+  #ovCopyBtn { background: #fffaf0; color: #3d2f26; border: 2.5px solid #fffaf0; }
+  #ovXBtn { background: #14171a; color: #fff; border: 2.5px solid #14171a; }
+  #ovCloseBtn { background: transparent; color: #fff8ee; border: 2.5px solid #fff8ee; }
+  #ovText {
+    width: min(94vw, 560px); box-sizing: border-box; border-radius: 12px; border: none; padding: 10px 12px;
+    font-size: 13px; line-height: 1.6; color: #3d2f26; background: #fffaf0; resize: none;
+    -webkit-user-select: text; user-select: text;
+  }
 
 
   /* short viewports: Safari toolbar / in-app chrome shrink effective height */
@@ -483,6 +510,18 @@
       <p class="share-note">好きなだけシェアしてね</p>
     </div>
   </section>
+
+  <div id="imageOverlay" role="dialog" aria-modal="true" aria-label="結果画像の保存">
+    <p class="ov-note">画像を長押しして「写真に追加」で保存してね</p>
+    <img id="ovImg" alt="結果カード画像">
+    <p class="ov-sub">保存できたら、シェア文をコピーして投稿に貼って画像を添付してね<br>長押しで保存できない時はSafariで開いて遊んでね</p>
+    <textarea id="ovText" rows="4" readonly aria-label="シェア文"></textarea>
+    <div class="ov-row">
+      <button id="ovCopyBtn" class="ov-btn" type="button">シェア文をコピー</button>
+      <a id="ovXBtn" class="ov-btn" href="#" target="_blank" rel="noopener">𝕏 の投稿画面を開く</a>
+      <button id="ovCloseBtn" class="ov-btn" type="button">閉じる</button>
+    </div>
+  </div>
 </div>
 
 <script>
@@ -1372,9 +1411,10 @@ function shareText() {
   if (ANNOUNCE_URL) t += "\n" + ANNOUNCE_URL;
   return t;
 }
-var imageFile = null, imageBlob = null, imageSaveMode = false;
+var imageFile = null, imageBlob = null, imageDataUrl = null, imageSaveMode = false;
 function setupImageButton() {
-  imageFile = null; imageBlob = null; imageSaveMode = false;
+  imageFile = null; imageBlob = null; imageDataUrl = null; imageSaveMode = false;
+  hideImageOverlay();
   var btn = $("imageBtn");
   btn.disabled = false;
   btn.textContent = "📸 画像でシェア";
@@ -1430,6 +1470,7 @@ function makeResultImage(done) {
   wrapText(ctx, result.comment || "", rx, 445, 440, 44);
   ctx.font = "700 26px 'Noto Sans JP', sans-serif"; ctx.fillStyle = "#a1845f";
   ctx.fillText("tsukushigame.com/iro/", rx, 585);
+  try { imageDataUrl = canvas.toDataURL("image/png"); } catch (e) { imageDataUrl = null; }
   canvas.toBlob(function (blob) {
     if (blob) {
       imageBlob = blob; imageFile = null;
@@ -1438,20 +1479,39 @@ function makeResultImage(done) {
     if (done) done(!!blob);
   }, "image/png");
 }
+function showImageOverlay() {
+  if (!imageDataUrl && !imageBlob) { makeResultImage(function (ok) { if (ok) showImageOverlay(); }); return; }
+  var img = $("ovImg");
+  img.src = imageDataUrl || URL.createObjectURL(imageBlob);
+  $("ovText").value = shareText();
+  $("ovXBtn").href = xIntentUrl();
+  $("ovCopyBtn").textContent = "シェア文をコピー";
+  $("imageOverlay").classList.add("on");
+}
+function hideImageOverlay() {
+  var ov = $("imageOverlay");
+  if (ov) ov.classList.remove("on");
+}
+function copyShareText() {
+  var btn = $("ovCopyBtn"), ta = $("ovText"), text = ta.value;
+  function done() { btn.textContent = "コピーしたよ"; }
+  function fallback() {
+    try {
+      ta.focus(); ta.select(); ta.setSelectionRange(0, text.length);
+      if (document.execCommand("copy")) { done(); return; }
+    } catch (e) {}
+    btn.textContent = "上の文を長押しでコピーしてね";
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(done).catch(fallback);
+  } else fallback();
+}
 function downloadImage() {
-  var status = $("videoStatus");
+  /* iOS WebView ignores download anchors, so show the card for long-press save. */
   imageSaveMode = true;
   $("imageBtn").textContent = "📸 画像を保存";
-  try {
-    var url = URL.createObjectURL(imageBlob);
-    var a = document.createElement("a");
-    a.href = url; a.download = "konose-result.png";
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
-    status.innerHTML = "画像の保存を試みたよ。保存が始まらなかったら、ブラウザで開いて遊ぶと画像シェアできるよ<br><a href='https://tsukushigame.com/iro/' target='_blank' rel='noopener' style='font-weight:800'>ブラウザで開く</a>";
-  } catch (e) {
-    status.innerHTML = "この画面では保存もできないみたい。ブラウザで開いて遊ぶと画像シェアできるよ<br><a href='https://tsukushigame.com/iro/' target='_blank' rel='noopener' style='font-weight:800'>ブラウザで開く</a>";
-  }
+  $("videoStatus").textContent = "画像を長押しして保存してね";
+  showImageOverlay();
 }
 function shareImage() {
   if (!result) return;
@@ -1573,6 +1633,8 @@ function shareToX(ev) {
     }).catch(onErr);
   } catch (err) { onErr(err); }
 }
+$("ovCloseBtn").addEventListener("click", hideImageOverlay);
+$("ovCopyBtn").addEventListener("click", copyShareText);
 $("xBtn").addEventListener("click", shareToX);
 $("imageBtn").addEventListener("click", shareImage);
 $("videoBtn").addEventListener("click", function () {
