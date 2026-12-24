@@ -1621,11 +1621,9 @@ function shareReplay() {
     }
     downloadReplay();
   }
-  var copied = false;
-  copyTextQuiet(replayText, function () { copied = true; });
   try {
-    navigator.share({ files: [replayFile] }).then(function () {
-      status.textContent = copied ? "シェアできたよ。シェア文もコピーしたから投稿に貼ってね" : "シェアできたよ";
+    navigator.share({ files: [replayFile], text: replayText }).then(function () {
+      status.textContent = "シェアできたよ";
     }).catch(onShareError);
   } catch (err) { onShareError(err); }
 }
