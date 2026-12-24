@@ -332,44 +332,37 @@
   .retry-btn { margin-top: 4px; }
   #imageOverlay {
     position: fixed; inset: 0; z-index: 60; display: none;
-    background: rgba(38,28,20,.97); padding: 18px 16px calc(18px + env(safe-area-inset-bottom));
+    background: #2b2118; padding: 16px 14px calc(16px + env(safe-area-inset-bottom));
     box-sizing: border-box; overflow-y: auto;
     -webkit-user-select: auto; user-select: auto; -webkit-touch-callout: default;
   }
-  #imageOverlay.on { display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 12px; }
+  #imageOverlay.on { display: flex; align-items: center; justify-content: center; }
+  #imageOverlay .ov-card {
+    width: min(94vw, 420px); box-sizing: border-box; background: #fff8ee; color: #3d2f26;
+    border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 10px;
+  }
   #imageOverlay img {
-    width: min(94vw, 560px); height: auto; border-radius: 14px; background: #f7efdd;
+    width: 100%; height: auto; border-radius: 12px; background: #f7efdd; display: block;
     -webkit-touch-callout: default; -webkit-user-select: auto; user-select: auto; pointer-events: auto;
   }
-  #imageOverlay .ov-note { color: #fff8ee; font-weight: 800; font-size: 16px; text-align: center; margin: 0; line-height: 1.6; }
-  #imageOverlay .ov-sub { color: #e8dcc4; font-size: 12.5px; text-align: center; margin: 0; line-height: 1.6; }
-  #imageOverlay .ov-row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; width: min(94vw, 560px); }
+  #imageOverlay .ov-step-note {
+    margin: 2px 0 0; text-align: center; font-size: 13.5px; font-weight: 800;
+    color: #5c4633; line-height: 1.55;
+  }
   #imageOverlay .ov-btn {
-    min-height: 46px; padding: 10px 16px; border-radius: 999px; cursor: pointer; flex: 1; min-width: 140px;
-    font-family: "Zen Maru Gothic", sans-serif; font-size: 14.5px; font-weight: 900;
-    display: inline-flex; align-items: center; justify-content: center; text-decoration: none; box-sizing: border-box;
+    width: 100%; min-height: 52px; padding: 12px 16px; border-radius: 999px; cursor: pointer;
+    font-family: "Zen Maru Gothic", sans-serif; font-size: 16.5px; font-weight: 900;
+    display: inline-flex; align-items: center; justify-content: center; text-decoration: none;
+    box-sizing: border-box; transition: transform .08s;
   }
-  #imageOverlay .ov-guide {
-    width: min(94vw, 560px); box-sizing: border-box; background: #fff8ee; color: #3d2f26;
-    border-radius: 16px; padding: 14px 16px; text-align: center;
-  }
-  #imageOverlay .ov-guide .ov-guide-main { font-weight: 900; font-size: 17px; line-height: 1.55; margin: 0; }
-  #imageOverlay .ov-guide .ov-guide-sub { font-size: 13px; font-weight: 700; color: #8a6f52; line-height: 1.65; margin: 6px 0 0; }
-  #imageOverlay .ov-guide a {
-    display: inline-flex; align-items: center; justify-content: center; margin-top: 10px;
-    min-height: 46px; padding: 10px 22px; border-radius: 999px; text-decoration: none;
-    background: #c81e28; color: #fff8ee; font-weight: 900; font-size: 15px;
-    box-shadow: 0 4px 0 #8f141d;
-  }
-  #ovSheetBtn { background: #c81e28; color: #fff8ee; border: 2.5px solid #c81e28; }
-  #ovOpenBtn { background: #c81e28; color: #fff8ee; border: 2.5px solid #c81e28; }
-  #ovCopyBtn { background: #fffaf0; color: #3d2f26; border: 2.5px solid #fffaf0; }
-  #ovXBtn { background: #14171a; color: #fff; border: 2.5px solid #14171a; }
-  #ovCloseBtn { background: transparent; color: #fff8ee; border: 2.5px solid #fff8ee; }
-  #ovText {
-    width: min(94vw, 560px); box-sizing: border-box; border-radius: 12px; border: none; padding: 10px 12px;
-    font-size: 13px; line-height: 1.6; color: #3d2f26; background: #fffaf0; resize: none;
-    -webkit-user-select: text; user-select: text;
+  #imageOverlay .ov-btn:active { transform: scale(.97); }
+  #ovSaveBtn { background: #c81e28; color: #fff8ee; border: 2.5px solid #c81e28; box-shadow: 0 4px 0 #8f141d; }
+  #ovXBtn { background: #14171a; color: #fff; border: 2.5px solid #14171a; box-shadow: 0 4px 0 #000; }
+  #ovXBtn.ready { outline: 3px solid #f0c81e; outline-offset: 2px; }
+  #ovCloseBtn {
+    align-self: center; background: none; border: none; cursor: pointer; padding: 6px 18px;
+    font-family: "Zen Maru Gothic", sans-serif; font-size: 14px; font-weight: 800; color: #8a6f52;
+    text-decoration: underline; text-underline-offset: 3px;
   }
 
 
@@ -525,22 +518,14 @@
     </div>
   </section>
 
-  <div id="imageOverlay" role="dialog" aria-modal="true" aria-label="結果画像の保存">
-    <div class="ov-guide">
-      <p class="ov-guide-main" id="ovGuideMain">Xアプリの中では画像シェア・保存ができないみたい<br>Safariで開いて遊ぶと画像シェアできるよ</p>
-      <p class="ov-guide-sub" id="ovGuideSub">Xアプリでは右上のメニューから「ブラウザで開く」を選んでね</p>
-      <a href="https://tsukushigame.com/iro/" target="_blank" rel="noopener">ブラウザで開く</a>
-    </div>
-    <img id="ovImg" alt="結果カード画像">
-    <p class="ov-note">画像だけ開いて長押し保存も試せるよ</p>
-    <p class="ov-sub">保存できたら、シェア文をコピーして投稿に貼って画像を添付してね<br>保存できない時はこの画面をスクショして使ってね</p>
-    <textarea id="ovText" rows="4" readonly aria-label="シェア文"></textarea>
-    <div class="ov-row">
-      <button id="ovSheetBtn" class="ov-btn" type="button" style="display:none">シェアシートを開く</button>
-      <a id="ovOpenBtn" class="ov-btn" href="#" target="_blank" rel="noopener">画像だけ開く</a>
-      <button id="ovCopyBtn" class="ov-btn" type="button">シェア文をコピー</button>
-      <a id="ovXBtn" class="ov-btn" href="#" target="_blank" rel="noopener">𝕏 の投稿画面を開く</a>
-      <button id="ovCloseBtn" class="ov-btn" type="button">閉じる</button>
+  <div id="imageOverlay" role="dialog" aria-modal="true" aria-label="結果画像の保存と投稿">
+    <div class="ov-card">
+      <img id="ovImg" alt="結果カード画像">
+      <p class="ov-step-note" id="ovNote1">開いたメニューで「画像を保存」を選んでね</p>
+      <button id="ovSaveBtn" class="ov-btn" type="button">① 画像を保存する</button>
+      <p class="ov-step-note">投稿画面で保存した画像を選んでね</p>
+      <a id="ovXBtn" class="ov-btn" href="#" target="_blank" rel="noopener">② 文章で投稿する</a>
+      <button id="ovCloseBtn" type="button">閉じる</button>
     </div>
   </div>
 </div>
@@ -1511,66 +1496,37 @@ function makeResultImage(done) {
     if (done) done(!!blob);
   }, "image/png");
 }
-var ovOpenUrl = null, ovGuideMode = false, pendingXIntent = false;
-function showImageOverlay(guide) {
-  if (!imageDataUrl && !imageBlob) { makeResultImage(function (ok) { if (ok) showImageOverlay(guide); }); return; }
-  ovGuideMode = !!guide;
-  if (ovGuideMode) {
-    $("ovGuideMain").innerHTML = "Xアプリの中では直接投稿できないみたい<br>シートで『画像を保存』を選んで保存してね";
-    $("ovGuideSub").textContent = "保存できたら投稿に画像を添付してね。シェア文はコピーしておくよ";
-    $("ovSheetBtn").style.display = "";
-  } else {
-    $("ovGuideMain").innerHTML = "Xアプリの中では画像シェア・保存ができないみたい<br>Safariで開いて遊ぶと画像シェアできるよ";
-    $("ovGuideSub").textContent = "Xアプリでは右上のメニューから「ブラウザで開く」を選んでね";
-    $("ovSheetBtn").style.display = "none";
-  }
+function showImageOverlay() {
+  if (!imageDataUrl && !imageBlob) { makeResultImage(function (ok) { if (ok) showImageOverlay(); }); return; }
   var img = $("ovImg");
   img.src = imageDataUrl || URL.createObjectURL(imageBlob);
-  /* Image-only view: blob URL opens more reliably than a data URL,
-     which iOS may block as a top-level navigation. */
-  if (ovOpenUrl) { try { URL.revokeObjectURL(ovOpenUrl); } catch (e) {} ovOpenUrl = null; }
-  if (imageBlob) { try { ovOpenUrl = URL.createObjectURL(imageBlob); } catch (e) {} }
-  $("ovOpenBtn").href = ovOpenUrl || imageDataUrl || "#";
-  $("ovText").value = shareText();
+  $("ovNote1").textContent = (imageFile && navigator.share)
+    ? "開いたメニューで「画像を保存」を選んでね"
+    : "画像を長押しして保存してね";
   $("ovXBtn").href = xIntentUrl();
-  $("ovCopyBtn").textContent = "シェア文をコピー";
+  $("ovXBtn").classList.remove("ready");
   $("imageOverlay").classList.add("on");
 }
 function hideImageOverlay() {
   var ov = $("imageOverlay");
   if (ov) ov.classList.remove("on");
 }
-function copyShareText() {
-  var btn = $("ovCopyBtn"), ta = $("ovText"), text = ta.value;
-  function done() { btn.textContent = "コピーしたよ"; }
-  function fallback() {
-    try {
-      ta.focus(); ta.select(); ta.setSelectionRange(0, text.length);
-      if (document.execCommand("copy")) { done(); return; }
-    } catch (e) {}
-    btn.textContent = "上の文を長押しでコピーしてね";
-  }
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(text).then(done).catch(fallback);
-  } else fallback();
-}
 function downloadImage() {
   /* iOS WebView ignores download anchors, so show the card for long-press save. */
   imageSaveMode = true;
   $("imageBtn").textContent = "📸 画像を保存";
-  $("videoStatus").textContent = "この画面では直接シェア・保存できないみたい。下の案内を見てね";
+  $("videoStatus").textContent = "画像を保存して投稿に添付してね";
   showImageOverlay();
 }
 /* Share Promise resolving only means the sheet closed. On iPhone X in-app
    it resolves even though choosing X never opens the compose screen, so
    never claim the share succeeded. */
 function imageShareDoneText(copied) {
-  var t = inAppBrowser ? "シートを閉じたよ。保存できたら投稿に添付してね"
-                       : "シェアシートを閉じたよ";
-  if (copied) t += "。シェア文もコピーしたから投稿に貼ってね";
+  var t = inAppBrowser ? "保存できたら②へ進んでね" : "メニューを閉じたよ";
+  if (copied && !inAppBrowser) t += "。文章もコピーしたから投稿に貼ってね";
   return t;
 }
-function doShareImage(onFail) {
+function doShareImage(onFail, onDone) {
   var status = $("videoStatus");
   function onErr(err) {
     if (err && err.name === "AbortError") { status.textContent = "シェアをキャンセルしたよ"; return; }
@@ -1578,6 +1534,7 @@ function doShareImage(onFail) {
       try {
         navigator.share({ files: [imageFile] }).then(function () {
           status.textContent = imageShareDoneText(copied);
+          if (onDone) onDone();
         }).catch(function (err2) {
           if (err2 && err2.name === "AbortError") { status.textContent = "シェアをキャンセルしたよ"; return; }
           onFail();
@@ -1592,6 +1549,7 @@ function doShareImage(onFail) {
   try {
     navigator.share({ files: [imageFile] }).then(function () {
       status.textContent = imageShareDoneText(copied);
+      if (onDone) onDone();
     }).catch(onErr);
   } catch (err) { onErr(err); }
 }
@@ -1604,9 +1562,8 @@ function shareImage() {
   /* X in-app: choosing X in the sheet never opens compose (device-verified),
      so explain the save-then-attach route before opening the sheet. */
   if (inAppBrowser) {
-    pendingXIntent = false;
     copyTextQuiet(shareText());
-    showImageOverlay(true);
+    showImageOverlay();
     return;
   }
   doShareImage(downloadImage);
@@ -1681,20 +1638,25 @@ function shareToX(ev) {
   }
   ev.preventDefault();
   if (inAppBrowser) {
-    pendingXIntent = true;
     copyTextQuiet(shareText());
-    showImageOverlay(true);
+    showImageOverlay();
     return;
   }
   doShareImage(openXIntentFallback);
 }
 $("ovCloseBtn").addEventListener("click", hideImageOverlay);
-$("ovSheetBtn").addEventListener("click", function () {
-  hideImageOverlay();
-  if (!imageFile || !navigator.share) { downloadImage(); return; }
-  doShareImage(pendingXIntent ? openXIntentFallback : downloadImage);
+$("ovSaveBtn").addEventListener("click", function () {
+  if (!imageFile || !navigator.share) {
+    $("ovNote1").textContent = "画像を長押しして保存してね";
+    return;
+  }
+  copyTextQuiet(shareText());
+  doShareImage(function () {
+    $("ovNote1").textContent = "画像を長押しして保存してね";
+  }, function () {
+    $("ovXBtn").classList.add("ready");
+  });
 });
-$("ovCopyBtn").addEventListener("click", copyShareText);
 $("xBtn").addEventListener("click", shareToX);
 $("imageBtn").addEventListener("click", shareImage);
 $("videoBtn").addEventListener("click", function () {
