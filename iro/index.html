@@ -1430,6 +1430,17 @@ function shareText() {
   if (ANNOUNCE_URL) t += "\n" + ANNOUNCE_URL;
   return t;
 }
+/* iOS: files+text payloads can silently fail in some share targets
+   (WebKit Bug 316518), so share files only and copy the text instead.
+   Fire the copy without awaiting it, so user activation stays valid
+   for navigator.share in the same tap handler. */
+function copyTextQuiet(text, onOk) {
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { if (onOk) onOk(); }).catch(function () {});
+    }
+  } catch (e) {}
+}
 var imageFile = null, imageBlob = null, imageDataUrl = null, imageSaveMode = false;
 function setupImageButton() {
   imageFile = null; imageBlob = null; imageDataUrl = null; imageSaveMode = false;
@@ -1561,9 +1572,11 @@ function shareImage() {
     }
     downloadImage();
   }
+  var copied = false;
+  copyTextQuiet(shareText(), function () { copied = true; });
   try {
-    navigator.share({ files: [imageFile], text: shareText() }).then(function () {
-      status.textContent = "シェアできたよ";
+    navigator.share({ files: [imageFile] }).then(function () {
+      status.textContent = copied ? "シェアできたよ。シェア文もコピーしたから投稿に貼ってね" : "シェアできたよ";
     }).catch(onErr);
   } catch (err) { onErr(err); }
 }
@@ -1608,9 +1621,11 @@ function shareReplay() {
     }
     downloadReplay();
   }
+  var copied = false;
+  copyTextQuiet(replayText, function () { copied = true; });
   try {
-    navigator.share({ files: [replayFile], text: replayText }).then(function () {
-      status.textContent = "シェアできたよ";
+    navigator.share({ files: [replayFile] }).then(function () {
+      status.textContent = copied ? "シェアできたよ。シェア文もコピーしたから投稿に貼ってね" : "シェアできたよ";
     }).catch(onShareError);
   } catch (err) { onShareError(err); }
 }
@@ -1652,9 +1667,11 @@ function shareToX(ev) {
     }
     openXIntentFallback();
   }
+  var copied = false;
+  copyTextQuiet(shareText(), function () { copied = true; });
   try {
-    navigator.share({ files: [imageFile], text: shareText() }).then(function () {
-      status.textContent = "シェアできたよ";
+    navigator.share({ files: [imageFile] }).then(function () {
+      status.textContent = copied ? "シェアできたよ。シェア文もコピーしたから投稿に貼ってね" : "シェアできたよ";
     }).catch(onErr);
   } catch (err) { onErr(err); }
 }
