@@ -277,19 +277,19 @@
   .compare { display: flex; justify-content: center; gap: 26px; }
   .compare figure { margin: 0; text-align: center; }
   .compare .swatch {
-    width: min(30vw, 128px); aspect-ratio: 1;
+    width: min(26vw, 108px); aspect-ratio: 1;
     border-radius: 56% 44% 52% 48% / 47% 55% 45% 53%;
     box-shadow: inset -10px -14px 26px rgba(0,0,0,.08), inset 9px 11px 22px rgba(255,255,255,.22),
       0 0 0 5px rgba(255,250,240,.75), 0 10px 22px rgba(90,60,20,.18);
   }
   .compare figcaption { margin-top: 7px; font-size: 13px; font-weight: 700; color: #8a6f52; letter-spacing: .1em; }
-  .score-row { text-align: center; margin-top: 12px; }
+  .score-row { text-align: center; margin-top: 8px; }
   #scoreNum {
     font-family: "Zen Maru Gothic", sans-serif; font-weight: 900;
-    font-size: clamp(52px, 15vw, 68px); line-height: 1; color: #3d2f26;
+    font-size: clamp(46px, 13vw, 58px); line-height: 1; color: #3d2f26;
   }
   #scoreNum small { font-size: 20px; color: #a1845f; margin-left: 2px; }
-  .score-meta { display: flex; justify-content: center; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+  .score-meta { display: flex; justify-content: center; gap: 10px; margin-top: 7px; flex-wrap: wrap; }
   .pill {
     font-size: 14px; font-weight: 700; padding: 5px 16px; border-radius: 999px;
     background: #fffaf0; border: 1.5px solid #e3d3b8; color: #5c4633;
@@ -297,10 +297,10 @@
   .pill.top { background: #c81e28; border-color: #c81e28; color: #fff8ee; }
   .pill.title-pill { background: #b7791f; border-color: #b7791f; color: #fff8ee; }
   #commentLine {
-    text-align: center; margin: 14px auto 4px; max-width: 400px;
+    text-align: center; margin: 10px auto 2px; max-width: 400px;
     font-size: 16px; font-weight: 700; line-height: 1.65; color: #5c4633;
   }
-  .axes { margin: 12px auto 0; width: min(100%, 400px); display: grid; gap: 7px; }
+  .axes { margin: 9px auto 0; width: min(100%, 400px); display: grid; gap: 7px; }
   .axis { display: grid; grid-template-columns: 58px 1fr 88px; align-items: center; gap: 10px; font-size: 13px; }
   .axis .a-word { white-space: nowrap; }
   .axis .a-name { font-weight: 700; color: #8a6f52; letter-spacing: .06em; }
@@ -308,21 +308,22 @@
   .axis .a-fill { height: 100%; border-radius: 99px; width: 0; transition: width .7s ease-out; }
   .axis .a-word { font-weight: 700; color: #5c4633; text-align: right; }
   .recipe-line {
-    text-align: center; margin: 13px 0 0; font-size: 13px; color: #8a6f52; font-weight: 500; line-height: 1.7;
+    text-align: center; margin: 9px 0 0; font-size: 13px; color: #8a6f52; font-weight: 500; line-height: 1.7;
   }
   .recipe-line b { color: #5c4633; }
   .best-next { text-align: center; margin: 6px 0 0; font-size: 13px; color: #8a6f52; font-weight: 700; }
-  .result-actions { margin-top: 18px; display: grid; gap: 10px; justify-items: center; }
-  .share-row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+  .result-actions { margin-top: 12px; display: grid; gap: 8px; justify-items: center; }
+  .share-row { display: flex; gap: 8px; flex-wrap: nowrap; justify-content: center; width: min(92vw, 430px); box-sizing: border-box; }
   .share-btn {
-    min-height: 50px; padding: 11px 24px; border-radius: 999px; cursor: pointer;
-    font-family: "Zen Maru Gothic", sans-serif; font-size: 16px; font-weight: 900; letter-spacing: .05em;
+    min-height: 48px; padding: 10px 8px; flex: 1; min-width: 0; justify-content: center; white-space: nowrap; border-radius: 999px; cursor: pointer;
+    font-family: "Zen Maru Gothic", sans-serif; font-size: 14.5px; font-weight: 900; letter-spacing: .05em;
     display: inline-flex; align-items: center; gap: 8px; text-decoration: none;
     transition: transform .08s;
   }
   .share-btn:active:not(:disabled) { transform: scale(.96); }
   #videoBtn { background: #fffaf0; color: #3d2f26; border: 2.5px solid #3d2f26; box-shadow: 0 4px 0 #3d2f26; }
   #videoBtn:disabled { opacity: .4; cursor: default; box-shadow: none; }
+  #imageBtn { background: #c81e28; color: #fff8ee; border: 2.5px solid #c81e28; box-shadow: 0 4px 0 #8f141d; }
   #xBtn { background: #14171a; color: #fff; border: 2.5px solid #14171a; box-shadow: 0 4px 0 #000; }
   .share-note { text-align: center; font-size: 13px; color: #a1845f; font-weight: 700; margin: 2px 0 0; }
   #videoStatus { text-align: center; font-size: 13px; color: #8a6f52; font-weight: 700; min-height: 18px; margin: 0; }
@@ -361,7 +362,7 @@
     <h1 class="title">この色、<br>作れる<span class="q">？</span></h1>
     <p class="howto">お題の色を5秒だけ見て覚える<br>長押しで水に絵の具を垂らして作る<br>にじんで戻せない。混ぜすぎると濁る</p>
     <button id="startBtn" class="big-btn" type="button">スタート</button>
-    <p style="font-size:11px;opacity:.65;margin:8px 0 0;text-align:center">Safariで開くと動画シェアできるよ</p>
+    <p style="font-size:11px;opacity:.65;margin:8px 0 0;text-align:center">Safariで開くと画像・動画シェアできるよ</p>
     <p class="best-line" id="startBest"></p>
   </section>
 
@@ -429,11 +430,12 @@
     <div class="result-actions">
       <button id="retryBtn" class="big-btn retry-btn" type="button">もう一回</button>
       <div class="share-row">
+        <button id="imageBtn" class="share-btn" type="button">📸 画像でシェア</button>
         <button id="videoBtn" class="share-btn" type="button">🎬 動画でシェア</button>
         <a id="xBtn" class="share-btn" href="#" target="_blank" rel="noopener">𝕏 でシェア</a>
       </div>
       <p id="videoStatus"></p>
-      <p style="font-size:11px;opacity:.65;margin:0;text-align:center">Safariで開くと動画シェアできるよ</p>
+      <p style="font-size:11px;opacity:.65;margin:0;text-align:center">Safariで開くと画像・動画シェアできるよ</p>
       <p class="share-note">好きなだけシェアしてね</p>
     </div>
   </section>
@@ -1100,7 +1102,8 @@ function renderResult(isBest) {
   $("madeSwatch").style.background = rgbCss(result.madeDisplayRgb);
   $("topPill").textContent = "上位" + result.top + "%";
   $("titlePill").textContent = result.title;
-  $("commentLine").textContent = commentFor(j);
+  result.comment = commentFor(j);
+  $("commentLine").textContent = result.comment;
   var axes = [
     { name: "色相", v: j.dH, color: "#7a4fa3" },
     { name: "明るさ", v: Math.abs(j.dL), color: "#e8a13a" },
@@ -1126,10 +1129,9 @@ function renderResult(isBest) {
   $("bestNext").textContent =
     (isBest ? "自己ベスト更新！ " : "自己ベスト " + best + "点 ・ ") +
     (nt ? "次の称号「" + nt.name + "」まであと" + nt.gap + "点" : "最高称号に到達してるよ");
-  var text = "5秒だけ見た" + topic.name + "を記憶で再現して" + result.score +
-    "点（上位" + result.top + "%）。絵の具垂らす手が止まらなくなる #つくしゲーム #個人開発 #ゲーム開発\nhttps://tsukushigame.com/iro/?score=" + result.score;
-  $("xBtn").href = "https://x.com/intent/post?text=" + encodeURIComponent(text);
+  $("xBtn").href = "https://x.com/intent/post?text=" + encodeURIComponent(shareText());
   setupVideoButton();
+  setupImageButton();
   /* score count-up (final value fixed) */
   var el = $("scoreNum");
   if (reduced || result.score === 0) {
@@ -1290,8 +1292,7 @@ function recordReplay() {
     replayBlob = new Blob(chunks, { type: type });
     replayFile = null;
     try { replayFile = new File([replayBlob], "konose-replay." + replayExt, { type: type }); } catch (e) {}
-    replayText = "5秒だけ見た" + topic.name + "を記憶で再現して" + result.score +
-      "点（上位" + result.top + "%）。絵の具垂らす手が止まらなくなる #つくしゲーム #個人開発 #ゲーム開発\nhttps://tsukushigame.com/iro/?score=" + result.score;
+    replayText = shareText();
     if (replayFile && !inAppBrowser && navigator.canShare && navigator.canShare({ files: [replayFile] })) {
       btn.textContent = "🎬 できた！タップしてシェア";
       status.textContent = "動画ができたよ。もう一回タップするとシェアできる";
@@ -1311,6 +1312,128 @@ function recordReplay() {
     if (el < TOTAL) requestAnimationFrame(frame);
     else rec.stop();
   })(t0);
+}
+
+
+/* ================= image share (result card) ================= */
+var ANNOUNCE_URL = "";
+function shareText() {
+  var t = "5秒だけ見た" + topic.name + "を記憶で再現して" + result.score +
+    "点（上位" + result.top + "%）。絵の具垂らす手が止まらなくなる #つくしゲーム #個人開発 #ゲーム開発\nhttps://tsukushigame.com/iro/?score=" + result.score;
+  if (ANNOUNCE_URL) t += "\n" + ANNOUNCE_URL;
+  return t;
+}
+var imageFile = null, imageBlob = null, imageSaveMode = false;
+function setupImageButton() {
+  imageFile = null; imageBlob = null; imageSaveMode = inAppBrowser;
+  var btn = $("imageBtn");
+  btn.disabled = false;
+  btn.textContent = inAppBrowser ? "📸 画像を保存" : "📸 画像でシェア";
+  if (inAppBrowser) {
+    $("videoStatus").innerHTML = "この画面では直接シェアできないみたい。画像を保存してから投稿するか、ブラウザで開いて遊ぶと画像シェアできるよ<br><a href='https://tsukushigame.com/iro/' target='_blank' rel='noopener' style='font-weight:800'>ブラウザで開く</a>";
+  }
+  /* Pre-generate so the tap can share synchronously inside user activation. */
+  var forResult = result;
+  var gen = function () { if (result === forResult && state === "result") makeResultImage(); };
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(gen); else gen();
+}
+function wrapText(ctx, text, x, y, maxW, lh) {
+  var line = "", yy = y;
+  for (var i = 0; i < text.length; i++) {
+    if (ctx.measureText(line + text[i]).width > maxW && line && "、。！？".indexOf(text[i]) < 0) {
+      ctx.fillText(line, x, yy); yy += lh; line = text[i];
+    } else line += text[i];
+  }
+  if (line) ctx.fillText(line, x, yy);
+  return yy;
+}
+function makeResultImage(done) {
+  var W = 1200, H = 630;
+  var canvas = document.createElement("canvas");
+  canvas.width = W; canvas.height = H;
+  var ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#f7efdd"; ctx.fillRect(0, 0, W, H);
+  ctx.textAlign = "center";
+  function circle(cx, cy, r, fill) {
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.fillStyle = "#fffaf0"; ctx.fill();
+    ctx.beginPath(); ctx.arc(cx, cy, r - 10, 0, Math.PI * 2);
+    ctx.fillStyle = fill; ctx.fill();
+    var g = ctx.createRadialGradient(cx - r * .35, cy - r * .4, 6, cx, cy, r);
+    g.addColorStop(0, "rgba(255,255,255,.25)"); g.addColorStop(.55, "rgba(255,255,255,0)");
+    ctx.beginPath(); ctx.arc(cx, cy, r - 10, 0, Math.PI * 2); ctx.fillStyle = g; ctx.fill();
+  }
+  ctx.font = "900 40px 'Zen Maru Gothic', sans-serif"; ctx.fillStyle = "#3d2f26";
+  ctx.fillText("この色、作れる？", 340, 78);
+  ctx.font = "700 26px 'Noto Sans JP', sans-serif"; ctx.fillStyle = "#a1845f";
+  ctx.fillText("お題「" + topic.name + "」", 340, 122);
+  circle(185, 330, 150, rgbCss(topicDisplayRgb));
+  circle(500, 330, 150, rgbCss(result.madeDisplayRgb));
+  ctx.font = "700 26px 'Noto Sans JP', sans-serif"; ctx.fillStyle = "#8a6f52";
+  ctx.fillText("お手本", 185, 532);
+  ctx.fillText("あなたの色", 500, 532);
+  var rx = 925;
+  ctx.font = "900 130px 'Zen Maru Gothic', sans-serif"; ctx.fillStyle = "#3d2f26";
+  ctx.fillText(result.score + "点", rx, 235);
+  ctx.font = "900 44px 'Zen Maru Gothic', sans-serif"; ctx.fillStyle = "#c81e28";
+  ctx.fillText("上位" + result.top + "%", rx, 310);
+  ctx.font = "900 40px 'Zen Maru Gothic', sans-serif"; ctx.fillStyle = "#b7791f";
+  ctx.fillText(result.title, rx, 372);
+  ctx.font = "700 30px 'Noto Sans JP', sans-serif"; ctx.fillStyle = "#5c4633";
+  wrapText(ctx, result.comment || "", rx, 445, 440, 44);
+  ctx.font = "700 26px 'Noto Sans JP', sans-serif"; ctx.fillStyle = "#a1845f";
+  ctx.fillText("tsukushigame.com/iro/", rx, 585);
+  canvas.toBlob(function (blob) {
+    if (blob) {
+      imageBlob = blob; imageFile = null;
+      try { imageFile = new File([blob], "konose-result.png", { type: "image/png" }); } catch (e) {}
+    }
+    if (done) done(!!blob);
+  }, "image/png");
+}
+function downloadImage() {
+  var status = $("videoStatus");
+  imageSaveMode = true;
+  $("imageBtn").textContent = "📸 画像を保存";
+  try {
+    var url = URL.createObjectURL(imageBlob);
+    var a = document.createElement("a");
+    a.href = url; a.download = "konose-result.png";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+    status.innerHTML = "画像の保存を試みたよ。保存が始まらなかったら、ブラウザで開いて遊ぶと画像シェアできるよ<br><a href='https://tsukushigame.com/iro/' target='_blank' rel='noopener' style='font-weight:800'>ブラウザで開く</a>";
+  } catch (e) {
+    status.innerHTML = "この画面では保存もできないみたい。ブラウザで開いて遊ぶと画像シェアできるよ<br><a href='https://tsukushigame.com/iro/' target='_blank' rel='noopener' style='font-weight:800'>ブラウザで開く</a>";
+  }
+}
+function shareImage() {
+  if (!result) return;
+  if (!imageBlob) { makeResultImage(function (ok) { if (ok) shareImage(); }); return; }
+  if (imageSaveMode || inAppBrowser || !imageFile || !navigator.share ||
+      !(navigator.canShare && navigator.canShare({ files: [imageFile] }))) {
+    downloadImage(); return;
+  }
+  var status = $("videoStatus");
+  function onErr(err) {
+    if (err && err.name === "AbortError") { status.textContent = "シェアをキャンセルしたよ"; return; }
+    if (err && err.name === "TypeError") {
+      try {
+        navigator.share({ files: [imageFile] }).then(function () {
+          status.textContent = "シェアできたよ";
+        }).catch(function (err2) {
+          if (err2 && err2.name === "AbortError") { status.textContent = "シェアをキャンセルしたよ"; return; }
+          downloadImage();
+        });
+        return;
+      } catch (e) { /* fall through */ }
+    }
+    downloadImage();
+  }
+  try {
+    navigator.share({ files: [imageFile], text: shareText() }).then(function () {
+      status.textContent = "シェアできたよ";
+    }).catch(onErr);
+  } catch (err) { onErr(err); }
 }
 
 /* ================= wiring ================= */
@@ -1359,6 +1482,7 @@ function shareReplay() {
     }).catch(onShareError);
   } catch (err) { onShareError(err); }
 }
+$("imageBtn").addEventListener("click", shareImage);
 $("videoBtn").addEventListener("click", function () {
   if (replayFile) shareReplay(); else recordReplay();
 });
@@ -1374,7 +1498,7 @@ renderStartBest();
 </script>
 <section class="seo-desc">
 <h2>この色、作れる？</h2>
-<p>お題の色を5秒だけ見て覚え、水に絵の具を垂らして記憶で再現する一本勝負のミニゲームです。夕焼け・抹茶・藤色・桜色など26色の色見本から1色が出題され、名前だけを頼りに赤・黄・青・白・黒の5色を長押しで垂らして混ぜます。タップで一滴ずつ垂らすこともできます。垂らした絵の具は水面全体ににじんで広がり、1つの混ざった色に溶け込みます。入れた絵の具は戻せないので、少しずつ近づけるか、思い切って入れるかのさじ加減が勝負です。総量が増えるほど色は濃くなりますが、入れすぎると濁って鮮やかさが落ちていきます。判定はお題色との色の近さで1000点満点。結果画面では想定分布にもとづく上位%と、一番外した軸（色相・明るさ・鮮やかさ）への小言、正解レシピが見られます。称号は600点「色見習い」、750点「絵の具職人」、850点「色の職人」、920点「色彩の達人」、960点以上で最高称号「天下無双の色バカ」です。結果は動画とスコアでシェアできます。</p>
+<p>お題の色を5秒だけ見て覚え、水に絵の具を垂らして記憶で再現する一本勝負のミニゲームです。夕焼け・抹茶・藤色・桜色など26色の色見本から1色が出題され、名前だけを頼りに赤・黄・青・白・黒の5色を長押しで垂らして混ぜます。タップで一滴ずつ垂らすこともできます。垂らした絵の具は水面全体ににじんで広がり、1つの混ざった色に溶け込みます。入れた絵の具は戻せないので、少しずつ近づけるか、思い切って入れるかのさじ加減が勝負です。総量が増えるほど色は濃くなりますが、入れすぎると濁って鮮やかさが落ちていきます。判定はお題色との色の近さで1000点満点。結果画面では想定分布にもとづく上位%と、一番外した軸（色相・明るさ・鮮やかさ）への小言、正解レシピが見られます。称号は600点「色見習い」、750点「絵の具職人」、850点「色の職人」、920点「色彩の達人」、960点以上で最高称号「天下無双の色バカ」です。結果は画像・動画とスコアでシェアできます。</p>
 <h3>遊び方とコツ</h3>
 <p>5秒の表示時間に、色の名前と一緒に「明るいか暗いか」「鮮やかか淡いか」「何色寄りか」の3つを覚えるのがコツです。最初は主になる色を控えめに入れて水面の色を見てから、白で明るく、黒で暗く、反対側の色で鮮やかさを落とす、という順に調整すると崩れにくくなります。混色は水彩のように淡くにじむ計算になっているので、赤と黄で橙、青と黄で緑、赤と青で紫という方向は絵の具の感覚のまま使えます。ただし量が増えるほど濁るので、終盤の足しすぎには注意してください。左側の総量ゲージが警告色になったら濁りが始まる合図です。</p>
 <h3 data-devnote="20261222">開発メモ</h3>
