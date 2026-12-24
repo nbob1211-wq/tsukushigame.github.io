@@ -1482,6 +1482,52 @@ function shareReplay() {
     }).catch(onShareError);
   } catch (err) { onShareError(err); }
 }
+/* X button: image share where the OS share sheet can reach X (mobile),
+   X intent (text only) elsewhere. PC share sheets usually have no X target,
+   so desktop keeps the plain intent link. */
+function xIntentUrl() {
+  return "https://x.com/intent/post?text=" + encodeURIComponent(shareText());
+}
+function openXIntentFallback() {
+  var w = null;
+  try { w = window.open(xIntentUrl(), "_blank", "noopener"); } catch (e) {}
+  if (!w) {
+    $("videoStatus").innerHTML = "画像シェアができなかったよ。文字だけで投稿するならこちら<br><a href='" + xIntentUrl() + "' target='_blank' rel='noopener' style='font-weight:800'>𝕏 の投稿画面を開く</a>";
+  }
+}
+function shareToX(ev) {
+  if (!result) return;
+  var ua = navigator.userAgent || "";
+  var mobileShare = /iPhone|iPad|iPod|Android/i.test(ua) ||
+    (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1);
+  if (inAppBrowser || !mobileShare || !imageFile || !navigator.share ||
+      !(navigator.canShare && navigator.canShare({ files: [imageFile] }))) {
+    return; /* let the anchor open the X intent synchronously */
+  }
+  ev.preventDefault();
+  var status = $("videoStatus");
+  function onErr(err) {
+    if (err && err.name === "AbortError") { status.textContent = "シェアをキャンセルしたよ"; return; }
+    if (err && err.name === "TypeError") {
+      try {
+        navigator.share({ files: [imageFile] }).then(function () {
+          status.textContent = "シェアできたよ";
+        }).catch(function (err2) {
+          if (err2 && err2.name === "AbortError") { status.textContent = "シェアをキャンセルしたよ"; return; }
+          openXIntentFallback();
+        });
+        return;
+      } catch (e) { /* fall through */ }
+    }
+    openXIntentFallback();
+  }
+  try {
+    navigator.share({ files: [imageFile], text: shareText() }).then(function () {
+      status.textContent = "シェアできたよ";
+    }).catch(onErr);
+  } catch (err) { onErr(err); }
+}
+$("xBtn").addEventListener("click", shareToX);
 $("imageBtn").addEventListener("click", shareImage);
 $("videoBtn").addEventListener("click", function () {
   if (replayFile) shareReplay(); else recordReplay();
