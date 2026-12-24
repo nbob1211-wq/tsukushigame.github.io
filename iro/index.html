@@ -332,11 +332,11 @@
   .retry-btn { margin-top: 4px; }
   #imageOverlay {
     position: fixed; inset: 0; z-index: 60; display: none;
-    background: rgba(38,28,20,.88); padding: 18px 16px calc(18px + env(safe-area-inset-bottom));
+    background: rgba(38,28,20,.97); padding: 18px 16px calc(18px + env(safe-area-inset-bottom));
     box-sizing: border-box; overflow-y: auto;
     -webkit-user-select: auto; user-select: auto; -webkit-touch-callout: default;
   }
-  #imageOverlay.on { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; }
+  #imageOverlay.on { display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 12px; }
   #imageOverlay img {
     width: min(94vw, 560px); height: auto; border-radius: 14px; background: #f7efdd;
     -webkit-touch-callout: default; -webkit-user-select: auto; user-select: auto; pointer-events: auto;
@@ -349,6 +349,19 @@
     font-family: "Zen Maru Gothic", sans-serif; font-size: 14.5px; font-weight: 900;
     display: inline-flex; align-items: center; justify-content: center; text-decoration: none; box-sizing: border-box;
   }
+  #imageOverlay .ov-guide {
+    width: min(94vw, 560px); box-sizing: border-box; background: #fff8ee; color: #3d2f26;
+    border-radius: 16px; padding: 14px 16px; text-align: center;
+  }
+  #imageOverlay .ov-guide .ov-guide-main { font-weight: 900; font-size: 17px; line-height: 1.55; margin: 0; }
+  #imageOverlay .ov-guide .ov-guide-sub { font-size: 13px; font-weight: 700; color: #8a6f52; line-height: 1.65; margin: 6px 0 0; }
+  #imageOverlay .ov-guide a {
+    display: inline-flex; align-items: center; justify-content: center; margin-top: 10px;
+    min-height: 46px; padding: 10px 22px; border-radius: 999px; text-decoration: none;
+    background: #c81e28; color: #fff8ee; font-weight: 900; font-size: 15px;
+    box-shadow: 0 4px 0 #8f141d;
+  }
+  #ovOpenBtn { background: #c81e28; color: #fff8ee; border: 2.5px solid #c81e28; }
   #ovCopyBtn { background: #fffaf0; color: #3d2f26; border: 2.5px solid #fffaf0; }
   #ovXBtn { background: #14171a; color: #fff; border: 2.5px solid #14171a; }
   #ovCloseBtn { background: transparent; color: #fff8ee; border: 2.5px solid #fff8ee; }
@@ -512,11 +525,17 @@
   </section>
 
   <div id="imageOverlay" role="dialog" aria-modal="true" aria-label="結果画像の保存">
-    <p class="ov-note">画像を長押しして「写真に追加」で保存してね</p>
+    <div class="ov-guide">
+      <p class="ov-guide-main">Xアプリの中では画像シェア・保存ができないみたい<br>Safariで開いて遊ぶと画像シェアできるよ</p>
+      <p class="ov-guide-sub">Xアプリでは右上のメニューから「ブラウザで開く」を選んでね</p>
+      <a href="https://tsukushigame.com/iro/" target="_blank" rel="noopener">ブラウザで開く</a>
+    </div>
     <img id="ovImg" alt="結果カード画像">
-    <p class="ov-sub">保存できたら、シェア文をコピーして投稿に貼って画像を添付してね<br>長押しで保存できない時はSafariで開いて遊んでね</p>
+    <p class="ov-note">画像だけ開いて長押し保存も試せるよ</p>
+    <p class="ov-sub">保存できたら、シェア文をコピーして投稿に貼って画像を添付してね<br>保存できない時はこの画面をスクショして使ってね</p>
     <textarea id="ovText" rows="4" readonly aria-label="シェア文"></textarea>
     <div class="ov-row">
+      <a id="ovOpenBtn" class="ov-btn" href="#" target="_blank" rel="noopener">画像だけ開く</a>
       <button id="ovCopyBtn" class="ov-btn" type="button">シェア文をコピー</button>
       <a id="ovXBtn" class="ov-btn" href="#" target="_blank" rel="noopener">𝕏 の投稿画面を開く</a>
       <button id="ovCloseBtn" class="ov-btn" type="button">閉じる</button>
@@ -1479,10 +1498,16 @@ function makeResultImage(done) {
     if (done) done(!!blob);
   }, "image/png");
 }
+var ovOpenUrl = null;
 function showImageOverlay() {
   if (!imageDataUrl && !imageBlob) { makeResultImage(function (ok) { if (ok) showImageOverlay(); }); return; }
   var img = $("ovImg");
   img.src = imageDataUrl || URL.createObjectURL(imageBlob);
+  /* Image-only view: blob URL opens more reliably than a data URL,
+     which iOS may block as a top-level navigation. */
+  if (ovOpenUrl) { try { URL.revokeObjectURL(ovOpenUrl); } catch (e) {} ovOpenUrl = null; }
+  if (imageBlob) { try { ovOpenUrl = URL.createObjectURL(imageBlob); } catch (e) {} }
+  $("ovOpenBtn").href = ovOpenUrl || imageDataUrl || "#";
   $("ovText").value = shareText();
   $("ovXBtn").href = xIntentUrl();
   $("ovCopyBtn").textContent = "シェア文をコピー";
@@ -1510,7 +1535,7 @@ function downloadImage() {
   /* iOS WebView ignores download anchors, so show the card for long-press save. */
   imageSaveMode = true;
   $("imageBtn").textContent = "📸 画像を保存";
-  $("videoStatus").textContent = "画像を長押しして保存してね";
+  $("videoStatus").textContent = "この画面では直接シェア・保存できないみたい。下の案内を見てね";
   showImageOverlay();
 }
 function shareImage() {
