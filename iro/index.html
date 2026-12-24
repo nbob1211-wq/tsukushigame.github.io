@@ -1417,10 +1417,10 @@ function shareText() {
   if (ANNOUNCE_URL) t += "\n" + ANNOUNCE_URL;
   return t;
 }
-/* iOS: files+text payloads can silently fail in some share targets
-   (WebKit Bug 316518), so share files only and copy the text instead.
-   Fire the copy without awaiting it, so user activation stays valid
-   for navigator.share in the same tap handler. */
+/* Fire the copy without awaiting it, so user activation stays valid
+   for navigator.share in the same tap handler. The copy is a backup:
+   normal browsers share files+text, in-app browsers save files only
+   and post the text via the intent link. */
 function copyTextQuiet(text, onOk) {
   try {
     if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -1546,8 +1546,14 @@ function doShareImage(onFail, onDone) {
   }
   var copied = false;
   copyTextQuiet(shareText(), function () { copied = true; });
+  /* Normal browsers (Safari etc.) carry the share text with the image.
+     In-app browsers keep files only: step 1 is save-only, and the text
+     goes through the step-2 intent link. */
+  var payload = inAppBrowser
+    ? { files: [imageFile] }
+    : { files: [imageFile], text: shareText() };
   try {
-    navigator.share({ files: [imageFile] }).then(function () {
+    navigator.share(payload).then(function () {
       status.textContent = imageShareDoneText(copied);
       if (onDone) onDone();
     }).catch(onErr);
