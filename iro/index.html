@@ -317,9 +317,9 @@
   .result-actions { margin-top: 12px; display: grid; gap: 8px; justify-items: center; }
   .share-row { display: flex; gap: 8px; flex-wrap: nowrap; justify-content: center; width: min(92vw, 430px); box-sizing: border-box; }
   .share-btn {
-    min-height: 48px; padding: 10px 8px; flex: 1; min-width: 0; justify-content: center; white-space: nowrap; border-radius: 999px; cursor: pointer;
-    font-family: "Zen Maru Gothic", sans-serif; font-size: 14.5px; font-weight: 900; letter-spacing: .05em;
-    display: inline-flex; align-items: center; gap: 8px; text-decoration: none;
+    min-height: 48px; padding: 10px 4px; flex: 1; min-width: 0; justify-content: center; white-space: nowrap; overflow: hidden; border-radius: 999px; cursor: pointer;
+    font-family: "Zen Maru Gothic", sans-serif; font-size: 13px; font-weight: 900; letter-spacing: 0;
+    display: inline-flex; align-items: center; gap: 4px; text-decoration: none;
     transition: transform .08s;
   }
   .share-btn:active:not(:disabled) { transform: scale(.96); }
@@ -1388,7 +1388,7 @@ function recordReplay() {
     try { replayFile = new File([replayBlob], "konose-replay." + replayExt, { type: type }); } catch (e) {}
     replayText = shareText();
     if (replayFile && !inAppBrowser && navigator.canShare && navigator.canShare({ files: [replayFile] })) {
-      btn.textContent = "🎬 できた！タップしてシェア";
+      btn.textContent = "🎬 できた！シェア";
       status.textContent = "動画ができたよ。もう一回タップするとシェアできる";
     } else {
       btn.textContent = "🎬 動画を保存";
