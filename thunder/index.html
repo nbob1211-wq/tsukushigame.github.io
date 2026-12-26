@@ -625,14 +625,14 @@ window.addEventListener('keydown',function(e){
 }
 
 function shareText(){
- return '雷が敵から敵へ飛び移って最大'+maxCombo+'連鎖。ピキーんピキーん鳴るのが気持ちいい。'+fmt(score)+'点、称号『'+titleFor(score)+'』⚡ #つくしゲーム #個人開発 #ゲーム開発\nhttps://tsukushigame.com/thunder/?score='+Math.floor(score)+'\nhttps://x.com/tsukushi_game_/status/2136053768223621592';
+ return '雷が敵から敵へ飛び移って最大'+maxCombo+'連鎖。ピキーんピキーん鳴るのが気持ちいい。'+fmt(score)+'点、称号『'+titleFor(score)+'』'+(maxCombo<5?'、命名『静電気で終わった日』':'')+'。何連鎖いける？⚡ #つくしゲーム #個人開発 #ゲーム開発\nhttps://tsukushigame.com/thunder/?score='+Math.floor(score)+'\nhttps://x.com/tsukushi_game_/status/2136053768223621592';
 }
 function finish(){
  state='result';updateHud();stopRec();
  var isBest=!best||score>best.score;
  if(isBest){best={score:Math.floor(score),combo:maxCombo};try{localStorage.setItem('thunder-best-v1',JSON.stringify(best))}catch(e){}}
  $('resultScore').textContent=fmt(score)+'点';
- $('resultTitle').textContent='称号『'+titleFor(score)+'』 最大'+maxCombo+'連鎖';
+ $('resultTitle').textContent='称号『'+titleFor(score)+'』 最大'+maxCombo+'連鎖'+(maxCombo<5?' 命名『静電気で終わった日』':'');
  var nt=nextTitle(score);
  $('resultNext').textContent=nt?('あと'+fmt(nt[0]-score)+'点で『'+nt[1]+'』'):'最高称号に到達！';
  $('resultBest').textContent=(isBest?'NEW RECORD！ ':'')+'自己ベスト '+fmt(best.score)+'点';
