@@ -77,6 +77,19 @@
     display: grid; place-items: center; padding: 0;
   }
   #muteBtn:active { transform: scale(.94); }
+  .top-actions { display: flex; gap: 8px; align-items: center; flex: none; }
+  #langBtn {
+    height: 44px; min-width: 52px; padding: 0 12px; border-radius: 999px;
+    border: 2px solid #e3d3b8; background: #fffaf0; cursor: pointer;
+    font-size: 14px; font-weight: 900; color: #6b543f; flex: none;
+  }
+  #langBtn:active { transform: scale(.94); }
+  html[lang="en"] body { font-family: "Noto Sans JP", system-ui, sans-serif; }
+  html[lang="en"] .howto { line-height: 1.65; font-size: 15px; }
+  html[lang="en"] .gauge-label { letter-spacing: .04em; font-size: 11px; }
+  html[lang="en"] .axis { grid-template-columns: 72px 1fr 82px; }
+  html[lang="en"] .share-btn { font-size: 12px; }
+  @media (max-height: 780px) { #langBtn { height: 38px; } }
   section.screen { flex: 1; min-height: 0; display: none; flex-direction: column; }
   section.screen.on { display: flex; }
   button { font-family: inherit; }
@@ -428,8 +441,11 @@
 <body>
 <div id="app">
   <header id="topbar">
-    <div class="brand">この色、作れる？</div>
-    <button id="muteBtn" type="button" aria-label="音を消す" aria-pressed="false">🔊</button>
+    <div class="brand" id="brand">この色、作れる？</div>
+    <div class="top-actions">
+      <button id="langBtn" type="button" aria-label="Switch to English">EN</button>
+      <button id="muteBtn" type="button" aria-label="音を消す" aria-pressed="false">🔊</button>
+    </div>
   </header>
 
   <!-- start -->
@@ -437,19 +453,19 @@
     <div class="paint-dots" aria-hidden="true">
       <i style="background:#c81e28"></i><i style="background:#f0c81e"></i><i style="background:#1e46b4"></i><i style="background:#fafaf8"></i><i style="background:#23201e"></i>
     </div>
-    <h1 class="title">この色、<br>作れる<span class="q">？</span></h1>
-    <p class="howto">お題の色を5秒だけ見て覚える<br>長押しで水に絵の具を垂らして作る<br>にじんで戻せない。混ぜすぎると濁る</p>
+    <h1 class="title" id="gameTitle">この色、<br>作れる<span class="q">？</span></h1>
+    <p class="howto" id="howto">お題の色を5秒だけ見て覚える<br>長押しで水に絵の具を垂らして作る<br>にじんで戻せない。混ぜすぎると濁る</p>
     <button id="startBtn" class="big-btn" type="button">スタート</button>
-    <p style="font-size:11px;opacity:.65;margin:8px 0 0;text-align:center">Safariで開くと画像・動画シェアできるよ</p>
+    <p class="safari-note" style="font-size:11px;opacity:.65;margin:8px 0 0;text-align:center">Safariで開くと画像・動画シェアできるよ</p>
     <p class="best-line" id="startBest"></p>
   </section>
 
   <!-- memorize -->
   <section id="memoScreen" class="screen" aria-label="お題の色">
-    <p class="memo-label">お 題 の 色</p>
+    <p class="memo-label" id="memoLabel">お 題 の 色</p>
     <div id="memoColor"></div>
     <div id="memoName"></div>
-    <p class="memo-sub">この色、覚えてね</p>
+    <p class="memo-sub" id="memoSub">この色、覚えてね</p>
     <div class="count-wrap">
       <div id="countNum">5</div>
       <div class="count-track"><div id="countBar"></div></div>
@@ -459,13 +475,13 @@
   <!-- play -->
   <section id="playScreen" class="screen" aria-label="プレイ画面">
     <div class="topic-line">
-      <div class="t-label">お 題</div>
+      <div class="t-label" id="topicLabel">お 題</div>
       <div class="t-name" id="playTopicName"></div>
     </div>
     <div class="palette-row">
       <div class="gauge-col">
         <div class="gauge-track" role="img" aria-label="垂らした絵の具の総量ゲージ"><div id="gaugeFill"></div></div>
-        <div class="gauge-label">垂らした量</div>
+        <div class="gauge-label" id="gaugeLabel">垂らした量</div>
         <div id="muddyNote">濁ってる…</div>
       </div>
       <div class="palette-wrap">
@@ -486,11 +502,11 @@
       <div class="compare">
         <figure>
           <div class="swatch" id="targetSwatch"></div>
-          <figcaption>お手本</figcaption>
+          <figcaption id="targetCap">お手本</figcaption>
         </figure>
         <figure>
           <div class="swatch" id="madeSwatch"></div>
-          <figcaption>あなたの色</figcaption>
+          <figcaption id="madeCap">あなたの色</figcaption>
         </figure>
       </div>
       <div class="score-row">
@@ -513,8 +529,8 @@
         <a id="xBtn" class="share-btn" href="#" target="_blank" rel="noopener">𝕏 でシェア</a>
       </div>
       <p id="videoStatus"></p>
-      <p style="font-size:11px;opacity:.65;margin:0;text-align:center">Safariで開くと画像・動画シェアできるよ</p>
-      <p class="share-note">好きなだけシェアしてね</p>
+      <p class="safari-note" style="font-size:11px;opacity:.65;margin:0;text-align:center">Safariで開くと画像・動画シェアできるよ</p>
+      <p class="share-note" id="shareNote">好きなだけシェアしてね</p>
     </div>
   </section>
 
@@ -523,7 +539,7 @@
       <img id="ovImg" alt="結果カード画像">
       <p class="ov-step-note" id="ovNote1">開いたメニューで「画像を保存」を選んでね</p>
       <button id="ovSaveBtn" class="ov-btn" type="button">① 画像を保存する</button>
-      <p class="ov-step-note">投稿画面で保存した画像を選んでね</p>
+      <p class="ov-step-note" id="ovNote2">投稿画面で保存した画像を選んでね</p>
       <a id="ovXBtn" class="ov-btn" href="#" target="_blank" rel="noopener">② 文章で投稿する</a>
       <button id="ovCloseBtn" type="button">閉じる</button>
     </div>
@@ -638,15 +654,174 @@ function topPercent(score) {
   return 1;
 }
 function titleFor(score) {
-  var t = "色迷子";
-  for (var i = 0; i < TITLES.length; i++) if (score >= TITLES[i][0]) t = TITLES[i][1];
+  var list = LANG === "en" ? TITLES_EN : TITLES;
+  var t = LANG === "en" ? "Color Wanderer" : "色迷子";
+  for (var i = 0; i < list.length; i++) if (score >= list[i][0]) t = list[i][1];
   return t;
 }
 function nextTitle(score) {
-  for (var i = 0; i < TITLES.length; i++) {
-    if (score < TITLES[i][0]) return { name: TITLES[i][1], gap: TITLES[i][0] - score };
+  var list = LANG === "en" ? TITLES_EN : TITLES;
+  for (var i = 0; i < list.length; i++) {
+    if (score < list[i][0]) return { name: list[i][1], gap: list[i][0] - score };
   }
   return null;
+}
+
+
+/* ================= i18n ================= */
+var LANG = (function () {
+  try {
+    var q = new URLSearchParams(location.search).get("lang");
+    if (q === "en" || q === "ja") return q;
+    var saved = localStorage.getItem("konose-lang");
+    if (saved === "en" || saved === "ja") return saved;
+  } catch (e) {}
+  var nav = (navigator.language || "ja").toLowerCase();
+  return nav.indexOf("ja") === 0 ? "ja" : "en";
+})();
+var TOPICS_EN = ["Sunset", "Matcha", "Wisteria", "Sky Blue", "Sakura Pink", "Goldenrod", "Ultramarine", "Young Grass", "Vermilion", "Pale Teal", "Grape", "Moss", "Coral", "Peach Pink", "Sprout Green", "Evergreen", "Forget-me-not", "Indigo", "Violet", "Peony", "Lemon", "Mandarin Orange", "Brown", "Mouse Gray", "Turquoise", "Lavender"];
+var PIGMENTS_EN = { R: "Red", Y: "Yellow", B: "Blue", W: "White", K: "Black" };
+var TITLES_EN = [[600,"Color Apprentice"],[750,"Paint Crafter"],[850,"Color Artisan"],[920,"Color Master"],[960,"Unmatched Color Maniac"]];
+var COMMENTS_EN = {"hue": ["Your hue wandered off. It got lost in the water.", "That color moved in next door to the target hue.", "The hue ran away from home. The way back is still on the water.", "Cheating with another color? The water tells the truth.", "The direction is off. Wish you had checked before it spread.", "The target color is waving from the next tank over.", "Only the hue is traveling to another world. No souvenirs needed.", "Bold pigment choice. The direction is exactly backwards, though.", "The colors fought in the water and a different one was born.", "Want a compass? Color north is not that way."], "dark": ["Dark. Like a kitchen at 6 in the evening.", "Too much black. This color is staying up all night.", "The water turned into the deep sea. The target lives in the shallows.", "So dark the color is sulking. Soothe it with a drop of white.", "It sank into shadow. Pull it back toward the light.", "Moody, sure. But the target is not over there.", "Like a pool of ink. One drop of black is powerful.", "The color is sleeping at the bottom. White would wake it.", "Like a puddle at night. Pretty, but dark.", "Too much black. Stop at half next time."], "light": ["Too bright. Leaning on white a bit much?", "So pale it might dissolve away. It can speak up more.", "Like a T-shirt washed one too many times.", "That much white is heavy love. Give it some distance.", "Blinding. This water needs sunglasses.", "The paint held back. One more drop would have been fine.", "Pale is the soul of watercolor. Too pale has no flavor.", "The color lost to the water. Send in more pigment.", "Like inside white fog. Did you lose the target color?", "Bland. It wants seasoning, and the seasoning is paint."], "vivid": ["Too vivid. The color is shouting on the water.", "Flashy. The target color got scared and ran.", "Saturation is out of control. Where did you put the brakes?", "Energy is good. Too much energy is another story.", "Thought it was a neon sign. Calm down, calm down.", "So much pigment the water looks surprised.", "Like a summer festival stall. Fun, but strong.", "That was supposed to be one drop, right?", "The color is so loud the surface is restless.", "A full course of vivid. The target was a light snack."], "dull": ["Muddy. Overmixing ruins love and colors alike.", "The color looks tired. Let that gray rest.", "Vividness is missing. When did you last see it?", "Did art class not warn you about adding everything?", "Dull, yes. But connoisseurs love this kind of muted.", "The water is turning into mud. Drop with a plan.", "The colors yielded to each other and all turned gray.", "It spread so much the color lost its personality.", "Muddiness is watercolor's enemy. Next time, dare to stop.", "Like a puddle after rain. Characterful, but muddy."], "praise": ["Beautiful. You brought the color back from memory.", "Those eyes can be trusted. Art shops would weep with joy.", "Almost the target itself. The color gods are nodding.", "Memory and a perfect drop. Having both is unfair.", "That is a craftsman's touch. I surrender.", "The color blooming on the water matches the target.", "Your sense for drop size is pure watercolor painter.", "Did you calculate the spread too? Terrifying, if so.", "The target color just said, I am home.", "Not one wasted drop. Beautiful work."]};
+var STR = {
+  ja: {
+    title: "この色、作れる？ | tsukushigame.com", brand: "この色、作れる？",
+    gameTitle: 'この色、<br>作れる<span class="q">？</span>',
+    howto: "お題の色を5秒だけ見て覚える<br>長押しで水に絵の具を垂らして作る<br>にじんで戻せない。混ぜすぎると濁る",
+    start: "スタート", safari: "Safariで開くと画像・動画シェアできるよ",
+    memoLabel: "お 題 の 色", memoSub: "この色、覚えてね", topicLabel: "お 題",
+    gauge: "垂らした量", muddy: "濁ってる…", finish: "これで完成",
+    target: "お手本", yours: "あなたの色", pts: "点", retry: "もう一回",
+    imageShare: "📸 画像でシェア", videoShare: "🎬 動画でシェア", xShare: "𝕏 でシェア",
+    shareNote: "好きなだけシェアしてね",
+    ovNote1Menu: "開いたメニューで「画像を保存」を選んでね", ovNote1Long: "画像を長押しして保存してね",
+    ovNote2: "投稿画面で保存した画像を選んでね", ovSave: "① 画像を保存する",
+    ovPost: "② 文章で投稿する", close: "閉じる",
+    best: function (b) { return "自己ベスト <b>" + b + "点</b>"; }, bestNone: "自己ベストはまだないよ",
+    topicLine: function (n) { return "お題「" + n + "」"; },
+    top: function (t) { return "上位" + t + "%"; },
+    axes: ["色相", "明るさ", "鮮やかさ"],
+    axisWords: ["ほぼぴったり", "少しズレ", "けっこうズレ", "大ズレ"],
+    recipe: function (parts) { return "正解レシピ <b>" + parts + "</b>"; },
+    bestNew: "自己ベスト更新！ ",
+    bestNow: function (b) { return "自己ベスト " + b + "点 ・ "; },
+    nextTitle: function (n, g) { return "次の称号「" + n + "」まであと" + g + "点"; },
+    maxTitle: "最高称号に到達してるよ",
+    tubeAria: function (n) { return n + "の絵の具を長押しで水に垂らす"; },
+    muteOn: "音を消す", muteOff: "音を出す",
+    videoNone: "この画面では動画を録れないみたい。ブラウザで開いて遊ぶと動画シェアできるよ",
+    openBrowser: "ブラウザで開く",
+    making: "リプレイ動画を作ってるよ…",
+    videoFail: "動画を作れなかった…ごめんね。ブラウザで開いて遊ぶと動画シェアできるよ",
+    videoReady: "🎬 できた！シェア", videoReadyNote: "動画ができたよ。もう一回タップするとシェアできる",
+    videoSave: "🎬 動画を保存",
+    videoSaveNote: "動画ができたよ。この画面では直接シェアできないみたい。保存してから投稿するか、ブラウザで開いて遊ぶと動画シェアできるよ",
+    makingPct: function (p) { return "🎬 作成中 " + p + "%"; },
+    imageSave: "📸 画像を保存", imageSaveNote: "画像を保存して投稿に添付してね",
+    savedNext: "保存できたら②へ進んでね", menuClosed: "メニューを閉じたよ",
+    copiedNote: "。文章もコピーしたから投稿に貼ってね",
+    cancelled: "シェアをキャンセルしたよ", shared: "シェアできたよ",
+    dlTried: "動画の保存を試みたよ。保存が始まらなかったら、ブラウザで開いて遊ぶと動画シェアできるよ",
+    dlFail: "この画面では保存もできないみたい。ブラウザで開いて遊ぶと動画シェアできるよ",
+    imageFail: "画像シェアができなかったよ。文字だけで投稿するならこちら",
+    xOpen: "𝕏 の投稿画面を開く",
+    remember: "覚えてね…"
+  },
+  en: {
+    title: "Can You Make This Color? | tsukushigame.com", brand: "Can You Make This Color?",
+    gameTitle: 'Can You Make<br>This Color<span class="q">?</span>',
+    howto: "See the target color for 5 seconds<br>Hold to drop paint into the water<br>It spreads and never comes back. Mix too much and it turns muddy",
+    start: "Start", safari: "Open in Safari to share images and video",
+    memoLabel: "TARGET COLOR", memoSub: "Remember this color", topicLabel: "TARGET",
+    gauge: "Paint added", muddy: "Getting muddy…", finish: "Done",
+    target: "Target", yours: "Your color", pts: " pts", retry: "One more try",
+    imageShare: "📸 Share image", videoShare: "🎬 Share video", xShare: "𝕏 Share",
+    shareNote: "Share as much as you like",
+    ovNote1Menu: "Choose “Save Image” in the menu that opens", ovNote1Long: "Long-press the image to save it",
+    ovNote2: "Pick the saved image on the post screen", ovSave: "① Save the image",
+    ovPost: "② Post with text", close: "Close",
+    best: function (b) { return "Your best <b>" + b + " pts</b>"; }, bestNone: "No best score yet",
+    topicLine: function (n) { return "Target: " + n; },
+    top: function (t) { return "Top " + t + "%"; },
+    axes: ["Hue", "Lightness", "Vividness"],
+    axisWords: ["Spot on", "Slightly off", "Quite off", "Way off"],
+    recipe: function (parts) { return "Answer recipe <b>" + parts + "</b>"; },
+    bestNew: "New personal best! ",
+    bestNow: function (b) { return "Your best " + b + " pts · "; },
+    nextTitle: function (n, g) { return g + " pts to “" + n + "”"; },
+    maxTitle: "You reached the top title",
+    tubeAria: function (n) { return "Hold to drop " + n.toLowerCase() + " paint into the water"; },
+    muteOn: "Mute sound", muteOff: "Unmute sound",
+    videoNone: "Video cannot be recorded on this screen. Open in a browser to share video",
+    openBrowser: "Open in browser",
+    making: "Making your replay video…",
+    videoFail: "Could not make the video. Sorry. Open in a browser to share video",
+    videoReady: "🎬 Ready! Share", videoReadyNote: "Your video is ready. Tap once more to share it",
+    videoSave: "🎬 Save video",
+    videoSaveNote: "Your video is ready. Direct sharing does not work on this screen. Save it and post it, or open in a browser to share video",
+    makingPct: function (p) { return "🎬 Making " + p + "%"; },
+    imageSave: "📸 Save image", imageSaveNote: "Save the image and attach it to your post",
+    savedNext: "Once saved, go to step ②", menuClosed: "Menu closed",
+    copiedNote: ". The text was copied too, so paste it into your post",
+    cancelled: "Sharing cancelled", shared: "Shared",
+    dlTried: "Tried to save the video. If saving did not start, open in a browser to share video",
+    dlFail: "Saving does not work on this screen either. Open in a browser to share video",
+    imageFail: "Image sharing did not work. To post text only, use this",
+    xOpen: "Open the 𝕏 post screen",
+    remember: "Remember it…"
+  }
+};
+function L() { return STR[LANG]; }
+function topicName() { return LANG === "en" ? TOPICS_EN[lastTopicIdx] : topic.name; }
+function pigmentName(k) { return LANG === "en" ? PIGMENTS_EN[k] : PIGMENTS[k].name; }
+function browserLink(note) {
+  return note + "<br><a href='https://tsukushigame.com/iro/" + (LANG === "en" ? "?lang=en" : "") +
+    "' target='_blank' rel='noopener' style='font-weight:800'>" + L().openBrowser + "</a>";
+}
+function applyLang() {
+  document.documentElement.lang = LANG;
+  document.title = L().title;
+  $("brand").textContent = L().brand;
+  $("gameTitle").innerHTML = L().gameTitle;
+  $("howto").innerHTML = L().howto;
+  $("startBtn").textContent = L().start;
+  document.querySelectorAll(".safari-note").forEach(function (el) { el.textContent = L().safari; });
+  $("memoLabel").textContent = L().memoLabel;
+  $("memoSub").textContent = L().memoSub;
+  $("topicLabel").textContent = L().topicLabel;
+  $("gaugeLabel").textContent = L().gauge;
+  $("muddyNote").textContent = L().muddy;
+  $("finishBtn").textContent = L().finish;
+  $("targetCap").textContent = L().target;
+  $("madeCap").textContent = L().yours;
+  $("retryBtn").textContent = L().retry;
+  $("imageBtn").textContent = L().imageShare;
+  if (!replayFile) $("videoBtn").textContent = L().videoShare;
+  $("xBtn").textContent = L().xShare;
+  $("shareNote").textContent = L().shareNote;
+  $("ovNote2").textContent = L().ovNote2;
+  $("ovSaveBtn").textContent = L().ovSave;
+  $("ovXBtn").textContent = L().ovPost;
+  $("ovCloseBtn").textContent = L().close;
+  $("langBtn").textContent = LANG === "en" ? "JP" : "EN";
+  $("langBtn").setAttribute("aria-label", LANG === "en" ? "日本語に切り替える" : "Switch to English");
+  $("muteBtn").setAttribute("aria-label", muted ? L().muteOff : L().muteOn);
+  KEYS.forEach(function (k) {
+    if (tubeEls[k]) {
+      tubeEls[k].setAttribute("aria-label", L().tubeAria(pigmentName(k)));
+      var lab = tubeEls[k].querySelector(".t-label");
+      if (lab) lab.textContent = pigmentName(k);
+    }
+  });
+  if (topic) {
+    $("memoName").textContent = topicName();
+    $("playTopicName").textContent = topicName();
+  }
+  renderStartBest();
+  if (state === "result" && result) {
+    result.title = titleFor(result.score);
+    renderResult(false);
+  }
 }
 
 /* ================= comments ================= */
@@ -732,14 +907,15 @@ function pick(arr) {
   return c;
 }
 function commentFor(j) {
-  if (j.score >= 850) return pick(COMMENTS.praise);
+  var C = LANG === "en" ? COMMENTS_EN : COMMENTS;
+  if (j.score >= 850) return pick(C.praise);
   var axes = [
     { key: "hue", v: j.dH },
     { key: j.dL < 0 ? "dark" : "light", v: Math.abs(j.dL) },
     { key: j.dC > 0 ? "vivid" : "dull", v: Math.abs(j.dC) }
   ];
   axes.sort(function (a, b) { return b.v - a.v; });
-  return pick(COMMENTS[axes[0].key]);
+  return pick(C[axes[0].key]);
 }
 
 /* ================= audio ================= */
@@ -860,7 +1036,7 @@ function show(id) {
   });
 }
 function renderStartBest() {
-  $("startBest").innerHTML = best > 0 ? "自己ベスト <b>" + best + "点</b>" : "自己ベストはまだないよ";
+  $("startBest").innerHTML = best > 0 ? L().best(best) : L().bestNone;
 }
 function totalAmount() {
   var t = 0; KEYS.forEach(function (k) { t += amounts[k] || 0; }); return t;
@@ -875,7 +1051,7 @@ var tubeEls = {};
 KEYS.forEach(function (k) {
   var b = document.createElement("button");
   b.type = "button"; b.className = "tube";
-  b.setAttribute("aria-label", PIGMENTS[k].name + "の絵の具を長押しで水に垂らす");
+  b.setAttribute("aria-label", L().tubeAria(pigmentName(k)));
   var bodyBg = k === "W"
     ? "linear-gradient(180deg,#ffffff,#e9e4d8)"
     : "linear-gradient(180deg," + PIGMENTS[k].css + "," + PIGMENTS[k].css + ")";
@@ -883,7 +1059,7 @@ KEYS.forEach(function (k) {
     '<span class="drip" style="background:' + PIGMENTS[k].css + '"></span>' +
     '<span class="cap"></span>' +
     '<span class="body" style="background:' + bodyBg + '"></span>' +
-    '<span class="t-label">' + PIGMENTS[k].name + "</span>";
+    '<span class="t-label">' + pigmentName(k) + "</span>";
   $("tubes").appendChild(b);
   tubeEls[k] = b;
 
@@ -1083,7 +1259,7 @@ function startGame() {
   state = "memo";
   topicDisplayRgb = displayColor(topic.recipe);
   $("memoColor").style.background = rgbCss(topicDisplayRgb);
-  $("memoName").textContent = topic.name;
+  $("memoName").textContent = topicName();
   show("memoScreen");
   var t0 = performance.now();
   function tick(now) {
@@ -1102,7 +1278,7 @@ function beginPlay() {
   state = "play";
   playStart = performance.now(); lastFrame = playStart; lastSample = 0;
   playHistory = [{ t: 0, amounts: Object.assign({}, amounts), active: [] }];
-  $("playTopicName").textContent = topic.name;
+  $("playTopicName").textContent = topicName();
   KEYS.forEach(function (k) { tubeEls[k].classList.remove("squeezing"); });
   $("palette").classList.remove("bulge");
   $("finishBtn").disabled = true;
@@ -1184,24 +1360,25 @@ function finish() {
   });
 }
 function axisWord(v) {
-  if (v < 2.5) return "ほぼぴったり";
-  if (v < 6) return "少しズレ";
-  if (v < 12) return "けっこうズレ";
-  return "大ズレ";
+  var w = L().axisWords;
+  if (v < 2.5) return w[0];
+  if (v < 6) return w[1];
+  if (v < 12) return w[2];
+  return w[3];
 }
 function renderResult(isBest) {
   var j = result.judge;
-  $("resultTopic").textContent = "お題「" + topic.name + "」";
+  $("resultTopic").textContent = L().topicLine(topicName());
   $("targetSwatch").style.background = rgbCss(topicDisplayRgb);
   $("madeSwatch").style.background = rgbCss(result.madeDisplayRgb);
-  $("topPill").textContent = "上位" + result.top + "%";
+  $("topPill").textContent = L().top(result.top);
   $("titlePill").textContent = result.title;
   result.comment = commentFor(j);
   $("commentLine").textContent = result.comment;
   var axes = [
-    { name: "色相", v: j.dH, color: "#7a4fa3" },
-    { name: "明るさ", v: Math.abs(j.dL), color: "#e8a13a" },
-    { name: "鮮やかさ", v: Math.abs(j.dC), color: "#c81e28" }
+    { name: L().axes[0], v: j.dH, color: "#7a4fa3" },
+    { name: L().axes[1], v: Math.abs(j.dL), color: "#e8a13a" },
+    { name: L().axes[2], v: Math.abs(j.dC), color: "#c81e28" }
   ];
   $("axes").innerHTML = axes.map(function (a) {
     return '<div class="axis"><span class="a-name">' + a.name + '</span>' +
@@ -1216,28 +1393,28 @@ function renderResult(isBest) {
   });
   var rTotal = 0; KEYS.forEach(function (k) { rTotal += topic.recipe[k] || 0; });
   var parts = KEYS.filter(function (k) { return topic.recipe[k]; }).map(function (k) {
-    return PIGMENTS[k].name + " " + Math.round(topic.recipe[k] / rTotal * 100) + "%";
+    return pigmentName(k) + " " + Math.round(topic.recipe[k] / rTotal * 100) + "%";
   });
-  $("recipeLine").innerHTML = "正解レシピ <b>" + parts.join(" ・ ") + "</b>";
+  $("recipeLine").innerHTML = L().recipe(parts.join(LANG === "en" ? " · " : " ・ "));
   var nt = nextTitle(result.score);
   $("bestNext").textContent =
-    (isBest ? "自己ベスト更新！ " : "自己ベスト " + best + "点 ・ ") +
-    (nt ? "次の称号「" + nt.name + "」まであと" + nt.gap + "点" : "最高称号に到達してるよ");
+    (isBest ? L().bestNew : L().bestNow(best)) +
+    (nt ? L().nextTitle(nt.name, nt.gap) : L().maxTitle);
   $("xBtn").href = "https://x.com/intent/post?text=" + encodeURIComponent(shareText());
   setupVideoButton();
   setupImageButton();
   /* score count-up (final value fixed) */
   var el = $("scoreNum");
   if (reduced || result.score === 0) {
-    el.innerHTML = result.score + "<small>点</small>";
+    el.innerHTML = result.score + "<small>" + L().pts + "</small>";
   } else {
     var t0 = performance.now(), dur = 750;
     (function step(now) {
       var p = Math.min(1, (now - t0) / dur);
       var v = Math.round(result.score * (1 - Math.pow(1 - p, 3)));
-      el.innerHTML = v + "<small>点</small>";
+      el.innerHTML = v + "<small>" + L().pts + "</small>";
       if (p < 1 && state === "result") requestAnimationFrame(step);
-      else el.innerHTML = result.score + "<small>点</small>";
+      else el.innerHTML = result.score + "<small>" + L().pts + "</small>";
     })(t0);
   }
 }
@@ -1256,10 +1433,10 @@ function setupVideoButton() {
   $("videoStatus").textContent = "";
   if (!videoSupported) {
     btn.disabled = true;
-    $("videoStatus").innerHTML = "この画面では動画を録れないみたい。ブラウザで開いて遊ぶと動画シェアできるよ<br><a href='https://tsukushigame.com/iro/' target='_blank' rel='noopener' style='font-weight:800'>ブラウザで開く</a>";
+    $("videoStatus").innerHTML = browserLink(L().videoNone);
   } else {
     btn.disabled = false;
-    btn.textContent = "🎬 動画でシェア";
+    btn.textContent = L().videoShare;
   }
 }
 function amountsAt(tMs) {
@@ -1282,7 +1459,7 @@ function drawReplayFrame(ctx, W, H, elapsed) {
   ctx.fillStyle = "#f7efdd"; ctx.fillRect(0, 0, W, H);
   ctx.fillStyle = "#3d2f26"; ctx.textAlign = "center";
   ctx.font = "900 34px 'Zen Maru Gothic', sans-serif";
-  ctx.fillText("この色、作れる？", W / 2, 74);
+  ctx.fillText(L().brand, W / 2, 74);
   function circle(cx, cy, r, fill) {
     ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
     ctx.fillStyle = "#fffaf0"; ctx.fill();
@@ -1294,17 +1471,17 @@ function drawReplayFrame(ctx, W, H, elapsed) {
   }
   if (elapsed < P1) {
     ctx.font = "700 22px 'Noto Sans JP', sans-serif"; ctx.fillStyle = "#a1845f";
-    ctx.fillText("お 題 の 色", W / 2, 150);
+    ctx.fillText(L().memoLabel, W / 2, 150);
     circle(W / 2, 400, 165, rgbCss(topicDisplayRgb));
     ctx.font = "900 54px 'Zen Maru Gothic', sans-serif"; ctx.fillStyle = "#3d2f26";
-    ctx.fillText(topic.name, W / 2, 660);
+    ctx.fillText(topicName(), W / 2, 660);
     ctx.font = "700 22px 'Noto Sans JP', sans-serif"; ctx.fillStyle = "#8a6f52";
-    ctx.fillText("覚えてね…", W / 2, 712);
+    ctx.fillText(L().remember, W / 2, 712);
   } else if (elapsed < P1 + P2) {
     var playT = playHistory.length ? playHistory[playHistory.length - 1].t : 1;
     var cur = amountsAt((elapsed - P1) / P2 * playT);
     ctx.font = "900 36px 'Zen Maru Gothic', sans-serif"; ctx.fillStyle = "#3d2f26";
-    ctx.fillText("お題「" + topic.name + "」", W / 2, 152);
+    ctx.fillText(L().topicLine(topicName()), W / 2, 152);
     circle(W / 2, 415, 180, rgbCss(displayColor(cur.amounts)));
     cur.active.forEach(function (k, ai) {
       var seed = Math.floor((elapsed - P1) / 420) + ai * 7;
@@ -1329,20 +1506,20 @@ function drawReplayFrame(ctx, W, H, elapsed) {
       ctx.fillStyle = PIGMENTS[k].css; ctx.fill();
       ctx.lineWidth = on ? 6 : 3; ctx.strokeStyle = on ? "#3d2f26" : "#fffaf0"; ctx.stroke();
       ctx.font = "700 20px 'Noto Sans JP', sans-serif"; ctx.fillStyle = "#5c4633";
-      ctx.fillText(PIGMENTS[k].name, x, y + 62);
+      ctx.fillText(pigmentName(k), x, y + 62);
     });
   } else {
     ctx.font = "700 22px 'Noto Sans JP', sans-serif"; ctx.fillStyle = "#a1845f";
-    ctx.fillText("お題「" + topic.name + "」", W / 2, 150);
+    ctx.fillText(L().topicLine(topicName()), W / 2, 150);
     circle(W / 2 - 120, 330, 105, rgbCss(topicDisplayRgb));
     circle(W / 2 + 120, 330, 105, rgbCss(result.madeDisplayRgb));
     ctx.font = "700 20px 'Noto Sans JP', sans-serif"; ctx.fillStyle = "#8a6f52";
-    ctx.fillText("お手本", W / 2 - 120, 478);
-    ctx.fillText("あなたの色", W / 2 + 120, 478);
+    ctx.fillText(L().target, W / 2 - 120, 478);
+    ctx.fillText(L().yours, W / 2 + 120, 478);
     ctx.font = "900 96px 'Zen Maru Gothic', sans-serif"; ctx.fillStyle = "#3d2f26";
-    ctx.fillText(result.score + "点", W / 2, 620);
+    ctx.fillText(result.score + L().pts, W / 2, 620);
     ctx.font = "900 34px 'Zen Maru Gothic', sans-serif"; ctx.fillStyle = "#c81e28";
-    ctx.fillText("上位" + result.top + "% ・ " + result.title, W / 2, 688);
+    ctx.fillText(L().top(result.top) + " · " + result.title, W / 2, 688);
   }
   ctx.font = "700 20px 'Noto Sans JP', sans-serif"; ctx.fillStyle = "#a1845f";
   ctx.fillText("#つくしゲーム", W / 2, H - 44);
@@ -1352,7 +1529,7 @@ function recordReplay() {
   recording = true;
   var btn = $("videoBtn"), status = $("videoStatus");
   btn.disabled = true;
-  status.textContent = "リプレイ動画を作ってるよ…";
+  status.textContent = L().making;
   var W = 540, H = 960;
   var canvas = document.createElement("canvas");
   canvas.width = W; canvas.height = H;
@@ -1366,13 +1543,13 @@ function recordReplay() {
     rec = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 4000000 } : undefined);
   } catch (e) {
     recording = false; btn.disabled = false;
-    status.innerHTML = "動画を作れなかった…ごめんね。ブラウザで開いて遊ぶと動画シェアできるよ<br><a href='https://tsukushigame.com/iro/' target='_blank' rel='noopener' style='font-weight:800'>ブラウザで開く</a>";
+    status.innerHTML = browserLink(L().videoFail);
     return;
   }
   var chunks = [];
   rec.onerror = function () {
-    recording = false; btn.disabled = false; btn.textContent = "🎬 動画でシェア";
-    status.innerHTML = "動画を作れなかった…ごめんね。ブラウザで開いて遊ぶと動画シェアできるよ<br><a href='https://tsukushigame.com/iro/' target='_blank' rel='noopener' style='font-weight:800'>ブラウザで開く</a>";
+    recording = false; btn.disabled = false; btn.textContent = L().videoShare;
+    status.innerHTML = browserLink(L().videoFail);
   };
   rec.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
   rec.onstop = function () {
@@ -1388,11 +1565,11 @@ function recordReplay() {
     try { replayFile = new File([replayBlob], "konose-replay." + replayExt, { type: type }); } catch (e) {}
     replayText = shareText();
     if (replayFile && !inAppBrowser && navigator.canShare && navigator.canShare({ files: [replayFile] })) {
-      btn.textContent = "🎬 できた！シェア";
-      status.textContent = "動画ができたよ。もう一回タップするとシェアできる";
+      btn.textContent = L().videoReady;
+      status.textContent = L().videoReadyNote;
     } else {
-      btn.textContent = "🎬 動画を保存";
-      status.innerHTML = "動画ができたよ。この画面では直接シェアできないみたい。保存してから投稿するか、ブラウザで開いて遊ぶと動画シェアできるよ<br><a href='https://tsukushigame.com/iro/' target='_blank' rel='noopener' style='font-weight:800'>ブラウザで開く</a>";
+      btn.textContent = L().videoSave;
+      status.innerHTML = browserLink(L().videoSaveNote);
     }
   };
   var TOTAL = 1200 + 3600 + 1900;
@@ -1402,7 +1579,7 @@ function recordReplay() {
   (function frame(now) {
     var el = now - t0;
     drawReplayFrame(ctx, W, H, Math.min(el, TOTAL - 1));
-    btn.textContent = "🎬 作成中 " + Math.min(100, Math.round(el / TOTAL * 100)) + "%";
+    btn.textContent = L().makingPct(Math.min(100, Math.round(el / TOTAL * 100)));
     if (el < TOTAL) requestAnimationFrame(frame);
     else rec.stop();
   })(t0);
@@ -1412,8 +1589,16 @@ function recordReplay() {
 /* ================= image share (result card) ================= */
 var ANNOUNCE_URL = "https://x.com/tsukushi_game_/status/2136425830494703670";
 function shareText() {
-  var t = "5秒だけ見た" + topic.name + "を記憶で再現して" + result.score +
-    "点（上位" + result.top + "%）。絵の具垂らす手が止まらなくなる" + (result.score<600 ? "。命名『濁り水の画家』" : "") + "。記憶だけで再現できる？ #つくしゲーム #個人開発 #ゲーム開発\nhttps://tsukushigame.com/iro/?score=" + result.score;
+  var t;
+  if (LANG === "en") {
+    t = "I saw " + topicName() + " for 5 seconds and recreated it from memory: " + result.score +
+      " pts (top " + result.top + "%). Once you start dropping paint, you cannot stop" +
+      (result.score < 600 ? ". Title: Painter of Muddy Water" : "") +
+      ". Can you recreate it from memory? #つくしゲーム #個人開発 #ゲーム開発\nhttps://tsukushigame.com/iro/?lang=en&score=" + result.score;
+  } else {
+    t = "5秒だけ見た" + topic.name + "を記憶で再現して" + result.score +
+      "点（上位" + result.top + "%）。絵の具垂らす手が止まらなくなる" + (result.score<600 ? "。命名『濁り水の画家』" : "") + "。記憶だけで再現できる？ #つくしゲーム #個人開発 #ゲーム開発\nhttps://tsukushigame.com/iro/?score=" + result.score;
+  }
   if (ANNOUNCE_URL) t += "\n" + ANNOUNCE_URL;
   return t;
 }
@@ -1434,7 +1619,7 @@ function setupImageButton() {
   hideImageOverlay();
   var btn = $("imageBtn");
   btn.disabled = false;
-  btn.textContent = "📸 画像でシェア";
+  btn.textContent = L().imageShare;
   $("videoStatus").textContent = "";
   /* Pre-generate so the tap can share synchronously inside user activation. */
   var forResult = result;
@@ -1443,6 +1628,16 @@ function setupImageButton() {
 }
 function wrapText(ctx, text, x, y, maxW, lh) {
   var line = "", yy = y;
+  if (LANG === "en") {
+    text.split(" ").forEach(function (word) {
+      var trial = line ? line + " " + word : word;
+      if (ctx.measureText(trial).width > maxW && line) {
+        ctx.fillText(line, x, yy); yy += lh; line = word;
+      } else line = trial;
+    });
+    if (line) ctx.fillText(line, x, yy);
+    return yy;
+  }
   for (var i = 0; i < text.length; i++) {
     if (ctx.measureText(line + text[i]).width > maxW && line && "、。！？".indexOf(text[i]) < 0) {
       ctx.fillText(line, x, yy); yy += lh; line = text[i];
@@ -1468,19 +1663,19 @@ function makeResultImage(done) {
     ctx.beginPath(); ctx.arc(cx, cy, r - 10, 0, Math.PI * 2); ctx.fillStyle = g; ctx.fill();
   }
   ctx.font = "900 40px 'Zen Maru Gothic', sans-serif"; ctx.fillStyle = "#3d2f26";
-  ctx.fillText("この色、作れる？", 340, 78);
+  ctx.fillText(L().brand, 340, 78);
   ctx.font = "700 26px 'Noto Sans JP', sans-serif"; ctx.fillStyle = "#a1845f";
-  ctx.fillText("お題「" + topic.name + "」", 340, 122);
+  ctx.fillText(L().topicLine(topicName()), 340, 122);
   circle(185, 330, 150, rgbCss(topicDisplayRgb));
   circle(500, 330, 150, rgbCss(result.madeDisplayRgb));
   ctx.font = "700 26px 'Noto Sans JP', sans-serif"; ctx.fillStyle = "#8a6f52";
-  ctx.fillText("お手本", 185, 532);
-  ctx.fillText("あなたの色", 500, 532);
+  ctx.fillText(L().target, 185, 532);
+  ctx.fillText(L().yours, 500, 532);
   var rx = 925;
   ctx.font = "900 130px 'Zen Maru Gothic', sans-serif"; ctx.fillStyle = "#3d2f26";
-  ctx.fillText(result.score + "点", rx, 235);
+  ctx.fillText(result.score + L().pts, rx, 235);
   ctx.font = "900 44px 'Zen Maru Gothic', sans-serif"; ctx.fillStyle = "#c81e28";
-  ctx.fillText("上位" + result.top + "%", rx, 310);
+  ctx.fillText(L().top(result.top), rx, 310);
   ctx.font = "900 40px 'Zen Maru Gothic', sans-serif"; ctx.fillStyle = "#b7791f";
   ctx.fillText(result.title, rx, 372);
   ctx.font = "700 30px 'Noto Sans JP', sans-serif"; ctx.fillStyle = "#5c4633";
@@ -1501,8 +1696,8 @@ function showImageOverlay() {
   var img = $("ovImg");
   img.src = imageDataUrl || URL.createObjectURL(imageBlob);
   $("ovNote1").textContent = (imageFile && navigator.share)
-    ? "開いたメニューで「画像を保存」を選んでね"
-    : "画像を長押しして保存してね";
+    ? L().ovNote1Menu
+    : L().ovNote1Long;
   $("ovXBtn").href = xIntentUrl();
   $("ovXBtn").classList.remove("ready");
   $("imageOverlay").classList.add("on");
@@ -1514,29 +1709,29 @@ function hideImageOverlay() {
 function downloadImage() {
   /* iOS WebView ignores download anchors, so show the card for long-press save. */
   imageSaveMode = true;
-  $("imageBtn").textContent = "📸 画像を保存";
-  $("videoStatus").textContent = "画像を保存して投稿に添付してね";
+  $("imageBtn").textContent = L().imageSave;
+  $("videoStatus").textContent = L().imageSaveNote;
   showImageOverlay();
 }
 /* Share Promise resolving only means the sheet closed. On iPhone X in-app
    it resolves even though choosing X never opens the compose screen, so
    never claim the share succeeded. */
 function imageShareDoneText(copied) {
-  var t = inAppBrowser ? "保存できたら②へ進んでね" : "メニューを閉じたよ";
-  if (copied && !inAppBrowser) t += "。文章もコピーしたから投稿に貼ってね";
+  var t = inAppBrowser ? L().savedNext : L().menuClosed;
+  if (copied && !inAppBrowser) t += L().copiedNote;
   return t;
 }
 function doShareImage(onFail, onDone) {
   var status = $("videoStatus");
   function onErr(err) {
-    if (err && err.name === "AbortError") { status.textContent = "シェアをキャンセルしたよ"; return; }
+    if (err && err.name === "AbortError") { status.textContent = L().cancelled; return; }
     if (err && err.name === "TypeError") {
       try {
         navigator.share({ files: [imageFile] }).then(function () {
           status.textContent = imageShareDoneText(copied);
           if (onDone) onDone();
         }).catch(function (err2) {
-          if (err2 && err2.name === "AbortError") { status.textContent = "シェアをキャンセルしたよ"; return; }
+          if (err2 && err2.name === "AbortError") { status.textContent = L().cancelled; return; }
           onFail();
         });
         return;
@@ -1588,9 +1783,9 @@ function downloadReplay() {
     a.href = url; a.download = "konose-replay." + replayExt;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
-    status.innerHTML = "動画の保存を試みたよ。保存が始まらなかったら、ブラウザで開いて遊ぶと動画シェアできるよ<br><a href='https://tsukushigame.com/iro/' target='_blank' rel='noopener' style='font-weight:800'>ブラウザで開く</a>";
+    status.innerHTML = browserLink(L().dlTried);
   } catch (e) {
-    status.innerHTML = "この画面では保存もできないみたい。ブラウザで開いて遊ぶと動画シェアできるよ<br><a href='https://tsukushigame.com/iro/' target='_blank' rel='noopener' style='font-weight:800'>ブラウザで開く</a>";
+    status.innerHTML = browserLink(L().dlFail);
   }
 }
 function shareReplay() {
@@ -1601,13 +1796,13 @@ function shareReplay() {
     downloadReplay(); return;
   }
   function onShareError(err) {
-    if (err && err.name === "AbortError") { status.textContent = "シェアをキャンセルしたよ"; return; }
+    if (err && err.name === "AbortError") { status.textContent = L().cancelled; return; }
     if (err && err.name === "TypeError") {
       try {
         navigator.share({ files: [replayFile] }).then(function () {
-          status.textContent = "シェアできたよ";
+          status.textContent = L().shared;
         }).catch(function (err2) {
-          if (err2 && err2.name === "AbortError") { status.textContent = "シェアをキャンセルしたよ"; return; }
+          if (err2 && err2.name === "AbortError") { status.textContent = L().cancelled; return; }
           downloadReplay();
         });
         return;
@@ -1617,7 +1812,7 @@ function shareReplay() {
   }
   try {
     navigator.share({ files: [replayFile], text: replayText }).then(function () {
-      status.textContent = "シェアできたよ";
+      status.textContent = L().shared;
     }).catch(onShareError);
   } catch (err) { onShareError(err); }
 }
@@ -1631,7 +1826,7 @@ function openXIntentFallback() {
   var w = null;
   try { w = window.open(xIntentUrl(), "_blank", "noopener"); } catch (e) {}
   if (!w) {
-    $("videoStatus").innerHTML = "画像シェアができなかったよ。文字だけで投稿するならこちら<br><a href='" + xIntentUrl() + "' target='_blank' rel='noopener' style='font-weight:800'>𝕏 の投稿画面を開く</a>";
+    $("videoStatus").innerHTML = L().imageFail + "<br><a href='" + xIntentUrl() + "' target='_blank' rel='noopener' style='font-weight:800'>" + L().xOpen + "</a>";
   }
 }
 function shareToX(ev) {
@@ -1653,12 +1848,12 @@ function shareToX(ev) {
 $("ovCloseBtn").addEventListener("click", hideImageOverlay);
 $("ovSaveBtn").addEventListener("click", function () {
   if (!imageFile || !navigator.share) {
-    $("ovNote1").textContent = "画像を長押しして保存してね";
+    $("ovNote1").textContent = L().ovNote1Long;
     return;
   }
   copyTextQuiet(shareText());
   doShareImage(function () {
-    $("ovNote1").textContent = "画像を長押しして保存してね";
+    $("ovNote1").textContent = L().ovNote1Long;
   }, function () {
     $("ovXBtn").classList.add("ready");
   });
@@ -1674,9 +1869,14 @@ $("muteBtn").addEventListener("click", function () {
   if (master) master.gain.value = muted ? 0 : 0.9;
   this.textContent = muted ? "🔇" : "🔊";
   this.setAttribute("aria-pressed", String(muted));
-  this.setAttribute("aria-label", muted ? "音を出す" : "音を消す");
+  this.setAttribute("aria-label", muted ? L().muteOff : L().muteOn);
 });
-renderStartBest();
+$("langBtn").addEventListener("click", function () {
+  LANG = LANG === "en" ? "ja" : "en";
+  try { localStorage.setItem("konose-lang", LANG); } catch (e) {}
+  applyLang();
+});
+applyLang();
 </script>
 <section class="seo-desc">
 <h2>この色、作れる？</h2>
