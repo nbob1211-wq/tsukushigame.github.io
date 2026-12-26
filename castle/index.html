@@ -1922,7 +1922,7 @@ body{position:static;display:block;min-height:0;overflow-y:auto;touch-action:aut
     dragging = false; aim = null;
     hintEl.style.display = 'none';
     $('resultScore').innerHTML = score.toLocaleString('ja-JP') + '<small>点</small>';
-    $('resultTitle').textContent = titleFor(score);
+    $('resultTitle').textContent = titleFor(score) + (score<60000 ? ' 命名『城門前で石拾い』' : '');
     var nx = nextTitleFor(score);
     $('resultNext').textContent = nx
       ? 'あと' + nx.need.toLocaleString('ja-JP') + '点で「' + nx.name + '」'
@@ -1947,7 +1947,7 @@ body{position:static;display:block;min-height:0;overflow-y:auto;touch-action:aut
   $('startBtn').addEventListener('click', startGame);
   $('retryBtn').addEventListener('click', startGame);
   $('shareBtn').addEventListener('click', function () {
-    var text = '石ぶん投げて城をぶっ壊して ' + score.toLocaleString('ja-JP') + '点！称号「' + titleFor(score) + '」。崩れる音がドドドと気持ちいい\n' +
+    var text = '石ぶん投げて城をぶっ壊して ' + score.toLocaleString('ja-JP') + '点！称号「' + titleFor(score) + '」' + (score<60000 ? '、命名『城門前で石拾い』' : '') + '。崩れる音がドドドと気持ちいい。何点いける？\n' +
       '最大' + maxChain + '連鎖・' + castlesDown + '城陥落・殿様' + lordLaunched + '回吹っ飛び・ニワトリ' + chickensFired + '羽\n' +
       '#城攻め投石 #つくしゲーム #個人開発 #ゲーム開発\n' +
       'https://tsukushigame.com/castle/?score=' + score + '\nhttps://x.com/tsukushi_game_/status/2132461944691196408';
