@@ -1069,7 +1069,7 @@
 
   /* ---------------- share ---------------- */
   function shareText() {
-    return '直径' + Math.round(dia) + 'cmのシャボン玉を風に乗せた。割れるかどうかのヒヤヒヤが楽しい。' + score + '点、称号「' + titleFor(score).name + '」' + distM.toFixed(1) + 'm 🫧 #つくしゲーム #個人開発 #ゲーム開発\n' +
+    return '直径' + Math.round(dia) + 'cmのシャボン玉を風に乗せた。割れるかどうかのヒヤヒヤが楽しい。' + score + '点、称号「' + titleFor(score).name + '」' + distM.toFixed(1) + 'm' + (score<300 ? '。命名『風に即バレしたシャボン玉』' : '') + '。割らずに運べる？ 🫧 #つくしゲーム #個人開発 #ゲーム開発\n' +
       'https://tsukushigame.com/shabondama/?score=' + score + '\nhttps://x.com/tsukushi_game_/status/2135700343162089917';
   }
   document.getElementById('shareBtn').addEventListener('click', function () {
