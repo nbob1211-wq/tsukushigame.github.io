@@ -630,7 +630,7 @@ function finish(){
   stopRec();
   var isBest=S.score>best;
   if(isBest){ best=S.score; try{ localStorage.setItem('tornado_best',String(best)); }catch(e){} }
-  document.getElementById('resultTitle').textContent=titleFor(S.score)+(isBest?' ★ベスト更新★':'');
+  document.getElementById('resultTitle').textContent=titleFor(S.score)+(S.score<3000?' 命名『洗濯物だけ飛んだ日』':'')+(isBest?' ★ベスト更新★':'');
   document.getElementById('finalScore').innerHTML=S.score.toLocaleString()+'<small> 点</small>';
   document.getElementById('stWeight').textContent=S.weight.toLocaleString()+'t';
   document.getElementById('stCombo').textContent=S.maxCombo+'コンボ';
@@ -942,7 +942,7 @@ stage.addEventListener('contextmenu',function(e){ e.preventDefault(); });
 document.getElementById('startBtn').addEventListener('click',startGame);
 document.getElementById('retryBtn').addEventListener('click',startGame);
 document.getElementById('xBtn').addEventListener('click',function(){
-  var text='竜巻で街を'+S.weight.toLocaleString()+'t吸い込んで更地率'+Math.round(clearedRate()*100)+'%にした。全部吸い込まれるの見てるだけで楽しい。'+S.score.toLocaleString()+'点、称号「'+titleFor(S.score)+'」\n'
+  var text='竜巻で街を'+S.weight.toLocaleString()+'t吸い込んで更地率'+Math.round(clearedRate()*100)+'%にした。全部吸い込まれるの見てるだけで楽しい。'+S.score.toLocaleString()+'点、称号「'+titleFor(S.score)+'」'+(S.score<3000?'、命名『洗濯物だけ飛んだ日』':'')+'。更地にできる？\n'
     +'#竜巻で全部吸い込め #つくしゲーム #個人開発 #ゲーム開発\n'
     +'https://tsukushigame.com/tornado/?score='+S.score;
   if(navigator.share){ navigator.share({text:text}).catch(function(){}); }
