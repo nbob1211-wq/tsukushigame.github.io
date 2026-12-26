@@ -957,7 +957,7 @@ function updateVideoButton(){
     if(note && !recFile && recDiag && !recorder && note.textContent.indexOf('動画なし')>=0) { note.innerHTML = note.textContent + '<br>ブラウザで開いて遊ぶと動画シェアできるよ<br><a href="https://tsukushigame.com/ballpunisher/" target="_blank" rel="noopener" style="font-weight:800">ブラウザで開く</a>'; }
 }
 function shareText(){
- return '鉄球が跳ね回って最大'+game.maxChain+'連鎖した。鐘の音が階段みたいに上がるのが気持ちいい。'+fmt(game.score)+'点、称号『'+titleFor(game.score)+'』 #つくしゲーム #個人開発 #ゲーム開発\nhttps://tsukushigame.com/ballpunisher/?score='+Math.floor(game.score);
+ return '鉄球が跳ね回って最大'+game.maxChain+'連鎖した。鐘の音が階段みたいに上がるのが気持ちいい。'+fmt(game.score)+'点、称号『'+titleFor(game.score)+'』'+(game.score<16000?'、命名『鉄球に振り回された日』':'')+'。何連鎖いける？ #つくしゲーム #個人開発 #ゲーム開発\nhttps://tsukushigame.com/ballpunisher/?score='+Math.floor(game.score);
 }
 function finish(){
  if(state==='result')return;
@@ -966,7 +966,7 @@ function finish(){
  if(isBest){best={score:Math.floor(game.score),chain:game.maxChain,just:game.justCount,kings:game.kingKills};
   try{localStorage.setItem('ballpunisher-best-v2',JSON.stringify(best))}catch(e){}}
  $('resultScore').textContent=fmt(game.score)+'点';
- $('resultTitle').textContent='称号『'+titleFor(game.score)+'』 最大'+game.maxChain+'連鎖';
+ $('resultTitle').textContent='称号『'+titleFor(game.score)+'』 最大'+game.maxChain+'連鎖'+(game.score<16000?' 命名『鉄球に振り回された日』':'');
  var nt=nextTitle(game.score);
  $('resultNext').textContent=nt?('あと'+fmt(nt[0]-game.score)+'点で『'+nt[1]+'』'):'最高称号に到達！';
  $('resultBest').textContent=(isBest?'NEW RECORD！ ':'')+'自己ベスト '+fmt(best.score)+'点（最大'+(best.chain||0)+'連鎖）';
