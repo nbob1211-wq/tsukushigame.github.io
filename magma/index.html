@@ -1394,7 +1394,7 @@ chargeStop();state='stand';expr='normal';activePointer=null;
 /* ================= buttons & sharing ================= */
 function shareText(){
 var s=score(),h=Math.round(maxAlt/C.PX_PER_M);
-return '力士が大噴火で高度'+fmt(h)+'mまでぶっ飛んだ！'+fmt(s)+'点、称号「'+titleFor(s)+'」。成層圏まで飛ぶの気持ちよすぎる #大噴火マグマジャンプ #つくしゲーム #個人開発 #ゲーム開発 https://tsukushigame.com/magma/?score='+s;
+return '力士が大噴火で高度'+fmt(h)+'mまでぶっ飛んだ！'+fmt(s)+'点、称号「'+titleFor(s)+'」。成層圏まで飛ぶの気持ちよすぎる'+(s<6000?'。命名『噴火口で足湯』':'')+'。どこまで飛べる？ #大噴火マグマジャンプ #つくしゲーム #個人開発 #ゲーム開発 https://tsukushigame.com/magma/?score='+s;
 }
 $('startBtn').addEventListener('click',startGame);
 $('againBtn').addEventListener('click',startGame);
