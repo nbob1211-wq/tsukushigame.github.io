@@ -799,7 +799,9 @@ function applyLang() {
   if (!replayFile) $("videoBtn").textContent = L().videoShare;
   $("xBtn").textContent = L().xShare;
   $("shareNote").textContent = L().shareNote;
+  $("ovNote1").textContent = L().ovNote1Menu;
   $("ovNote2").textContent = L().ovNote2;
+  if (!result) $("scoreNum").innerHTML = "0<small>" + L().pts + "</small>";
   $("ovSaveBtn").textContent = L().ovSave;
   $("ovXBtn").textContent = L().ovPost;
   $("ovCloseBtn").textContent = L().close;
