@@ -1,0 +1,1053 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>音速ムチ | tsukushigame.com</title>
+<meta http-equiv="cache-control" content="no-cache">
+<link rel="canonical" href="https://tsukushigame.com/muchi/">
+<meta name="description" content="指でムチの持ち手を振ってしならせ、先端の最高速度で競う3振り一本勝負の無料ミニゲーム。引き・止め・返しのタイミングで波が先端に集まり、音速1225km/hを超えた瞬間にピキーんと空気が割れる。結果は上位%と称号、小言つき。動画とスコアでシェアできる。">
+<meta property="og:title" content="音速ムチ | tsukushigame.com">
+<meta property="og:description" content="指でムチをしならせて先端速度を競う3振り一本勝負。音速1225km/hを超えた瞬間にピキーんと空気が割れる。結果は上位%と称号つき、動画とスコアでシェアできる無料ミニゲーム。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://tsukushigame.com/muchi/">
+<meta property="og:image" content="https://tsukushigame.com/muchi/image.jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="音速ムチ | tsukushigame.com">
+<meta name="twitter:description" content="指でムチをしならせて先端速度を競う3振り一本勝負。音速1225km/hを超えた瞬間にピキーんと空気が割れる。結果は上位%と称号つき、動画とスコアでシェアできる無料ミニゲーム。">
+<meta name="twitter:image" content="https://tsukushigame.com/muchi/image.jpeg">
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;overflow-x:hidden;overscroll-behavior-y:none}
+  body{
+    font-family:"Hiragino Sans","Noto Sans JP",system-ui,sans-serif;
+    background:#070D1F;color:#F8FAFC;user-select:none;-webkit-user-select:none;
+    -webkit-touch-callout:none;touch-action:pan-y;
+  }
+  #app{position:relative;width:100%;max-width:560px;margin:0 auto;overflow:hidden;
+    background:#070D1F;touch-action:none;height:100dvh}
+  canvas#game{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+  button{font-family:inherit;cursor:pointer;border:none}
+  button:focus-visible{outline:3px solid #F8FAFC;outline-offset:2px}
+  .hidden{display:none!important}
+
+  /* 上部HUD：最高速度と残り振り */
+  #hud{position:absolute;top:calc(env(safe-area-inset-top,0px) + 30px);left:50%;
+    transform:translateX(-50%);z-index:6;text-align:center;pointer-events:none;white-space:nowrap}
+  #bestNum{font-size:34px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums;
+    letter-spacing:.02em;text-shadow:0 2px 16px rgba(0,0,0,.7)}
+  #bestNum small{font-size:14px;font-weight:800;color:#93C5FD}
+  #bestLabel{margin-top:5px;font-size:11.5px;font-weight:800;letter-spacing:.3em;color:#94A3B8;
+    text-shadow:0 1px 8px rgba(0,0,0,.8)}
+  #swingDots{margin-top:7px;font-size:17px;letter-spacing:.35em;color:#38BDF8;
+    text-shadow:0 0 12px rgba(56,189,248,.8)}
+  #swingDots .used{color:rgba(148,163,184,.35);text-shadow:none}
+
+  /* ゲージ：左の縦バー（現在速度、音速ライン付き） */
+  #gauge{position:absolute;left:16px;top:calc(env(safe-area-inset-top,0px) + 150px);z-index:6;
+    display:flex;flex-direction:column;align-items:center;gap:7px;pointer-events:none}
+  #gaugeTrack{position:relative;width:9px;height:min(340px,42dvh);border-radius:5px;
+    background:rgba(248,250,252,.13)}
+  #gaugeFill{position:absolute;left:0;bottom:0;width:100%;height:0%;border-radius:5px;
+    background:linear-gradient(0deg,#0369A1,#38BDF8 55%,#FDE68A 82%,#F8FAFC)}
+  #sonicLine{position:absolute;left:-5px;right:-5px;height:2px;background:#F8FAFC;
+    box-shadow:0 0 8px rgba(248,250,252,.9)}
+  #sonicLab{position:absolute;left:12px;transform:translateY(-50%);font-size:10.5px;font-weight:800;
+    letter-spacing:.14em;color:#F8FAFC;text-shadow:0 1px 6px rgba(0,0,0,.9);white-space:nowrap}
+  #gaugeNow{font-size:12px;font-weight:900;color:#E0F2FE;font-variant-numeric:tabular-nums;
+    text-shadow:0 1px 8px rgba(0,0,0,.85)}
+  .glab{writing-mode:vertical-rl;font-size:10.5px;font-weight:700;letter-spacing:.24em;color:#94A3B8}
+
+  #muteBtn{position:absolute;top:calc(env(safe-area-inset-top,0px) + 10px);right:12px;z-index:12;
+    width:48px;height:48px;border-radius:50%;background:rgba(7,13,31,.55);
+    border:1px solid rgba(248,250,252,.22);color:#F8FAFC;font-size:20px;
+    display:flex;align-items:center;justify-content:center}
+  #phaseLabel{position:absolute;top:calc(env(safe-area-inset-top,0px) + 132px);left:50%;
+    transform:translateX(-50%);font-size:15px;font-weight:800;letter-spacing:.12em;z-index:5;
+    pointer-events:none;white-space:nowrap;color:#F8FAFC;text-shadow:0 2px 12px rgba(0,0,0,.85)}
+  #phaseLabel:empty{display:none}
+
+  .overlay{position:absolute;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;
+    padding:24px 20px calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 22px);
+    text-align:center}
+  #startScreen{justify-content:flex-start;
+    padding-top:calc(env(safe-area-inset-top,0px) + 44px);pointer-events:none}
+  #startScreen .startFoot{pointer-events:auto}
+  .kicker{font-size:12px;font-weight:800;letter-spacing:.42em;color:#38BDF8;margin-bottom:10px;
+    text-shadow:0 2px 12px rgba(0,0,0,.8)}
+  h1{font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;
+    font-size:58px;margin:0;font-weight:700;letter-spacing:.18em;text-indent:.18em;line-height:1.15;
+    text-shadow:0 6px 30px rgba(0,0,0,.75)}
+  .rule{width:44px;height:2px;background:#38BDF8;margin:16px 0 14px;border-radius:1px}
+  .purpose{font-size:21px;font-weight:800;line-height:1.5;letter-spacing:.06em;
+    text-shadow:0 2px 16px rgba(0,0,0,.8)}
+  .howto{margin-top:14px;font-size:14px;font-weight:600;line-height:2;color:#CBD5E1;
+    text-shadow:0 1px 10px rgba(0,0,0,.85)}
+  .howto b{color:#F8FAFC}
+  .startFoot{margin-top:auto;display:flex;flex-direction:column;align-items:center}
+  .bigbtn{min-height:64px;min-width:248px;padding:16px 48px;border-radius:999px;font-size:22px;
+    font-weight:900;letter-spacing:.14em;background:linear-gradient(180deg,#38BDF8,#0369A1);color:#fff;
+    box-shadow:0 14px 34px rgba(2,132,199,.42),inset 0 1px 0 rgba(255,255,255,.45)}
+  .bigbtn:active{transform:scale(.96)}
+  .videonote{margin-top:13px;font-size:12px;font-weight:700;color:#94A3B8;letter-spacing:.03em;
+    text-shadow:0 1px 8px rgba(0,0,0,.85)}
+
+  #resultScreen{justify-content:flex-end;pointer-events:none;
+    background:linear-gradient(180deg,rgba(7,13,31,0) 30%,rgba(4,8,20,.78) 76%)}
+  #resultCard{pointer-events:auto;background:rgba(9,16,36,.93);color:#F8FAFC;border-radius:24px;
+    width:100%;max-width:440px;padding:20px 22px 18px;border:1px solid rgba(125,211,252,.22);
+    box-shadow:0 24px 60px rgba(0,0,0,.6);max-height:74dvh;overflow-y:auto;backdrop-filter:blur(10px)}
+  .stage{opacity:0;transform:translateY(14px);transition:opacity .45s ease-out,transform .45s ease-out}
+  .stage.on{opacity:1;transform:translateY(0)}
+  #resultHead{font-size:12.5px;font-weight:800;letter-spacing:.34em;color:#7DD3FC}
+  #titleName{font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;
+    font-size:30px;font-weight:700;margin:4px 0 2px;letter-spacing:.08em}
+  #scoreLine{display:flex;justify-content:center;align-items:baseline;gap:9px;font-size:50px;
+    font-weight:900;font-variant-numeric:tabular-nums;line-height:1.15;letter-spacing:.01em}
+  #scoreLine small{font-size:15px;white-space:nowrap;color:#93C5FD;font-weight:800}
+  #percentLine{font-size:14px;font-weight:700;color:#CBD5E1;margin-bottom:4px}
+  #nextLine{font-size:13px;font-weight:700;color:#FDE68A;margin-bottom:12px}
+  .resultGrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:12px}
+  .rcell{background:rgba(248,250,252,.06);border:1px solid rgba(248,250,252,.09);
+    border-radius:14px;padding:9px 4px}
+  .rcell .k{font-size:11.5px;font-weight:800;color:#94A3B8;letter-spacing:.14em}
+  .rcell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums}
+  #comment{font-size:15px;font-weight:600;line-height:1.65;color:#E2E8F0;margin-bottom:10px}
+  #bestLine{font-size:13px;font-weight:800;color:#FBBF24;margin-bottom:14px;
+    font-variant-numeric:tabular-nums}
+  .btnrow{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+  .sharebtn{min-height:52px;padding:12px 20px;border-radius:999px;font-size:15.5px;font-weight:900}
+  #againBtn{background:linear-gradient(180deg,#38BDF8,#0369A1);color:#fff;
+    box-shadow:0 10px 26px rgba(2,132,199,.38),inset 0 1px 0 rgba(255,255,255,.4)}
+  #videoBtn,#xBtn{background:rgba(248,250,252,.08);color:#F8FAFC;
+    border:1px solid rgba(248,250,252,.28)}
+  .sharebtn:active{transform:scale(.96)}
+  .sharebtn:disabled{opacity:.5}
+  #toast{position:absolute;left:50%;top:19%;transform:translateX(-50%) translateY(-8px);z-index:20;
+    background:rgba(4,8,20,.92);border:1px solid rgba(248,250,252,.2);color:#F8FAFC;
+    font-size:14.5px;font-weight:800;border-radius:999px;padding:11px 22px;opacity:0;
+    pointer-events:none;transition:opacity .25s,transform .25s;white-space:nowrap;max-width:92%}
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  @media (prefers-reduced-motion:reduce){
+    .stage,#toast{transition:none}
+  }
+  .seo-desc{max-width:720px;margin:0 auto;padding:28px 18px 48px;color:#CBD5E1;line-height:1.85;font-size:14px;background:#050A18;position:relative}
+  .seo-desc h2{font-size:20px;color:#F8FAFC;margin:0 0 10px}
+  .seo-desc h3{font-size:15.5px;color:#F8FAFC;margin:22px 0 6px}
+  .seo-desc p{margin:0 0 10px}
+  .seo-desc a{color:#7DD3FC}
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="game"></canvas>
+
+  <div id="hud" class="hidden">
+    <div id="bestNum">0<small> km/h</small></div>
+    <div id="bestLabel">先端最高速度</div>
+    <div id="swingDots"><span>●</span><span>●</span><span>●</span></div>
+  </div>
+
+  <div id="gauge" class="hidden" aria-hidden="true">
+    <span id="gaugeNow">0</span>
+    <span id="gaugeTrack"><i id="gaugeFill"></i><i id="sonicLine"></i><span id="sonicLab">音速</span></span>
+    <span class="glab">先端速度</span>
+  </div>
+
+  <button id="muteBtn" aria-label="音のオンオフ">🔊</button>
+  <div id="phaseLabel"></div>
+  <div id="toast" role="status"></div>
+
+  <section id="startScreen" class="overlay">
+    <div class="kicker">3振り一本勝負</div>
+    <h1>音速ムチ</h1>
+    <div class="rule"></div>
+    <div class="purpose">ムチの先端で、音速を破れ</div>
+    <div class="howto">
+      指で持ち手を<b>ドラッグ</b>して振る（3振り）<br>
+      <b>引いて、止めて、返す</b>と波が先端に集まる<br>
+      音速 <b>1,225km/h</b> を超えるとピキーん
+    </div>
+    <div class="startFoot">
+      <button id="startBtn" class="bigbtn">ムチを握る</button>
+      <div class="videonote">🎬 Safariなどブラウザで開くと動画シェアできるよ</div>
+    </div>
+  </section>
+
+  <section id="resultScreen" class="overlay hidden">
+    <div id="resultCard">
+      <div class="stage" id="stage1">
+        <div id="resultHead">記録</div>
+        <div id="titleName">ムチ見習い</div>
+        <div id="scoreLine">0<small> km/h</small></div>
+        <div id="percentLine"></div>
+        <div id="nextLine"></div>
+      </div>
+      <div class="stage" id="stage2">
+        <div class="resultGrid">
+          <div class="rcell"><div class="k">1振り目</div><div class="v" id="sw1">-</div></div>
+          <div class="rcell"><div class="k">2振り目</div><div class="v" id="sw2">-</div></div>
+          <div class="rcell"><div class="k">3振り目</div><div class="v" id="sw3">-</div></div>
+        </div>
+        <div id="comment"></div>
+        <div id="bestLine"></div>
+        <div class="btnrow">
+          <button id="videoBtn" class="sharebtn">🎬 動画をシェア</button>
+          <button id="xBtn" class="sharebtn">Xでシェア</button>
+          <button id="againBtn" class="sharebtn">もう一度</button>
+        </div>
+        <div class="videonote">🎬 Safariなどブラウザで開くと動画シェアできるよ</div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+"use strict";
+var app=document.getElementById("app"), canvas=document.getElementById("game"), ctx=canvas.getContext("2d");
+var W=0,H=0,DPR=1;
+var REDUCED=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+function resize(){
+  var r=app.getBoundingClientRect();
+  DPR=Math.min(window.devicePixelRatio||1,2);
+  W=r.width; H=r.height;
+  canvas.width=Math.round(W*DPR); canvas.height=Math.round(H*DPR);
+}
+window.addEventListener("resize",resize); resize();
+function clamp(v,a,b){return v<a?a:(v>b?b:v)}
+function lerp(a,b,t){return a+(b-a)*t}
+function rand(a,b){return a+Math.random()*(b-a)}
+var $=function(id){return document.getElementById(id)};
+
+/* ===== 物理（仮想座標390x740。simで分布検証済みの定数） ===== */
+/*PHYSICS-BEGIN*/
+var VW=390, VH=740;
+var P={N:20,L:340,gravity:680,dragK:0.00015,linDamp:0.05,bendK:0.12,iters:20,
+       handleMaxSpeed:2600,handleSmooth:60,KMH:0.132,SONIC:1225};
+function makeWhip(hx,hy){
+  var pts=[],segs=[],raw=[],sum=0,i;
+  for(i=0;i<P.N-1;i++){var w=1-0.45*(i/(P.N-2));raw.push(w);sum+=w;}
+  for(i=0;i<P.N-1;i++)segs.push(P.L*raw[i]/sum);
+  var x=hx,y=hy;
+  pts.push({x:x,y:y,px:x,py:y});
+  for(i=0;i<P.N-1;i++){x+=segs[i]*0.55;y+=segs[i]*0.835;pts.push({x:x,y:y,px:x,py:y});}
+  var inv=[];
+  for(i=0;i<P.N;i++){var m=1-0.90*(i/(P.N-1));inv.push(1/m);}
+  return {pts:pts,segs:segs,hx:hx,hy:hy,inv:inv,curv:0,cx:hx,cy:hy,cumRot:0,prevAng:null,hvx:0,hvy:0,prevDir:null,cumRev:0,lastRev:-9,simT:0,stall:0};
+}
+function stepWhip(w,tx,ty,dt){
+  var dx=tx-w.hx,dy=ty-w.hy;
+  var approach=1-Math.exp(-P.handleSmooth*dt);
+  var mx=dx*approach,my=dy*approach;
+  var md=Math.hypot(mx,my),maxStep=P.handleMaxSpeed*dt;
+  if(md>maxStep){mx*=maxStep/md;my*=maxStep/md;}
+  w.hx+=mx;w.hy+=my;
+  var pts=w.pts,i;
+  pts[0].px=pts[0].x;pts[0].py=pts[0].y;
+  pts[0].x=w.hx;pts[0].y=w.hy;
+  var curv=0,pang=null;
+  for(i=0;i<P.N-1;i++){
+    var a=Math.atan2(pts[i+1].y-pts[i].y,pts[i+1].x-pts[i].x);
+    if(pang!==null){var d=a-pang;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;curv+=Math.abs(d);}
+    pang=a;
+  }
+  w.curv=curv;
+  var tangleDamp=Math.max(0,curv-2.6)*1.0; /* 絡むと失速する */
+  /* 同じ向きに回し続けると絡んで失速する */
+  w.cx+=(w.hx-w.cx)*Math.min(1,dt*1.4);w.cy+=(w.hy-w.cy)*Math.min(1,dt*1.4);
+  var rdx=w.hx-w.cx,rdy=w.hy-w.cy,rr=Math.hypot(rdx,rdy);
+  if(rr>26){
+    var ang=Math.atan2(rdy,rdx);
+    if(w.prevAng!==null){var da=ang-w.prevAng;while(da>Math.PI)da-=2*Math.PI;while(da<-Math.PI)da+=2*Math.PI;
+      w.cumRot+=da*Math.min(1,rr/70);}
+    w.prevAng=ang;
+  }else w.prevAng=null;
+  w.cumRot*=Math.exp(-dt*0.55);
+  var rotDamp=Math.max(0,Math.abs(w.cumRot)-4.2)*1.6;
+  /* 小刻みな急反転を繰り返すと波が潰れる */
+  w.simT+=dt;
+  w.hvx+=(mx/dt-w.hvx)*Math.min(1,dt*18);w.hvy+=(my/dt-w.hvy)*Math.min(1,dt*18);
+  if(Math.hypot(w.hvx,w.hvy)>650){
+    var dir=Math.atan2(w.hvy,w.hvx);
+    if(w.prevDir!==null&&w.simT-w.lastRev>0.14){
+      var dd=dir-w.prevDir;while(dd>Math.PI)dd-=2*Math.PI;while(dd<-Math.PI)dd+=2*Math.PI;
+      if(Math.abs(dd)>1.9){w.cumRev+=1;w.lastRev=w.simT;}
+    }
+    w.prevDir=dir;
+  }
+  w.cumRev*=Math.exp(-dt*0.8);
+  var revDamp=Math.max(0,w.cumRev-2)*1.5;
+  w.stall=tangleDamp+rotDamp+revDamp;
+  for(i=1;i<P.N;i++){
+    var p=pts[i];
+    var vx=(p.x-p.px)/dt,vy=(p.y-p.py)/dt;
+    var sp=Math.hypot(vx,vy);
+    var dragF=1/(1+P.dragK*sp*dt+(P.linDamp+tangleDamp+rotDamp+revDamp)*dt);
+    vx*=dragF;vy*=dragF;
+    p.px=p.x;p.py=p.y;
+    p.x+=vx*dt;p.y+=vy*dt+P.gravity*dt*dt;
+  }
+  for(var it=0;it<P.iters;it++){
+    pts[0].x=w.hx;pts[0].y=w.hy;
+    for(i=0;i<P.N-1;i++){
+      var a2=pts[i],b2=pts[i+1];
+      var ddx=b2.x-a2.x,ddy=b2.y-a2.y;
+      var dist=Math.hypot(ddx,ddy)||1e-6;
+      var diff=(dist-w.segs[i])/dist;
+      var wa=w.inv[i],wb=w.inv[i+1],ws=wa+wb;
+      if(i===0){b2.x-=ddx*diff;b2.y-=ddy*diff;}
+      else{a2.x+=ddx*diff*wa/ws;a2.y+=ddy*diff*wa/ws;b2.x-=ddx*diff*wb/ws;b2.y-=ddy*diff*wb/ws;}
+    }
+    for(i=0;i<P.N-2;i++){
+      var a3=pts[i],b3=pts[i+2];
+      var rest=(w.segs[i]+w.segs[i+1])*0.995;
+      var ex=b3.x-a3.x,ey=b3.y-a3.y;
+      var ed=Math.hypot(ex,ey)||1e-6;
+      if(ed<rest){
+        var df=(ed-rest)/ed*P.bendK;
+        if(i===0){b3.x-=ex*df;b3.y-=ey*df;}
+        else{a3.x+=ex*df*0.5;a3.y+=ey*df*0.5;b3.x-=ex*df*0.5;b3.y-=ey*df*0.5;}
+      }
+    }
+  }
+}
+function tipSpeedPx(w,dt){
+  var p=w.pts[P.N-1];
+  return Math.hypot(p.x-p.px,p.y-p.py)/dt;
+}
+/*PHYSICS-END*/
+
+/* ===== 称号・上位%（人間ペースsim分布から） ===== */
+var TITLES=[
+  [1275,"天下無双のムチバカ"],[1225,"音速を破りし者"],[1050,"音速手前のムチ使い"],
+  [880,"疾風のムチ使い"],[700,"風切り職人"],[500,"ムチ見習い"],[0,"そよ風ルーキー"]
+];
+function titleFor(kmh){
+  for(var i=0;i<TITLES.length;i++) if(kmh>=TITLES[i][0]) return TITLES[i][1];
+  return TITLES[TITLES.length-1][1];
+}
+function nextTitle(kmh){
+  for(var i=TITLES.length-1;i>=0;i--){
+    if(kmh<TITLES[i][0]) return {need:TITLES[i][0]-kmh,name:TITLES[i][1]};
+  }
+  return null;
+}
+var PERCENT_POINTS=[[0,97],[300,88],[500,72],[650,48],[800,28],[950,15],[1100,7],[1225,3],[1275,1.2],[1400,0.4]];
+function percentFor(kmh){
+  var pts=PERCENT_POINTS;
+  if(kmh<=pts[0][0]) return pts[0][1];
+  for(var i=1;i<pts.length;i++){
+    if(kmh<=pts[i][0]){
+      var a=pts[i-1],b=pts[i];
+      return a[1]+(b[1]-a[1])*(kmh-a[0])/(b[0]-a[0]);
+    }
+  }
+  return pts[pts.length-1][1];
+}
+function fmtKmh(v){return Math.round(v).toLocaleString("ja-JP")}
+
+/* ===== 音（ムチ専用：風切りが上がり、音速でピキーん＋ドン） ===== */
+var AC=null,master=null,recDest=null,muted=false;
+var windSrc=null,windFilter=null,windGain=null;
+function ensureAudio(){
+  if(AC){if(AC.state==="suspended"){try{var p=AC.resume();if(p&&p.catch)p.catch(function(){});}catch(e){}}return;}
+  try{
+    AC=new (window.AudioContext||window.webkitAudioContext)();
+    master=AC.createGain();master.gain.value=muted?0:0.9;master.connect(AC.destination);
+    try{recDest=AC.createMediaStreamDestination();master.connect(recDest);}catch(e){}
+    /* 風切り音：常駐ノイズ＋バンドパス、先端速度で開く */
+    var len=AC.sampleRate*2,buf=AC.createBuffer(1,len,AC.sampleRate),d=buf.getChannelData(0);
+    var last=0;
+    for(var i=0;i<len;i++){var white=Math.random()*2-1;last=(last+0.02*white)/1.02;d[i]=(white*0.55+last*2.2)*0.7;}
+    windSrc=AC.createBufferSource();windSrc.buffer=buf;windSrc.loop=true;
+    windFilter=AC.createBiquadFilter();windFilter.type="bandpass";windFilter.frequency.value=420;windFilter.Q.value=1.1;
+    windGain=AC.createGain();windGain.gain.value=0;
+    windSrc.connect(windFilter);windFilter.connect(windGain);windGain.connect(master);
+    windSrc.start();
+  }catch(e){}
+}
+function setWind(kmh){
+  if(!AC||!windGain)return;
+  var t=AC.currentTime;
+  var g=muted?0:clamp(Math.pow(kmh/1225,2.1)*0.5,0,0.55);
+  windGain.gain.setTargetAtTime(g,t,0.03);
+  windFilter.frequency.setTargetAtTime(380+kmh*2.6,t,0.03);
+  windFilter.Q.setTargetAtTime(0.9+clamp(kmh/1225,0,1)*2.4,t,0.05);
+}
+function tone(f0,f1,dur,type,vol,delay){
+  if(!AC||muted)return;
+  var t=AC.currentTime+(delay||0);
+  var o=AC.createOscillator(),g=AC.createGain();
+  o.type=type||"sine";o.frequency.setValueAtTime(f0,t);
+  o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+dur);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+0.008);
+  g.gain.exponentialRampToValueAtTime(0.0008,t+dur);
+  o.connect(g);g.connect(master);o.start(t);o.stop(t+dur+0.05);
+}
+function noiseBurst(dur,vol,freq,type,delay,q){
+  if(!AC||muted)return;
+  var t=AC.currentTime+(delay||0);
+  var len=Math.max(1,AC.sampleRate*dur),buf=AC.createBuffer(1,len,AC.sampleRate),d=buf.getChannelData(0);
+  for(var i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len);
+  var src=AC.createBufferSource();src.buffer=buf;
+  var f=AC.createBiquadFilter();f.type=type||"lowpass";f.frequency.value=freq||800;
+  if(q)f.Q.value=q;
+  var g=AC.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.0008,t+dur);
+  src.connect(f);f.connect(g);g.connect(master);src.start(t);
+}
+/* 段階の手応え：400/800/1050突破の小さい火花音（音程が駆け上がる） */
+function sndStage(stage){
+  var base=[0,1568,2349,3520][stage]||1568;
+  tone(base,base*1.5,0.16,"triangle",0.10);
+  tone(base*2,base*3,0.12,"sine",0.05,0.02);
+  noiseBurst(0.09,0.10,base*2,"bandpass",0,2);
+}
+/* 音速突破：ピキーん（高音ギリギリ）＋ドンの衝撃 */
+function sndSonic(big){
+  var v=big?1:0.55;
+  tone(4200,7400,0.30,"sine",0.20*v);
+  tone(6300,11100,0.26,"sine",0.11*v,0.012);
+  tone(8400,14800,0.20,"triangle",0.06*v,0.02);
+  noiseBurst(0.22,0.30*v,5200,"highpass");
+  tone(120,42,0.55,"sine",0.85*v,0.015);
+  noiseBurst(0.4,0.4*v,320,"lowpass",0.015);
+  if(big){
+    tone(2093,3136,0.5,"sine",0.10,0.10);
+    tone(2637,3951,0.45,"sine",0.08,0.18);
+    tone(3520,5274,0.6,"sine",0.09,0.27);
+  }
+}
+function sndSwingEnd(kmh){
+  var f=520+kmh*1.1;
+  tone(f,f*0.62,0.22,"triangle",0.10);
+  noiseBurst(0.16,0.12,900+kmh,"bandpass",0,1.4);
+}
+function sndJingle(good){
+  var notes=good?[659,880,1175,1568,2093]:[440,587,740];
+  for(var i=0;i<notes.length;i++)tone(notes[i],notes[i],0.42,"triangle",0.13,i*0.11);
+}
+$("muteBtn").addEventListener("click",function(e){
+  e.stopPropagation();ensureAudio();muted=!muted;
+  if(master)master.gain.value=muted?0:0.9;
+  this.textContent=muted?"🔇":"🔊";
+});
+
+/* ===== 状態 ===== */
+var phase="start"; /* start / play / reveal / result */
+var G=null;
+var HOME={x:170,y:470};
+function newGame(){
+  return {
+    whip:makeWhip(HOME.x,HOME.y),
+    target:{x:HOME.x,y:HOME.y}, touching:false,
+    speedKmh:0, best:0, swings:[], curPeak:0, armed:false, armAt:0, settleAt:0,
+    stageHit:0, sonicCount:0, hitStopUntil:0, flash:0, shake:0,
+    tangleTime:0, playTime:0, physTime:0, lastStallHint:0, maxHandleSpeed:0, prevHx:HOME.x, prevHy:HOME.y,
+    result:null, revealAt:0, finishAt:0, hintShown:false,
+    rings:[], sparks:[], trail:[], pops:[], vapor:[]
+  };
+}
+G=newGame();
+var ARM_KMH=460; /* これを超えて落ちたら1振り消費（simの3800px/s相当） */
+
+/* ===== 録画・シェア（他ゲームと同方式） ===== */
+var recCanvas=document.createElement("canvas");recCanvas.width=420;recCanvas.height=740;
+var recCtx=recCanvas.getContext("2d");
+var recorder=null,recChunks=[],recBlob=null,recMime="",recTimer=null;
+function pickMime(){
+  var cands=["video/mp4;codecs=avc1,mp4a.40.2","video/mp4","video/webm;codecs=vp9,opus","video/webm"];
+  if(typeof MediaRecorder==="undefined")return "";
+  for(var i=0;i<cands.length;i++){try{if(MediaRecorder.isTypeSupported(cands[i]))return cands[i];}catch(e){}}
+  return "";
+}
+function startRecording(){
+  recBlob=null;recChunks=[];
+  if(typeof MediaRecorder==="undefined"||!recCanvas.captureStream)return;
+  try{
+    var stream=recCanvas.captureStream(30);
+    if(recDest&&recDest.stream){recDest.stream.getAudioTracks().forEach(function(t){stream.addTrack(t)});}
+    recMime=pickMime();
+    var opts={videoBitsPerSecond:2500000};
+    if(recMime)opts.mimeType=recMime;
+    recorder=new MediaRecorder(stream,opts);
+    recorder.ondataavailable=function(e){if(e.data&&e.data.size)recChunks.push(e.data);};
+    recorder.onstop=function(){
+      recBlob=new Blob(recChunks,{type:(recMime||"video/webm").split(";")[0]});
+      updateVideoBtn();
+    };
+    recorder.start(250);
+    clearTimeout(recTimer);
+    recTimer=setTimeout(stopRecording,30000);
+  }catch(e){recorder=null;}
+}
+function stopRecording(){
+  clearTimeout(recTimer);
+  if(recorder&&recorder.state!=="inactive"){try{recorder.stop()}catch(e){}}
+  recorder=null;
+}
+function isInAppBrowser(){
+  var ua=navigator.userAgent||"";
+  return /Twitter|FBAN|FBAV|Instagram|Line\/|MicroMessenger/i.test(ua);
+}
+function videoFile(){
+  if(!recBlob)return null;
+  var ext=recBlob.type.indexOf("mp4")>=0?"mp4":"webm";
+  try{return new File([recBlob],"onsoku-muchi."+ext,{type:recBlob.type});}catch(e){return null;}
+}
+function canShareVideo(){
+  var f=videoFile();
+  return !!(f&&navigator.canShare&&navigator.canShare({files:[f]})&&!isInAppBrowser());
+}
+function updateVideoBtn(){
+  var b=$("videoBtn");
+  if(!recBlob){b.textContent="🎬 動画を準備中";b.disabled=true;return;}
+  b.disabled=false;
+  b.textContent=canShareVideo()?"🎬 動画をシェア":"🎬 動画を保存";
+}
+function saveVideo(){
+  if(!recBlob){toast("動画を準備してるよ");return;}
+  var ext=recBlob.type.indexOf("mp4")>=0?"mp4":"webm";
+  var a=document.createElement("a");
+  a.href=URL.createObjectURL(recBlob);a.download="onsoku-muchi."+ext;
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(function(){URL.revokeObjectURL(a.href)},4000);
+  toast("動画を保存したよ");
+}
+$("videoBtn").addEventListener("click",function(){
+  ensureAudio();
+  if(!recBlob){toast("動画を準備してるよ");return;}
+  if(!canShareVideo()){saveVideo();return;}
+  var f=videoFile();
+  navigator.share({files:[f],text:shareText()}).catch(function(err){
+    if(err&&err.name==="AbortError")return;
+    saveVideo();
+    $("videoBtn").textContent="🎬 動画を保存";
+  });
+});
+var ANNOUNCE_URL=""; /* X告知URL（未投稿。投稿後にここへ入れる） */
+function failureName(r){
+  if(!r)return "";
+  if(r.best>=1225)return "";
+  if(r.best>=1150)return "マッハ0.99の悲劇";
+  if(r.tangleTime>3.5&&r.best<880)return "ぐるぐる巻き事故";
+  if(r.best<350)return "そよ風のおじぎ";
+  if(r.swings.length>=3&&r.best<620)return "空振り扇風機";
+  return "";
+}
+function shareText(){
+  var r=G.result,body;
+  if(!r)body="音速ムチで遊んだ";
+  else if(r.best>=1225)body="ムチをしならせたら先端"+fmtKmh(r.best)+"km/hで音速を破った。ピキーんって鳴った";
+  else if(r.best>=880)body="ムチの先端"+fmtKmh(r.best)+"km/hまでいった。音速まであと少し";
+  else body="ムチを3振りして先端"+fmtKmh(r.best)+"km/hだった";
+  var fn=failureName(r);
+  var t=body+(r?"【"+r.title+"】":"")+(fn?"。命名『"+fn+"』":"")+"。音速1225km/h、破れる？ #つくしゲーム #個人開発 #ゲーム開発\nhttps://tsukushigame.com/muchi/";
+  if(ANNOUNCE_URL)t+="\n"+ANNOUNCE_URL;
+  return t;
+}
+$("xBtn").addEventListener("click",function(){
+  window.open("https://x.com/intent/tweet?text="+encodeURIComponent(shareText()),"_blank");
+});
+var toastTimer=null;
+function toast(msg){
+  var t=$("toast");t.textContent=msg;t.classList.add("show");
+  clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove("show")},2200);
+}
+
+/* ===== 進行 ===== */
+var stageTimers=[];
+function clearStages(){
+  stageTimers.forEach(clearTimeout);stageTimers=[];
+  $("stage1").classList.remove("on");$("stage2").classList.remove("on");
+}
+function updateHud(){
+  $("bestNum").innerHTML=fmtKmh(G.best)+"<small> km/h</small>";
+  var dots=$("swingDots").children;
+  for(var i=0;i<3;i++)dots[i].className=i<G.swings.length?"used":"";
+}
+function startGame(){
+  ensureAudio();
+  G=newGame();
+  phase="play";
+  clearStages();
+  $("startScreen").classList.add("hidden");
+  $("resultScreen").classList.add("hidden");
+  $("hud").classList.remove("hidden");
+  $("gauge").classList.remove("hidden");
+  $("phaseLabel").textContent="引いて、止めて、返す";
+  updateHud();
+  startRecording();
+}
+$("startBtn").addEventListener("click",function(){if(phase==="start")startGame();});
+$("againBtn").addEventListener("click",function(){if(phase==="result")startGame();});
+
+function onSonic(x,y){
+  G.sonicCount++;
+  var big=G.sonicCount===1;
+  if(!REDUCED){
+    G.hitStopUntil=performance.now()+(big?58:34); /* 空気が割れる間 */
+    G.flash=big?0.85:0.45;
+    G.shake=big?1:0.55;
+  }
+  G.rings.push({x:x,y:y,r:8,life:1,w:5});
+  G.rings.push({x:x,y:y,r:2,life:1,w:2.5,delay:0.07});
+  for(var i=0;i<(REDUCED?6:26);i++){
+    var a=rand(0,Math.PI*2),sp=rand(60,340);
+    G.vapor.push({x:x,y:y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,r:rand(5,15),life:1});
+  }
+  G.pops.push({x:VW/2,y:VH*0.34,life:1,text:"音速突破！",big:true});
+  sndSonic(big);
+  if(navigator.vibrate)navigator.vibrate(big?[30,20,60]:[24,16,40]);
+  $("phaseLabel").textContent="ピキーん！音速を破った";
+}
+function onSwingEnd(peakKmh){
+  G.swings.push(Math.round(peakKmh));
+  sndSwingEnd(peakKmh);
+  updateHud();
+  var left=3-G.swings.length;
+  if(left>0){
+    $("phaseLabel").textContent=fmtKmh(peakKmh)+"km/h　あと"+left+"振り";
+  }else{
+    G.finishAt=performance.now()+950;
+    $("phaseLabel").textContent=fmtKmh(peakKmh)+"km/h";
+  }
+}
+function finishPlay(){
+  phase="reveal";
+  G.revealAt=performance.now();
+  var best=G.best;
+  G.result={best:best,title:titleFor(best),swings:G.swings.slice(),
+            tangleTime:G.tangleTime,sonic:G.sonicCount};
+  $("phaseLabel").textContent="";
+  $("hud").classList.add("hidden");
+  $("gauge").classList.add("hidden");
+  setWind(0);
+  prepareResult();
+  stageTimers.push(setTimeout(function(){
+    $("resultScreen").classList.remove("hidden");
+    requestAnimationFrame(function(){$("stage1").classList.add("on")});
+  },650));
+  stageTimers.push(setTimeout(function(){
+    $("stage2").classList.add("on");
+    phase="result";
+    stopRecording();updateVideoBtn();
+    sndJingle(best>=880);
+  },1450));
+}
+var COMMENTS={
+  sonic:["空気が割れる音がした。文句なしのムチだね",
+         "ピキーんが鳴った瞬間、画面の空気が変わった"],
+  near:["あと少し。返す瞬間をほんの少し早くしてみて",
+        "音速の壁に指がかかってる。止めを鋭くすると届くよ"],
+  tangle:["ムチが絡んで失速してた。大きく引いてから一気に返してみて",
+          "ぐるぐる回すと絡んで遅くなる。一振りに絞ると速いよ"],
+  shallow:["引きが浅いと波が育たない。大きく引いて、止めてから返して",
+           "持ち手を大きく動かしてから急に止めると先端が跳ねるよ"],
+  timing:["返しのタイミング次第でもっと伸びる。止めた直後に返すのがコツ",
+          "引いた勢いが先端に届く前に返せると波が重なるよ"],
+  none:["まだ振れてないよ。指で持ち手を大きく振ってみて"]
+};
+function pickComment(r){
+  var pool;
+  if(r.best>=1225)pool=COMMENTS.sonic;
+  else if(r.best>=1050)pool=COMMENTS.near;
+  else if(r.tangleTime>3.5&&r.best<880)pool=COMMENTS.tangle;
+  else if(r.best<500)pool=r.swings.length?COMMENTS.shallow:COMMENTS.none;
+  else pool=COMMENTS.timing;
+  return pool[Math.floor(Math.random()*pool.length)];
+}
+function prepareResult(){
+  var r=G.result;
+  var pct=percentFor(r.best);
+  var fn=failureName(r);
+  $("resultHead").textContent=r.best>=1225?"音速突破":"記録";
+  $("titleName").textContent=r.title;
+  $("scoreLine").innerHTML=fmtKmh(r.best)+"<small> km/h</small>";
+  $("percentLine").textContent="上位"+(pct<1?pct.toFixed(1):Math.round(pct))+"%　・　マッハ"+(r.best/1225).toFixed(2)+(fn?"　・　『"+fn+"』":"");
+  var nx=nextTitle(Math.round(r.best));
+  $("nextLine").textContent=nx?("次の称号『"+nx.name+"』まであと"+fmtKmh(nx.need)+"km/h"):"最高称号に到達したよ";
+  for(var i=0;i<3;i++){
+    $("sw"+(i+1)).textContent=r.swings[i]!=null?fmtKmh(r.swings[i]):"-";
+  }
+  $("comment").textContent=pickComment(r);
+  var bestSaved=0,updated=false;
+  try{
+    bestSaved=parseInt(localStorage.getItem("onsoku-muchi-best")||"0",10)||0;
+    var cur=Math.round(r.best);
+    if(cur>bestSaved){bestSaved=cur;updated=true;localStorage.setItem("onsoku-muchi-best",String(bestSaved));}
+  }catch(e){}
+  $("bestLine").textContent="自己ベスト "+fmtKmh(updated?r.best:bestSaved)+"km/h"+(updated?"　更新したよ":"");
+  updateVideoBtn();
+}
+function skipReveal(){
+  if(phase!=="reveal")return;
+  if(performance.now()-G.revealAt<350)return;
+  stageTimers.forEach(clearTimeout);stageTimers=[];
+  $("resultScreen").classList.remove("hidden");
+  $("stage1").classList.add("on");$("stage2").classList.add("on");
+  phase="result";
+  stopRecording();updateVideoBtn();
+  sndJingle(G.result.best>=880);
+}
+
+/* ===== 入力（ドラッグで持ち手。pointer+touch両経路） ===== */
+function viewTransform(w,h){
+  var s=Math.min(w/VW,h/VH);
+  return {s:s,ox:(w-VW*s)/2,oy:(h-VH*s)/2};
+}
+function toVirtual(clientX,clientY){
+  var r=canvas.getBoundingClientRect();
+  var vt=viewTransform(W,H);
+  return {x:(clientX-r.left-vt.ox)/vt.s,y:(clientY-r.top-vt.oy)/vt.s};
+}
+function setTarget(clientX,clientY){
+  var p=toVirtual(clientX,clientY);
+  /* 指で持ち手が隠れないよう少し上に置く */
+  G.target.x=clamp(p.x,16,VW-16);
+  G.target.y=clamp(p.y-58,60,VH-40);
+}
+function isControlTarget(e){
+  var t=e.target;
+  return !!(t&&t.closest&&t.closest("button"));
+}
+app.addEventListener("pointerdown",function(e){
+  if(isControlTarget(e))return;
+  ensureAudio();
+  if(phase==="reveal"){skipReveal();return;}
+  if(phase!=="play")return;
+  G.touching=true;setTarget(e.clientX,e.clientY);
+});
+app.addEventListener("pointermove",function(e){
+  if(phase!=="play"||!G.touching)return;
+  setTarget(e.clientX,e.clientY);
+});
+window.addEventListener("pointerup",function(){G.touching=false;});
+window.addEventListener("pointercancel",function(){G.touching=false;});
+app.addEventListener("touchstart",function(e){
+  if(isControlTarget(e))return;
+  e.preventDefault();ensureAudio();
+  if(phase==="reveal"){skipReveal();return;}
+  if(phase!=="play")return;
+  var t=e.changedTouches[0];if(!t)return;
+  G.touching=true;setTarget(t.clientX,t.clientY);
+},{passive:false});
+app.addEventListener("touchmove",function(e){
+  if(phase!=="play")return;
+  e.preventDefault();
+  var t=e.changedTouches[0];if(!t)return;
+  G.touching=true;setTarget(t.clientX,t.clientY);
+},{passive:false});
+window.addEventListener("touchend",function(){G.touching=false;});
+
+/* ===== 描画 ===== */
+var STARS=[];
+for(var si=0;si<110;si++)STARS.push({x:(si*137.5)%VW,y:(si*89.3)%(VH*0.72),r:si%11===0?1.8:1,p:si*1.37});
+var bgCache=null,bgCacheKey="";
+function drawBackground(c,w,h,t){
+  var key=Math.round(w)+"x"+Math.round(h);
+  if(bgCache&&bgCacheKey===key){c.drawImage(bgCache,0,0,w,h);return;}
+  bgCacheKey=key;
+  bgCache=document.createElement("canvas");
+  bgCache.width=Math.max(2,Math.round(w*2));bgCache.height=Math.max(2,Math.round(h*2));
+  var bc=bgCache.getContext("2d");bc.scale(2,2);
+  drawBackgroundInner(bc,w,h);
+  c.drawImage(bgCache,0,0,w,h);
+}
+function drawBackgroundInner(c,w,h){
+  var t=0;
+  var bg=c.createLinearGradient(0,0,0,h);
+  bg.addColorStop(0,"#0B1633");bg.addColorStop(0.55,"#0A1226");bg.addColorStop(1,"#050A18");
+  c.fillStyle=bg;c.fillRect(0,0,w,h);
+  var vt=viewTransform(w,h);
+  c.save();c.translate(vt.ox,vt.oy);c.scale(vt.s,vt.s);
+  /* 星と月 */
+  for(var i=0;i<STARS.length;i++){
+    var s=STARS[i],tw=0.4+0.6*Math.abs(Math.sin(t*1.4+s.p));
+    c.fillStyle="rgba(226,240,255,"+(0.75*tw)+")";
+    c.beginPath();c.arc(s.x,s.y,s.r,0,7);c.fill();
+  }
+  var moon=c.createRadialGradient(322,96,4,322,96,64);
+  moon.addColorStop(0,"rgba(248,250,252,.95)");moon.addColorStop(0.32,"rgba(226,238,255,.85)");
+  moon.addColorStop(0.42,"rgba(147,197,253,.28)");moon.addColorStop(1,"rgba(147,197,253,0)");
+  c.fillStyle=moon;c.beginPath();c.arc(322,96,64,0,7);c.fill();
+  c.fillStyle="#F1F5F9";c.beginPath();c.arc(322,96,25,0,7);c.fill();
+  c.fillStyle="rgba(203,213,225,.55)";
+  c.beginPath();c.arc(314,88,5,0,7);c.fill();
+  c.beginPath();c.arc(331,104,3.6,0,7);c.fill();
+  /* 遠山と地面 */
+  c.fillStyle="#0D1B38";
+  c.beginPath();c.moveTo(-60,VH*0.86);
+  c.lineTo(40,VH*0.76);c.lineTo(120,VH*0.83);c.lineTo(210,VH*0.74);
+  c.lineTo(300,VH*0.82);c.lineTo(380,VH*0.77);c.lineTo(450,VH*0.85);
+  c.lineTo(450,VH+60);c.lineTo(-60,VH+60);c.closePath();c.fill();
+  var gr=c.createLinearGradient(0,VH*0.88,0,VH);
+  gr.addColorStop(0,"#081226");gr.addColorStop(1,"#040812");
+  c.fillStyle=gr;c.fillRect(-60,VH*0.88,VW+120,VH*0.12+60);
+  c.strokeStyle="rgba(125,211,252,.20)";c.lineWidth=1.4;
+  c.beginPath();c.moveTo(-60,VH*0.88);c.lineTo(VW+60,VH*0.88);c.stroke();
+  /* 持ち手の影の受け皿になる光 */
+  var glow=c.createRadialGradient(VW/2,VH*0.62,10,VW/2,VH*0.62,270);
+  glow.addColorStop(0,"rgba(56,189,248,.10)");glow.addColorStop(1,"rgba(56,189,248,0)");
+  c.fillStyle=glow;c.beginPath();c.arc(VW/2,VH*0.62,270,0,7);c.fill();
+  c.restore();
+}
+function whipColor(heat){
+  /* heat 0..1: 革色→空色→白熱 */
+  var r,g,b;
+  if(heat<0.55){var k=heat/0.55;r=lerp(180,56,k);g=lerp(110,189,k);b=lerp(62,248,k);}
+  else{var k2=(heat-0.55)/0.45;r=lerp(56,255,k2);g=lerp(189,246,k2);b=lerp(248,220,k2);}
+  return "rgb("+Math.round(r)+","+Math.round(g)+","+Math.round(b)+")";
+}
+function drawWhip(c,t){
+  var pts=G.whip.pts;
+  var heat=clamp(G.speedKmh/1225,0,1.15);
+  var stalled=G.whip.stall>0.9;
+  if(stalled)heat*=0.3;
+  /* 先端の軌跡 */
+  if(G.trail.length>1){
+    c.save();c.lineCap="round";c.lineJoin="round";
+    for(var i=1;i<G.trail.length;i++){
+      var a=i/G.trail.length;
+      c.strokeStyle="rgba(125,211,252,"+(a*a*0.5*clamp(heat+0.25,0,1))+")";
+      c.lineWidth=1+a*4.5;
+      c.beginPath();c.moveTo(G.trail[i-1].x,G.trail[i-1].y);c.lineTo(G.trail[i].x,G.trail[i].y);c.stroke();
+    }
+    c.restore();
+  }
+  /* 持ち手（グリップ） */
+  var p0=pts[0],p1=pts[1];
+  var ang=Math.atan2(p1.y-p0.y,p1.x-p0.x);
+  c.save();c.translate(p0.x,p0.y);c.rotate(ang);
+  var grip=c.createLinearGradient(0,-7,0,7);
+  grip.addColorStop(0,"#7C4A21");grip.addColorStop(0.45,"#A97E4E");grip.addColorStop(1,"#57350F");
+  c.fillStyle=grip;
+  c.beginPath();
+  if(c.roundRect)c.roundRect(-46,-6.5,52,13,6);else c.rect(-46,-6.5,52,13);
+  c.fill();
+  c.strokeStyle="rgba(40,24,8,.7)";c.lineWidth=1.4;c.stroke();
+  c.strokeStyle="rgba(60,36,14,.65)";c.lineWidth=2;
+  for(var gx=-38;gx<2;gx+=8){c.beginPath();c.moveTo(gx,-6);c.lineTo(gx+3,6);c.stroke();}
+  c.fillStyle="#38BDF8";c.beginPath();c.arc(-46,0,4.5,0,7);c.fill();
+  c.restore();
+  /* ムチ本体：根元太く先端細く、速度で発光 */
+  c.save();c.lineCap="round";c.lineJoin="round";
+  if(heat>0.55){c.shadowColor="rgba(56,189,248,"+(0.7*heat)+")";c.shadowBlur=10*heat;}
+  for(var j=P.N-2;j>=0;j--){
+    var f=j/(P.N-2);
+    var segHeat=clamp(heat*(0.25+0.95*f),0,1);
+    c.strokeStyle=whipColor(segHeat);
+    c.lineWidth=lerp(6.4,1.3,f);
+    c.beginPath();c.moveTo(pts[j].x,pts[j].y);c.lineTo(pts[j+1].x,pts[j+1].y);c.stroke();
+  }
+  c.restore();
+  if(stalled){
+    c.save();c.strokeStyle="rgba(251,191,36,.75)";c.lineWidth=2;c.setLineDash([5,6]);
+    c.beginPath();c.arc(p0.x,p0.y,30+4*Math.sin(t*9),0,7);c.stroke();c.restore();
+  }
+  /* 先端の光点 */
+  var tip=pts[P.N-1];
+  if(heat>0.18){
+    var tg=c.createRadialGradient(tip.x,tip.y,0,tip.x,tip.y,10+26*heat);
+    tg.addColorStop(0,"rgba(255,255,255,"+(0.85*heat)+")");
+    tg.addColorStop(0.4,"rgba(125,211,252,"+(0.45*heat)+")");
+    tg.addColorStop(1,"rgba(125,211,252,0)");
+    c.fillStyle=tg;c.beginPath();c.arc(tip.x,tip.y,10+26*heat,0,7);c.fill();
+  }
+}
+/* スタート画面の見本：持ち手が「引いて止めて返す」動きを繰り返す */
+function demoTarget(t){
+  var cyc=t%3.1;
+  var hx=150,hy=545;
+  function ease(x){x=clamp(x,0,1);return x*x*(3-2*x);}
+  if(cyc<0.85){var k=ease(cyc/0.85);return{x:hx-52*k,y:hy-168*k};}
+  if(cyc<1.25)return{x:hx-52,y:hy-168};
+  if(cyc<1.48){var k2=clamp((cyc-1.25)/0.23,0,1);var e=1-Math.pow(1-k2,2.2);
+    return{x:hx-52+205*e,y:hy-168+196*e*e};}
+  if(cyc<1.72){var k3=ease((cyc-1.48)/0.24);return{x:hx+153-68*k3,y:hy+28-46*k3};}
+  var k4=ease((cyc-1.72)/1.38);
+  return{x:lerp(hx+85,hx,k4),y:lerp(hy-18,hy,k4)};
+}
+function drawDemoFinger(c,t){
+  var p=demoTarget(t);
+  c.save();
+  c.strokeStyle="rgba(248,250,252,.35)";c.lineWidth=2.5;c.setLineDash([2,9]);c.lineCap="round";
+  c.beginPath();
+  for(var i=0;i<=40;i++){var q=demoTarget(i/40*1.72);if(i===0)c.moveTo(q.x,q.y+58);else c.lineTo(q.x,q.y+58);}
+  c.stroke();c.setLineDash([]);
+  var pulse=1+0.12*Math.sin(t*6);
+  c.fillStyle="rgba(248,250,252,.94)";
+  c.shadowColor="rgba(0,0,0,.55)";c.shadowBlur=14;c.shadowOffsetY=5;
+  c.beginPath();c.arc(p.x,p.y+58,15*pulse,0,7);c.fill();
+  c.shadowBlur=0;c.shadowOffsetY=0;
+  c.strokeStyle="rgba(125,211,252,.8)";c.lineWidth=2.5;
+  c.beginPath();c.arc(p.x,p.y+58,23*pulse,0,7);c.stroke();
+  c.restore();
+}
+function drawEffects(c,dt){
+  var i,p;
+  G.rings=G.rings.filter(function(r){return r.life>0});
+  for(i=0;i<G.rings.length;i++){
+    p=G.rings[i];
+    if(p.delay&&p.delay>0){p.delay-=dt;continue;}
+    p.r+=620*dt;p.life-=dt*1.9;
+    c.strokeStyle="rgba(224,242,254,"+(0.85*Math.max(0,p.life))+")";
+    c.lineWidth=p.w*Math.max(0.15,p.life);
+    c.beginPath();c.arc(p.x,p.y,p.r,0,7);c.stroke();
+    c.strokeStyle="rgba(56,189,248,"+(0.4*Math.max(0,p.life))+")";
+    c.lineWidth=p.w*2.6*Math.max(0.15,p.life);
+    c.beginPath();c.arc(p.x,p.y,p.r*0.93,0,7);c.stroke();
+  }
+  G.vapor=G.vapor.filter(function(v){return v.life>0});
+  for(i=0;i<G.vapor.length;i++){
+    p=G.vapor[i];
+    p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=0.92;p.vy*=0.92;p.r+=26*dt;p.life-=dt*1.7;
+    var vg=c.createRadialGradient(p.x,p.y,0,p.x,p.y,p.r);
+    vg.addColorStop(0,"rgba(248,250,252,"+(0.5*Math.max(0,p.life))+")");
+    vg.addColorStop(1,"rgba(248,250,252,0)");
+    c.fillStyle=vg;c.beginPath();c.arc(p.x,p.y,p.r,0,7);c.fill();
+  }
+  G.sparks=G.sparks.filter(function(s){return s.life>0});
+  for(i=0;i<G.sparks.length;i++){
+    p=G.sparks[i];
+    p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=300*dt;p.life-=dt*2.4;
+    c.fillStyle="rgba(253,230,138,"+Math.max(0,p.life)+")";
+    c.beginPath();c.arc(p.x,p.y,2.2,0,7);c.fill();
+  }
+  G.pops=G.pops.filter(function(s){return s.life>0});
+  for(i=0;i<G.pops.length;i++){
+    p=G.pops[i];p.life-=dt*0.85;
+    var a=clamp(p.life,0,1);
+    var scale=p.big?(p.life>0.82?lerp(1.35,1,(1-p.life)/0.18):1):1;
+    c.save();c.translate(p.x,p.y);c.scale(scale,scale);
+    c.font="900 "+(p.big?44:24)+"px 'Hiragino Sans','Noto Sans JP',sans-serif";
+    c.textAlign="center";c.textBaseline="middle";
+    c.lineWidth=7;c.strokeStyle="rgba(4,10,24,"+(0.85*a)+")";
+    c.strokeText(p.text,0,0);
+    c.fillStyle="rgba(248,250,252,"+a+")";
+    c.fillText(p.text,0,0);
+    c.restore();
+  }
+}
+function drawScene(c,w,h,t,dt){
+  drawBackground(c,w,h,t);
+  var vt=viewTransform(w,h);
+  c.save();
+  if(G.shake>0&&!REDUCED){
+    var s=G.shake*5*vt.s;
+    c.translate(rand(-s,s),rand(-s,s));
+  }
+  c.translate(vt.ox,vt.oy);c.scale(vt.s,vt.s);
+  if(phase==="start")drawDemoFinger(c,t);
+  drawWhip(c,t);
+  drawEffects(c,dt);
+  c.restore();
+  if(G.flash>0){
+    c.fillStyle="rgba(240,249,255,"+(G.flash*0.55)+")";
+    c.fillRect(0,0,w,h);
+  }
+}
+
+/* ===== ループ ===== */
+$("sonicLine").style.bottom=(1225/1500*100)+"%";
+$("sonicLab").style.bottom=(1225/1500*100)+"%";
+var lastT=performance.now(),acc=0,recTick=false,prevKmh=0;
+var STAGE_LINES=[400,800,1050];
+function physicsFrame(dtReal,now){
+  acc+=Math.min(dtReal,0.05);
+  var dt=1/240,steps=0;
+  while(acc>=dt&&steps<16){
+    acc-=dt;steps++;
+    var tx,ty;
+    if(phase==="start"){var d=demoTarget(now/1000);tx=d.x;ty=d.y;}
+    else{tx=G.target.x;ty=G.target.y;}
+    stepWhip(G.whip,tx,ty,dt);
+    G.physTime+=dt;
+    var v=tipSpeedPx(G.whip,dt)*P.KMH;
+    G.speedKmh+=(v-G.speedKmh)*Math.min(1,dt/0.012);
+  }
+  if(steps>=16)acc=0;
+}
+function frame(now){
+  requestAnimationFrame(frame);
+  try{
+    var dtReal=Math.min(0.05,(now-lastT)/1000);lastT=now;
+    var t=now/1000;
+    var frozen=now<G.hitStopUntil;
+    if(!frozen){
+      physicsFrame(dtReal,now);
+      G.shake=Math.max(0,G.shake-dtReal*6);
+      G.flash=Math.max(0,G.flash-dtReal*4.5);
+      var tip=G.whip.pts[P.N-1];
+      G.trail.push({x:tip.x,y:tip.y});
+      if(G.trail.length>22)G.trail.shift();
+      if(phase==="play"){
+        G.playTime+=dtReal;
+        if(G.whip.curv>3.4)G.tangleTime+=dtReal;
+        var kmh=G.speedKmh;
+        if(kmh>G.best){G.best=kmh;updateHud();}
+        /* 段階の火花 */
+        for(var si=0;si<STAGE_LINES.length;si++){
+          if(prevKmh<STAGE_LINES[si]&&kmh>=STAGE_LINES[si]&&G.stageHit<si+1){
+            G.stageHit=si+1;sndStage(si+1);
+            for(var k=0;k<(REDUCED?2:9);k++)
+              G.sparks.push({x:tip.x,y:tip.y,vx:rand(-160,160),vy:rand(-190,40),life:1});
+          }
+        }
+        if(prevKmh<P.SONIC&&kmh>=P.SONIC&&G.armed)onSonic(tip.x,tip.y);
+        /* 振りカウント：460km/hを超えたピークを0.9秒窓で束ねて1振り */
+        if(G.swings.length<3){
+          if(kmh>ARM_KMH){G.armed=true;if(kmh>G.curPeak)G.curPeak=kmh;}
+          else if(G.armed&&kmh<G.curPeak*0.45){
+            var peak=G.curPeak;G.armed=false;G.curPeak=0;G.stageHit=0;
+            onSwingEnd(peak);
+          }
+        }
+        if(G.whip.stall>0.9&&G.swings.length<3&&now-G.lastStallHint>2600){
+          G.lastStallHint=now;
+          $("phaseLabel").textContent="絡んで失速してる。大きく引いて一振りに絞って";
+        }
+        if(G.finishAt&&now>=G.finishAt){G.finishAt=0;finishPlay();}
+        else if(G.playTime>30){
+          if(G.armed&&G.swings.length<3){G.swings.push(Math.round(G.curPeak));G.armed=false;}
+          finishPlay();
+        }
+        prevKmh=kmh;
+        setWind(kmh);
+        $("gaugeFill").style.height=clamp(kmh/1500*100,0,100)+"%";
+        $("gaugeNow").textContent=fmtKmh(kmh);
+      }else if(phase==="start"){
+        setWind(G.speedKmh*0.55);
+      }else{
+        setWind(0);
+      }
+    }
+    ctx.setTransform(DPR,0,0,DPR,0,0);
+    drawScene(ctx,W,H,t,frozen?0:dtReal);
+    recTick=!recTick;
+    if(recorder&&recTick){
+      recCtx.save();
+      var scale=Math.max(420/W,740/H);
+      recCtx.translate(210,370);recCtx.scale(scale,scale);recCtx.translate(-W/2,-H/2);
+      drawScene(recCtx,W,H,t,0);
+      recCtx.restore();
+    }
+  }catch(e){if(window.console)console.error(e);}
+}
+requestAnimationFrame(frame);
+</script>
+<section class="seo-desc">
+<h2>音速ムチ</h2>
+<p>指でムチの持ち手をドラッグして振り、ムチ全体がしなって加速する先端の最高速度を競う3振り一本勝負のミニゲームです。持ち手を大きく引いて急に止め、返すと波が根元から先端へ集まって先端速度が跳ね上がります。音速の目安である1,225km/hを超えた瞬間にはピキーんという音と衝撃波の輪、蒸気の雲が出て空気が割れる演出になります。ぐるぐる回し続けたり小刻みに連打したりするとムチが絡んで失速するため、大きく引いて一振りに絞るほうが速くなります。結果画面では最高速度とマッハ数、想定分布にもとづく上位%、称号、次の称号までの差、3振りそれぞれの記録と小言が見られます。称号はそよ風ルーキーからムチ見習い、風切り職人、疾風のムチ使い、音速手前のムチ使い、音速を破りし者、最高称号の天下無双のムチバカまで上がっていきます。自己ベストも保存されます。</p>
+<h3>遊び方とコツ</h3>
+<p>スタートしたら画面をドラッグして持ち手を動かします。持ち手を上や後ろへ大きく引いて一瞬止め、勢いよく振り下ろして急に止めるか返すと先端に波が集まって速度が伸びます。左側のゲージで現在の先端速度と音速のラインを確認できます。先端速度が十分に上がって落ちると1振りとして数えられ、3振りのベストが記録になります。結果は動画とスコアでシェアできます。動画シェアはSafariなどのブラウザで開くと使いやすくなります。</p>
+<h3 data-devnote="20261226">開発メモ</h3>
+<p>一本勝負の新作として「しならせる」という動詞を物理シミュレーションで作った一作です。ムチは20点のロープ物理で、根元を重く先端を軽くする質量の偏りと空気抵抗により、急な切り返しで生じた波が先端へ濃縮されるときだけ音速に届くバランスにしました。ぐるぐる回しや連打ではムチが絡んで失速することもシミュレーションで確かめ、普通の振り・上手い振り・退化した振り方の速度分布から称号と上位%の物差しを決めています。音速を超えた瞬間には一瞬の静止と衝撃波、ピキーんとドンの衝撃音を重ねました。</p>
+<p>カテゴリ：一本勝負。あわせて遊ぶなら <a href="/mochi/">餅つき</a>・<a href="/shabondama/">特大シャボン玉</a>・<a href="/iro/">この色、作れる？</a> もおすすめです。ほかのゲームは<a href="/">つくしゲームのトップ</a>、制作の記録は<a href="/diary/">開発日記</a>、サイトについては<a href="/about/">このサイトについて</a>をご覧ください。</p>
+</section>
+<script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "5cd1abeb64fa4990a39903d5bd7a2610"}'></script>
+</body>
+</html>
