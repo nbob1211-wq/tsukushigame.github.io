@@ -1391,7 +1391,7 @@
         var reach = '';
         if (score >= 40) reach = '岩の壁まで到達！';
         else if (score >= 30) reach = '鉄の壁まで到達！';
-        var text = '壁を' + score + '枚ぶち抜いた。拳が壁を貫く瞬間が気持ちよすぎる。' + reach + '称号は' + titleFor(score) + '。何枚いける？ #ぶち抜けパンチ #つくしゲーム #個人開発 #ゲーム開発';
+        var text = '壁を' + score + '枚ぶち抜いた。拳が壁を貫く瞬間が気持ちよすぎる。' + reach + '称号は' + titleFor(score) + (score<5 ? '。命名『壁と仲良くなった拳』' : '') + '。何枚いける？ #ぶち抜けパンチ #つくしゲーム #個人開発 #ゲーム開発';
         var shareUrl = shareUrlFor(score);
         function openX() {
           window.open('https://x.com/intent/post?text=' + encodeURIComponent(text) + '&url=' + encodeURIComponent(shareUrl), '_blank');
@@ -1685,7 +1685,7 @@ function vsShareFail(){ vsShareFailed=true; updateRecBtn(); downloadRec(); }
         var reach = '';
         if (score >= 40) reach = '岩の壁まで到達！';
         else if (score >= 30) reach = '鉄の壁まで到達！';
-        var text = '壁を' + score + '枚ぶち抜いた。拳が壁を貫く瞬間が気持ちよすぎる。' + reach + '称号は' + titleFor(score) + '。何枚いける？ #ぶち抜けパンチ #つくしゲーム #個人開発 #ゲーム開発\n' + shareUrlFor(score);
+        var text = '壁を' + score + '枚ぶち抜いた。拳が壁を貫く瞬間が気持ちよすぎる。' + reach + '称号は' + titleFor(score) + (score<5 ? '。命名『壁と仲良くなった拳』' : '') + '。何枚いける？ #ぶち抜けパンチ #つくしゲーム #個人開発 #ゲーム開発\n' + shareUrlFor(score);
         shareRecVideo(text);
       });
       updateRecBtn();
