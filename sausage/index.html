@@ -72,6 +72,9 @@
   #videoBtn,#xBtn{background:rgba(255,247,237,.08);color:#FFF7ED;border:1px solid rgba(255,247,237,.3)}
   .sharebtn:active{transform:scale(.96)}
   .sharebtn:disabled{opacity:.5}
+  #tapHint{position:absolute;left:50%;bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 34px);transform:translateX(-50%);z-index:6;font-size:26px;font-weight:900;letter-spacing:.14em;color:#FFF7ED;text-shadow:0 2px 18px rgba(0,0,0,.9),0 0 32px rgba(249,115,22,.55);pointer-events:none;white-space:nowrap;animation:hintPulse 1.1s ease-in-out infinite}
+  @keyframes hintPulse{0%,100%{opacity:.72}50%{opacity:1}}
+  @media (prefers-reduced-motion:reduce){#tapHint{animation:none}}
   #toast{position:absolute;left:50%;top:19%;transform:translateX(-50%) translateY(-8px);z-index:20;background:rgba(12,6,3,.94);border:1px solid rgba(255,247,237,.25);color:#FFF7ED;font-size:14.5px;font-weight:800;border-radius:999px;padding:11px 22px;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;white-space:nowrap;max-width:92%}
   #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
   @media (prefers-reduced-motion:reduce){.stage,#toast{transition:none}}
@@ -93,20 +96,7 @@
   <button id="muteBtn" aria-label="音のオンオフ">🔊</button>
   <div id="toast" role="status"></div>
 
-  <section id="startScreen" class="overlay">
-    <h1 id="gameTitle">ヒュンッ！<br>ソーセージ</h1>
-    <div class="rule"></div>
-    <div class="purpose" id="purpose">包丁をあと何mmで止められる？</div>
-    <div class="howto" id="howto">
-      包丁が<b>ゆっくり降りてくる</b><br>
-      <b>タップ</b>で止める<br>
-      触れたら<b>切れる</b>
-    </div>
-    <div class="startFoot">
-      <button id="startBtn" class="bigbtn">包丁を構える</button>
-      <div class="videonote" id="videoNote1">🎬 Safariなどブラウザで開くと動画シェアできるよ</div>
-    </div>
-  </section>
+  <div id="tapHint">タップで止めろ！</div>
 
   <section id="resultScreen" class="overlay hidden">
     <div id="resultCard">
@@ -170,7 +160,7 @@ var LANG="ja";
 var STR={
  ja:{title:"ヒュンッ！<br>ソーセージ",purpose:"包丁をあと何mmで止められる？",
   howto:"包丁が<b>ゆっくり降りてくる</b><br><b>タップ</b>で止める<br>触れたら<b>切れる</b>",
-  start:"包丁を構える",videoNote:"🎬 Safariなどブラウザで開くと動画シェアできるよ",
+  tapStop:"タップで止めろ！",videoNote:"🎬 Safariなどブラウザで開くと動画シェアできるよ",
   gapLabel:"のこり",record:"記録",k1:"のこり",k2:"得点",k3:"自己ベスト",
   again:"もう一本",xshare:"Xでシェア",videoShare:"🎬 動画をシェア",videoSave:"🎬 動画を保存",videoPrep:"🎬 動画を準備中",
   saved:"動画を保存したよ",prep:"動画を準備してるよ",cut:"切れた",pts:"点",bestNew:"自己ベスト更新！",
@@ -178,7 +168,7 @@ var STR={
   docTitle:"ヒュンッ！ソーセージ | tsukushigame.com"},
  en:{title:"Sausage<br>Flinch",purpose:"How close can you stop the knife?",
   howto:"The knife <b>slowly comes down</b><br><b>Tap</b> to stop it<br>Touch it and <b>it cuts</b>",
-  start:"Raise the knife",videoNote:"🎬 Open in Safari or a browser to share video",
+  tapStop:"Tap to stop!",videoNote:"🎬 Open in Safari or a browser to share video",
   gapLabel:"REMAINING",record:"RESULT",k1:"Remaining",k2:"Score",k3:"Best",
   again:"One more",xshare:"Share on X",videoShare:"🎬 Share video",videoSave:"🎬 Save video",videoPrep:"🎬 Preparing video",
   saved:"Video saved",prep:"Preparing the video",cut:"IT CUT",pts:"pts",bestNew:"New personal best!",
@@ -443,11 +433,7 @@ function applyLang(){
   var s=T();
   document.documentElement.lang=LANG;
   document.title=s.docTitle;
-  $("gameTitle").innerHTML=s.title;
-  $("purpose").textContent=s.purpose;
-  $("howto").innerHTML=s.howto;
-  $("startBtn").textContent=s.start;
-  $("videoNote1").textContent=s.videoNote;
+  $("tapHint").textContent=s.tapStop;
   $("videoNote2").textContent=s.videoNote;
   $("gapLabel").textContent=s.gapLabel;
   $("resultHead").textContent=s.record;
@@ -478,16 +464,17 @@ function startGame(){
   G=newGame();G.best=best;
   phase="play";
   clearStages();
-  $("startScreen").classList.add("hidden");
+  $("tapHint").classList.remove("hidden");
   $("resultScreen").classList.add("hidden");
   $("hud").classList.remove("hidden");
   startRecording();
 }
-$("startBtn").addEventListener("click",function(e){e.stopPropagation();if(phase==="start")startGame();});
 $("againBtn").addEventListener("click",function(e){e.stopPropagation();if(phase==="result")startGame();});
 
 function stopKnife(){
   if(phase!=="play")return;
+  ensureAudio();
+  $("tapHint").classList.add("hidden");
   phase="reveal";
   G.stopT=0;
   stopRise();
@@ -500,6 +487,7 @@ function stopKnife(){
   finishResult();
 }
 function cutThrough(){
+  $("tapHint").classList.add("hidden");
   phase="reveal";
   G.cut=true;G.cutT=0;G.gap=0;
   stopRise();
@@ -558,7 +546,7 @@ app.addEventListener("pointerdown",function(e){
   else if(phase==="reveal"&&G.cut){e.preventDefault();skipCutIn();}
 });
 window.addEventListener("keydown",function(e){
-  if(e.code==="Space"){e.preventDefault();if(phase==="play")stopKnife();else if(phase==="reveal"&&G.cut)skipCutIn();else if(phase==="start"||phase==="result")startGame();}
+  if(e.code==="Space"){e.preventDefault();if(phase==="play")stopKnife();else if(phase==="reveal"&&G.cut)skipCutIn();else if(phase==="result")startGame();}
 });
 
 /* ===== 描画（3Dっぽくリアルに: 陰影・反射・ボケ・接地影・環境光） ===== */
@@ -1350,6 +1338,7 @@ function frame(now){
   requestAnimationFrame(frame);
 }
 applyLang();
+startGame();
 requestAnimationFrame(frame);
 </script>
 <script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "5cd1abeb64fa4990a39903d5bd7a2610"}'></script>
