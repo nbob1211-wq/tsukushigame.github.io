@@ -1236,7 +1236,7 @@ function toast(msg){
 }
 function shareText(){
   var url="https://tsukushigame.com/parry/?score="+G.finalScore;
-  return "球を弾き返しまくってジャスト"+G.maxJust+"連続。キン！が駆け上がるのが気持ちいい。称号『"+titleFor(G.finalScore)+"』"+
+  return "球を弾き返しまくってジャスト"+G.maxJust+"連続。キン！が駆け上がるのが気持ちいい。称号『"+titleFor(G.finalScore)+"』"+(G.finalScore<10000?"、命名『球に謝り続けた男』":"")+"。何連続いける？"+
          fmt(G.finalScore)+"点 #ジャストパリィ #つくしゲーム #個人開発 #ゲーム開発\n"+url+"\nhttps://x.com/tsukushi_game_/status/2132098950660542960";
 }
 document.getElementById("shareBtn").addEventListener("click",function(){
