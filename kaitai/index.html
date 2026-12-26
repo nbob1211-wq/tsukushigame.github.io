@@ -1818,7 +1818,7 @@
   $('shareBtn').addEventListener('click', function () {
     var title = titleFor(score);
     var text = 'ビル解体クレーンで ' + score.toLocaleString('ja-JP') + '点！称号『' + title.name + '』\n' +
-      '最大' + maxChain + '連鎖・' + floorsDown + '階解体。鉄球ぶんぶん振り回すの楽しい\n' +
+      '最大' + maxChain + '連鎖・' + floorsDown + '階解体。鉄球ぶんぶん振り回すの楽しい' + (score<50000 ? '。命名『ビルに挨拶だけした日』' : '') + '。何点いける？\n' +
       'https://tsukushigame.com/kaitai/?score=' + score + '\n' +
       '#ビル解体クレーン #つくしゲーム #個人開発 #ゲーム開発\nhttps://x.com/tsukushi_game_/status/2134966767873351704';
     window.open('https://twitter.com/intent/tweet?text=' + encodeURIComponent(text), '_blank');
