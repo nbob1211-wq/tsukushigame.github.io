@@ -163,7 +163,7 @@ var STR={
   tapStop:"タップで止めろ！",videoNote:"🎬 Safariなどブラウザで開くと動画シェアできるよ",
   gapLabel:"のこり",record:"記録",k1:"のこり",k2:"得点",k3:"自己ベスト",
   again:"もう一本",xshare:"Xでシェア",videoShare:"🎬 動画をシェア",videoSave:"🎬 動画を保存",videoPrep:"🎬 動画を準備中",
-  saved:"動画を保存したよ",prep:"動画を準備してるよ",cut:"切れた",pts:"点",bestNew:"自己ベスト更新！",
+  saved:"動画を保存したよ",prep:"動画を準備してるよ",videoMake:"🎬 動画を作る",videoMaking:"🎬 動画を作ってるよ",videoFail:"動画を作れなかった。もう一回押してみて",cut:"切れた",pts:"点",bestNew:"自己ベスト更新！",
   next:function(d,n){return "あと"+d+"mm近ければ「"+n+"」"},top:function(p){return "上位 "+p+"%"},
   docTitle:"ヒュンッ！ソーセージ | tsukushigame.com"},
  en:{title:"Sausage<br>Flinch",purpose:"How close can you stop the knife?",
@@ -171,7 +171,7 @@ var STR={
   tapStop:"Tap to stop!",videoNote:"🎬 Open in Safari or a browser to share video",
   gapLabel:"REMAINING",record:"RESULT",k1:"Remaining",k2:"Score",k3:"Best",
   again:"One more",xshare:"Share on X",videoShare:"🎬 Share video",videoSave:"🎬 Save video",videoPrep:"🎬 Preparing video",
-  saved:"Video saved",prep:"Preparing the video",cut:"IT CUT",pts:"pts",bestNew:"New personal best!",
+  saved:"Video saved",prep:"Preparing the video",videoMake:"🎬 Make video",videoMaking:"🎬 Making video",videoFail:"Could not make the video. Tap again",cut:"IT CUT",pts:"pts",bestNew:"New personal best!",
   next:function(d,n){return d+"mm closer for \""+n+"\""},top:function(p){return "Top "+p+"%"},
   docTitle:"Sausage Flinch | tsukushigame.com"}
 };
@@ -339,33 +339,147 @@ function newGame(){
 }
 G=newGame();
 
-/* ===== 録画・シェア ===== */
+/* ===== 録画・シェア =====
+   総点検済みゲーム（hachibunme等 gen2）方式に統一:
+   - mimeは素の video/mp4 優先（codecs付き指定はSafariで録画が空になることがある）
+   - 音声トラックは AudioContext が running の時だけ付ける。
+     自動開始の初回はユーザー操作前でACがsuspendedのため、音声付きで録ると
+     Safariでデータが来ず空動画になる。初回は映像のみで録る。
+   - 失敗・空データ時は結果画面のボタンからスナップショット再生で動画を作り直す（2タップ方式） */
 var recCanvas=document.createElement("canvas");recCanvas.width=420;recCanvas.height=740;
 var recCtx=recCanvas.getContext("2d");
-var recorder=null,recChunks=[],recBlob=null,recMime="",recTimer=null;
+var recorder=null,recBlob=null,recMime="",recTimer=null,recGen=0,recState="idle"; /* idle/recording/ready/failed/generating */
+var snapshots=[],lastSnapAt=0;
 function pickMime(){
-  var cands=["video/mp4;codecs=avc1,mp4a.40.2","video/mp4","video/webm;codecs=vp9,opus","video/webm"];
+  var cands=["video/mp4","video/webm"];
   if(typeof MediaRecorder==="undefined")return "";
   for(var i=0;i<cands.length;i++){try{if(MediaRecorder.isTypeSupported(cands[i]))return cands[i];}catch(e){}}
   return "";
 }
-function startRecording(){
-  recBlob=null;recChunks=[];
-  if(typeof MediaRecorder==="undefined"||!recCanvas.captureStream)return;
-  try{
-    var stream=recCanvas.captureStream(30);
-    if(recDest&&recDest.stream){recDest.stream.getAudioTracks().forEach(function(t){stream.addTrack(t)});}
-    recMime=pickMime();
-    var opts={videoBitsPerSecond:2500000};
-    if(recMime)opts.mimeType=recMime;
-    recorder=new MediaRecorder(stream,opts);
-    recorder.ondataavailable=function(e){if(e.data&&e.data.size)recChunks.push(e.data);};
-    recorder.onstop=function(){recBlob=new Blob(recChunks,{type:(recMime||"video/webm").split(";")[0]});updateVideoBtn();};
-    recorder.start(250);
-    clearTimeout(recTimer);recTimer=setTimeout(stopRecording,60000);
-  }catch(e){recorder=null;}
+function drawRecFrame(){
+  if(!recCtx)return;
+  recCtx.fillStyle="#140B07";recCtx.fillRect(0,0,420,740);
+  var scale=Math.max(420/W,740/H);
+  var dw=W*scale,dh=H*scale;
+  recCtx.drawImage(canvas,(420-dw)/2,(740-dh)/2,dw,dh);
+  recCtx.fillStyle="rgba(12,6,3,0.55)";recCtx.fillRect(0,0,420,64);
+  recCtx.fillStyle="#FFF7ED";recCtx.font="900 25px sans-serif";recCtx.textAlign="center";
+  recCtx.fillText(LANG==="ja"?"ヒュンッ！ソーセージ":"Sausage Flinch",210,40);
+  if(phase==="play"||phase==="reveal"){
+    recCtx.font="900 34px sans-serif";
+    recCtx.fillText((G.cut?"0.00":fmtGap(Math.max(G.gap,0)))+" mm",210,110);
+  }
 }
-function stopRecording(){clearTimeout(recTimer);if(recorder&&recorder.state!=="inactive"){try{recorder.stop()}catch(e){}}recorder=null;}
+function takeSnapshot(now){
+  if(now-lastSnapAt<120||snapshots.length>=90)return;
+  lastSnapAt=now;
+  try{
+    var c=document.createElement("canvas");c.width=210;c.height=370;
+    c.getContext("2d").drawImage(recCanvas,0,0,210,370);
+    snapshots.push(c);
+  }catch(e){}
+}
+function startRecording(){
+  recBlob=null;recState="recording";snapshots=[];lastSnapAt=0;
+  var gen=++recGen;
+  if(typeof MediaRecorder==="undefined"||!recCanvas.captureStream){recState="failed";updateVideoBtn();return;}
+  if(recorder){var old=recorder;recorder=null;old.onstop=function(){};old.ondataavailable=function(){};old.onerror=function(){};if(old.state!=="inactive"){try{old.stop()}catch(e){}}}
+  var mime=pickMime();
+  var audioOK=!!(AC&&master&&AC.state==="running");
+  var attempts=audioOK?[{mime:mime,audio:true},{mime:"",audio:true},{mime:mime,audio:false},{mime:"",audio:false}]
+                      :[{mime:mime,audio:false},{mime:"",audio:false}];
+  for(var a=0;a<attempts.length;a++){
+    var att=attempts[a];
+    if(a>0&&att.mime===attempts[a-1].mime&&att.audio===attempts[a-1].audio)continue;
+    var audioDest=null,stream=null;
+    try{
+      drawRecFrame();
+      stream=recCanvas.captureStream(30);
+      if(att.audio){
+        audioDest=AC.createMediaStreamDestination();master.connect(audioDest);
+        audioDest.stream.getAudioTracks().forEach(function(t){stream.addTrack(t)});
+      }
+      var opts={videoBitsPerSecond:2500000};
+      if(att.mime)opts.mimeType=att.mime;
+      var rec=new MediaRecorder(stream,opts);
+      var chunks=[],outMime=rec.mimeType||att.mime||"video/webm";
+      (function(rec,chunks,outMime,stream,audioDest,gen){
+        function cleanup(){
+          if(audioDest&&master){try{master.disconnect(audioDest)}catch(e){}}
+          try{stream.getTracks().forEach(function(t){t.stop()})}catch(e){}
+        }
+        rec.ondataavailable=function(e){if(e.data&&e.data.size)chunks.push(e.data);};
+        rec.onstop=function(){
+          cleanup();if(gen!==recGen)return;
+          if(recorder===rec)recorder=null;
+          var blob=chunks.length?new Blob(chunks,{type:outMime.split(";")[0].trim()||"video/webm"}):null;
+          if(blob&&blob.size>1000){recBlob=blob;recMime=blob.type;recState="ready";}
+          else{recBlob=null;recState="failed";}
+          updateVideoBtn();
+        };
+        rec.onerror=function(){
+          cleanup();if(gen!==recGen)return;
+          if(recorder===rec)recorder=null;
+          if(recState!=="ready"){recBlob=null;recState="failed";}
+          updateVideoBtn();
+        };
+      })(rec,chunks,outMime,stream,audioDest,gen);
+      recorder=rec;rec.start(250);
+      clearTimeout(recTimer);
+      recTimer=setTimeout(function(){if(gen===recGen)stopRecording();},60000);
+      return;
+    }catch(e){
+      if(audioDest&&master){try{master.disconnect(audioDest)}catch(e2){}}
+      if(stream){try{stream.getTracks().forEach(function(t){t.stop()})}catch(e3){}}
+    }
+  }
+  recState="failed";updateVideoBtn();
+}
+function stopRecording(){
+  clearTimeout(recTimer);
+  if(recorder&&recorder.state!=="inactive"){try{recorder.stop()}catch(e){}}
+  /* recorderはonstopでnullにする。ここで消すと最終フレームが録画用canvasに描かれない */
+}
+function generateReplay(){
+  /* 録画が空・失敗した時の作り直し。スナップショットを再生して録り直す。
+     生成に数秒かかるためshareは呼ばず、次のタップで共有する（Safariのユーザー操作期限対策） */
+  if(recState==="generating"||!snapshots.length){toast(T().videoFail);return;}
+  if(typeof MediaRecorder==="undefined"||!recCanvas.captureStream){toast(T().videoFail);return;}
+  recState="generating";updateVideoBtn();
+  var gen=++recGen;
+  var mime=pickMime(),stream,rec;
+  try{
+    stream=recCanvas.captureStream(30);
+    var opts={videoBitsPerSecond:2500000};
+    if(mime)opts.mimeType=mime;
+    rec=new MediaRecorder(stream,opts);
+  }catch(e){recState="failed";updateVideoBtn();toast(T().videoFail);return;}
+  var chunks=[],outMime=rec.mimeType||mime||"video/webm";
+  rec.ondataavailable=function(e){if(e.data&&e.data.size)chunks.push(e.data);};
+  rec.onstop=function(){
+    try{stream.getTracks().forEach(function(t){t.stop()})}catch(e){}
+    if(gen!==recGen)return;
+    var blob=chunks.length?new Blob(chunks,{type:outMime.split(";")[0].trim()||"video/webm"}):null;
+    if(blob&&blob.size>1000){recBlob=blob;recMime=blob.type;recState="ready";}
+    else{recBlob=null;recState="failed";toast(T().videoFail);}
+    updateVideoBtn();
+  };
+  rec.onerror=function(){if(gen!==recGen)return;recState="failed";updateVideoBtn();toast(T().videoFail);};
+  var frames=snapshots.slice();
+  var idx=0;
+  recCtx.drawImage(frames[0],0,0,420,740);
+  rec.start(250);
+  var iv=setInterval(function(){
+    if(gen!==recGen){clearInterval(iv);try{rec.stop()}catch(e){}return;}
+    idx++;
+    if(idx>=frames.length){
+      clearInterval(iv);
+      setTimeout(function(){try{rec.stop()}catch(e){}},350);
+      return;
+    }
+    recCtx.drawImage(frames[idx],0,0,420,740);
+  },110);
+}
 function isInAppBrowser(){return /Twitter|FBAN|FBAV|Instagram|Line\/|MicroMessenger/i.test(navigator.userAgent||"");}
 function videoFile(){
   if(!recBlob)return null;
@@ -378,9 +492,19 @@ function canShareVideo(){
 }
 function updateVideoBtn(){
   var b=$("videoBtn");
-  if(!recBlob){b.textContent=T().videoPrep;b.disabled=true;return;}
-  b.disabled=false;
-  b.textContent=canShareVideo()?T().videoShare:T().videoSave;
+  if(recState==="ready"&&recBlob){
+    b.disabled=false;
+    b.textContent=canShareVideo()?T().videoShare:T().videoSave;
+  }else if(recState==="failed"){
+    b.disabled=false;
+    b.textContent=T().videoMake;
+  }else if(recState==="generating"){
+    b.disabled=true;
+    b.textContent=T().videoMaking;
+  }else{
+    b.disabled=true;
+    b.textContent=T().videoPrep;
+  }
 }
 function saveVideo(){
   if(!recBlob){toast(T().prep);return;}
@@ -393,6 +517,7 @@ function saveVideo(){
 }
 $("videoBtn").addEventListener("click",function(){
   ensureAudio();
+  if(recState==="failed"){generateReplay();return;}
   if(!recBlob){toast(T().prep);return;}
   if(!canShareVideo()){saveVideo();return;}
   var f=videoFile();
@@ -457,8 +582,8 @@ function clearStages(){
   stageTimers.forEach(clearTimeout);stageTimers=[];
   $("stage1").classList.remove("on");$("stage2").classList.remove("on");
 }
-function startGame(){
-  ensureAudio();
+function startGame(fromGesture){
+  if(fromGesture)ensureAudio(); /* 自動開始時は操作前なのでAudioContextを作らない（Safari対策） */
   loadCutIn();
   var best=loadBest();
   G=newGame();G.best=best;
@@ -469,7 +594,7 @@ function startGame(){
   $("hud").classList.remove("hidden");
   startRecording();
 }
-$("againBtn").addEventListener("click",function(e){e.stopPropagation();if(phase==="result")startGame();});
+$("againBtn").addEventListener("click",function(e){e.stopPropagation();if(phase==="result")startGame(true);});
 
 function stopKnife(){
   if(phase!=="play")return;
@@ -546,7 +671,7 @@ app.addEventListener("pointerdown",function(e){
   else if(phase==="reveal"&&G.cut){e.preventDefault();skipCutIn();}
 });
 window.addEventListener("keydown",function(e){
-  if(e.code==="Space"){e.preventDefault();if(phase==="play")stopKnife();else if(phase==="reveal"&&G.cut)skipCutIn();else if(phase==="result")startGame();}
+  if(e.code==="Space"){e.preventDefault();if(phase==="play")stopKnife();else if(phase==="reveal"&&G.cut)skipCutIn();else if(phase==="result")startGame(true);}
 });
 
 /* ===== 描画（3Dっぽくリアルに: 陰影・反射・ボケ・接地影・環境光） ===== */
@@ -1321,19 +1446,10 @@ function frame(now){
   }
   ctx.setTransform(DPR,0,0,DPR,0,0);
   drawScene(ctx,W,H,time);
-  /* 録画用フレーム */
-  if(recorder){
-    recCtx.fillStyle="#140B07";recCtx.fillRect(0,0,420,740);
-    var scale=Math.max(420/W,740/H);
-    var dw=W*scale,dh=H*scale;
-    recCtx.drawImage(canvas,(420-dw)/2,(740-dh)/2,dw,dh);
-    recCtx.fillStyle="rgba(12,6,3,0.55)";recCtx.fillRect(0,0,420,64);
-    recCtx.fillStyle="#FFF7ED";recCtx.font="900 25px sans-serif";recCtx.textAlign="center";
-    recCtx.fillText(LANG==="ja"?"ヒュンッ！ソーセージ":"Sausage Flinch",210,40);
-    if(phase==="play"||phase==="reveal"){
-      recCtx.font="900 34px sans-serif";
-      recCtx.fillText((G.cut?"0.00":fmtGap(Math.max(G.gap,0)))+" mm",210,110);
-    }
+  /* 録画用フレーム＋作り直し用スナップショット */
+  if(phase==="play"||phase==="reveal"){
+    drawRecFrame();
+    takeSnapshot(now);
   }
   requestAnimationFrame(frame);
 }
