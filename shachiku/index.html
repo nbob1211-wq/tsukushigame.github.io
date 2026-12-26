@@ -1607,10 +1607,10 @@ function vsShareFail(){ vsShareFailed=true; polUpdateVideoBtn(); polDownloadRec(
       text = isGyoza()
         ? (isEn()
           ? '🥟 I grilled up ' + fmtNum(score) + ' kcal in "Merge Gyoza Life"! Title: "' + title + '", Top gyoza: ' + maxName + ', ' + mergeCount + ' merges' + (fireCount ? ', Clean Plate achieved!' : '!') + spText + ' #MergeGyoza #MergeGame #つくしゲーム'
-          : '🥟餃子を合体させて熱量' + fmtNum(score) + 'kcal食べ尽くした。称号『' + title + '』、最高は「' + maxName + '」。胃袋の限界に挑戦中' + (fireCount ? '、完食達成！' : '') + ' #合体餃子 #合体ゲーム #つくしゲーム #個人開発 #ゲーム開発')
+          : '🥟餃子を合体させて熱量' + fmtNum(score) + 'kcal食べ尽くした。称号『' + title + '』、最高は「' + maxName + '」。胃袋の限界に挑戦中' + (score<500 ? '。命名『腹八分目で帰宅』、まだ入るはずだった' : '') + '。あなたは何kcal食べ尽くせる？' + (fireCount ? '完食達成！' : '') + ' #合体餃子 #合体ゲーム #つくしゲーム #個人開発 #ゲーム開発')
         : (isEn()
           ? '💼 I earned ¥' + fmtNum(score * 10000) + ' in "Merge Salaryman Life"! Title: "' + title + '", Top rank: ' + maxName + ', ' + mergeCount + ' merges' + (fireCount ? ', FIRE achieved!' : '!') + spText + ' #MergeSalaryman #MergeGame #つくしゲーム'
-          : '💼社畜を合体させ続けて年収' + fmtNum(score) + '万円。最高位は「' + maxName + '」、称号『' + title + '』。現実の昇給もこの速さで頼む' + (fireCount ? '。FIRE達成！' : '') + ' #合体社畜 #つくしゲーム #個人開発 #ゲーム開発 #合体ゲーム');
+          : '💼社畜を合体させ続けて年収' + fmtNum(score) + '万円。最高位は「' + maxName + '」、称号『' + title + '』。現実の昇給もこの速さで頼む' + (score<500 ? '。命名『定時退社の平社員』、昇給は来世に期待' : '') + '。あなたなら年収いくらまでいける？' + (fireCount ? 'FIRE達成！' : '') + ' #合体社畜 #つくしゲーム #個人開発 #ゲーム開発 #合体ゲーム');
     }
     resultBox.hidden = false;
     mainBtn.textContent = isEn() ? '↻ Play Again' : '↻ もう一度あそぶ';
@@ -1693,10 +1693,10 @@ function vsShareFail(){ vsShareFailed=true; polUpdateVideoBtn(); polDownloadRec(
     const text = isGyoza()
       ? (isEn()
         ? '🥟 I grilled up ' + fmtNum(score) + ' kcal in "Merge Gyoza Life"! Title: "' + title + '", Top gyoza: ' + maxName + ', ' + mergeCount + ' merges' + (fireCount ? ', Clean Plate achieved!' : '!') + spText + ' #MergeGyoza #MergeGame #つくしゲーム'
-        : '🥟餃子を合体させて熱量' + fmtNum(score) + 'kcal食べ尽くした。称号『' + title + '』、最高は「' + maxName + '」。胃袋の限界に挑戦中' + (fireCount ? '、完食達成！' : '') + ' #合体餃子 #合体ゲーム #つくしゲーム #個人開発 #ゲーム開発')
+        : '🥟餃子を合体させて熱量' + fmtNum(score) + 'kcal食べ尽くした。称号『' + title + '』、最高は「' + maxName + '」。胃袋の限界に挑戦中' + (score<500 ? '。命名『腹八分目で帰宅』、まだ入るはずだった' : '') + '。あなたは何kcal食べ尽くせる？' + (fireCount ? '完食達成！' : '') + ' #合体餃子 #合体ゲーム #つくしゲーム #個人開発 #ゲーム開発')
       : (isEn()
         ? '💼 I earned ¥' + fmtNum(score * 10000) + ' in "Merge Salaryman Life"! Title: "' + title + '", Top rank: ' + maxName + ', ' + mergeCount + ' merges' + (fireCount ? ', FIRE achieved!' : '!') + spText + ' #MergeSalaryman #MergeGame #つくしゲーム'
-        : '💼社畜を合体させ続けて年収' + fmtNum(score) + '万円。最高位は「' + maxName + '」、称号『' + title + '』。現実の昇給もこの速さで頼む' + (fireCount ? '。FIRE達成！' : '') + ' #合体社畜 #つくしゲーム #個人開発 #ゲーム開発 #合体ゲーム');
+        : '💼社畜を合体させ続けて年収' + fmtNum(score) + '万円。最高位は「' + maxName + '」、称号『' + title + '』。現実の昇給もこの速さで頼む' + (score<500 ? '。命名『定時退社の平社員』、昇給は来世に期待' : '') + '。あなたなら年収いくらまでいける？' + (fireCount ? 'FIRE達成！' : '') + ' #合体社畜 #つくしゲーム #個人開発 #ゲーム開発 #合体ゲーム');
     shareBtn.href = 'https://x.com/intent/post?text=' + encodeURIComponent(text + ' ' + polShareUrl(score));
     mainBtn.textContent = isEn() ? '↻ Play Again' : '↻ もう一度あそぶ';
   }
