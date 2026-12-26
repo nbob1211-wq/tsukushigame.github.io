@@ -59,7 +59,13 @@
   #scoreLine{display:flex;justify-content:center;align-items:baseline;gap:9px;font-size:48px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.15}
   #scoreLine small{font-size:15px;white-space:nowrap;color:#FDBA74;font-weight:800}
   #percentLine{font-size:14px;font-weight:700;color:#FED7AA;margin-bottom:4px}
-  #nextLine{font-size:13px;font-weight:700;color:#FDE68A;margin-bottom:12px}
+  #nextLine{font-size:13px;font-weight:700;color:#FDE68A;margin-bottom:4px}
+  #prevLine{font-size:13px;font-weight:800;color:#FDBA74;margin-bottom:4px;font-variant-numeric:tabular-nums}
+  #streakLine{font-size:13.5px;font-weight:900;color:#FBBF24;margin-bottom:12px;text-shadow:0 0 14px rgba(251,191,36,.45)}
+  #titleName.ultra{color:#FDE68A;text-shadow:0 0 22px rgba(251,191,36,.75),0 2px 10px rgba(0,0,0,.8)}
+  #scoreLine.mega{color:#FDE68A;text-shadow:0 0 26px rgba(251,191,36,.8);animation:megaPop .65s cubic-bezier(.2,1.6,.4,1)}
+  @keyframes megaPop{0%{transform:scale(.55)}55%{transform:scale(1.22)}100%{transform:scale(1)}}
+  @media (prefers-reduced-motion:reduce){#scoreLine.mega{animation:none}}
   .resultGrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:12px}
   .rcell{background:rgba(255,247,237,.06);border:1px solid rgba(255,247,237,.1);border-radius:14px;padding:9px 4px}
   .rcell .k{font-size:11.5px;font-weight:800;color:#FDBA74;letter-spacing:.12em}
@@ -69,7 +75,7 @@
   .btnrow{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
   .sharebtn{min-height:52px;padding:12px 20px;border-radius:999px;font-size:15.5px;font-weight:900}
   #againBtn{background:linear-gradient(180deg,#FB923C,#C2410C);color:#fff;box-shadow:0 10px 26px rgba(194,65,12,.4),inset 0 1px 0 rgba(255,255,255,.4)}
-  #videoBtn,#xBtn{background:rgba(255,247,237,.08);color:#FFF7ED;border:1px solid rgba(255,247,237,.3)}
+  #videoBtn,#xBtn,#practiceBtn{background:rgba(255,247,237,.08);color:#FFF7ED;border:1px solid rgba(255,247,237,.3)}
   .sharebtn:active{transform:scale(.96)}
   .sharebtn:disabled{opacity:.5}
   #tapHint{position:absolute;left:50%;bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 34px);transform:translateX(-50%);z-index:6;font-size:26px;font-weight:900;letter-spacing:.14em;color:#FFF7ED;text-shadow:0 2px 18px rgba(0,0,0,.9),0 0 32px rgba(249,115,22,.55);pointer-events:none;white-space:nowrap;animation:hintPulse 1.1s ease-in-out infinite}
@@ -113,6 +119,8 @@
         <div id="scoreLine">0<small> mm</small></div>
         <div id="percentLine"></div>
         <div id="nextLine"></div>
+        <div id="prevLine"></div>
+        <div id="streakLine"></div>
       </div>
       <div class="stage" id="stage2">
         <div class="resultGrid">
@@ -126,6 +134,7 @@
           <button id="videoBtn" class="sharebtn">🎬 動画をシェア</button>
           <button id="xBtn" class="sharebtn">Xでシェア</button>
           <button id="againBtn" class="sharebtn">もう一本</button>
+          <button id="practiceBtn" class="sharebtn">練習（スロー）</button>
         </div>
         <div class="videonote" id="videoNote2">🎬 Safariなどブラウザで開くと動画シェアできるよ</div>
       </div>
@@ -139,7 +148,7 @@
   <h3>遊び方</h3>
   <p>開いた瞬間に包丁が降りてきます。止めたい瞬間に画面をタップしてください。残り距離が小さいほど高得点で、称号と上位%が付きます。包丁の速さは毎回少し変わるので、目で見て止めるのが大事です。</p>
   <h3>結果とシェア</h3>
-  <p>結果画面では残り距離、得点、自己ベスト、称号、一言コメントが出ます。動画シェアとXシェアの両方に対応しています。英語表示にも切り替えられます。</p>
+  <p>結果画面では残り距離、得点、自己ベスト、称号、一言コメントが出ます。0.01mm以下には「刃にキスした男」などの超極近距離称号、1mm以下を連続で止めると連続称号も付きます。結果画面からは包丁がゆっくり降りる練習モードにも入れます。動画シェアとXシェアの両方に対応し、日本語・英語・韓国語・タイ語・繁体字中国語で遊べます。</p>
   <p><a href="../">つくしゲームのトップへ</a></p>
 </section>
 
@@ -181,6 +190,9 @@ var STR={
   again:"もう一本",xshare:"Xでシェア",videoShare:"🎬 動画をシェア",videoSave:"🎬 動画を保存",videoPrep:"🎬 動画を準備中",
   saved:"動画を保存したよ",prep:"動画を準備してるよ",videoMake:"🎬 動画を作る",videoMaking:"🎬 動画を作ってるよ",videoFail:"動画を作れなかった。もう一回押してみて",cut:"切れた",pts:"点",bestNew:"自己ベスト更新！",
   next:function(d,n){return "あと"+d+"mm近ければ「"+n+"」"},top:function(p){return "上位 "+p+"%"},
+  practice:"練習（スロー）",practiceHint:"練習中 タップで止めろ！",practiceTag:"【練習】",
+  closer:function(d){return "前回より"+d+"mm近づいた！"},farther:function(d){return "前回より"+d+"mm遠ざかった"},
+  streak:function(n,name){return n+"連続1mm以下！【"+name+"】"},
   docTitle:"ヒュンッ！ソーセージ | tsukushigame.com"},
  en:{title:"Sausage<br>Flinch",purpose:"How close can you stop the knife?",
   howto:"The knife <b>slowly comes down</b><br><b>Tap</b> to stop it<br>Touch it and <b>it cuts</b>",
@@ -189,6 +201,9 @@ var STR={
   again:"One more",xshare:"Share on X",videoShare:"🎬 Share video",videoSave:"🎬 Save video",videoPrep:"🎬 Preparing video",
   saved:"Video saved",prep:"Preparing the video",videoMake:"🎬 Make video",videoMaking:"🎬 Making video",videoFail:"Could not make the video. Tap again",cut:"IT CUT",pts:"pts",bestNew:"New personal best!",
   next:function(d,n){return d+"mm closer for \""+n+"\""},top:function(p){return "Top "+p+"%"},
+  practice:"Practice (slow)",practiceHint:"Practice: Tap to stop!",practiceTag:"[Practice] ",
+  closer:function(d){return d+"mm closer than last time!"},farther:function(d){return d+"mm farther than last time"},
+  streak:function(n,name){return n+" in a row under 1mm! ["+name+"]"},
    docTitle:"Sausage Flinch | tsukushigame.com"},
  ko:{title:"흠칫!<br>소시지",purpose:"칼을 몇 mm 앞에서 멈출 수 있을까?",
    howto:"칼이 <b>천천히 내려온다</b><br><b>탭</b>해서 멈춰라<br>닿으면 <b>잘린다</b>",
@@ -197,6 +212,9 @@ var STR={
    again:"한 번 더",xshare:"X에 공유",videoShare:"🎬 영상 공유",videoSave:"🎬 영상 저장",videoPrep:"🎬 영상 준비 중",
    saved:"영상을 저장했어",prep:"영상을 준비하고 있어",videoMake:"🎬 영상 만들기",videoMaking:"🎬 영상 만드는 중",videoFail:"영상을 만들지 못했어. 다시 눌러봐",cut:"잘렸다",pts:"점",bestNew:"최고 기록 경신!",
    next:function(d,n){return d+"mm 더 가까우면 「"+n+"」"},top:function(p){return "상위 "+p+"%"},
+   practice:"연습 (느리게)",practiceHint:"연습 중 탭해서 멈춰!",practiceTag:"[연습] ",
+   closer:function(d){return "지난번보다 "+d+"mm 가까워졌다!"},farther:function(d){return "지난번보다 "+d+"mm 멀어졌다"},
+   streak:function(n,name){return n+"연속 1mm 이하! 【"+name+"】"},
    docTitle:"흠칫! 소시지 | tsukushigame.com"},
  th:{title:"ไส้กรอก<br>สะดุ้ง",purpose:"หยุดมีดได้ใกล้แค่ไหน?",
    howto:"มีด<b>ค่อยๆ เลื่อนลงมา</b><br><b>แตะ</b>เพื่อหยุด<br>โดนเมื่อไหร่ <b>ขาดทันที</b>",
@@ -205,6 +223,9 @@ var STR={
    again:"อีกครั้ง",xshare:"แชร์บน X",videoShare:"🎬 แชร์วิดีโอ",videoSave:"🎬 บันทึกวิดีโอ",videoPrep:"🎬 กำลังเตรียมวิดีโอ",
    saved:"บันทึกวิดีโอแล้ว",prep:"กำลังเตรียมวิดีโอ",videoMake:"🎬 สร้างวิดีโอ",videoMaking:"🎬 กำลังสร้างวิดีโอ",videoFail:"สร้างวิดีโอไม่สำเร็จ ลองแตะอีกครั้ง",cut:"ขาดแล้ว",pts:"คะแนน",bestNew:"สถิติใหม่!",
    next:function(d,n){return "ใกล้กว่านี้อีก "+d+" มม. จะได้「"+n+"」"},top:function(p){return "ท็อป "+p+"%"},
+   practice:"ฝึกซ้อม (ช้า)",practiceHint:"โหมดฝึก แตะเพื่อหยุด!",practiceTag:"[ฝึกซ้อม] ",
+   closer:function(d){return "ใกล้กว่าครั้งก่อน "+d+" มม.!"},farther:function(d){return "ไกลกว่าครั้งก่อน "+d+" มม."},
+   streak:function(n,name){return "ต่ำกว่า 1 มม. "+n+" ครั้งติด! ["+name+"]"},
    docTitle:"ไส้กรอกสะดุ้ง | tsukushigame.com"},
  "zh-TW":{title:"抖一下！<br>香腸",purpose:"你能把刀停在幾 mm 外？",
    howto:"刀<b>慢慢落下來</b><br><b>點一下</b>停住<br>碰到就會<b>切斷</b>",
@@ -213,12 +234,19 @@ var STR={
    again:"再來一根",xshare:"分享到 X",videoShare:"🎬 分享影片",videoSave:"🎬 儲存影片",videoPrep:"🎬 影片準備中",
    saved:"影片已儲存",prep:"正在準備影片",videoMake:"🎬 製作影片",videoMaking:"🎬 影片製作中",videoFail:"影片製作失敗，再點一次試試",cut:"切斷了",pts:"分",bestNew:"刷新最佳紀錄！",
    next:function(d,n){return "再近 "+d+"mm 就能拿到「"+n+"」"},top:function(p){return "前 "+p+"%"},
+   practice:"練習（慢速）",practiceHint:"練習中 點一下停住！",practiceTag:"【練習】",
+   closer:function(d){return "比上次近了 "+d+"mm！"},farther:function(d){return "比上次遠了 "+d+"mm"},
+   streak:function(n,name){return "連續 "+n+" 次在 1mm 內！【"+name+"】"},
    docTitle:"抖一下！香腸 | tsukushigame.com"}
 };
 function T(){return STR[LANG]}
 /* 称号: [残りmm上限, ja, en] 小さいほど上 */
 var TITLES=[
+ [0.001,"包丁と一体化","One With the Knife","칼과 일체화","เป็นหนึ่งเดียวกับมีด","與刀合而為一"],
+ [0.01,"刃にキスした男","Kissed the Blade","날에 입맞춘 남자","ชายผู้จูบคมมีด","親吻刀刃的男人"],
+ [0.05,"神の手","Divine Hand","신의 손","มือพระเจ้า","神之手"],
  [0.10,"天下無双のソーセージバカ","Unmatched Sausage Maniac","천하무쌍 소시지 바보","บ้าไส้กรอกไร้เทียมทาน","天下無雙的香腸狂"],
+ [0.20,"ソーセージの守護者","Guardian of the Sausage","소시지의 수호자","ผู้พิทักษ์ไส้กรอก","香腸守護者"],
  [0.40,"鋼の心臓","Heart of Steel","강철 심장","หัวใจเหล็กกล้า","鋼鐵心臟"],
  [1.00,"ヒュン知らず","Fearless Hand","흠칫 모르는 손","มือไม่สะดุ้ง","不會抖的手"],
  [2.20,"震える手の勝負師","Trembling Gambler","떨리는 손의 승부사","นักเสี่ยงดวงมือสั่น","手抖的賭徒"],
@@ -227,6 +255,15 @@ var TITLES=[
  [1e9,"逃げ腰ルーキー","Cautious Rookie","겁먹은 루키","มือใหม่ขี้กลัว","縮手縮腳的新手"]
 ];
 var CUT_TITLE={ja:"切断の男",en:"The Cutter",ko:"잘린 남자",th:"ชายผู้ตัดขาด","zh-TW":"切斷的男人"};
+/* 連続称号: 同じセッションで1mm以下を連続で止めた回数 */
+var STREAK_TITLES=[
+ [5,"五連の守護者","Guardian Five-Streak","5연속 수호자","ผู้พิทักษ์ห้าครั้งติด","五連守護者"],
+ [3,"三連の勝負師","Three-Streak Gambler","3연속 승부사","นักเสี่ยงดวงสามครั้งติด","三連勝負師"]
+];
+function streakTitle(n){
+  for(var i=0;i<STREAK_TITLES.length;i++)if(n>=STREAK_TITLES[i][0])return STREAK_TITLES[i][titleCol()];
+  return "";
+}
 function titleCol(){return 1+LANGS.indexOf(LANG)}
 function titleFor(gap,cut){
   if(cut)return CUT_TITLE[LANG];
@@ -258,22 +295,57 @@ function pointsFor(gap,cut){
   var extra=gap<0.1?900*Math.pow(0.1/Math.max(gap,0.001),2.2):0;
   return Math.round(base+extra);
 }
+/* 失敗命名: 帯ごとに複数。結果確定時に1つ選んで固定する（シェアと表示で同じ名前） */
 var FAILURE_NAMES={
- cut:{ja:"あと1mmの勇気",en:"One Millimeter of Courage",ko:"1mm의 용기",th:"ความกล้าอีก 1 มม.","zh-TW":"差1mm的勇氣"},
- far:{ja:"遠くで見てるだけ",en:"Watching From Afar",ko:"멀리서 지켜보기만",th:"ดูอยู่ห่างๆ","zh-TW":"只敢遠遠看著"},
- safe:{ja:"安全圏の男",en:"The Safe Zone",ko:"안전지대의 남자",th:"ชายในเขตปลอดภัย","zh-TW":"安全地帶的男人"},
- flinch:{ja:"ヒュンに負けた日",en:"The Day I Flinched",ko:"흠칫에 진 날",th:"วันที่แพ้ความสะดุ้ง","zh-TW":"輸給抖一下的那天"}
+ cut:[
+  ["あと1mmの勇気","One Millimeter of Courage","1mm의 용기","ความกล้าอีก 1 มม.","差1mm的勇氣"],
+  ["残念な肉屋","The Sorry Butcher","아쉬운 정육점","ร้านเนื้อที่น่าเสียดาย","令人惋惜的肉舖"],
+  ["ヒュン負け","Flinch Defeat","흠칫 패배","แพ้ความสะดุ้ง","抖一下就輸了"],
+  ["ソーセージの敵","Enemy of the Sausage","소시지의 적","ศัตรูของไส้กรอก","香腸的敵人"],
+  ["ブシュッの男","The Squish Man","싹둑의 남자","ชายเสียงฉับ","唰地一聲的男人"]
+ ],
+ far:[
+  ["遠くで見てるだけ","Watching From Afar","멀리서 지켜보기만","ดูอยู่ห่างๆ","只敢遠遠看著"],
+  ["勇気充電中","Courage Charging","용기 충전 중","กำลังชาร์จความกล้า","勇氣充電中"],
+  ["観客席の男","Man in the Stands","관중석의 남자","ชายบนอัฒจันทร์","觀眾席上的男人"]
+ ],
+ safe:[
+  ["安全圏の男","The Safe Zone","안전지대의 남자","ชายในเขตปลอดภัย","安全地帶的男人"],
+  ["無傷の帰還","Unharmed Return","무사 귀환","กลับมาแบบไร้รอยขีดข่วน","毫髮無傷地歸來"],
+  ["そっと閉じた包丁","The Gently Closed Knife","살며시 닫은 칼","มีดที่ปิดลงอย่างเบามือ","輕輕收起的刀"]
+ ],
+ flinch:[
+  ["ヒュンに負けた日","The Day I Flinched","흠칫에 진 날","วันที่แพ้ความสะดุ้ง","輸給抖一下的那天"],
+  ["指が先に逃げた","The Finger Escaped First","손가락이 먼저 도망쳤다","นิ้วหนีไปก่อน","手指先逃跑了"],
+  ["心臓が先に止まった","The Heart Stopped First","심장이 먼저 멈췄다","หัวใจหยุดก่อน","心臟先停住了"]
+ ],
+ close:[
+  ["あと一歩が遠い","One Step Too Far","한 걸음이 멀다","อีกก้าวเดียวที่ไกลเหลือเกิน","就差一步卻好遠"],
+  ["もう少しの男","Almost There","조금만 더의 남자","ชายที่เกือบได้","差一點點的男人"]
+ ]
 };
-function failureName(gap,cut){
-  if(cut)return FAILURE_NAMES.cut[LANG];
-  if(gap>18)return FAILURE_NAMES.far[LANG];
-  if(gap>9)return FAILURE_NAMES.safe[LANG];
-  if(gap>4.5)return FAILURE_NAMES.flinch[LANG];
+function failureBand(gap,cut){
+  if(cut)return "cut";
+  if(gap>18)return "far";
+  if(gap>9)return "safe";
+  if(gap>4.5)return "flinch";
+  if(gap>2.2)return "close";
   return "";
+}
+function pickFailure(r){
+  var band=failureBand(r.gap,r.cut);
+  r.failBand=band;
+  r.failIdx=band?Math.floor(Math.random()*FAILURE_NAMES[band].length):0;
+}
+function failureName(r){
+  if(!r||!r.failBand)return "";
+  var row=FAILURE_NAMES[r.failBand][r.failIdx%FAILURE_NAMES[r.failBand].length];
+  return row[titleCol()-1];
 }
 function commentFor(gap,cut){
   var C={
    cut:{ja:"ブシュッと切れた。世界中の男が目を逸らした。",en:"It cut clean through. Men everywhere looked away.",ko:"싹둑 잘렸다. 전 세계 남자들이 눈을 돌렸다.",th:"ขาดฉับเลย ผู้ชายทั่วโลกหันหน้าหนีกันหมด","zh-TW":"唰地切斷了。全世界的男人都別開了眼。"},
+   c001:{ja:"刃が皮にキスした。空気すら挟まってない。",en:"The blade kissed the skin. Not even air in between.",ko:"날이 껍질에 입맞췄다. 공기조차 끼어 있지 않다.",th:"คมมีดจูบผิวแล้ว ไม่มีแม้แต่อากาศคั่น","zh-TW":"刀刃親吻了外皮，連空氣都擠不進去。"},
    c01:{ja:"刃と皮のあいだに、空気しかない。",en:"Nothing but air between blade and skin.",ko:"날과 껍질 사이엔 공기밖에 없다.",th:"ระหว่างคมมีดกับผิว มีแค่อากาศเท่านั้น","zh-TW":"刀刃和外皮之間，只剩下空氣。"},
    c04:{ja:"手の震えが画面に伝わる距離。",en:"Close enough to feel your hand shake.",ko:"손 떨림이 화면까지 전해지는 거리.",th:"ใกล้จนรู้สึกได้ว่ามือสั่น","zh-TW":"近到能感覺到手在抖。"},
    c10:{ja:"ヒュンってなった。でも止めた。",en:"You flinched. But you stopped it.",ko:"흠칫했지만, 멈췄다.",th:"สะดุ้งไปแล้ว แต่ก็หยุดได้","zh-TW":"抖了一下，但還是停住了。"},
@@ -281,7 +353,7 @@ function commentFor(gap,cut){
    c45:{ja:"安全な距離。ソーセージは無事。",en:"A safe distance. The sausage survives.",ko:"안전한 거리. 소시지는 무사하다.",th:"ระยะปลอดภัย ไส้กรอกรอดแล้ว","zh-TW":"安全的距離，香腸平安無事。"},
    far:{ja:"包丁はまだ遠い。勇気の充電中。",en:"The knife is still far away. Courage is charging.",ko:"칼은 아직 멀다. 용기 충전 중.",th:"มีดยังอยู่ไกล กำลังชาร์จความกล้า","zh-TW":"刀還很遠，勇氣充電中。"}
   };
-  var k=cut?"cut":gap<=0.1?"c01":gap<=0.4?"c04":gap<=1?"c10":gap<=2.2?"c22":gap<=4.5?"c45":"far";
+  var k=cut?"cut":gap<=0.01?"c001":gap<=0.1?"c01":gap<=0.4?"c04":gap<=1?"c10":gap<=2.2?"c22":gap<=4.5?"c45":"far";
   return C[k][LANG];
 }
 function fmtGap(gap){
@@ -351,6 +423,12 @@ function sndStop(gap){
   tone(110,44,0.5,"sine",0.8,0.01);                     /* ドン */
   if(gap<=1){tone(5230,7840,0.3,"sine",0.12,0.06);tone(7840,11750,0.26,"sine",0.08,0.12);}
   if(gap<=0.4){tone(10465,15680,0.34,"sine",0.09,0.18);noiseBurst(0.3,0.14,9000,"highpass",0.05);}
+  if(gap<=0.1){ /* 0.0Xmm台: きらめきアルペジオ */
+    var spark=[15680,11750,15680,20930];
+    for(var si=0;si<spark.length;si++)tone(spark[si],spark[si],0.5,"sine",0.07,0.24+si*0.09);
+    noiseBurst(0.5,0.06,11000,"highpass",0.2);
+  }
+  if(gap<=0.01){tone(20930,20930,0.9,"sine",0.06,0.62);tone(26370,26370,0.9,"sine",0.045,0.74);}
 }
 function sndCut(){
   noiseBurst(0.42,0.5,1400,"lowpass");                  /* ブシュッ */
@@ -383,9 +461,16 @@ var GAP0=50;
 var G=null;
 function loadBest(){try{var v=parseFloat(localStorage.getItem("sausage-best"));return isFinite(v)?v:null}catch(e){return null}}
 function saveBest(v){try{localStorage.setItem("sausage-best",String(v))}catch(e){}}
-function newGame(){
-  return {gap:GAP0,speedF:rand(0.9,1.12),t:0,heartAt:0,zoom:1,shake:0,flash:0,
-    cut:false,cutT:0,stopT:0,result:null,particles:[],steam:[],best:loadBest(),isNewBest:false};
+function loadPrev(){try{var v=parseFloat(localStorage.getItem("sausage-prev"));return isFinite(v)?v:null}catch(e){return null}}
+function savePrev(v){try{localStorage.setItem("sausage-prev",String(v))}catch(e){}}
+/* 連続記録はセッション内（タブを閉じたらリセット） */
+var streakCount=0;
+try{streakCount=parseInt(sessionStorage.getItem("sausage-streak"),10)||0}catch(e){}
+function saveStreak(){try{sessionStorage.setItem("sausage-streak",String(streakCount))}catch(e){}}
+function newGame(practice){
+  return {gap:GAP0,speedF:practice?1:rand(0.9,1.12),t:0,heartAt:0,zoom:1,shake:0,flash:0,
+    cut:false,cutT:0,stopT:0,result:null,particles:[],steam:[],best:loadBest(),isNewBest:false,
+    practice:!!practice};
 }
 G=newGame();
 
@@ -580,33 +665,35 @@ var ANNOUNCE_URL="https://x.com/tsukushi_game_/status/2136766360768450582";
 function shareText(){
   var r=G.result,body;
   var url="https://tsukushigame.com/sausage/"+(LANG==="ja"?"":"?lang="+LANG);
-  var fn=r?failureName(r.gap,r.cut):"";
+  var fn=r?failureName(r):"";
+  var streakPart=(r&&r.streak>=3)?" "+T().streak(r.streak,streakTitle(r.streak)):"";
+  var practicePart=(r&&r.practice)?T().practiceTag:"";
   var t;
   if(LANG==="ja"){
     if(!r)body="ヒュンッ！ソーセージで遊んだ";
     else if(r.cut)body="ソーセージ、切れた。ブシュッといった";
     else body="包丁を残り"+fmtGap(r.gap)+"mmで止めた。手が震えた";
-    t=body+(r?"【"+r.title+"】":"")+(fn?"。命名『"+fn+"』":"")+"。あと何mmまで近づける？ #つくしゲーム #個人開発 #ゲーム開発\n"+url;
+    t=practicePart+body+(r?"【"+r.title+"】":"")+(fn?"。命名『"+fn+"』":"")+streakPart+"。あと何mmまで近づける？ #つくしゲーム #個人開発 #ゲーム開発\n"+url;
   }else if(LANG==="ko"){
     if(!r)body="흠칫! 소시지를 해봤다";
     else if(r.cut)body="소시지가 잘렸다. 싹둑 하고 말았다";
     else body="칼을 소시지 "+fmtGap(r.gap)+"mm 앞에서 멈췄다. 손이 떨렸다";
-    t=body+(r?" ["+r.title+"]":"")+(fn?". \""+fn+"\"":"")+". 몇 mm까지 다가갈 수 있어? #つくしゲーム #個人開発 #ゲーム開発\n"+url;
+    t=practicePart+body+(r?" ["+r.title+"]":"")+(fn?". \""+fn+"\"":"")+streakPart+". 몇 mm까지 다가갈 수 있어? #つくしゲーム #個人開発 #ゲーム開発\n"+url;
   }else if(LANG==="th"){
     if(!r)body="เล่นไส้กรอกสะดุ้งมา";
     else if(r.cut)body="ไส้กรอกขาดแล้ว ขาดฉับเลย";
     else body="หยุดมีดไว้ห่างจากไส้กรอก "+fmtGap(r.gap)+" มม. มือสั่นเลย";
-    t=body+(r?" ["+r.title+"]":"")+(fn?". \""+fn+"\"":"")+". คุณเข้าใกล้ได้แค่ไหน? #つくしゲーム #個人開発 #ゲーム開発\n"+url;
+    t=practicePart+body+(r?" ["+r.title+"]":"")+(fn?". \""+fn+"\"":"")+streakPart+". คุณเข้าใกล้ได้แค่ไหน? #つくしゲーム #個人開発 #ゲーム開発\n"+url;
   }else if(LANG==="zh-TW"){
     if(!r)body="玩了抖一下！香腸";
     else if(r.cut)body="香腸切斷了，唰地一聲";
     else body="把刀停在離香腸 "+fmtGap(r.gap)+"mm 的地方，手都在抖";
-    t=body+(r?"【"+r.title+"】":"")+(fn?"。命名『"+fn+"』":"")+"。你能靠近到幾 mm？ #つくしゲーム #個人開発 #ゲーム開発\n"+url;
+    t=practicePart+body+(r?"【"+r.title+"】":"")+(fn?"。命名『"+fn+"』":"")+streakPart+"。你能靠近到幾 mm？ #つくしゲーム #個人開発 #ゲーム開発\n"+url;
   }else{
     if(!r)body="I played Sausage Flinch";
     else if(r.cut)body="The sausage got cut. Clean through";
     else body="I stopped the knife "+fmtGap(r.gap)+"mm from the sausage. My hand was shaking";
-    t=body+(r?" ["+r.title+"]":"")+(fn?". \""+fn+"\"":"")+". How close can you get? #つくしゲーム #個人開発 #ゲーム開発\n"+url;
+    t=practicePart+body+(r?" ["+r.title+"]":"")+(fn?". \""+fn+"\"":"")+streakPart+". How close can you get? #つくしゲーム #個人開発 #ゲーム開発\n"+url;
   }
   if(ANNOUNCE_URL)t+="\n"+ANNOUNCE_URL;
   return t;
@@ -631,6 +718,8 @@ function applyLang(){
   $("resultHead").textContent=s.record;
   $("k1").textContent=s.k1;$("k2").textContent=s.k2;$("k3").textContent=s.k3;
   $("againBtn").textContent=s.again;
+  $("practiceBtn").textContent=s.practice;
+  if(phase==="play")$("tapHint").textContent=G.practice?s.practiceHint:s.tapStop;
   $("xBtn").textContent=s.xshare;
   var nextLang=LANGS[(LANGS.indexOf(LANG)+1)%LANGS.length];
   $("langBtn").textContent={ja:"JP",en:"EN",ko:"KO",th:"TH","zh-TW":"繁"}[nextLang];
@@ -651,19 +740,21 @@ function clearStages(){
   stageTimers.forEach(clearTimeout);stageTimers=[];
   $("stage1").classList.remove("on");$("stage2").classList.remove("on");
 }
-function startGame(fromGesture){
+function startGame(fromGesture,practice){
   if(fromGesture)ensureAudio(); /* 自動開始時は操作前なのでAudioContextを作らない（Safari対策） */
   loadCutIn();
   var best=loadBest();
-  G=newGame();G.best=best;
+  G=newGame(practice);G.best=best;
   phase="play";
   clearStages();
+  $("tapHint").textContent=G.practice?T().practiceHint:T().tapStop;
   $("tapHint").classList.remove("hidden");
   $("resultScreen").classList.add("hidden");
   $("hud").classList.remove("hidden");
   startRecording();
 }
-$("againBtn").addEventListener("click",function(e){e.stopPropagation();if(phase==="result")startGame(true);});
+$("againBtn").addEventListener("click",function(e){e.stopPropagation();if(phase==="result")startGame(true,false);});
+$("practiceBtn").addEventListener("click",function(e){e.stopPropagation();if(phase==="result")startGame(true,true);});
 
 function stopKnife(){
   if(phase!=="play")return;
@@ -673,7 +764,7 @@ function stopKnife(){
   G.stopT=0;
   stopRise();
   var gap=Math.max(G.gap,0.001);
-  G.result={gap:gap,cut:false,points:pointsFor(gap,false),percent:percentFor(gap,false)};
+  G.result={gap:gap,cut:false,points:pointsFor(gap,false),percent:percentFor(gap,false),practice:G.practice};
   G.result.title=titleFor(gap,false);
   sndStop(gap);
   if(navigator.vibrate)navigator.vibrate(gap<=1?[30,40,60]:25);
@@ -685,7 +776,7 @@ function cutThrough(){
   phase="reveal";
   G.cut=true;G.cutT=0;G.gap=0;
   stopRise();
-  G.result={gap:0,cut:true,points:0,percent:99,title:titleFor(0,true)};
+  G.result={gap:0,cut:true,points:0,percent:99,title:titleFor(0,true),practice:G.practice};
   sndCut();
   if(navigator.vibrate)navigator.vibrate([80,40,120]);
   G.shake=14;G.flash=0.5;
@@ -706,7 +797,17 @@ function showResult(){
 }
 function finishResult(){
   var r=G.result;
-  if(!r.cut&&(G.best===null||r.gap<G.best)){G.best=r.gap;G.isNewBest=true;saveBest(r.gap);}
+  pickFailure(r);
+  r.prevGap=r.practice?null:loadPrev();
+  if(r.practice){
+    r.streak=0; /* 練習は記録に残さない（ベスト・前回・連続とも） */
+  }else{
+    if(!r.cut&&r.gap<=1.0)streakCount++;else streakCount=0;
+    saveStreak();
+    r.streak=streakCount;
+    if(!r.cut)savePrev(r.gap);
+    if(!r.cut&&(G.best===null||r.gap<G.best)){G.best=r.gap;G.isNewBest=true;saveBest(r.gap);}
+  }
   clearTimeout(resultTimer);
   resultTimer=setTimeout(showResult,r.cut?2080:1050);
 }
@@ -719,17 +820,27 @@ function fillResult(){
   var r=G.result;if(!r)return;
   r.title=titleFor(r.gap,r.cut);
   $("titleName").textContent=r.title;
+  $("titleName").classList.toggle("ultra",!r.cut&&r.gap<=0.05);
   var sl=$("scoreLine");
   if(r.cut)sl.innerHTML=T().cut;
   else sl.innerHTML=fmtGap(r.gap)+"<small> mm</small>"+(r.gap<0.1?"<small> ("+fmtNum(r.gap*1000)+"μm)</small>":"");
   sl.style.fontSize=r.cut?"44px":(r.gap<0.1?"40px":"48px");
+  sl.classList.remove("mega");
+  if(!r.cut&&r.gap<0.1){void sl.offsetWidth;sl.classList.add("mega");}
   $("percentLine").textContent=T().top(r.percent<1?r.percent.toFixed(1):Math.round(r.percent));
   var nx=nextTitle(r.gap,r.cut);
-  $("nextLine").textContent=nx?T().next(nx.need.toFixed(2),nx.name):"";
+  $("nextLine").textContent=nx?T().next(nx.need<0.01?nx.need.toFixed(4):nx.need<0.1?nx.need.toFixed(3):nx.need.toFixed(2),nx.name):"";
+  var prevTxt="";
+  if(!r.cut&&r.prevGap!==null&&r.prevGap!==undefined){
+    var diff=r.prevGap-r.gap;
+    if(Math.abs(diff)>=0.00005)prevTxt=diff>0?T().closer(fmtGap(diff)):T().farther(fmtGap(-diff));
+  }
+  $("prevLine").textContent=prevTxt;
+  $("streakLine").textContent=(r.streak>=3)?T().streak(r.streak,streakTitle(r.streak)):"";
   $("c1").textContent=r.cut?"0 mm":fmtGap(r.gap)+" mm";
   $("c2").textContent=fmtNum(r.points)+" "+T().pts;
   $("c3").textContent=G.best===null?"-":fmtGap(G.best)+" mm";
-  var fn=failureName(r.gap,r.cut);
+  var fn=failureName(r);
   $("comment").textContent=(fn?((LANG==="ja"||LANG==="zh-TW")?"『"+fn+"』":"\""+fn+"\" "):"")+commentFor(r.gap,r.cut);
   $("bestLine").textContent=G.isNewBest?T().bestNew:"";
   updateVideoBtn();
@@ -740,7 +851,7 @@ app.addEventListener("pointerdown",function(e){
   else if(phase==="reveal"&&G.cut){e.preventDefault();skipCutIn();}
 });
 window.addEventListener("keydown",function(e){
-  if(e.code==="Space"){e.preventDefault();if(phase==="play")stopKnife();else if(phase==="reveal"&&G.cut)skipCutIn();else if(phase==="result")startGame(true);}
+  if(e.code==="Space"){e.preventDefault();if(phase==="play")stopKnife();else if(phase==="reveal"&&G.cut)skipCutIn();else if(phase==="result")startGame(true,false);}
 });
 
 /* ===== 描画（3Dっぽくリアルに: 陰影・反射・ボケ・接地影・環境光） ===== */
@@ -1483,7 +1594,7 @@ function frame(now){
   if(phase==="play"){
     G.t+=dt;
     var progress=clamp(1-G.gap/GAP0,0,1);
-    var speed=(3+14*Math.pow(progress,1.6))*G.speedF; /* mm/s 終盤ほど速い */
+    var speed=(3+14*Math.pow(progress,1.6))*G.speedF*(G.practice?0.42:1); /* mm/s 終盤ほど速い。練習はスロー */
     G.gap-=speed*dt;
     var close=clamp(1-G.gap/14,0,1);
     setRise(close);
