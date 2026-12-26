@@ -1938,7 +1938,7 @@ document.getElementById('toTitleBtn').addEventListener('click',function(){
 });
 function shareText(){
   var info=rankFor(score);
-  return 'キュインキュイン鳴らして'+fmt(score)+'点。耳が幸せすぎる。称号は『'+info.rank.name+'』 #キュインピンボールフィーバー #つくしゲーム #個人開発 #ゲーム開発';
+  return 'キュインキュイン鳴らして'+fmt(score)+'点。耳が幸せすぎる。称号は『'+info.rank.name+'』'+(score<80000?'、命名『玉拾いで終わった日』':'')+'。フィーバー入れる？ #キュインピンボールフィーバー #つくしゲーム #個人開発 #ゲーム開発';
 }
 function shareUrl(){
   var base='https://tsukushigame.com/pinball/';
