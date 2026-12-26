@@ -1644,10 +1644,10 @@ function shareText(){
       ? "『" + workTitle + "』をドミノで作って倒した。"
       : "好きな形をドミノで作って倒した。";
   }
-  var feel = lastTotal > 0 && lastFallen === lastTotal ? "全部倒れた瞬間、鳥肌立った。" : (lastTotal > 0 && lastFallen >= lastTotal * 0.7 ? "倒れていく音が気持ちよすぎる。" : "途中で止まったのも含めて愛着ある。");
+  var feel = lastTotal > 0 && lastFallen === lastTotal ? "全部倒れた瞬間、鳥肌立った。" : (lastTotal > 0 && lastFallen >= lastTotal * 0.7 ? "倒れていく音が気持ちよすぎる。" : "命名『途中で昼寝したドミノ』。止まったとこも含めて愛着ある。");
   return main + feel + lastTotal + "個中" + lastFallen + "個倒れた！芸術点は" + lastScore + "点" +
     (lastRank ? "（" + lastRank + "）" : "") +
-    " #つくしゲーム #個人開発 #ゲーム開発 https://tsukushigame.com/domino/";
+    "。全部倒せる？ #つくしゲーム #個人開発 #ゲーム開発 https://tsukushigame.com/domino/";
 }
 function makeShareImage(){
   return new Promise(function(resolve){
