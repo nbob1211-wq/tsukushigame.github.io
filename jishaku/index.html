@@ -1,0 +1,1142 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>巨大磁石！鉄くず射出 | tsukushigame.com</title>
+<meta http-equiv="cache-control" content="no-cache">
+<link rel="canonical" href="https://tsukushigame.com/jishaku/">
+<meta name="description" content="巨大磁石で鉄くずを引き付け、磁力を反転させて弾き飛ばす一本勝負。長押しで冷蔵庫や鉄骨まで溜めて、指を離すタイミングと角度で飛距離が決まる。溜めすぎると張り付いて飛ばない。3投の最遠記録で称号と上位%が出る無料ミニゲーム。">
+<meta property="og:title" content="巨大磁石！鉄くず射出 | tsukushigame.com">
+<meta property="og:description" content="巨大磁石で鉄くずを引き付け、磁力を反転させて弾き飛ばす一本勝負。長押しで溜めて、離すタイミングと角度で飛距離が決まる。溜めすぎ注意。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://tsukushigame.com/jishaku/">
+<meta property="og:image" content="https://tsukushigame.com/jishaku/image.jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="巨大磁石！鉄くず射出 | tsukushigame.com">
+<meta name="twitter:description" content="巨大磁石で鉄くずを引き付け、磁力を反転させて弾き飛ばす一本勝負。長押しで溜めて、離すタイミングと角度で飛距離が決まる。溜めすぎ注意。">
+<meta name="twitter:image" content="https://tsukushigame.com/jishaku/image.jpeg">
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;overflow-x:hidden;overscroll-behavior-y:none}
+  body{font-family:"Hiragino Sans","Noto Sans JP",system-ui,sans-serif;
+    background:#10131F;color:#F8FAFC;user-select:none;-webkit-user-select:none;
+    -webkit-touch-callout:none;touch-action:pan-y}
+  #app{position:relative;width:100%;max-width:560px;margin:0 auto;overflow:hidden;
+    background:#10131F;touch-action:none;height:100dvh}
+  canvas#game{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+  button{font-family:inherit;cursor:pointer;border:none}
+  button:focus-visible{outline:3px solid #F8FAFC;outline-offset:2px}
+  .hidden{display:none!important}
+
+  #hud{position:absolute;top:calc(env(safe-area-inset-top,0px) + 12px);left:0;right:0;z-index:6;
+    text-align:center;pointer-events:none}
+  #shotLabel{font-size:13px;font-weight:800;letter-spacing:.3em;color:#FCD34D;
+    text-shadow:0 2px 10px rgba(0,0,0,.8)}
+  #distNum{font-size:44px;font-weight:900;line-height:1.1;font-variant-numeric:tabular-nums;
+    text-shadow:0 3px 16px rgba(0,0,0,.75)}
+  #distNum small{font-size:16px;color:#CBD5E1;font-weight:800}
+  #windLabel{font-size:13.5px;font-weight:800;color:#BAE6FD;text-shadow:0 2px 10px rgba(0,0,0,.85)}
+
+  /* ゲージ：左の縦バー。緑帯=ジャスト反転ゾーン、赤=溜めすぎ */
+  #gauges{position:absolute;left:14px;top:calc(env(safe-area-inset-top,0px) + 128px);z-index:6;
+    display:flex;gap:10px;pointer-events:none}
+  .gcol{display:flex;flex-direction:column;align-items:center;gap:6px}
+  .gtrack{position:relative;width:14px;height:min(330px,40dvh);border-radius:7px;
+    background:rgba(248,250,252,.13);overflow:hidden;display:flex;align-items:flex-end;
+    border:1px solid rgba(248,250,252,.25)}
+  .gzone{position:absolute;left:0;right:0;bottom:74%;height:8%;background:rgba(52,211,153,.75);box-shadow:0 0 0 1px rgba(52,211,153,.9)}
+  .gred{position:absolute;left:0;right:0;bottom:85%;height:15%;background:rgba(239,68,68,.4)}
+  .gfill{display:block;width:100%;height:0%;border-radius:7px;
+    background:linear-gradient(0deg,#2563EB,#38BDF8 60%,#FCD34D)}
+  .glab{writing-mode:vertical-rl;font-size:11px;font-weight:800;letter-spacing:.3em;color:#E2E8F0;
+    text-shadow:0 1px 8px rgba(0,0,0,.8)}
+  .gpct{font-size:11px;font-weight:800;color:#E2E8F0;font-variant-numeric:tabular-nums;
+    text-shadow:0 1px 8px rgba(0,0,0,.8)}
+
+  #muteBtn{position:absolute;top:calc(env(safe-area-inset-top,0px) + 10px);right:12px;z-index:12;
+    width:48px;height:48px;border-radius:50%;background:rgba(16,19,31,.55);
+    border:1px solid rgba(248,250,252,.22);color:#F8FAFC;font-size:20px;
+    display:flex;align-items:center;justify-content:center}
+  #phaseLabel{position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 26px);left:50%;
+    transform:translateX(-50%);font-size:16px;font-weight:900;letter-spacing:.08em;z-index:5;
+    pointer-events:none;white-space:nowrap;color:#F8FAFC;
+    background:rgba(10,12,24,.72);border:1px solid rgba(248,250,252,.2);
+    border-radius:999px;padding:10px 20px}
+  #phaseLabel:empty{display:none}
+
+  .overlay{position:absolute;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;
+    padding:24px 20px calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 22px);
+    text-align:center}
+  #startScreen{justify-content:flex-start;padding-top:calc(env(safe-area-inset-top,0px) + 34px);
+    background:linear-gradient(180deg,rgba(10,12,24,.55),rgba(10,12,24,0) 55%)}
+  .kicker{font-size:12px;font-weight:800;letter-spacing:.42em;color:#F87171;margin-bottom:10px}
+  h1{font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;
+    font-size:44px;margin:0;font-weight:700;letter-spacing:.1em;line-height:1.25;
+    text-shadow:0 6px 30px rgba(0,0,0,.8)}
+  .rule{width:44px;height:2px;background:#EF4444;margin:14px 0 12px;border-radius:1px}
+  .purpose{font-size:19px;font-weight:800;line-height:1.5;letter-spacing:.05em;
+    text-shadow:0 2px 16px rgba(0,0,0,.85)}
+  .howto{margin-top:12px;font-size:14.5px;font-weight:600;line-height:1.85;color:#E2E8F0;
+    text-shadow:0 2px 12px rgba(0,0,0,.9)}
+  .howto b{color:#FCD34D}
+  .startFoot{margin-top:auto;display:flex;flex-direction:column;align-items:center}
+  .bigbtn{min-width:230px;min-height:60px;padding:14px 34px;border-radius:999px;font-size:19px;
+    font-weight:900;letter-spacing:.14em;background:linear-gradient(180deg,#F87171,#DC2626);color:#fff;
+    box-shadow:0 14px 34px rgba(220,38,38,.42),inset 0 1px 0 rgba(255,255,255,.45)}
+  .bigbtn:active{transform:scale(.96)}
+  .videonote{margin-top:12px;font-size:12px;font-weight:700;color:#CBD5E1;letter-spacing:.03em;
+    text-shadow:0 1px 8px rgba(0,0,0,.9)}
+
+  #resultScreen{justify-content:flex-end;pointer-events:none;
+    background:linear-gradient(180deg,rgba(10,12,24,0) 30%,rgba(8,10,20,.74) 76%)}
+  #resultCard{pointer-events:auto;background:rgba(13,16,32,.94);color:#F8FAFC;border-radius:24px;
+    width:100%;max-width:440px;padding:18px 20px 16px;border:1px solid rgba(248,250,252,.14);
+    box-shadow:0 24px 60px rgba(0,0,0,.6);max-height:74dvh;overflow-y:auto;backdrop-filter:blur(10px)}
+  .stage{opacity:0;transform:translateY(14px);transition:opacity .45s ease-out,transform .45s ease-out}
+  .stage.on{opacity:1;transform:translateY(0)}
+  #resultHead{font-size:12.5px;font-weight:800;letter-spacing:.34em;color:#F87171}
+  #failName{font-size:14px;font-weight:800;color:#FCD34D;margin-top:4px}
+  #failName:empty{display:none}
+  #titleName{font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;
+    font-size:29px;font-weight:700;margin:4px 0 2px;letter-spacing:.06em}
+  #scoreLine{display:flex;justify-content:center;align-items:baseline;gap:8px;font-size:50px;
+    font-weight:900;font-variant-numeric:tabular-nums;line-height:1.12}
+  #scoreLine small{font-size:16px;color:#94A3B8;font-weight:800}
+  #percentLine{font-size:14px;font-weight:700;color:#CBD5E1;margin-bottom:4px}
+  #nextLine{font-size:13px;font-weight:800;color:#7DD3FC;margin-bottom:10px}
+  .resultGrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px;margin-bottom:11px}
+  .rcell{background:rgba(248,250,252,.06);border:1px solid rgba(248,250,252,.09);
+    border-radius:14px;padding:8px 4px}
+  .rcell .k{font-size:11px;font-weight:800;color:#94A3B8;letter-spacing:.12em}
+  .rcell .v{font-size:17px;font-weight:900;font-variant-numeric:tabular-nums}
+  #comment{font-size:15px;font-weight:600;line-height:1.65;color:#E2E8F0;margin-bottom:9px}
+  #bestLine{font-size:13px;font-weight:800;color:#FBBF24;margin-bottom:13px;
+    font-variant-numeric:tabular-nums}
+  .btnrow{display:flex;gap:9px;justify-content:center;flex-wrap:wrap}
+  .sharebtn{min-height:52px;padding:12px 18px;border-radius:999px;font-size:15.5px;font-weight:900}
+  #againBtn{background:linear-gradient(180deg,#F87171,#DC2626);color:#fff;
+    box-shadow:0 10px 26px rgba(220,38,38,.35),inset 0 1px 0 rgba(255,255,255,.4)}
+  #videoBtn,#xBtn{background:rgba(248,250,252,.08);color:#F8FAFC;
+    border:1px solid rgba(248,250,252,.28)}
+  .sharebtn:active{transform:scale(.96)}
+  .sharebtn:disabled{opacity:.5}
+  #toast{position:absolute;left:50%;top:19%;transform:translateX(-50%) translateY(-8px);z-index:20;
+    background:rgba(8,10,20,.94);border:1px solid rgba(248,250,252,.2);color:#F8FAFC;
+    font-size:14.5px;font-weight:800;border-radius:999px;padding:11px 22px;opacity:0;
+    pointer-events:none;transition:opacity .25s,transform .25s;white-space:nowrap;max-width:92%}
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  @media (prefers-reduced-motion:reduce){.stage,#toast{transition:none}}
+  .seo-desc{max-width:720px;margin:0 auto;padding:28px 18px 48px;color:#CBD5E1;line-height:1.85;
+    font-size:14px;background:#0B0E1A;position:relative}
+  .seo-desc h2{font-size:20px;color:#F8FAFC;margin:0 0 10px}
+  .seo-desc h3{font-size:15.5px;color:#F8FAFC;margin:22px 0 6px}
+  .seo-desc p{margin:0 0 10px}
+  .seo-desc a{color:#FCA5A5}
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="game"></canvas>
+
+  <div id="hud" class="hidden">
+    <div id="shotLabel">1投目 / 3</div>
+    <div id="distNum">0<small> m</small></div>
+    <div id="windLabel"></div>
+  </div>
+
+  <div id="gauges" class="hidden" aria-hidden="true">
+    <div class="gcol"><span class="gpct" id="chargePct">0%</span>
+      <span class="gtrack"><i class="gfill" id="chargeFill"></i><i class="gred"></i><i class="gzone"></i></span>
+      <span class="glab">磁力</span></div>
+  </div>
+
+  <button id="muteBtn" aria-label="音のオンオフ">🔊</button>
+  <div id="phaseLabel"></div>
+  <div id="toast" role="status"></div>
+
+  <section id="startScreen" class="overlay">
+    <div class="kicker">3投一本勝負</div>
+    <h1>巨大磁石！<br>鉄くず射出</h1>
+    <div class="rule"></div>
+    <div class="purpose">引き付けて、反転して、弾き飛ばせ</div>
+    <div class="howto">
+      画面を<b>長押し</b>で鉄くずを引き付ける<br>
+      指を<b>上下</b>に動かして角度を決める<br>
+      <b>離した瞬間</b>に磁力が反転して射出！<br>
+      溜めすぎると張り付いて飛ばないよ
+    </div>
+    <div class="startFoot">
+      <button id="startBtn" class="bigbtn">磁石を構える</button>
+      <div class="videonote">🎬 Safariなどブラウザで開くと動画シェアできるよ</div>
+    </div>
+  </section>
+
+  <section id="resultScreen" class="overlay hidden">
+    <div id="resultCard">
+      <div class="stage" id="stage1">
+        <div id="resultHead">最遠記録</div>
+        <div id="failName"></div>
+        <div id="titleName">磁石使い</div>
+        <div id="scoreLine">0<small>m</small></div>
+        <div id="percentLine"></div>
+        <div id="nextLine"></div>
+      </div>
+      <div class="stage" id="stage2">
+        <div class="resultGrid">
+          <div class="rcell"><div class="k">一番飛んだ物</div><div class="v" id="bestItemVal">-</div></div>
+          <div class="rcell"><div class="k">ジャスト反転</div><div class="v" id="justVal">0回</div></div>
+          <div class="rcell"><div class="k">3投の記録</div><div class="v" id="shotsVal">-</div></div>
+        </div>
+        <div id="comment"></div>
+        <div id="bestLine"></div>
+        <div class="btnrow">
+          <button id="videoBtn" class="sharebtn">🎬 動画をシェア</button>
+          <button id="xBtn" class="sharebtn">Xでシェア</button>
+          <button id="againBtn" class="sharebtn">もう一度</button>
+        </div>
+        <div class="videonote">🎬 Safariなどブラウザで開くと動画シェアできるよ</div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+"use strict";
+var app=document.getElementById("app"), canvas=document.getElementById("game"), ctx=canvas.getContext("2d");
+var W=0,H=0,DPR=1;
+var REDUCED=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+function resize(){
+  var r=app.getBoundingClientRect();
+  DPR=Math.min(window.devicePixelRatio||1,2);
+  W=r.width; H=r.height;
+  canvas.width=Math.round(W*DPR); canvas.height=Math.round(H*DPR);
+}
+window.addEventListener("resize",resize); resize();
+function $(id){return document.getElementById(id)}
+function clamp(v,a,b){return v<a?a:(v>b?b:v)}
+function lerp(a,b,t){return a+(b-a)*t}
+function rand(a,b){return a+Math.random()*(b-a)}
+
+/* ============ 物理（simと同一式） ============ */
+var ITEM_TYPES=[
+  {type:"can",   name:"空き缶", mass:0.4, drag:0.066,  need:0.05, size:0.75},
+  {type:"bike",  name:"自転車", mass:1.2, drag:0.037,  need:0.22, size:2.0},
+  {type:"washer",name:"洗濯機", mass:2.6, drag:0.020,  need:0.38, size:2.0},
+  {type:"fridge",name:"冷蔵庫", mass:3.8, drag:0.0145, need:0.52, size:2.8},
+  {type:"beam",  name:"鉄骨",   mass:5.5, drag:0.0095, need:0.62, size:3.7}
+];
+function powerCurve(c){
+  if(c<=0.78) return Math.pow(Math.max(c,0)/0.78,0.72);
+  return Math.max(0.34,1-(c-0.78)*2.6);
+}
+function launchSpeed(item,c){
+  var just=(c>=0.74&&c<=0.82)?1.10:1;
+  return 122*powerCurve(c)*just/Math.sqrt(0.55+item.mass*0.30);
+}
+var GRAV=9.8;
+
+/* ============ 音（磁石専用） ============ */
+var AC=null,master=null,muted=false,recDest=null,humOsc=null,humGain=null,windSrc=null,windGain=null,windFilter=null;
+function ensureAudio(){
+  if(AC){ if(AC.state==="suspended") AC.resume(); return; }
+  try{
+    AC=new (window.AudioContext||window.webkitAudioContext)();
+    master=AC.createGain(); master.gain.value=muted?0:0.9; master.connect(AC.destination);
+    try{ recDest=AC.createMediaStreamDestination(); master.connect(recDest); }catch(e){}
+    /* 磁力のうなり */
+    humOsc=AC.createOscillator(); humOsc.type="sawtooth"; humOsc.frequency.value=48;
+    var humFilter=AC.createBiquadFilter(); humFilter.type="lowpass"; humFilter.frequency.value=420;
+    humGain=AC.createGain(); humGain.gain.value=0;
+    humOsc.connect(humFilter); humFilter.connect(humGain); humGain.connect(master);
+    humOsc.start();
+    /* 風切り */
+    var len=AC.sampleRate*2, buf=AC.createBuffer(1,len,AC.sampleRate), d=buf.getChannelData(0);
+    for(var i=0;i<len;i++) d[i]=Math.random()*2-1;
+    windSrc=AC.createBufferSource(); windSrc.buffer=buf; windSrc.loop=true;
+    windFilter=AC.createBiquadFilter(); windFilter.type="bandpass"; windFilter.frequency.value=700; windFilter.Q.value=0.7;
+    windGain=AC.createGain(); windGain.gain.value=0;
+    windSrc.connect(windFilter); windFilter.connect(windGain); windGain.connect(master);
+    windSrc.start();
+  }catch(e){ AC=null; }
+}
+function setHum(charge,on){
+  if(!AC||!humGain) return;
+  var t=AC.currentTime;
+  humGain.gain.setTargetAtTime(on?0.028+charge*0.075:0,t,0.05);
+  humOsc.frequency.setTargetAtTime(46+charge*130,t,0.05);
+}
+function setWind(speed){
+  if(!AC||!windGain) return;
+  var t=AC.currentTime;
+  windGain.gain.setTargetAtTime(clamp(speed/260,0,0.16),t,0.12);
+  windFilter.frequency.setTargetAtTime(420+speed*16,t,0.12);
+}
+function clank(mass){
+  if(!AC) return;
+  var t=AC.currentTime, base=900-Math.min(620,mass*95);
+  [1,2.76,5.4].forEach(function(m,i){
+    var o=AC.createOscillator(), g=AC.createGain();
+    o.type="triangle"; o.frequency.value=base*m*rand(0.97,1.03);
+    g.gain.setValueAtTime(0.11/(i+1),t);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+0.32-i*0.07);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t+0.36);
+  });
+}
+function bachin(just){
+  if(!AC) return;
+  var t=AC.currentTime;
+  /* バチン：ノイズ破裂 */
+  var len=AC.sampleRate*0.14, buf=AC.createBuffer(1,len,AC.sampleRate), d=buf.getChannelData(0);
+  for(var i=0;i<len;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/len,1.6);
+  var src=AC.createBufferSource(); src.buffer=buf;
+  var hp=AC.createBiquadFilter(); hp.type="highpass"; hp.frequency.value=900;
+  var g=AC.createGain(); g.gain.value=0.5;
+  src.connect(hp); hp.connect(g); g.connect(master); src.start(t);
+  /* キュイン：駆け上がり */
+  var o=AC.createOscillator(), og=AC.createGain();
+  o.type="sine";
+  o.frequency.setValueAtTime(just?1500:1050,t);
+  o.frequency.exponentialRampToValueAtTime(just?6800:4400,t+0.34);
+  og.gain.setValueAtTime(0.16,t);
+  og.gain.exponentialRampToValueAtTime(0.0001,t+0.42);
+  o.connect(og); og.connect(master); o.start(t); o.stop(t+0.45);
+  /* 低い衝撃 */
+  var o2=AC.createOscillator(), g2=AC.createGain();
+  o2.type="sine"; o2.frequency.setValueAtTime(120,t);
+  o2.frequency.exponentialRampToValueAtTime(46,t+0.3);
+  g2.gain.setValueAtTime(0.4,t); g2.gain.exponentialRampToValueAtTime(0.0001,t+0.34);
+  o2.connect(g2); g2.connect(master); o2.start(t); o2.stop(t+0.36);
+}
+function don(vol){
+  if(!AC) return;
+  var t=AC.currentTime;
+  var o=AC.createOscillator(), g=AC.createGain();
+  o.type="sine"; o.frequency.setValueAtTime(96,t);
+  o.frequency.exponentialRampToValueAtTime(38,t+0.34);
+  g.gain.setValueAtTime(clamp(vol,0.04,0.55),t);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+0.4);
+  o.connect(g); g.connect(master); o.start(t); o.stop(t+0.42);
+  var len=AC.sampleRate*0.2, buf=AC.createBuffer(1,len,AC.sampleRate), d=buf.getChannelData(0);
+  for(var i=0;i<len;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2);
+  var src=AC.createBufferSource(); src.buffer=buf;
+  var lp=AC.createBiquadFilter(); lp.type="lowpass"; lp.frequency.value=380;
+  var ng=AC.createGain(); ng.gain.value=clamp(vol*0.7,0.02,0.3);
+  src.connect(lp); lp.connect(ng); ng.connect(master); src.start(t);
+}
+function sparkle(){
+  if(!AC) return;
+  var t=AC.currentTime;
+  [2637,3520,4699,6272].forEach(function(f,i){
+    var o=AC.createOscillator(), g=AC.createGain();
+    o.type="sine"; o.frequency.value=f;
+    var st=t+i*0.07;
+    g.gain.setValueAtTime(0.0001,st);
+    g.gain.exponentialRampToValueAtTime(0.1,st+0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001,st+0.5);
+    o.connect(g); g.connect(master); o.start(st); o.stop(st+0.55);
+  });
+}
+$("muteBtn").addEventListener("click",function(e){
+  e.stopPropagation(); ensureAudio(); muted=!muted;
+  if(master) master.gain.value=muted?0:0.9;
+  this.textContent=muted?"🔇":"🔊";
+});
+
+/* ============ 状態 ============ */
+var phase="start"; /* start / aim / flight / shotend / result */
+var G=null;
+var MAGNET={x:0,y:3.2};
+function makeItems(){
+  var defs=["can","can","bike","bike","washer","fridge","beam"];
+  var items=[], x=5.5;
+  defs.forEach(function(tp,i){
+    var base=null;
+    ITEM_TYPES.forEach(function(t){ if(t.type===tp) base=t; });
+    x+=rand(1.2,2.1);
+    items.push({
+      type:base.type,name:base.name,mass:base.mass,drag:base.drag,need:base.need,size:base.size,
+      homeX:x,homeY:base.size*0.42, x:x, y:base.size*0.42,
+      state:"pile", /* pile / flying-to / stuck / launched / landed */
+      vx:0,vy:0,rot:rand(-0.25,0.25),vr:0,slot:i,dist:0,bounced:false
+    });
+  });
+  return items;
+}
+function newShot(shotIdx){
+  return {
+    shotIdx:shotIdx, items:makeItems(),
+    charge:0, charging:false, pressY:0, angle:34, rateVar:rand(0.9,1.12),
+    wind:Math.round(rand(-8,8)), overTimer:0, just:false, runaway:false,
+    flyT:0, bestDist:0, bestName:"", settledAt:0
+  };
+}
+function newGame(){
+  return {shots:[], justCount:0, best:0, bestName:"", result:null,
+          camX:-6, camY:6, scale:14, shake:0, particles:[], pops:[], flash:0,
+          cur:newShot(0)};
+}
+G=newGame();
+
+var TITLES=[
+  {at:0,  name:"くず拾い見習い"},
+  {at:90, name:"鉄くず集め"},
+  {at:150,name:"磁石使い"},
+  {at:195,name:"反転職人"},
+  {at:228,name:"磁力マエストロ"},
+  {at:245,name:"天下無双の磁石バカ"}
+];
+function titleFor(d){
+  var t=TITLES[0], next=null;
+  for(var i=0;i<TITLES.length;i++){
+    if(d>=TITLES[i].at) t=TITLES[i];
+    else { next=TITLES[i]; break; }
+  }
+  return {title:t,next:next};
+}
+function landmarkFor(d){
+  if(d<65) return "くず置き場の塀";
+  if(d<120) return "商店街の屋根";
+  if(d<165) return "駅前ロータリー";
+  if(d<205) return "川の土手";
+  if(d<235) return "団地の屋上";
+  if(d<245) return "山のふもと";
+  return "雲の向こう";
+}
+function failNameFor(d){
+  if(d<60) return "命名『磁石に張り付いたまま終了』";
+  if(d<95) return "命名『塀の向こうが見たかった』";
+  if(d<130) return "命名『商店街に冷蔵庫を落とした人』";
+  return "";
+}
+function percentileTop(d){
+  /* 想定分布：人間ペースsim（普通/中級/上手い混合）の対数正規近似 */
+  var mu=Math.log(172), sigma=0.20;
+  var z=(Math.log(Math.max(d,1))-mu)/sigma;
+  var p=0.5*(1+erf(z/Math.SQRT2));
+  return clamp((1-p)*100,0.1,99.9);
+}
+function erf(x){
+  var s=x<0?-1:1; x=Math.abs(x);
+  var t=1/(1+0.3275911*x);
+  var y=1-((((1.061405429*t-1.453152027)*t+1.421413741)*t-0.284496736)*t+0.254829592)*t*Math.exp(-x*x);
+  return s*y;
+}
+var COMMENTS_LOW=[
+  "磁石は悪くない。離すのが遅かっただけ。",
+  "溜めすぎると、物は磁石と仲良くなりすぎる。",
+  "次は緑の帯で離してみよう。景色が変わる。"
+];
+var COMMENTS_MID=[
+  "商店街の屋根は越えた。次は川を越えたい。",
+  "角度と風が合えば、もう一段伸びる。",
+  "冷蔵庫が空を飛ぶ日が来るとはね。"
+];
+var COMMENTS_HIGH=[
+  "鉄骨が雲を切っていった。磁石、恐るべし。",
+  "反転のタイミング、完全に掴んでる。",
+  "街の向こう側まで届く磁力だった。"
+];
+function pickComment(d){
+  var arr=d<130?COMMENTS_LOW:(d<205?COMMENTS_MID:COMMENTS_HIGH);
+  return arr[Math.floor(Math.random()*arr.length)];
+}
+
+/* ============ 録画（既存ゲームと同方式） ============ */
+var recCanvas=document.createElement("canvas"); recCanvas.width=420; recCanvas.height=740;
+var recCtx=recCanvas.getContext("2d");
+var recorder=null, recChunks=[], recBlob=null, recMime="", recTimer=null;
+function pickMime(){
+  var cands=["video/mp4;codecs=avc1,mp4a.40.2","video/mp4","video/webm;codecs=vp9,opus","video/webm"];
+  if(typeof MediaRecorder==="undefined") return "";
+  for(var i=0;i<cands.length;i++){ try{ if(MediaRecorder.isTypeSupported(cands[i])) return cands[i]; }catch(e){} }
+  return "";
+}
+function startRecording(){
+  recBlob=null; recChunks=[];
+  if(typeof MediaRecorder==="undefined"||!recCanvas.captureStream) return;
+  try{
+    var stream=recCanvas.captureStream(30);
+    if(recDest&&recDest.stream){ recDest.stream.getAudioTracks().forEach(function(t){stream.addTrack(t)}); }
+    recMime=pickMime();
+    var opts={videoBitsPerSecond:2500000};
+    if(recMime) opts.mimeType=recMime;
+    recorder=new MediaRecorder(stream,opts);
+    recorder.ondataavailable=function(e){ if(e.data&&e.data.size) recChunks.push(e.data); };
+    recorder.onstop=function(){
+      recBlob=new Blob(recChunks,{type:(recMime||"video/webm").split(";")[0]});
+      updateVideoBtn();
+    };
+    recorder.start(250);
+    clearTimeout(recTimer);
+    recTimer=setTimeout(stopRecording,45000);
+  }catch(e){ recorder=null; }
+}
+function stopRecording(){
+  clearTimeout(recTimer);
+  if(recorder&&recorder.state!=="inactive"){ try{recorder.stop()}catch(e){} }
+  recorder=null;
+}
+function isInAppBrowser(){
+  var ua=navigator.userAgent||"";
+  return /Twitter|FBAN|FBAV|Instagram|Line\/|MicroMessenger/i.test(ua);
+}
+function videoFile(){
+  if(!recBlob) return null;
+  var ext=recBlob.type.indexOf("mp4")>=0?"mp4":"webm";
+  try{ return new File([recBlob],"jishaku."+ext,{type:recBlob.type}); }catch(e){ return null; }
+}
+function canShareVideo(){
+  var f=videoFile();
+  return !!(f&&navigator.canShare&&navigator.canShare({files:[f]})&&!isInAppBrowser());
+}
+function updateVideoBtn(){
+  var b=$("videoBtn");
+  if(!recBlob){ b.textContent="🎬 動画を準備中"; b.disabled=true; return; }
+  b.disabled=false;
+  b.textContent=canShareVideo()?"🎬 動画をシェア":"🎬 動画を保存";
+}
+function saveVideo(){
+  if(!recBlob){ toast("動画を準備してるよ"); return; }
+  var ext=recBlob.type.indexOf("mp4")>=0?"mp4":"webm";
+  var a=document.createElement("a");
+  a.href=URL.createObjectURL(recBlob); a.download="jishaku."+ext;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){URL.revokeObjectURL(a.href)},4000);
+  toast("動画を保存したよ");
+}
+$("videoBtn").addEventListener("click",function(){
+  ensureAudio();
+  if(!recBlob){ toast("動画を準備してるよ"); return; }
+  if(!canShareVideo()){ saveVideo(); return; }
+  var f=videoFile();
+  navigator.share({files:[f],text:shareText()}).catch(function(err){
+    if(err&&err.name==="AbortError") return;
+    saveVideo();
+    $("videoBtn").textContent="🎬 動画を保存";
+  });
+});
+var ANNOUNCE_URL=""; /* X告知URL（未投稿。投稿後にここへ入れる） */
+function shareText(){
+  var r=G.result, body;
+  if(!r) body="巨大磁石で鉄くずを弾き飛ばして遊んだ";
+  else if(r.dist>=200) body="巨大磁石で"+r.bestName+"を弾き飛ばしたら"+Math.round(r.dist)+"m先の"+landmarkFor(r.dist)+"まで飛んでいった";
+  else if(r.dist>=120) body="冷蔵庫を磁石で溜めて反転させたら"+Math.round(r.dist)+"m飛んだ。"+landmarkFor(r.dist)+"に着地";
+  else body="巨大磁石で鉄くずを弾き飛ばしたら"+Math.round(r.dist)+"mで"+landmarkFor(r.dist)+"に落ちた";
+  var t=body+(r?"【"+r.title+"】":"")+(r&&r.failName?"。"+r.failName:"")+
+    "。何m飛ばせる？ #つくしゲーム #個人開発 #ゲーム開発\nhttps://tsukushigame.com/jishaku/";
+  if(ANNOUNCE_URL) t+="\n"+ANNOUNCE_URL;
+  return t;
+}
+$("xBtn").addEventListener("click",function(){
+  window.open("https://x.com/intent/tweet?text="+encodeURIComponent(shareText()),"_blank");
+});
+var toastTimer=null;
+function toast(msg){
+  var t=$("toast"); t.textContent=msg; t.classList.add("show");
+  clearTimeout(toastTimer); toastTimer=setTimeout(function(){t.classList.remove("show")},2200);
+}
+
+/* ============ 進行 ============ */
+function windText(w){
+  if(w===0) return "風なし";
+  return (w>0?"追い風 ":"向かい風 ")+Math.abs(w)+"m";
+}
+function updateHud(){
+  var cur=G.cur;
+  $("shotLabel").textContent=(cur.shotIdx+1)+"投目 / 3";
+  $("windLabel").textContent="🍃 "+windText(cur.wind);
+  var d=phase==="flight"||phase==="shotend"?cur.bestDist:0;
+  $("distNum").innerHTML=Math.round(d)+"<small> m</small>";
+}
+function updateGauge(){
+  var c=G.cur.charge;
+  $("chargeFill").style.height=Math.round(c*100)+"%";
+  $("chargePct").textContent=Math.round(c*100)+"%";
+}
+function startGame(){
+  ensureAudio();
+  G=newGame();
+  phase="aim";
+  clearStages();
+  $("startScreen").classList.add("hidden");
+  $("resultScreen").classList.add("hidden");
+  $("hud").classList.remove("hidden");
+  $("gauges").classList.remove("hidden");
+  $("phaseLabel").textContent="長押しで引き付けて、離して射出！";
+  updateHud(); updateGauge();
+  startRecording();
+}
+var stageTimers=[];
+function clearStages(){
+  stageTimers.forEach(clearTimeout); stageTimers=[];
+  $("stage1").classList.remove("on"); $("stage2").classList.remove("on");
+}
+$("startBtn").addEventListener("click",function(){ if(phase==="start") startGame(); });
+$("againBtn").addEventListener("click",function(){ if(phase==="result") startGame(); });
+
+function slotPos(item,angleDeg){
+  /* 磁石の極の周りに張り付く位置 */
+  var a=angleDeg*Math.PI/180;
+  var off=(item.slot-3)*0.55;
+  return {x:MAGNET.x+Math.cos(a)*2.6-Math.sin(a)*off,
+          y:MAGNET.y+Math.sin(a)*2.6+Math.cos(a)*off};
+}
+function launch(runaway){
+  var cur=G.cur;
+  cur.charging=false;
+  setHum(0,false);
+  var c=runaway?0.34:cur.charge;
+  cur.just=!runaway&&c>=0.74&&c<=0.82;
+  if(cur.just) G.justCount++;
+  cur.runaway=runaway;
+  var crush=runaway?0.6:Math.max(0,(c-0.85)/0.15);
+  var stuck=cur.items.filter(function(it){return it.state==="stuck"||it.state==="flying-to"});
+  if(stuck.length===0){
+    toast("何も引き付けてない！");
+    cur.charge=0; updateGauge();
+    return;
+  }
+  bachin(cur.just);
+  G.flash=1; G.shake=REDUCED?0:0.55;
+  stuck.forEach(function(it){
+    var sp=launchSpeed(it,c)*rand(0.985,1.015);
+    var ang=(cur.angle+(Math.random()-0.5)*(3.5+crush*15))*Math.PI/180;
+    it.state="launched";
+    it.vx=sp*Math.cos(ang); it.vy=sp*Math.sin(ang);
+    it.vr=rand(-2.4,2.4)/(0.6+it.mass*0.3);
+    it.crush=crush;
+  });
+  if(cur.just) addPop(MAGNET.x+4,MAGNET.y+5,"ジャスト反転！","#34D399");
+  else if(runaway) addPop(MAGNET.x+4,MAGNET.y+5,"暴走した！","#F87171");
+  else if(c>0.85) addPop(MAGNET.x+4,MAGNET.y+5,"張り付いてる…","#FBBF24");
+  phase="flight";
+  cur.flyT=0;
+  $("gauges").classList.add("hidden");
+  $("phaseLabel").textContent="";
+  updateHud();
+}
+function endShot(){
+  var cur=G.cur;
+  phase="shotend";
+  setWind(0);
+  G.shots.push({dist:cur.bestDist,name:cur.bestName});
+  if(cur.bestDist>G.best){ G.best=cur.bestDist; G.bestName=cur.bestName; }
+  toast((cur.shotIdx+1)+"投目 "+Math.round(cur.bestDist)+"m（"+cur.bestName+"）");
+  addPop(cur.bestDist,4.5,Math.round(cur.bestDist)+"m！","#FCD34D");
+  setTimeout(function(){
+    if(cur.shotIdx>=2){ showResult(); return; }
+    G.cur=newShot(cur.shotIdx+1);
+    G.camX=-6; G.camY=6;
+    phase="aim";
+    $("gauges").classList.remove("hidden");
+    $("phaseLabel").textContent="長押しで引き付けて、離して射出！";
+    updateHud(); updateGauge();
+  },1400);
+}
+function showResult(){
+  phase="result";
+  stopRecording();
+  var d=G.best, tf=titleFor(d);
+  var fail=failNameFor(d);
+  G.result={dist:d,title:tf.title.name,bestName:G.bestName,failName:fail};
+  $("failName").textContent=fail;
+  $("titleName").textContent=tf.title.name;
+  $("scoreLine").innerHTML=Math.round(d)+"<small>m</small>";
+  $("percentLine").textContent="上位"+percentileTop(d).toFixed(1)+"% ・ 着地は"+landmarkFor(d);
+  $("nextLine").textContent=tf.next?
+    "次の称号「"+tf.next.name+"」まであと"+Math.ceil(tf.next.at-d)+"m":"最高称号に到達！";
+  $("bestItemVal").textContent=G.bestName;
+  $("justVal").textContent=G.justCount+"回";
+  $("shotsVal").textContent=G.shots.map(function(s){return Math.round(s.dist)}).join(" / ")+"m";
+  $("comment").textContent=pickComment(d);
+  var best=0, updated=false;
+  try{
+    best=parseInt(localStorage.getItem("jishaku-best")||"0",10)||0;
+    if(Math.round(d)>best){ best=Math.round(d); updated=true;
+      localStorage.setItem("jishaku-best",String(best)); }
+  }catch(e){}
+  $("bestLine").textContent=updated?"自己ベスト更新！ "+best+"m":"自己ベスト "+best+"m";
+  $("hud").classList.add("hidden");
+  $("gauges").classList.add("hidden");
+  $("phaseLabel").textContent="";
+  $("resultScreen").classList.remove("hidden");
+  clearStages();
+  updateVideoBtn();
+  if(d>=195) sparkle();
+  stageTimers.push(setTimeout(function(){$("stage1").classList.add("on")},60));
+  stageTimers.push(setTimeout(function(){$("stage2").classList.add("on")},650));
+}
+
+/* ============ 入力 ============ */
+var activePointer=null;
+function pressStart(px,py){
+  ensureAudio();
+  if(phase==="start"){ startGame(); return; }
+  if(phase!=="aim") return;
+  var cur=G.cur;
+  cur.charging=true; cur.pressY=py; cur.overTimer=0;
+  $("phaseLabel").textContent="緑の帯で離すとジャスト反転！";
+}
+function pressMove(px,py){
+  if(phase!=="aim"||!G.cur.charging) return;
+  G.cur.angle=clamp(34-(py-G.cur.pressY)*0.14,15,60);
+}
+function pressEnd(){
+  if(phase!=="aim"||!G.cur.charging) return;
+  launch(false);
+}
+app.addEventListener("pointerdown",function(e){
+  if(e.target.closest("button")||e.target.closest("#resultCard")) return;
+  activePointer=e.pointerId;
+  pressStart(e.clientX,e.clientY);
+});
+app.addEventListener("pointermove",function(e){
+  if(e.pointerId!==activePointer) return;
+  pressMove(e.clientX,e.clientY);
+});
+function pointerUp(e){
+  if(e.pointerId!==activePointer) return;
+  activePointer=null;
+  pressEnd();
+}
+app.addEventListener("pointerup",pointerUp);
+app.addEventListener("pointercancel",pointerUp);
+app.addEventListener("touchstart",function(e){
+  if(e.target.closest("button")||e.target.closest("#resultCard")) return;
+  e.preventDefault();
+},{passive:false});
+app.addEventListener("touchmove",function(e){ e.preventDefault(); },{passive:false});
+
+function addPop(x,y,text,color){
+  G.pops.push({x:x,y:y,text:text,color:color,life:1});
+}
+function dust(x,y,n,power){
+  if(REDUCED) n=Math.min(n,4);
+  for(var i=0;i<n;i++){
+    G.particles.push({x:x+rand(-0.6,0.6),y:y+rand(0,0.4),
+      vx:rand(-1,1)*power,vy:rand(0.5,2.2)*power*0.5,
+      r:rand(0.25,0.7),life:rand(0.5,1.1),max:1.1});
+  }
+}
+
+/* ============ 更新 ============ */
+function update(dt,t){
+  var cur=G.cur;
+  G.flash=Math.max(0,G.flash-dt*3.2);
+  G.shake=Math.max(0,G.shake-dt*2.6);
+
+  if(phase==="aim"){
+    if(cur.charging){
+      cur.charge=Math.min(1,cur.charge+dt/1.7*cur.rateVar);
+      setHum(cur.charge,true);
+      if(cur.charge>=1){
+        cur.overTimer+=dt;
+        if(Math.random()<0.5) dust(MAGNET.x+rand(-1,2),MAGNET.y+rand(-1,2),1,1.4);
+        if(cur.overTimer>0.55){ launch(true); }
+      }
+      updateGauge();
+    }
+    cur.items.forEach(function(it){
+      if(it.state==="pile"&&cur.charging&&cur.charge>=it.need){
+        it.state="flying-to";
+      }
+      if(it.state==="flying-to"){
+        var sp=slotPos(it,cur.angle);
+        var dx=sp.x-it.x, dy=sp.y-it.y, d=Math.hypot(dx,dy);
+        var v=58*dt;
+        if(d<v||d<0.25){
+          it.x=sp.x; it.y=sp.y; it.state="stuck"; it.rot=rand(-0.3,0.3);
+          clank(it.mass);
+          G.shake=Math.max(G.shake,REDUCED?0:0.14);
+        }else{
+          it.x+=dx/d*v; it.y+=dy/d*v; it.rot+=dt*7;
+        }
+      }else if(it.state==="stuck"){
+        var sp2=slotPos(it,cur.angle);
+        it.x=lerp(it.x,sp2.x,Math.min(1,dt*14));
+        it.y=lerp(it.y,sp2.y,Math.min(1,dt*14));
+        if(cur.charge>0.85) it.x+=rand(-0.05,0.05); /* 張り付きの震え */
+      }
+    });
+    /* カメラは磁石とくず山 */
+    G.camX=lerp(G.camX,5,Math.min(1,dt*3));
+    G.camY=lerp(G.camY,6.5,Math.min(1,dt*3));
+    G.scale=lerp(G.scale,clamp(W/35,10,16),Math.min(1,dt*3));
+  }
+
+  if(phase==="flight"){
+    cur.flyT+=dt;
+    var steps=3, sdt=dt*1.3/steps, maxSpeed=0, lead=null;
+    for(var s=0;s<steps;s++){
+      cur.items.forEach(function(it){
+        if(it.state!=="launched") return;
+        var drag=it.drag*(1+(it.crush||0)*1.6);
+        var rvx=it.vx-cur.wind, rvy=it.vy, sp=Math.hypot(rvx,rvy);
+        it.vx+=-drag*sp*rvx*sdt;
+        it.vy+=(-GRAV-drag*sp*rvy)*sdt;
+        it.x+=it.vx*sdt; it.y+=it.vy*sdt;
+        it.rot+=it.vr*sdt;
+        var floor=it.size*0.42;
+        if(it.y<=floor&&it.vy<0){
+          it.y=floor;
+          var impact=Math.abs(it.vy);
+          if(impact>7&&!it.bounced){
+            it.bounced=true;
+            it.vy=impact*0.30; it.vx*=0.58; it.vr*=0.5;
+            don(clamp(impact/38,0.08,0.55));
+            dust(it.x,0.2,Math.round(clamp(impact,6,20)),clamp(impact*0.16,1,4.4));
+            if(it===leadItem()) G.shake=Math.max(G.shake,REDUCED?0:0.3);
+          }else{
+            it.state="rolling";
+            don(clamp(impact/46,0.05,0.4));
+            dust(it.x,0.2,10,2.2);
+          }
+        }
+      });
+    }
+    cur.items.forEach(function(it){
+      if(it.state==="rolling"){
+        var dec=26/(0.6+it.mass*0.35);
+        it.vx=Math.max(0,it.vx-dec*dt*1.3);
+        it.x+=it.vx*dt*1.3;
+        it.rot+=it.vx/Math.max(it.size,0.6)*dt*0.7;
+        if(it.vx<0.4){ it.state="landed"; it.dist=it.x; }
+      }
+      if(it.state==="launched"||it.state==="rolling"||it.state==="landed"){
+        if(it.x>cur.bestDist){ cur.bestDist=it.x; cur.bestName=it.name; }
+      }
+      if(it.state==="launched"){
+        var sp2=Math.hypot(it.vx,it.vy);
+        if(sp2>maxSpeed) maxSpeed=sp2;
+        if(!lead||it.x>lead.x) lead=it;
+      }
+    });
+    setWind(maxSpeed);
+    updateHud();
+    if(lead){
+      var targetScale=clamp(Math.min(W/52,H/Math.max(30,lead.y*2.1)),4.6,15);
+      G.scale=lerp(G.scale,targetScale,Math.min(1,dt*2.2));
+      G.camX=lerp(G.camX,lead.x+6,Math.min(1,dt*3.4));
+      G.camY=lerp(G.camY,Math.max(6.5,lead.y*0.72),Math.min(1,dt*2.6));
+    }
+    var active=cur.items.some(function(it){return it.state==="launched"||it.state==="rolling"});
+    if((!active&&cur.flyT>1)||cur.flyT>14){
+      cur.items.forEach(function(it){
+        if(it.state==="launched"||it.state==="rolling"){ it.state="landed"; it.dist=it.x; }
+      });
+      endShot();
+    }
+  }
+
+  if(phase==="shotend"||phase==="result"){
+    var lead2=leadItem();
+    if(lead2){
+      G.camX=lerp(G.camX,lead2.x,Math.min(1,dt*2));
+      G.camY=lerp(G.camY,7,Math.min(1,dt*2));
+      G.scale=lerp(G.scale,clamp(W/35,10,16),Math.min(1,dt*1.6));
+    }
+  }
+  if(phase==="start"){
+    G.camX=5; G.camY=6.5; G.scale=clamp(W/35,10,16);
+    /* スタート画面でもくずがそわそわ浮く */
+    cur.items.forEach(function(it,i){
+      if(it.state==="pile") it.y=it.homeY+Math.sin(t*2+i*1.3)*0.07;
+    });
+  }
+
+  G.particles=G.particles.filter(function(p){return p.life>0});
+  G.particles.forEach(function(p){
+    p.x+=p.vx*dt; p.y+=p.vy*dt; p.vy-=1.6*dt; p.life-=dt;
+  });
+  G.pops=G.pops.filter(function(p){return p.life>0});
+  G.pops.forEach(function(p){ p.y+=dt*2.4; p.life-=dt*0.62; });
+}
+function leadItem(){
+  var lead=null;
+  G.cur.items.forEach(function(it){
+    if(it.state==="launched"||it.state==="rolling"||it.state==="landed"){
+      if(!lead||it.x>lead.x) lead=it;
+    }
+  });
+  return lead;
+}
+
+/* ============ 描画 ============ */
+function w2sx(x){ return W/2+(x-G.camX)*G.scale; }
+function w2sy(y){ return H*0.72-(y-G.camY)*G.scale; }
+function drawScene(c,t){
+  /* 空：夕暮れ */
+  var sky=c.createLinearGradient(0,0,0,H);
+  sky.addColorStop(0,"#1B2340"); sky.addColorStop(0.45,"#3B3A63");
+  sky.addColorStop(0.72,"#8A5570"); sky.addColorStop(1,"#D98E6A");
+  c.fillStyle=sky; c.fillRect(0,0,W,H);
+  /* 夕日 */
+  var sunX=W*0.78-(G.camX*1.2%W), sunY=H*0.34;
+  var sg=c.createRadialGradient(sunX,sunY,4,sunX,sunY,120);
+  sg.addColorStop(0,"rgba(255,214,150,.95)"); sg.addColorStop(0.25,"rgba(255,170,110,.5)");
+  sg.addColorStop(1,"rgba(255,170,110,0)");
+  c.fillStyle=sg; c.fillRect(sunX-130,sunY-130,260,260);
+  c.fillStyle="#FFD9A0"; c.beginPath(); c.arc(sunX,sunY,26,0,7); c.fill();
+
+  drawCityLayer(c,0.22,H*0.72,"rgba(43,44,78,.75)",16,40,7);
+  drawCityLayer(c,0.45,H*0.72,"rgba(30,30,58,.9)",10,28,13);
+
+  /* 地面 */
+  var gy=w2sy(0);
+  c.fillStyle="#232038"; c.fillRect(0,gy,W,H-gy);
+  c.fillStyle="#3A3358"; c.fillRect(0,gy,W,3);
+  /* 距離マーカー */
+  c.textAlign="center"; c.textBaseline="top";
+  var startM=Math.max(0,Math.floor((G.camX-W/G.scale/2)/50)*50);
+  for(var m=startM;m<G.camX+W/G.scale;m+=50){
+    var mx=w2sx(m);
+    if(mx<-40||mx>W+40) continue;
+    c.strokeStyle="rgba(248,250,252,.35)"; c.lineWidth=2;
+    c.beginPath(); c.moveTo(mx,gy); c.lineTo(mx,gy-26); c.stroke();
+    c.fillStyle=m%100===0?"#FCD34D":"rgba(226,232,240,.85)";
+    c.beginPath();
+    c.moveTo(mx,gy-26); c.lineTo(mx+16,gy-21); c.lineTo(mx,gy-16);
+    c.closePath(); c.fill();
+    c.font="800 12px 'Hiragino Sans','Noto Sans JP',sans-serif";
+    c.fillStyle="rgba(226,232,240,.9)";
+    c.fillText(m+"m",mx,gy+6);
+  }
+
+  if(G.best>30&&(phase==="flight"||phase==="shotend")){
+    var bx=w2sx(G.best);
+    if(bx>-60&&bx<W+60){
+      c.strokeStyle="rgba(251,191,36,.75)"; c.lineWidth=2; c.setLineDash([6,6]);
+      c.beginPath(); c.moveTo(bx,gy); c.lineTo(bx,gy-150); c.stroke(); c.setLineDash([]);
+      c.fillStyle="#FBBF24"; c.font="800 12px 'Hiragino Sans','Noto Sans JP',sans-serif";
+      c.textAlign="center"; c.textBaseline="bottom";
+      c.fillText("自己ベスト "+Math.round(G.best)+"m",bx,gy-154);
+    }
+  }
+  drawMagnet(c,t);
+
+  /* 角度ガイド */
+  if(phase==="aim"&&G.cur.charging){
+    var a=G.cur.angle*Math.PI/180;
+    c.save();
+    c.strokeStyle="rgba(252,211,77,.9)"; c.lineWidth=3; c.setLineDash([7,7]);
+    c.beginPath();
+    c.moveTo(w2sx(MAGNET.x+2),w2sy(MAGNET.y+1));
+    c.lineTo(w2sx(MAGNET.x+2+Math.cos(a)*13),w2sy(MAGNET.y+1+Math.sin(a)*13));
+    c.stroke(); c.setLineDash([]);
+    c.fillStyle="#FCD34D";
+    var ax=w2sx(MAGNET.x+2+Math.cos(a)*14.5), ay=w2sy(MAGNET.y+1+Math.sin(a)*14.5);
+    c.font="900 17px 'Hiragino Sans','Noto Sans JP',sans-serif";
+    c.textBaseline="middle";
+    c.fillText(Math.round(G.cur.angle)+"°",ax,ay);
+    c.restore();
+  }
+
+  G.cur.items.forEach(function(it){ drawItem(c,it); });
+
+  /* 土煙 */
+  G.particles.forEach(function(p){
+    var al=clamp(p.life/p.max,0,1)*0.4;
+    c.fillStyle="rgba(203,180,160,"+al+")";
+    c.beginPath(); c.arc(w2sx(p.x),w2sy(p.y),Math.max(0.1,p.r*G.scale*Math.max(0.1,1.6-p.life)),0,7); c.fill();
+  });
+
+  /* 反転フラッシュ */
+  if(G.flash>0){
+    c.fillStyle="rgba(186,230,253,"+(G.flash*0.35)+")";
+    c.fillRect(0,0,W,H);
+    c.strokeStyle="rgba(125,211,252,"+(G.flash*0.8)+")";
+    c.lineWidth=3;
+    c.beginPath();
+    c.arc(w2sx(MAGNET.x),w2sy(MAGNET.y),Math.max(1,(1-G.flash)*180+30),0,7);
+    c.stroke();
+  }
+
+  /* ポップ文字 */
+  G.pops.forEach(function(p){
+    c.save();
+    c.globalAlpha=clamp(p.life,0,1);
+    c.font="900 24px 'Hiragino Sans','Noto Sans JP',sans-serif";
+    c.textAlign="center"; c.textBaseline="middle";
+    c.lineWidth=6; c.strokeStyle="rgba(10,12,24,.85)";
+    var px=w2sx(p.x), py=w2sy(p.y);
+    c.strokeText(p.text,px,py);
+    c.fillStyle=p.color; c.fillText(p.text,px,py);
+    c.restore();
+  });
+}
+function drawCityLayer(c,par,baseY,color,minH,maxH,seed){
+  c.fillStyle=color;
+  var off=(G.camX*G.scale*par)%90;
+  for(var i=-1;i<W/90+2;i++){
+    var bx=i*90-off;
+    var h1=minH+((i*37+seed*91)%100)/100*(maxH-minH)*2.2;
+    var bw=52+((i*53+seed*29)%40);
+    c.fillRect(bx,baseY-h1,bw,h1);
+    c.fillStyle="rgba(255,214,150,.5)";
+    for(var wy=baseY-h1+10;wy<baseY-8;wy+=15){
+      for(var wx=bx+7;wx<bx+bw-8;wx+=14){
+        if(((wx*7+wy*13+seed)%5)===0) c.fillRect(wx,wy,5,7);
+      }
+    }
+    c.fillStyle=color;
+  }
+}
+function drawMagnet(c,t){
+  var cur=G.cur;
+  var mx=w2sx(MAGNET.x), my=w2sy(MAGNET.y), s=G.scale;
+  /* 台座と支柱 */
+  c.fillStyle="#2E2A4A";
+  c.fillRect(mx-3.4*s,w2sy(0)-0.5*s,6.8*s,0.5*s);
+  c.fillStyle="#45406B";
+  c.fillRect(mx-0.45*s,my,0.9*s,w2sy(0)-my-0.4*s);
+  /* 磁力の波紋 */
+  if(phase==="aim"&&cur.charging){
+    for(var i=0;i<3;i++){
+      var rr=((t*1.4+i/3)%1)*11*s;
+      c.strokeStyle="rgba(125,211,252,"+(0.4*(1-rr/(11*s))*(0.4+cur.charge))+")";
+      c.lineWidth=2.5;
+      c.beginPath(); c.arc(mx,my,rr+2*s,-1.1,1.1); c.stroke();
+    }
+  }
+  /* U字磁石（角度方向へ傾く） */
+  c.save();
+  c.translate(mx,my);
+  c.rotate(-(phase==="aim"||phase==="start"?cur.angle:34)*Math.PI/180*0.55);
+  var mw=3.1*s, mh=4.3*s, th=1.3*s;
+  c.shadowColor="rgba(0,0,0,.5)"; c.shadowBlur=18; c.shadowOffsetY=8;
+  /* 左脚（赤）右脚（白）上部アーチ */
+  c.fillStyle="#DC2626";
+  roundRect(c,-mw,-mh,th,mh*1.55,th*0.32); c.fill();
+  c.fillStyle="#F1F5F9";
+  roundRect(c,mw-th,-mh,th,mh*1.55,th*0.32); c.fill();
+  c.fillStyle="#B91C1C";
+  c.beginPath();
+  c.arc(0,-mh+th*0.5,mw,Math.PI,0);
+  c.arc(0,-mh+th*0.5,mw-th,0,Math.PI,true);
+  c.closePath(); c.fill();
+  c.shadowColor="transparent";
+  /* 極の文字 */
+  c.fillStyle="#fff"; c.font="900 "+Math.round(0.95*s)+"px sans-serif";
+  c.textAlign="center"; c.textBaseline="middle";
+  c.fillText("N",-mw+th/2,mh*0.28);
+  c.fillStyle="#DC2626";
+  c.fillText("S",mw-th/2,mh*0.28);
+  /* 帯 */
+  c.fillStyle="rgba(15,23,42,.35)";
+  c.fillRect(-mw,-mh*0.18,th,0.32*s);
+  c.fillRect(mw-th,-mh*0.18,th,0.32*s);
+  c.restore();
+  /* 暴走の火花 */
+  if(phase==="aim"&&cur.charging&&cur.charge>0.9){
+    c.strokeStyle="rgba(252,211,77,.9)"; c.lineWidth=2;
+    for(var j=0;j<4;j++){
+      var sx=mx+rand(-2,2)*s, sy=my+rand(-2,1)*s;
+      c.beginPath(); c.moveTo(sx,sy);
+      c.lineTo(sx+rand(-14,14),sy+rand(-14,14)); c.stroke();
+    }
+  }
+}
+function roundRect(c,x,y,w,h,r){
+  c.beginPath();
+  c.moveTo(x+r,y);
+  c.lineTo(x+w-r,y); c.quadraticCurveTo(x+w,y,x+w,y+r);
+  c.lineTo(x+w,y+h-r); c.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+  c.lineTo(x+r,y+h); c.quadraticCurveTo(x,y+h,x,y+h-r);
+  c.lineTo(x,y+r); c.quadraticCurveTo(x,y,x+r,y);
+  c.closePath();
+}
+function drawItem(c,it){
+  var x=w2sx(it.x), y=w2sy(it.y), s=G.scale*it.size;
+  if(x<-90||x>W+90||y<-120||y>H+90) return;
+  c.save();
+  c.translate(x,y); c.rotate(it.rot);
+  c.shadowColor="rgba(0,0,0,.45)"; c.shadowBlur=10; c.shadowOffsetY=5;
+  if(it.type==="can"){
+    c.fillStyle="#C0C8D4"; roundRect(c,-s*0.32,-s*0.5,s*0.64,s,s*0.14); c.fill();
+    c.fillStyle="#DC2626"; c.fillRect(-s*0.32,-s*0.18,s*0.64,s*0.36);
+    c.fillStyle="#94A3B8"; c.beginPath(); c.ellipse(0,-s*0.5,s*0.32,s*0.1,0,0,7); c.fill();
+  }else if(it.type==="bike"){
+    c.strokeStyle="#334155"; c.lineWidth=Math.max(2,s*0.07);
+    c.beginPath(); c.arc(-s*0.42,s*0.3,s*0.3,0,7); c.stroke();
+    c.beginPath(); c.arc(s*0.42,s*0.3,s*0.3,0,7); c.stroke();
+    c.strokeStyle="#0EA5E9"; c.lineWidth=Math.max(2.5,s*0.09);
+    c.beginPath();
+    c.moveTo(-s*0.42,s*0.3); c.lineTo(-s*0.08,-s*0.22); c.lineTo(s*0.34,-s*0.2);
+    c.lineTo(s*0.42,s*0.3); c.lineTo(-s*0.02,s*0.3); c.lineTo(-s*0.08,-s*0.22);
+    c.moveTo(s*0.34,-s*0.2); c.lineTo(s*0.46,-s*0.44);
+    c.moveTo(-s*0.08,-s*0.22); c.lineTo(-s*0.18,-s*0.42);
+    c.stroke();
+  }else if(it.type==="washer"){
+    c.fillStyle="#E2E8F0"; roundRect(c,-s*0.42,-s*0.5,s*0.84,s,s*0.1); c.fill();
+    c.fillStyle="#334155"; c.beginPath(); c.arc(0,s*0.08,s*0.3,0,7); c.fill();
+    c.fillStyle="#7DD3FC"; c.beginPath(); c.arc(0,s*0.08,s*0.22,0,7); c.fill();
+    c.fillStyle="#94A3B8"; c.fillRect(-s*0.42,-s*0.5,s*0.84,s*0.16);
+    c.fillStyle="#EF4444"; c.beginPath(); c.arc(s*0.28,-s*0.42,s*0.05,0,7); c.fill();
+  }else if(it.type==="fridge"){
+    c.fillStyle="#F1F5F9"; roundRect(c,-s*0.36,-s*0.55,s*0.72,s*1.1,s*0.08); c.fill();
+    c.fillStyle="#CBD5E1"; c.fillRect(-s*0.36,-s*0.55,s*0.72,s*0.1);
+    c.strokeStyle="#94A3B8"; c.lineWidth=Math.max(2,s*0.045);
+    c.beginPath(); c.moveTo(-s*0.36,-s*0.12); c.lineTo(s*0.36,-s*0.12); c.stroke();
+    c.fillStyle="#64748B";
+    roundRect(c,s*0.2,-s*0.42,s*0.07,s*0.24,s*0.03); c.fill();
+    roundRect(c,s*0.2,-s*0.02,s*0.07,s*0.4,s*0.03); c.fill();
+    c.fillStyle="#F87171"; c.beginPath(); c.arc(-s*0.14,-s*0.3,s*0.07,0,7); c.fill();
+    c.fillStyle="#38BDF8"; c.beginPath(); c.arc(-s*0.02,-s*0.22,s*0.055,0,7); c.fill();
+  }else if(it.type==="beam"){
+    c.fillStyle="#7C6A58";
+    c.fillRect(-s*0.62,-s*0.3,s*1.24,s*0.16);
+    c.fillRect(-s*0.62,s*0.14,s*1.24,s*0.16);
+    c.fillRect(-s*0.1,-s*0.14,s*0.2,s*0.28);
+    c.fillStyle="rgba(255,255,255,.22)";
+    c.fillRect(-s*0.62,-s*0.3,s*1.24,s*0.05);
+    c.fillStyle="#57493C";
+    [-0.45,-0.2,0.2,0.45].forEach(function(o){
+      c.beginPath(); c.arc(o*s,-s*0.22,s*0.045,0,7); c.fill();
+      c.beginPath(); c.arc(o*s,s*0.22,s*0.045,0,7); c.fill();
+    });
+  }
+  c.restore();
+}
+
+/* ============ ループ ============ */
+var lastT=performance.now(), recTick=false;
+function frame(now){
+  requestAnimationFrame(frame);
+  try{
+    var dt=clamp((now-lastT)/1000,0,0.05); lastT=now;
+    var t=now/1000;
+    update(dt,t);
+    ctx.setTransform(DPR,0,0,DPR,0,0);
+    if(G.shake>0&&!REDUCED){
+      ctx.translate(rand(-1,1)*G.shake*9,rand(-1,1)*G.shake*7);
+    }
+    drawScene(ctx,t);
+    recTick=!recTick;
+    if(recorder&&recTick){
+      recCtx.save();
+      var scale=Math.max(420/W,740/H);
+      recCtx.translate(210,370); recCtx.scale(scale,scale); recCtx.translate(-W/2,-H/2);
+      drawScene(recCtx,t);
+      recCtx.restore();
+    }
+  }catch(e){ if(window.console) console.error(e); }
+}
+requestAnimationFrame(frame);
+</script>
+<section class="seo-desc">
+<h2>巨大磁石！鉄くず射出</h2>
+<p>巨大なU字磁石で鉄くずを引き付け、磁力を反転させて弾き飛ばす一本勝負のミニゲームです。画面を長押ししている間、空き缶や自転車から洗濯機、冷蔵庫、鉄骨まで、軽い物から順に磁石へ吸い付いて溜まっていきます。指を上下に動かすと射出の角度が変わり、指を離した瞬間に磁極が反転して、溜めた鉄くずが一斉に空へ弾き飛びます。スコアは一番遠くへ飛んだ物の距離で、3投のうちの最遠記録が結果になります。結果画面では飛距離と想定分布にもとづく上位%、着地した場所、一番飛んだ物、ジャスト反転の回数、称号が見られます。称号はくず拾い見習いから鉄くず集め、磁石使い、反転職人、磁力マエストロ、最高称号の天下無双の磁石バカまで上がっていきます。自己ベストも保存されます。</p>
+<h3>遊び方とコツ</h3>
+<p>長押しで磁力を溜め、左側のゲージの緑の帯で指を離すとジャスト反転になって威力が上がります。溜めが足りないと重い物が吸い付きません。逆に溜めすぎると鉄くずが磁石に張り付いて離れにくくなり、押し続けると磁石が暴走して弱い射出になります。重い物は初速こそ落ちますが空気抵抗が小さく、遠くまで飛びます。軽い物は勢いよく出ても風で失速します。投げるごとに風向きが変わるので、追い風の日は角度を上げ、向かい風の日は低く鋭く射出するのがコツです。結果は動画とスコアでシェアできます。動画シェアはSafariなどのブラウザで開くと使いやすくなります。</p>
+<h3 data-devnote="20261226">開発メモ</h3>
+<p>「弾く」という動詞から作った一作です。引き付ける時間そのものが溜めになり、離す瞬間が引き金になるので、操作は長押しと上下の角度調整だけに絞りました。溜めれば溜めるほど強い、という単調な最適解にならないよう、最適域を過ぎると張り付きと潰れで威力が落ちる設計にし、人間ペースのシミュレーションで最大溜め固定が普通のプレイよりはるかに不利になることを確認しています。飛んでいく鉄くずをカメラが追い、街並みと距離の旗を越えていく見せ場と、着地の土煙と音に力を入れました。上位%は人間ペースのシミュレーションから作った想定分布です。</p>
+<p>カテゴリ：一本勝負。あわせて遊ぶなら <a href="/mochi/">餅つき</a>・<a href="/iro/">この色、作れる？</a>・<a href="/kamihikouki/">紙ヒコーキ飛距離勝負</a> もおすすめです。ほかのゲームは<a href="/">つくしゲームのトップ</a>、制作の記録は<a href="/diary/">開発日記</a>、サイトについては<a href="/about/">このサイトについて</a>をご覧ください。</p>
+</section>
+<script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "5cd1abeb64fa4990a39903d5bd7a2610"}'></script>
+</body>
+</html>
