@@ -8,9 +8,9 @@
 <title>音速ムチ | tsukushigame.com</title>
 <meta http-equiv="cache-control" content="no-cache">
 <link rel="canonical" href="https://tsukushigame.com/muchi/">
-<meta name="description" content="指でムチの持ち手を振ってしならせ、先端の最高速度を競う、時間制限なしで満足するまで振れる無料ミニゲーム。引き・止め・返しのタイミングで波が先端に集まり、音速1225km/hを超えた瞬間にピキーんと空気が割れる。結果は上位%と称号、小言つき。動画とスコアでシェアできる。">
+<meta name="description" content="指でムチの持ち手を振ってしならせ、先端の最高速度を競う無料ミニゲーム。引き・止め・返しのタイミングで波が先端に集まり、音速1225km/hを超えた瞬間にピキーんと空気が割れる。結果は上位%と称号、小言つき。動画とスコアでシェアできる。">
 <meta property="og:title" content="音速ムチ | tsukushigame.com">
-<meta property="og:description" content="指でムチをしならせて先端速度を競う。時間制限なし、満足するまで何回でも振れる。音速1225km/hを超えた瞬間にピキーんと空気が割れる。結果は上位%と称号つき、動画とスコアでシェアできる無料ミニゲーム。">
+<meta property="og:description" content="指でムチをしならせて先端速度を競う。音速1225km/hを超えた瞬間にピキーんと空気が割れる。結果は上位%と称号つき、動画とスコアでシェアできる無料ミニゲーム。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://tsukushigame.com/muchi/">
 <meta property="og:image" content="https://tsukushigame.com/muchi/image.jpeg">
@@ -18,7 +18,7 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="音速ムチ | tsukushigame.com">
-<meta name="twitter:description" content="指でムチをしならせて先端速度を競う。時間制限なし、満足するまで何回でも振れる。音速1225km/hを超えた瞬間にピキーんと空気が割れる。結果は上位%と称号つき、動画とスコアでシェアできる無料ミニゲーム。">
+<meta name="twitter:description" content="指でムチをしならせて先端速度を競う。音速1225km/hを超えた瞬間にピキーんと空気が割れる。結果は上位%と称号つき、動画とスコアでシェアできる無料ミニゲーム。">
 <meta name="twitter:image" content="https://tsukushigame.com/muchi/image.jpeg">
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -122,7 +122,7 @@
   .rcell{background:rgba(248,250,252,.06);border:1px solid rgba(248,250,252,.09);
     border-radius:14px;padding:9px 4px}
   .rcell .k{font-size:11.5px;font-weight:800;color:#94A3B8;letter-spacing:.14em}
-  .rcell .v{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums}
+  .rcell .v{font-size:17px;overflow-wrap:anywhere;font-weight:900;font-variant-numeric:tabular-nums}
   #comment{font-size:15px;font-weight:600;line-height:1.65;color:#E2E8F0;margin-bottom:10px}
   #bestLine{font-size:13px;font-weight:800;color:#FBBF24;margin-bottom:14px;
     font-variant-numeric:tabular-nums}
@@ -156,7 +156,7 @@
   <div id="hud" class="hidden">
     <div id="bestNum">0<small> km/h</small></div>
     <div id="bestLabel">この回の最高速度</div>
-    <div id="swingCount">まだ振ってない</div>
+    <div id="swingCount">0振り</div>
   </div>
 
   <div id="gauge" class="hidden" aria-hidden="true">
@@ -171,16 +171,13 @@
   <div id="toast" role="status"></div>
 
   <section id="startScreen" class="overlay">
-    <div class="kicker">時間制限なし</div>
     <h1>音速ムチ</h1>
     <div class="rule"></div>
     <div class="purpose">ムチの先端で、音速を破れ</div>
     <div class="howto">
       指で持ち手を<b>ドラッグ</b>して振る<br>
-      <b>満足するまで何回でも</b>振れる<br>
       <b>引いて、止めて、返す</b>と波が先端に集まる<br>
-      音速 <b>1,225km/h</b> を超えるとピキーん<br>
-      締めたくなったら「結果を見る」
+      音速 <b>1,225km/h</b> を超えるとピキーん
     </div>
     <div class="startFoot">
       <button id="startBtn" class="bigbtn">ムチを握る</button>
@@ -347,7 +344,7 @@ function nextTitle(kmh){
   }
   return null;
 }
-var PERCENT_POINTS=[[0,97],[300,88],[500,72],[650,48],[800,28],[950,15],[1100,7],[1225,3],[1275,1.2],[1400,0.4]];
+var PERCENT_POINTS=[[0,97],[300,88],[500,72],[650,48],[800,28],[950,15],[1100,7],[1225,3],[1275,1.2],[1400,0.4],[3000,0.25],[10000,0.18],[50000,0.12],[200000,0.1]];
 function percentFor(kmh){
   var pts=PERCENT_POINTS;
   if(kmh<=pts[0][0]) return pts[0][1];
@@ -360,6 +357,20 @@ function percentFor(kmh){
   return pts[pts.length-1][1];
 }
 function fmtKmh(v){return Math.round(v).toLocaleString("ja-JP")}
+/* 完璧に決まった一振りだけ、数字が桁違いに伸びる。
+   条件は波の集まり方そのもの：音速を大きく超えた先端速度に加え、
+   持ち手が止まっていて、回し込み・絡み・失速がないこと。
+   回し続け・連打・大回しでは持ち手が止まらず失速も残るため届かない。 */
+function scoreKmh(rawKmh,handleSpeed,whip){
+  if(rawKmh<=1180)return rawKmh;
+  var stillQ=handleSpeed<=80?1:clamp(1-(Math.log10(Math.max(handleSpeed,1))-Math.log10(80))/(Math.log10(600)-Math.log10(80)),0,1);
+  var rotQ=clamp((3.5-Math.abs(whip.cumRot))/0.8,0,1);
+  var stallQ=clamp((0.8-whip.stall)/0.75,0,1);
+  var curvQ=clamp((3.2-whip.curv)/1.6,0,1);
+  var g=Math.pow(stillQ,0.7)*rotQ*stallQ*(0.35+0.65*curvQ);
+  var x=clamp((rawKmh-1180)/130,0,1)*g;
+  return rawKmh*(1+400*Math.pow(x,5));
+}
 
 /* ===== 音（ムチ専用：風切りが上がり、音速でピキーん＋ドン） ===== */
 var AC=null,master=null,recDest=null,muted=false;
@@ -455,9 +466,9 @@ function newGame(){
   return {
     whip:makeWhip(HOME.x,HOME.y),
     target:{x:HOME.x,y:HOME.y}, touching:false,
-    speedKmh:0, best:0, prevBest:0, swings:[], curPeak:0, armed:false, armAt:0, settleAt:0,
+    speedKmh:0, best:0, prevBest:0, swings:[], curPeak:0, curRawPeak:0, armed:false, armAt:0, settleAt:0,
     stageHit:0, sonicCount:0, hitStopUntil:0, flash:0, shake:0,
-    tangleTime:0, playTime:0, physTime:0, lastStallHint:0, maxHandleSpeed:0, prevHx:HOME.x, prevHy:HOME.y,
+    tangleTime:0, playTime:0, physTime:0, lastStallHint:0, maxHandleSpeed:0, prevHx:HOME.x, prevHy:HOME.y, handleSpeed:0, scoreKmhNow:0,
     result:null, revealAt:0, finishAt:0, hintShown:false,
     rings:[], sparks:[], trail:[], pops:[], vapor:[]
   };
@@ -576,8 +587,10 @@ function clearStages(){
   $("stage1").classList.remove("on");$("stage2").classList.remove("on");
 }
 function updateHud(){
-  $("bestNum").innerHTML=fmtKmh(G.best)+"<small> km/h</small>";
-  $("swingCount").textContent=G.swings.length?G.swings.length+"振り":"まだ振ってない";
+  var bn=$("bestNum");
+  bn.innerHTML=fmtKmh(G.best)+"<small> km/h</small>";
+  bn.style.fontSize=G.best>=100000?"24px":(G.best>=10000?"28px":"34px");
+  $("swingCount").textContent=G.swings.length+"振り";
   $("bestLineMark").style.bottom=clamp(G.best/1500*100,0,100)+"%";
 }
 function startGame(){
@@ -598,7 +611,7 @@ $("startBtn").addEventListener("click",function(){if(phase==="start")startGame()
 $("againBtn").addEventListener("click",function(){if(phase==="result")startGame();});
 $("finishBtn").addEventListener("click",function(){
   if(phase!=="play")return;
-  if(G.armed&&G.curPeak>0){var peak=G.curPeak;G.armed=false;G.curPeak=0;G.stageHit=0;onSwingEnd(peak);}
+  if(G.armed&&G.curPeak>0){var peak=G.curPeak;G.armed=false;G.curPeak=0;G.curRawPeak=0;G.stageHit=0;onSwingEnd(peak);}
   finishPlay();
 });
 $("resumeBtn").addEventListener("click",function(){
@@ -649,9 +662,9 @@ function onSwingEnd(peakKmh){
     tone(1568,2349,0.28,"triangle",0.12,0.05);
     tone(2349,3520,0.34,"sine",0.08,0.14);
     if(navigator.vibrate)navigator.vibrate([18,24,36]);
-    $("phaseLabel").textContent="ベスト更新 "+fmtKmh(peakKmh)+"km/h　まだ振れるよ";
+    $("phaseLabel").textContent="ベスト更新 "+fmtKmh(peakKmh)+"km/h";
   }else{
-    $("phaseLabel").textContent=fmtKmh(peakKmh)+"km/h　何回でも振れるよ";
+    $("phaseLabel").textContent=fmtKmh(peakKmh)+"km/h";
   }
 }
 function finishPlay(){
@@ -688,7 +701,7 @@ var COMMENTS={
            "持ち手を大きく動かしてから急に止めると先端が跳ねるよ"],
   timing:["返しのタイミング次第でもっと伸びる。止めた直後に返すのがコツ",
           "引いた勢いが先端に届く前に返せると波が重なるよ"],
-  none:["まだ振れてないよ。指で持ち手を大きく振ってみて"]
+  none:["指で持ち手を大きく振ってみて"]
 };
 function pickComment(r){
   var pool;
@@ -705,7 +718,9 @@ function prepareResult(){
   var fn=failureName(r);
   $("resultHead").textContent=r.best>=1225?"音速突破":"記録";
   $("titleName").textContent=r.title;
-  $("scoreLine").innerHTML=fmtKmh(r.best)+"<small> km/h</small>";
+  var sl=$("scoreLine");
+  sl.innerHTML=fmtKmh(r.best)+"<small> km/h</small>";
+  sl.style.fontSize=r.best>=100000?"34px":(r.best>=10000?"42px":"50px");
   $("percentLine").textContent="上位"+(pct<1?pct.toFixed(1):Math.round(pct))+"%　・　マッハ"+(r.best/1225).toFixed(2)+"　・　"+r.swings.length+"振り"+(fn?"　・　『"+fn+"』":"");
   var nx=nextTitle(Math.round(r.best));
   $("nextLine").textContent=nx?("次の称号『"+nx.name+"』まであと"+fmtKmh(nx.need)+"km/h"):"最高称号に到達したよ";
@@ -1004,10 +1019,14 @@ function physicsFrame(dtReal,now){
     var tx,ty;
     if(phase==="start"){var d=demoTarget(now/1000);tx=d.x;ty=d.y;}
     else{tx=G.target.x;ty=G.target.y;}
+    var phx=G.whip.hx,phy=G.whip.hy;
     stepWhip(G.whip,tx,ty,dt);
+    var hs=Math.hypot(G.whip.hx-phx,G.whip.hy-phy)/dt;
+    G.handleSpeed+=(hs-G.handleSpeed)*Math.min(1,dt/0.09);
     G.physTime+=dt;
     var v=tipSpeedPx(G.whip,dt)*P.KMH;
     G.speedKmh+=(v-G.speedKmh)*Math.min(1,dt/0.012);
+    G.scoreKmhNow=scoreKmh(G.speedKmh,G.handleSpeed,G.whip);
   }
   if(steps>=16)acc=0;
 }
@@ -1028,7 +1047,8 @@ function frame(now){
         G.playTime+=dtReal;
         if(G.whip.curv>3.4)G.tangleTime+=dtReal;
         var kmh=G.speedKmh;
-        if(kmh>G.best){G.best=kmh;updateHud();}
+        var skmh=G.scoreKmhNow;
+        if(skmh>G.best){G.best=skmh;updateHud();}
         /* 段階の火花 */
         for(var si=0;si<STAGE_LINES.length;si++){
           if(prevKmh<STAGE_LINES[si]&&kmh>=STAGE_LINES[si]&&G.stageHit<si+1){
@@ -1039,9 +1059,9 @@ function frame(now){
         }
         if(prevKmh<P.SONIC&&kmh>=P.SONIC&&G.armed)onSonic(tip.x,tip.y);
         /* 振りカウント：460km/hを超えたピークが落ちたら1振り。回数制限なし */
-        if(kmh>ARM_KMH){G.armed=true;if(kmh>G.curPeak)G.curPeak=kmh;}
-        else if(G.armed&&kmh<G.curPeak*0.45){
-          var peak=G.curPeak;G.armed=false;G.curPeak=0;G.stageHit=0;
+        if(kmh>ARM_KMH){G.armed=true;if(skmh>G.curPeak)G.curPeak=skmh;if(kmh>G.curRawPeak)G.curRawPeak=kmh;}
+        else if(G.armed&&kmh<G.curRawPeak*0.45){
+          var peak=G.curPeak;G.armed=false;G.curPeak=0;G.curRawPeak=0;G.stageHit=0;
           onSwingEnd(peak);
         }
         if(G.whip.stall>0.9&&now-G.lastStallHint>2600){
@@ -1074,12 +1094,12 @@ requestAnimationFrame(frame);
 </script>
 <section class="seo-desc">
 <h2>音速ムチ</h2>
-<p>指でムチの持ち手をドラッグして振り、ムチ全体がしなって加速する先端の最高速度を競う、時間制限なしで満足するまで何回でも振れるミニゲームです。持ち手を大きく引いて急に止め、返すと波が根元から先端へ集まって先端速度が跳ね上がります。音速の目安である1,225km/hを超えた瞬間にはピキーんという音と衝撃波の輪、蒸気の雲が出て空気が割れる演出になります。ぐるぐる回し続けたり小刻みに連打したりするとムチが絡んで失速するため、大きく引いて一振りに絞るほうが速くなります。結果画面では最高速度とマッハ数、想定分布にもとづく上位%、称号、次の称号までの差、最高と2番目の記録、振った回数と小言が見られます。称号はそよ風ルーキーからムチ見習い、風切り職人、疾風のムチ使い、音速手前のムチ使い、音速を破りし者、最高称号の天下無双のムチバカまで上がっていきます。自己ベストも保存されます。</p>
+<p>指でムチの持ち手をドラッグして振り、ムチ全体がしなって加速する先端の最高速度を競うミニゲームです。持ち手を大きく引いて急に止め、返すと波が根元から先端へ集まって先端速度が跳ね上がります。音速の目安である1,225km/hを超えた瞬間にはピキーんという音と衝撃波の輪、蒸気の雲が出て空気が割れる演出になります。ぐるぐる回し続けたり小刻みに連打したりするとムチが絡んで失速するため、大きく引いて一振りに絞るほうが速くなります。結果画面では最高速度とマッハ数、想定分布にもとづく上位%、称号、次の称号までの差、最高と2番目の記録、振った回数と小言が見られます。称号はそよ風ルーキーからムチ見習い、風切り職人、疾風のムチ使い、音速手前のムチ使い、音速を破りし者、最高称号の天下無双のムチバカまで上がっていきます。自己ベストも保存されます。</p>
 <h3>遊び方とコツ</h3>
-<p>スタートしたら画面をドラッグして持ち手を動かします。持ち手を上や後ろへ大きく引いて一瞬止め、勢いよく振り下ろして急に止めるか返すと先端に波が集まって速度が伸びます。左側のゲージで現在の先端速度と音速のラインを確認できます。先端速度が十分に上がって落ちると1振りとして数えられ、この回の最高速度が記録として残ります。時間制限も回数制限もないので、満足するまで振ってから「結果を見る」ボタンでいつでも結果に進めます。結果画面から「続けて振る」を選ぶと記録を持ったまま振り続けられます。結果は動画とスコアでシェアできます。動画シェアはSafariなどのブラウザで開くと使いやすくなります。</p>
+<p>スタートしたら画面をドラッグして持ち手を動かします。持ち手を上や後ろへ大きく引いて一瞬止め、勢いよく振り下ろして急に止めるか返すと先端に波が集まって速度が伸びます。左側のゲージで現在の先端速度と音速のラインを確認できます。先端速度が十分に上がって落ちると1振りとして数えられ、この回の最高速度が記録として残ります。「結果を見る」ボタンで結果に進めます。結果は動画とスコアでシェアできます。動画シェアはSafariなどのブラウザで開くと使いやすくなります。</p>
 <h3 data-devnote="20261226">開発メモ</h3>
-<p>「しならせる」という動詞を物理シミュレーションで作った一作です。公開後に、3振りで終わる形から時間制限なしで満足するまで振れる形に変えました。ムチは20点のロープ物理で、根元を重く先端を軽くする質量の偏りと空気抵抗により、急な切り返しで生じた波が先端へ濃縮されるときだけ音速に届くバランスにしました。ぐるぐる回しや連打ではムチが絡んで失速することもシミュレーションで確かめ、普通の振り・上手い振り・退化した振り方の速度分布から称号と上位%の物差しを決めています。音速を超えた瞬間には一瞬の静止と衝撃波、ピキーんとドンの衝撃音を重ねました。</p>
-<p>カテゴリ：満足するまで振れる無制限。あわせて遊ぶなら <a href="/mochi/">餅つき</a>・<a href="/shabondama/">特大シャボン玉</a>・<a href="/iro/">この色、作れる？</a> もおすすめです。ほかのゲームは<a href="/">つくしゲームのトップ</a>、制作の記録は<a href="/diary/">開発日記</a>、サイトについては<a href="/about/">このサイトについて</a>をご覧ください。</p>
+<p>「しならせる」という動詞を物理シミュレーションで作った一作です。ムチは20点のロープ物理で、根元を重く先端を軽くする質量の偏りと空気抵抗により、急な切り返しで生じた波が先端へ濃縮されるときだけ音速に届くバランスにしました。ぐるぐる回しや連打ではムチが絡んで失速することもシミュレーションで確かめ、普通の振り・上手い振り・退化した振り方の速度分布から称号と上位%の物差しを決めています。音速を超えた瞬間には一瞬の静止と衝撃波、ピキーんとドンの衝撃音を重ねました。</p>
+<p>あわせて遊ぶなら <a href="/mochi/">餅つき</a>・<a href="/shabondama/">特大シャボン玉</a>・<a href="/iro/">この色、作れる？</a> もおすすめです。ほかのゲームは<a href="/">つくしゲームのトップ</a>、制作の記録は<a href="/diary/">開発日記</a>、サイトについては<a href="/about/">このサイトについて</a>をご覧ください。</p>
 </section>
 <script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "5cd1abeb64fa4990a39903d5bd7a2610"}'></script>
 </body>
