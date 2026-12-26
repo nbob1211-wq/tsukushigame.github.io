@@ -583,7 +583,47 @@ var TOPICS = [
   { name: "茶色",     recipe: { R: .36, Y: .34, K: .26 } },
   { name: "鼠色",     recipe: { K: .34, W: .56 } },
   { name: "ターコイズ", recipe: { B: .48, Y: .22, W: .26 } },
-  { name: "ラベンダー", recipe: { B: .24, R: .14, W: .60 } }
+  { name: "ラベンダー", recipe: { B: .24, R: .14, W: .60 } },
+  { name: "紅色", recipe: { R: .72, B: .10, K: .05 } },
+  { name: "鴇色", recipe: { R: .30, W: .58, B: .04 } },
+  { name: "撫子色", recipe: { R: .42, W: .48, B: .08 } },
+  { name: "躑躅色", recipe: { R: .60, B: .20, W: .14 } },
+  { name: "紫紺", recipe: { B: .44, R: .38, K: .18 } },
+  { name: "瑠璃色", recipe: { B: .68, R: .06, W: .16 } },
+  { name: "瓶覗", recipe: { B: .28, W: .60, K: .08 } },
+  { name: "青磁色", recipe: { B: .26, Y: .20, W: .50, K: .04 } },
+  { name: "翡翠色", recipe: { B: .36, Y: .40, W: .16 } },
+  { name: "鶯色", recipe: { Y: .42, B: .22, K: .18, W: .08 } },
+  { name: "柳色", recipe: { Y: .38, B: .18, W: .36, K: .04 } },
+  { name: "芥子色", recipe: { Y: .58, R: .16, K: .14, W: .04 } },
+  { name: "山鳩色", recipe: { K: .28, W: .42, Y: .10, B: .08, R: .04 } },
+  { name: "栗色", recipe: { R: .32, Y: .18, K: .42 } },
+  { name: "柿色", recipe: { R: .48, Y: .34, K: .06, W: .04 } },
+  { name: "橙色", recipe: { R: .44, Y: .50 } },
+  { name: "杏色", recipe: { R: .28, Y: .30, W: .40 } },
+  { name: "象牙色", recipe: { Y: .10, W: .84 } },
+  { name: "鉛色", recipe: { K: .48, W: .34, B: .06 } },
+  { name: "墨色", recipe: { K: .82, B: .06 } },
+  { name: "菜の花色", recipe: { Y: .82, W: .08, B: .06 } },
+  { name: "向日葵色", recipe: { Y: .74, R: .16, K: .04 } },
+  { name: "朝顔色", recipe: { B: .44, R: .26, W: .22 } },
+  { name: "銀杏色", recipe: { Y: .70, R: .06, W: .20 } },
+  { name: "紅葉色", recipe: { R: .74, Y: .04, K: .12 } },
+  { name: "雪色", recipe: { W: .92, B: .02 } },
+  { name: "氷色", recipe: { B: .14, W: .80, Y: .02 } },
+  { name: "苺色", recipe: { R: .62, W: .18, B: .06 } },
+  { name: "南瓜色", recipe: { Y: .48, R: .34, K: .10 } },
+  { name: "青林檎色", recipe: { Y: .48, B: .14, W: .34 } },
+  { name: "ブルーベリー", recipe: { B: .46, R: .26, K: .20 } },
+  { name: "ココア色", recipe: { R: .30, Y: .18, K: .30, W: .14 } },
+  { name: "蜂蜜色", recipe: { Y: .56, R: .30, W: .10 } },
+  { name: "卵色", recipe: { Y: .60, R: .10, W: .28 } },
+  { name: "朝焼け", recipe: { R: .52, Y: .20, W: .24 } },
+  { name: "夜空色", recipe: { B: .58, K: .30, R: .06 } },
+  { name: "深海色", recipe: { B: .62, Y: .14, K: .24 } },
+  { name: "浅瀬色", recipe: { B: .30, Y: .26, W: .40 } },
+  { name: "真珠色", recipe: { W: .80, R: .06, B: .05, Y: .03 } },
+  { name: "霧色", recipe: { K: .12, W: .70, B: .10 } }
 ];
 var ANCHORS = [[400,99],[500,97],[600,90],[700,72],[750,59],[800,43],[850,27],[900,14],[930,7],[950,4],[980,1]];
 var TITLES = [[600,"色見習い"],[750,"絵の具職人"],[850,"色の職人"],[920,"色彩の達人"],[960,"天下無双の色バカ"]];
@@ -679,7 +719,7 @@ var LANG = (function () {
   var nav = (navigator.language || "ja").toLowerCase();
   return nav.indexOf("ja") === 0 ? "ja" : "en";
 })();
-var TOPICS_EN = ["Sunset", "Matcha", "Wisteria", "Sky Blue", "Sakura Pink", "Goldenrod", "Ultramarine", "Young Grass", "Vermilion", "Pale Teal", "Grape", "Moss", "Coral", "Peach Pink", "Sprout Green", "Evergreen", "Forget-me-not", "Indigo", "Violet", "Peony", "Lemon", "Mandarin Orange", "Brown", "Mouse Gray", "Turquoise", "Lavender"];
+var TOPICS_EN = ["Sunset", "Matcha", "Wisteria", "Sky Blue", "Sakura Pink", "Goldenrod", "Ultramarine", "Young Grass", "Vermilion", "Pale Teal", "Grape", "Moss", "Coral", "Peach Pink", "Sprout Green", "Evergreen", "Forget-me-not", "Indigo", "Violet", "Peony", "Lemon", "Mandarin Orange", "Brown", "Mouse Gray", "Turquoise", "Lavender", "Crimson", "Toki Pink", "Dianthus Pink", "Azalea", "Purple Navy", "Lapis Lazuli", "Pale Indigo", "Celadon", "Jade", "Bush Warbler", "Willow", "Mustard", "Turtledove", "Chestnut", "Persimmon", "Orange", "Apricot", "Ivory", "Lead Gray", "Ink Black", "Rapeseed Yellow", "Sunflower", "Morning Glory", "Ginkgo Yellow", "Maple Red", "Snow White", "Ice Blue", "Strawberry", "Pumpkin", "Green Apple", "Blueberry", "Cocoa", "Honey", "Egg Yolk", "Dawn", "Night Sky", "Deep Sea", "Shallows", "Pearl", "Mist Gray"];
 var PIGMENTS_EN = { R: "Red", Y: "Yellow", B: "Blue", W: "White", K: "Black" };
 var TITLES_EN = [[600,"Color Apprentice"],[750,"Paint Crafter"],[850,"Color Artisan"],[920,"Color Master"],[960,"Unmatched Color Maniac"]];
 var COMMENTS_EN = {"hue": ["Your hue wandered off. It got lost in the water.", "That color moved in next door to the target hue.", "The hue ran away from home. The way back is still on the water.", "Cheating with another color? The water tells the truth.", "The direction is off. Wish you had checked before it spread.", "The target color is waving from the next tank over.", "Only the hue is traveling to another world. No souvenirs needed.", "Bold pigment choice. The direction is exactly backwards, though.", "The colors fought in the water and a different one was born.", "Want a compass? Color north is not that way."], "dark": ["Dark. Like a kitchen at 6 in the evening.", "Too much black. This color is staying up all night.", "The water turned into the deep sea. The target lives in the shallows.", "So dark the color is sulking. Soothe it with a drop of white.", "It sank into shadow. Pull it back toward the light.", "Moody, sure. But the target is not over there.", "Like a pool of ink. One drop of black is powerful.", "The color is sleeping at the bottom. White would wake it.", "Like a puddle at night. Pretty, but dark.", "Too much black. Stop at half next time."], "light": ["Too bright. Leaning on white a bit much?", "So pale it might dissolve away. It can speak up more.", "Like a T-shirt washed one too many times.", "That much white is heavy love. Give it some distance.", "Blinding. This water needs sunglasses.", "The paint held back. One more drop would have been fine.", "Pale is the soul of watercolor. Too pale has no flavor.", "The color lost to the water. Send in more pigment.", "Like inside white fog. Did you lose the target color?", "Bland. It wants seasoning, and the seasoning is paint."], "vivid": ["Too vivid. The color is shouting on the water.", "Flashy. The target color got scared and ran.", "Saturation is out of control. Where did you put the brakes?", "Energy is good. Too much energy is another story.", "Thought it was a neon sign. Calm down, calm down.", "So much pigment the water looks surprised.", "Like a summer festival stall. Fun, but strong.", "That was supposed to be one drop, right?", "The color is so loud the surface is restless.", "A full course of vivid. The target was a light snack."], "dull": ["Muddy. Overmixing ruins love and colors alike.", "The color looks tired. Let that gray rest.", "Vividness is missing. When did you last see it?", "Did art class not warn you about adding everything?", "Dull, yes. But connoisseurs love this kind of muted.", "The water is turning into mud. Drop with a plan.", "The colors yielded to each other and all turned gray.", "It spread so much the color lost its personality.", "Muddiness is watercolor's enemy. Next time, dare to stop.", "Like a puddle after rain. Characterful, but muddy."], "praise": ["Beautiful. You brought the color back from memory.", "Those eyes can be trusted. Art shops would weep with joy.", "Almost the target itself. The color gods are nodding.", "Memory and a perfect drop. Having both is unfair.", "That is a craftsman's touch. I surrender.", "The color blooming on the water matches the target.", "Your sense for drop size is pure watercolor painter.", "Did you calculate the spread too? Terrifying, if so.", "The target color just said, I am home.", "Not one wasted drop. Beautiful work."]};
@@ -1025,7 +1065,7 @@ function confirmSound(score) {
 /* ================= state ================= */
 var $ = function (id) { return document.getElementById(id); };
 var state = "start"; /* start | memo | play | result */
-var topic = null, topicRgb = null, topicDisplayRgb = null, lastTopicIdx = -1;
+var topic = null, topicRgb = null, topicDisplayRgb = null, lastTopicIdx = -1, recentTopicIdxs = [];
 var amounts = {}, active = {}, pointers = {};
 var playStart = 0, playHistory = [], lastSample = 0, rafId = null, lastFrame = 0;
 var result = null;
@@ -1252,8 +1292,10 @@ function clearDrops() {
 function startGame() {
   unlockAudio();
   var idx;
-  do { idx = Math.floor(Math.random() * TOPICS.length); } while (idx === lastTopicIdx && TOPICS.length > 1);
+  do { idx = Math.floor(Math.random() * TOPICS.length); } while (recentTopicIdxs.indexOf(idx) >= 0 && TOPICS.length > recentTopicIdxs.length);
   lastTopicIdx = idx;
+  recentTopicIdxs.push(idx);
+  if (recentTopicIdxs.length > 3) recentTopicIdxs.shift();
   topic = TOPICS[idx];
   topicRgb = mixColor(topic.recipe);
   resetAmounts();
@@ -1882,7 +1924,7 @@ applyLang();
 </script>
 <section class="seo-desc">
 <h2>この色、作れる？</h2>
-<p>お題の色を5秒だけ見て覚え、水に絵の具を垂らして記憶で再現する一本勝負のミニゲームです。夕焼け・抹茶・藤色・桜色など26色の色見本から1色が出題され、名前だけを頼りに赤・黄・青・白・黒の5色を長押しで垂らして混ぜます。タップで一滴ずつ垂らすこともできます。垂らした絵の具は水面全体ににじんで広がり、1つの混ざった色に溶け込みます。入れた絵の具は戻せないので、少しずつ近づけるか、思い切って入れるかのさじ加減が勝負です。総量が増えるほど色は濃くなりますが、入れすぎると濁って鮮やかさが落ちていきます。判定はお題色との色の近さで1000点満点。結果画面では想定分布にもとづく上位%と、一番外した軸（色相・明るさ・鮮やかさ）への小言、正解レシピが見られます。称号は600点「色見習い」、750点「絵の具職人」、850点「色の職人」、920点「色彩の達人」、960点以上で最高称号「天下無双の色バカ」です。結果は画像・動画とスコアでシェアできます。</p>
+<p>お題の色を5秒だけ見て覚え、水に絵の具を垂らして記憶で再現する一本勝負のミニゲームです。夕焼け・抹茶・藤色・桜色・紅葉色・深海色など66色の色見本から1色が出題され、名前だけを頼りに赤・黄・青・白・黒の5色を長押しで垂らして混ぜます。タップで一滴ずつ垂らすこともできます。垂らした絵の具は水面全体ににじんで広がり、1つの混ざった色に溶け込みます。入れた絵の具は戻せないので、少しずつ近づけるか、思い切って入れるかのさじ加減が勝負です。総量が増えるほど色は濃くなりますが、入れすぎると濁って鮮やかさが落ちていきます。判定はお題色との色の近さで1000点満点。結果画面では想定分布にもとづく上位%と、一番外した軸（色相・明るさ・鮮やかさ）への小言、正解レシピが見られます。称号は600点「色見習い」、750点「絵の具職人」、850点「色の職人」、920点「色彩の達人」、960点以上で最高称号「天下無双の色バカ」です。結果は画像・動画とスコアでシェアできます。</p>
 <h3>遊び方とコツ</h3>
 <p>5秒の表示時間に、色の名前と一緒に「明るいか暗いか」「鮮やかか淡いか」「何色寄りか」の3つを覚えるのがコツです。最初は主になる色を控えめに入れて水面の色を見てから、白で明るく、黒で暗く、反対側の色で鮮やかさを落とす、という順に調整すると崩れにくくなります。混色は水彩のように淡くにじむ計算になっているので、赤と黄で橙、青と黄で緑、赤と青で紫という方向は絵の具の感覚のまま使えます。ただし量が増えるほど濁るので、終盤の足しすぎには注意してください。左側の総量ゲージが警告色になったら濁りが始まる合図です。</p>
 <h3 data-devnote="20261222">開発メモ</h3>
