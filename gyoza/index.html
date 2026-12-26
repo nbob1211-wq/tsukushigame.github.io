@@ -1648,7 +1648,7 @@ html += '<div class="zukan-item"><span class="dot" style="background:' + g.color
 if (!html) html = '<div class="none">何も入っていない…皮だけの一粒でした。</div>';
 el.resultZukan.innerHTML = html;
 
-var shareText = "餃子" + Math.max(0, finalScore) + "点分キャッチしてパンパン度" + Math.floor(state.maxFill) + "%まで包んだ。具がはみ出すギリギリが一番楽しい🥟 #一粒入魂 #餃子キャッチ #つくしゲーム #個人開発 #ゲーム開発";
+var shareText = "餃子" + Math.max(0, finalScore) + "点分キャッチしてパンパン度" + Math.floor(state.maxFill) + "%まで包んだ。具がはみ出すギリギリが一番楽しい" + (finalScore<1000 ? "。命名『皮だけ先に帰宅』" : "") + "。あなたは何点分包める？🥟 #一粒入魂 #餃子キャッチ #つくしゲーム #個人開発 #ゲーム開発";
 el.shareBtn.href = "https://x.com/intent/post?text=" + encodeURIComponent(shareText + " " + polShareUrl(Math.max(0, finalScore)));
 el.endOverlay.hidden = false;
 say(kind === "burst"? "閉店です。破裂もまた一興。おつかれさま！": "閉店です。おつかれさまでした！");
