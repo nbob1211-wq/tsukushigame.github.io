@@ -1460,7 +1460,7 @@ function vsDownloadRec(){ if(!feverClipFile) return; try{ var url=URL.createObje
         $("resChain").textContent = chainCount;
         $("copyFeedback").textContent = "";
 
-        var shareText = "鉄球転がしてガラスを" + broken + "個粉砕。キンキン鳴りながら砕けるのが爽快。称号は『" + titleName + "』 #ガラス粉砕ローリング #つくしゲーム #個人開発 #ゲーム開発";
+        var shareText = "鉄球転がしてガラスを" + broken + "個粉砕。キンキン鳴りながら砕けるのが爽快。称号は『" + titleName + "』" + (broken<10 ? "、命名『ガラスと和解した鉄球』" : "") + "。何個砕ける？ #ガラス粉砕ローリング #つくしゲーム #個人開発 #ゲーム開発";
         var shareUrl = location.origin + location.pathname + "?score=" + s;
         var shareTextWithUrl = shareText + "\n" + shareUrl;
         feverShareText = "鉄球転がしてガラス粉砕" + s + "点。フィーバーでキンキン鳴りまくった。称号は『" + titleName + "』 #ガラス粉砕ローリング #つくしゲーム #個人開発 #ゲーム開発\n" + shareUrl;
