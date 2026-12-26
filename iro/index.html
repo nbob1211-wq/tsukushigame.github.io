@@ -1413,7 +1413,7 @@ function recordReplay() {
 var ANNOUNCE_URL = "https://x.com/tsukushi_game_/status/2136425830494703670";
 function shareText() {
   var t = "5秒だけ見た" + topic.name + "を記憶で再現して" + result.score +
-    "点（上位" + result.top + "%）。絵の具垂らす手が止まらなくなる #つくしゲーム #個人開発 #ゲーム開発\nhttps://tsukushigame.com/iro/?score=" + result.score;
+    "点（上位" + result.top + "%）。絵の具垂らす手が止まらなくなる" + (result.score<600 ? "。命名『濁り水の画家』" : "") + "。記憶だけで再現できる？ #つくしゲーム #個人開発 #ゲーム開発\nhttps://tsukushigame.com/iro/?score=" + result.score;
   if (ANNOUNCE_URL) t += "\n" + ANNOUNCE_URL;
   return t;
 }
