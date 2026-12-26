@@ -1841,8 +1841,8 @@ function vsShareFail(){ vsShareFailed=true; polUpdateVideoBtn(); polDownloadRec(
     $('resultDetail').textContent = bits.join(' ／ ');
     { const bn = $('polBestNote'); if (bn) { let prev = 0; try { prev = parseInt(localStorage.getItem('tsukushi.desk.best.' + mode), 10) || 0; } catch (e) {} const isNew = cm > prev; if (isNew) { try { localStorage.setItem('tsukushi.desk.best.' + mode, String(cm)); } catch (e) {} } const nx = (isG() ? GYOZA_TITLES : TITLES).find(x => cm < x[0]); bn.textContent = (isNew && prev > 0 ? '🎉 自己ベスト更新！' + cm + 'cm' : '自己ベスト ' + Math.max(prev, cm) + 'cm') + (nx ? ' ／ 次の称号「' + nx[1] + '」まであと' + (nx[0] - cm) + 'cm' : ' ／ 最高称号に到達！'); } }
     const text = isG()
-      ? '餃子を積み上げて' + cm + 'cm。崩れる寸前のプルプルがたまらん🥟 #デスクタワー #つくしゲーム #個人開発 #ゲーム開発'
-      : '机の上のモノ全部積んだら' + cm + 'cmいった。いつ崩れるかヒヤヒヤが楽しい📄 #デスクタワー #つくしゲーム #個人開発 #ゲーム開発';
+      ? '餃子を積み上げて' + cm + 'cm。崩れる寸前のプルプルがたまらん' + (cm<80 ? '。命名『蒸籠の底で待機中』' : '') + '。何cm積める？🥟 #デスクタワー #つくしゲーム #個人開発 #ゲーム開発'
+      : '机の上のモノ全部積んだら' + cm + 'cmいった。いつ崩れるかヒヤヒヤが楽しい' + (cm<80 ? '。命名『机の上、片付いたまま』' : '') + '。何cm積める？📄 #デスクタワー #つくしゲーム #個人開発 #ゲーム開発';
     $('shareBtn').href = 'https://x.com/intent/post?text=' + encodeURIComponent(text + ' ' + polShareUrl(cm));
     setTimeout(() => { $('viewBar').hidden = true; $('resultOverlay').hidden = false; }, 650);
   }
