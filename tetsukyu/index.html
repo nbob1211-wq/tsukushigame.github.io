@@ -1,0 +1,955 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>鉄球スーパーバウンド | tsukushigame.com</title>
+<meta http-equiv="cache-control" content="no-cache">
+<link rel="canonical" href="https://tsukushigame.com/tetsukyu/">
+<meta name="description" content="重い鉄球を落として、着地の瞬間にタイミングよくタップで反発を増幅する一本勝負。10回跳ねる間にどこまで高く跳ばせるか。電線もビルも雲も飛行機も月も越えていく。結果は最高到達高さと上位%、称号つき。動画とスコアでシェアできる無料ミニゲーム。">
+<meta property="og:title" content="鉄球スーパーバウンド | tsukushigame.com">
+<meta property="og:description" content="重い鉄球を落として、着地の瞬間にタイミングよくタップで反発を増幅する一本勝負。10回跳ねる間にどこまで高く跳ばせるか。電線もビルも雲も飛行機も月も越えていく。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://tsukushigame.com/tetsukyu/">
+<meta property="og:image" content="https://tsukushigame.com/tetsukyu/image.jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="鉄球スーパーバウンド | tsukushigame.com">
+<meta name="twitter:description" content="重い鉄球を落として、着地の瞬間にタイミングよくタップで反発を増幅する一本勝負。10回跳ねる間にどこまで高く跳ばせるか。">
+<meta name="twitter:image" content="https://tsukushigame.com/tetsukyu/image.jpeg">
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;overflow-x:hidden;overscroll-behavior-y:none}
+  body{font-family:"Hiragino Sans","Noto Sans JP",system-ui,sans-serif;background:#0B1220;color:#F8FAFC;
+    user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:pan-y}
+  #app{position:relative;width:100%;max-width:560px;margin:0 auto;overflow:hidden;background:#0B1220;
+    touch-action:none;height:100dvh}
+  canvas#game{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+  button{font-family:inherit;cursor:pointer;border:none}
+  button:focus-visible{outline:3px solid #F8FAFC;outline-offset:2px}
+  .hidden{display:none!important}
+  #hud{position:absolute;top:calc(env(safe-area-inset-top,0px) + 30px);left:50%;transform:translateX(-50%);
+    z-index:6;text-align:center;pointer-events:none}
+  #heightNum{font-size:34px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums;
+    text-shadow:0 2px 14px rgba(0,0,0,.7)}
+  #heightNum small{font-size:15px;color:#CBD5E1;font-weight:800}
+  #bouncePips{margin-top:7px;font-size:13px;letter-spacing:.28em;color:#FBBF24;
+    text-shadow:0 1px 8px rgba(0,0,0,.8)}
+  #comboLabel{margin-top:4px;font-size:14px;font-weight:900;color:#FDE68A;min-height:18px;
+    text-shadow:0 1px 10px rgba(0,0,0,.8)}
+  /* ゲージは左 */
+  #gauge{position:absolute;left:12px;top:calc(env(safe-area-inset-top,0px) + 118px);z-index:6;
+    display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none}
+  #gaugeTrack{position:relative;width:8px;height:min(340px,42dvh);border-radius:4px;
+    background:rgba(248,250,252,.14);overflow:visible}
+  #gaugeFill{position:absolute;left:0;bottom:0;width:100%;height:0%;border-radius:4px;
+    background:linear-gradient(0deg,#B45309,#FBBF24,#FDE68A)}
+  .gtick{position:absolute;left:12px;transform:translateY(50%);font-size:10px;font-weight:800;
+    color:rgba(248,250,252,.75);white-space:nowrap;text-shadow:0 1px 6px rgba(0,0,0,.9)}
+  #gaugeLab{writing-mode:vertical-rl;font-size:10.5px;font-weight:700;letter-spacing:.22em;color:#94A3B8}
+  #muteBtn{position:absolute;top:calc(env(safe-area-inset-top,0px) + 10px);right:12px;z-index:12;
+    width:48px;height:48px;border-radius:50%;background:rgba(11,18,32,.55);
+    border:1px solid rgba(248,250,252,.22);color:#F8FAFC;font-size:20px;
+    display:flex;align-items:center;justify-content:center}
+  #retryBtn{position:absolute;top:calc(env(safe-area-inset-top,0px) + 68px);right:12px;z-index:12;
+    width:48px;height:48px;border-radius:50%;background:rgba(11,18,32,.55);
+    border:1px solid rgba(248,250,252,.22);color:#F8FAFC;font-size:22px;
+    display:flex;align-items:center;justify-content:center}
+  #phaseLabel{position:absolute;top:calc(env(safe-area-inset-top,0px) + 128px);left:50%;
+    transform:translateX(-50%);font-size:16px;font-weight:900;letter-spacing:.1em;z-index:5;
+    pointer-events:none;white-space:nowrap;color:#F8FAFC;text-shadow:0 2px 12px rgba(0,0,0,.85)}
+  .overlay{position:absolute;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;
+    padding:24px 20px calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 22px);
+    text-align:center}
+  #startScreen{justify-content:flex-start;padding-top:calc(env(safe-area-inset-top,0px) + 38px);
+    background:linear-gradient(180deg,rgba(8,13,26,.55),rgba(8,13,26,0) 55%)}
+  .kicker{font-size:12px;font-weight:800;letter-spacing:.42em;color:#FBBF24;margin-bottom:10px}
+  h1{font-size:44px;margin:0;font-weight:900;letter-spacing:.06em;line-height:1.2;
+    text-shadow:0 6px 30px rgba(0,0,0,.75)}
+  h1 .sub{display:block;font-size:30px;letter-spacing:.3em;text-indent:.3em;color:#FDE68A}
+  .rule{width:44px;height:2px;background:#F59E0B;margin:16px 0 14px;border-radius:1px}
+  .purpose{font-size:21px;font-weight:900;line-height:1.5;letter-spacing:.04em;
+    text-shadow:0 2px 16px rgba(0,0,0,.8)}
+  .howto{margin-top:14px;font-size:14.5px;font-weight:600;line-height:2;color:#E2E8F0;
+    text-shadow:0 1px 10px rgba(0,0,0,.85)}
+  .howto b{color:#FDE68A}
+  .startFoot{margin-top:auto;display:flex;flex-direction:column;align-items:center}
+  .bigbtn{min-height:64px;min-width:260px;padding:16px 48px;border-radius:999px;font-size:22px;
+    font-weight:900;letter-spacing:.12em;background:linear-gradient(180deg,#FBBF24,#D97706);color:#1C1005;
+    box-shadow:0 14px 34px rgba(217,119,6,.4),inset 0 1px 0 rgba(255,255,255,.55)}
+  .bigbtn:active{transform:scale(.96)}
+  .videonote{margin-top:13px;font-size:12px;font-weight:700;color:#CBD5E1;letter-spacing:.03em;
+    text-shadow:0 1px 8px rgba(0,0,0,.8)}
+  #resultScreen{justify-content:flex-end;pointer-events:none;
+    background:linear-gradient(180deg,rgba(11,18,32,0) 30%,rgba(8,12,24,.75) 78%)}
+  #resultCard{pointer-events:auto;background:rgba(13,20,38,.93);color:#F8FAFC;border-radius:24px;
+    width:100%;max-width:440px;padding:20px 22px 18px;border:1px solid rgba(248,250,252,.14);
+    box-shadow:0 24px 60px rgba(0,0,0,.6);max-height:74dvh;overflow-y:auto;backdrop-filter:blur(10px)}
+  .stage{opacity:0;transform:translateY(14px);transition:opacity .45s ease-out,transform .45s ease-out}
+  .stage.on{opacity:1;transform:translateY(0)}
+  #resultHead{font-size:12.5px;font-weight:800;letter-spacing:.34em;color:#FBBF24}
+  #titleName{font-size:30px;font-weight:900;margin:4px 0 2px;letter-spacing:.06em}
+  #failName{font-size:14px;font-weight:800;color:#FDA4AF;min-height:0}
+  #scoreLine{display:flex;justify-content:center;align-items:baseline;gap:9px;font-size:52px;
+    font-weight:900;font-variant-numeric:tabular-nums;line-height:1.15}
+  #scoreLine small{font-size:15px;white-space:nowrap;color:#94A3B8;font-weight:800}
+  #percentLine{font-size:14px;font-weight:700;color:#CBD5E1}
+  #nextLine{font-size:13px;font-weight:800;color:#FDE68A;margin-bottom:10px}
+  #judgeLog{font-size:15px;letter-spacing:.18em;margin-bottom:12px;font-weight:900}
+  .resultGrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:12px}
+  .rcell{background:rgba(248,250,252,.06);border:1px solid rgba(248,250,252,.09);
+    border-radius:14px;padding:9px 4px}
+  .rcell .k{font-size:11.5px;font-weight:800;color:#94A3B8;letter-spacing:.14em}
+  .rcell .v{font-size:20px;font-weight:900;font-variant-numeric:tabular-nums}
+  #comment{font-size:15px;font-weight:600;line-height:1.65;color:#E2E8F0;margin-bottom:10px}
+  #bestLine{font-size:13px;font-weight:800;color:#FBBF24;margin-bottom:12px;font-variant-numeric:tabular-nums}
+  .btnrow{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+  .sharebtn{min-height:52px;padding:12px 20px;border-radius:999px;font-size:15.5px;font-weight:900}
+  #againBtn{background:linear-gradient(180deg,#FBBF24,#D97706);color:#1C1005;
+    box-shadow:0 10px 26px rgba(217,119,6,.35),inset 0 1px 0 rgba(255,255,255,.45)}
+  #videoBtn,#xBtn{background:rgba(248,250,252,.08);color:#F8FAFC;border:1px solid rgba(248,250,252,.28)}
+  .sharebtn:active{transform:scale(.96)}
+  .sharebtn:disabled{opacity:.5}
+  #toast{position:absolute;left:50%;top:19%;transform:translateX(-50%) translateY(-8px);z-index:20;
+    background:rgba(8,12,24,.92);border:1px solid rgba(248,250,252,.2);color:#F8FAFC;
+    font-size:14.5px;font-weight:800;border-radius:999px;padding:11px 22px;opacity:0;
+    pointer-events:none;transition:opacity .25s,transform .25s;white-space:nowrap;max-width:92%}
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  @media (prefers-reduced-motion:reduce){.stage,#toast{transition:none}}
+  .seo-desc{max-width:720px;margin:0 auto;padding:28px 18px 48px;color:#CBD5E1;line-height:1.85;
+    font-size:14px;background:#0B1220;position:relative}
+  .seo-desc h2{font-size:20px;color:#F8FAFC;margin:0 0 10px}
+  .seo-desc h3{font-size:15.5px;color:#F8FAFC;margin:22px 0 6px}
+  .seo-desc p{margin:0 0 10px}
+  .seo-desc a{color:#FCD34D}
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="game"></canvas>
+  <div id="hud" class="hidden">
+    <div id="heightNum">0<small> m</small></div>
+    <div id="bouncePips"></div>
+    <div id="comboLabel"></div>
+  </div>
+  <div id="gauge" class="hidden" aria-hidden="true">
+    <div id="gaugeTrack"><div id="gaugeFill"></div></div>
+    <div id="gaugeLab">到達高さ</div>
+  </div>
+  <button id="muteBtn" aria-label="音のオンオフ">🔊</button>
+  <button id="retryBtn" class="hidden" aria-label="やり直す">↻</button>
+  <div id="phaseLabel"></div>
+  <div id="toast" role="status"></div>
+
+  <section id="startScreen" class="overlay">
+    <div class="kicker">10回跳ねる一本勝負</div>
+    <h1>鉄球<span class="sub">スーパーバウンド</span></h1>
+    <div class="rule"></div>
+    <div class="purpose">着地の瞬間にタップで<br>鉄球を空へ跳ばせ</div>
+    <div class="howto">
+      地面の<b>リングが重なった瞬間</b>にタップ<br>
+      ジャストで跳ねが<b>増幅</b>して高くなる<br>
+      早押しと連打は跳ねが死ぬ。10回で勝負
+    </div>
+    <div class="startFoot">
+      <button id="startBtn" class="bigbtn">鉄球を落とす</button>
+      <div class="videonote">🎬 Safariなどブラウザで開くと動画シェアできるよ</div>
+    </div>
+  </section>
+
+  <section id="resultScreen" class="overlay hidden">
+    <div id="resultCard">
+      <div class="stage" id="stage1">
+        <div id="resultHead">最高到達高さ</div>
+        <div id="titleName">鉄球見習い</div>
+        <div id="failName"></div>
+        <div id="scoreLine">0<small> m</small></div>
+        <div id="percentLine"></div>
+        <div id="nextLine"></div>
+        <div id="bestLine"></div>
+      </div>
+      <div class="stage" id="stage2">
+        <div id="judgeLog"></div>
+        <div class="resultGrid">
+          <div class="rcell"><div class="k">ジャスト</div><div class="v" id="justVal">0回</div></div>
+          <div class="rcell"><div class="k">最大コンボ</div><div class="v" id="comboVal">0</div></div>
+          <div class="rcell"><div class="k">越えたもの</div><div class="v" id="landVal">なし</div></div>
+        </div>
+        <div id="comment"></div>
+        <div class="btnrow">
+          <button id="videoBtn" class="sharebtn">🎬 動画をシェア</button>
+          <button id="xBtn" class="sharebtn">Xでシェア</button>
+          <button id="againBtn" class="sharebtn">もう一度</button>
+        </div>
+        <div class="videonote">🎬 Safariなどブラウザで開くと動画シェアできるよ</div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+"use strict";
+var app=document.getElementById("app"), canvas=document.getElementById("game"), ctx=canvas.getContext("2d");
+var W=0,H=0,DPR=1;
+var REDUCED=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+function resize(){
+  var r=app.getBoundingClientRect();
+  DPR=Math.min(window.devicePixelRatio||1,2);
+  W=r.width; H=r.height;
+  canvas.width=Math.round(W*DPR); canvas.height=Math.round(H*DPR);
+}
+window.addEventListener("resize",resize); resize();
+function clamp(v,a,b){return v<a?a:(v>b?b:v)}
+function lerp(a,b,t){return a+(b-a)*t}
+function rand(a,b){return a+Math.random()*(b-a)}
+var $=function(id){return document.getElementById(id)};
+
+/* ============ 判定とスコア（sim検証済み） ============ */
+/*SCORING-BEGIN*/
+var BOUNCES=10, REST=0.85, START_H=5;
+function judgeFor(dt,combo){
+  if(dt>=-80&&dt<=40) return {name:"JUST",factor:1.38+Math.min(combo,6)*0.025,combo:combo+1};
+  if(dt>=-150&&dt<=80) return {name:"GOOD",factor:1.20,combo:0};
+  if(dt>=-220&&dt<=120) return {name:"OK",factor:1.04,combo:0};
+  return {name:"MISS",factor:0.90,combo:0};
+}
+var TITLES=[[420,"天下無双の鉄球バカ"],[260,"月面到達級"],[150,"成層圏の鉄球"],[80,"雲突き鉄球"],
+  [40,"空跳び鉄球"],[18,"バウンド職人"],[8,"鉄球見習い"],[0,"地面の住人"]];
+function titleFor(h){
+  for(var i=0;i<TITLES.length;i++) if(h>=TITLES[i][0]) return TITLES[i][1];
+  return TITLES[TITLES.length-1][1];
+}
+function nextTitle(h){
+  for(var i=TITLES.length-1;i>=0;i--) if(h<TITLES[i][0]) return {need:TITLES[i][0]-h,name:TITLES[i][1]};
+  return null;
+}
+var PERCENT_POINTS=[[5,90],[8,76],[13,52],[22,34],[40,20],[80,10],[150,5],[260,2.2],[420,0.7]];
+function percentFor(h){
+  if(h<=PERCENT_POINTS[0][0]) return PERCENT_POINTS[0][1];
+  for(var i=1;i<PERCENT_POINTS.length;i++){
+    if(h<=PERCENT_POINTS[i][0]){
+      var a=PERCENT_POINTS[i-1],b=PERCENT_POINTS[i];
+      var t=(Math.log(h)-Math.log(a[0]))/(Math.log(b[0])-Math.log(a[0]));
+      return a[1]+(b[1]-a[1])*t;
+    }
+  }
+  return 0.5;
+}
+var LANDMARKS=[
+  {h:12,name:"電線",icon:"⚡"},{h:30,name:"ビルの屋上",icon:"🏢"},{h:55,name:"観覧車",icon:"🎡"},
+  {h:90,name:"雲",icon:"☁️"},{h:150,name:"飛行機",icon:"✈️"},{h:240,name:"成層圏",icon:"🛰️"},
+  {h:340,name:"人工衛星",icon:"🛰️"},{h:430,name:"月",icon:"🌕"}
+];
+/*SCORING-END*/
+function fmtH(h){ return h>=100?String(Math.round(h)):h.toFixed(1); }
+
+/* ============ 音：鉄球専用（重いドン＋金属キン＋音程上昇＋風） ============ */
+var AC=null,master=null,recDest=null,muted=false,windGain=null,windFilter=null;
+function ensureAudio(){
+  if(AC){ if(AC.state==="suspended"){ try{var p=AC.resume(); if(p&&p.catch)p.catch(function(){});}catch(e){} } return; }
+  try{
+    AC=new (window.AudioContext||window.webkitAudioContext)();
+    master=AC.createGain(); master.gain.value=muted?0:0.9; master.connect(AC.destination);
+    try{ recDest=AC.createMediaStreamDestination(); master.connect(recDest); }catch(e){}
+    /* 風音ループ */
+    var len=AC.sampleRate*2, buf=AC.createBuffer(1,len,AC.sampleRate), d=buf.getChannelData(0), last=0;
+    for(var i=0;i<len;i++){ var w=Math.random()*2-1; last=(last+0.03*w)/1.03; d[i]=last*3.2; }
+    var src=AC.createBufferSource(); src.buffer=buf; src.loop=true;
+    windFilter=AC.createBiquadFilter(); windFilter.type="bandpass"; windFilter.frequency.value=500; windFilter.Q.value=0.7;
+    windGain=AC.createGain(); windGain.gain.value=0;
+    src.connect(windFilter); windFilter.connect(windGain); windGain.connect(master); src.start();
+  }catch(e){}
+}
+function tone(f0,f1,dur,type,vol,delay){
+  if(!AC||muted) return;
+  var t=AC.currentTime+(delay||0);
+  var o=AC.createOscillator(),g=AC.createGain();
+  o.type=type||"sine"; o.frequency.setValueAtTime(Math.max(20,f0),t);
+  o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+dur);
+  g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(vol,t+0.01);
+  g.gain.exponentialRampToValueAtTime(0.0008,t+dur);
+  o.connect(g); g.connect(master); o.start(t); o.stop(t+dur+0.05);
+}
+function noiseBurst(dur,vol,freq,type,delay){
+  if(!AC||muted) return;
+  var t=AC.currentTime+(delay||0);
+  var len=Math.max(1,AC.sampleRate*dur),buf=AC.createBuffer(1,len,AC.sampleRate),d=buf.getChannelData(0);
+  for(var i=0;i<len;i++) d[i]=(Math.random()*2-1)*(1-i/len);
+  var src=AC.createBufferSource(); src.buffer=buf;
+  var f=AC.createBiquadFilter(); f.type=type||"lowpass"; f.frequency.value=freq||800;
+  var g=AC.createGain(); g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(0.0008,t+dur);
+  src.connect(f); f.connect(g); g.connect(master); src.start(t);
+}
+function sndLand(judge,combo,bounce){
+  /* 重いドン */
+  tone(150,42,0.34,"sine",0.95);
+  tone(75,34,0.4,"sine",0.7,0.01);
+  noiseBurst(0.2,0.4,300,"lowpass");
+  /* 金属のキン：跳ねるたび音程が上がる */
+  var base=620*Math.pow(2,(bounce*1.5+combo*2)/12);
+  var partials=[1,2.76,5.4,8.9], vols=[0.20,0.12,0.07,0.04];
+  for(var i=0;i<partials.length;i++)
+    tone(base*partials[i],base*partials[i]*0.99,0.5-i*0.09,"sine",vols[i],0.005*i);
+  if(judge==="JUST"){
+    /* キュイン：高く駆け上がる */
+    tone(base*2,base*5.2,0.34,"sine",0.16,0.03);
+    tone(base*3,base*7.8,0.3,"triangle",0.09,0.06);
+    tone(3136,6272,0.28,"sine",0.07,0.08);
+    noiseBurst(0.3,0.12,5200,"highpass",0.02);
+  }else if(judge==="GOOD"){
+    tone(base*1.5,base*2.6,0.24,"sine",0.11,0.03);
+  }else if(judge==="MISS"){
+    tone(220,110,0.28,"square",0.07,0.02);
+    noiseBurst(0.16,0.2,900,"bandpass",0.01);
+  }
+}
+function sndEarly(){ tone(880,220,0.22,"square",0.1); tone(1320,330,0.18,"sawtooth",0.06,0.02); noiseBurst(0.14,0.22,3000,"bandpass"); }
+function sndBreakthrough(n){
+  var b=1047*Math.pow(2,n*2/12);
+  tone(b,b*2,0.4,"triangle",0.15); tone(b*1.5,b*3,0.36,"sine",0.1,0.07);
+  tone(2093,3136,0.3,"sine",0.08,0.12);
+}
+function sndJingle(good){
+  var notes=good?[523,659,784,1047,1319,1568]:[392,523,659];
+  for(var i=0;i<notes.length;i++) tone(notes[i],notes[i],0.42,"triangle",0.14,i*0.11);
+}
+$("muteBtn").addEventListener("click",function(e){
+  e.stopPropagation(); ensureAudio(); muted=!muted;
+  if(master) master.gain.value=muted?0:0.9;
+  this.textContent=muted?"🔇":"🔊";
+});
+
+/* ============ 状態 ============ */
+var phase="start"; /* start / play / result */
+var G=null;
+function newGame(){
+  return {apex:START_H,best:START_H,bounce:0,combo:0,maxCombo:0,justs:0,
+    u:0.5,flight:1.15,state:"fall",impactAt:0,tapDt:null,locked:false,early:0,late:0,
+    judges:[],cam:0,shake:0,squash:0,particles:[],rings:[],pops:[],craters:[],
+    crossed:-1,result:null,holdUntil:0,pendingJudge:null,lockFlash:0,groundY:0};
+}
+G=newGame();
+function flightTime(apex){ return clamp(0.85+0.5*Math.log2(apex/5+1),0.9,2.35); }
+function ballH(){
+  if(G.state==="impact") return 0;
+  var u=G.u;
+  return G.apex*(1-Math.pow(2*u-1,2));
+}
+function ballVel(){ /* -1..1 正が上昇 */
+  if(G.state==="impact") return 0;
+  return -(2*G.u-1)*2;
+}
+
+/* ============ 録画とシェア ============ */
+var recCanvas=document.createElement("canvas"); recCanvas.width=420; recCanvas.height=740;
+var recCtx=recCanvas.getContext("2d");
+var recorder=null,recChunks=[],recBlob=null,recMime="",recTimer=null;
+function pickMime(){
+  var cands=["video/mp4;codecs=avc1,mp4a.40.2","video/mp4","video/webm;codecs=vp9,opus","video/webm"];
+  if(typeof MediaRecorder==="undefined") return "";
+  for(var i=0;i<cands.length;i++){ try{ if(MediaRecorder.isTypeSupported(cands[i])) return cands[i]; }catch(e){} }
+  return "";
+}
+function startRecording(){
+  recBlob=null; recChunks=[];
+  if(typeof MediaRecorder==="undefined"||!recCanvas.captureStream) return;
+  try{
+    var stream=recCanvas.captureStream(30);
+    if(recDest&&recDest.stream) recDest.stream.getAudioTracks().forEach(function(t){stream.addTrack(t)});
+    recMime=pickMime();
+    var opts={videoBitsPerSecond:2500000};
+    if(recMime) opts.mimeType=recMime;
+    recorder=new MediaRecorder(stream,opts);
+    recorder.ondataavailable=function(e){ if(e.data&&e.data.size) recChunks.push(e.data); };
+    recorder.onstop=function(){
+      recBlob=new Blob(recChunks,{type:(recMime||"video/webm").split(";")[0]});
+      updateVideoBtn();
+    };
+    recorder.start(250);
+    clearTimeout(recTimer);
+    recTimer=setTimeout(stopRecording,30000);
+  }catch(e){ recorder=null; }
+}
+function stopRecording(){
+  clearTimeout(recTimer);
+  if(recorder&&recorder.state!=="inactive"){ try{recorder.stop()}catch(e){} }
+  recorder=null;
+}
+function isInAppBrowser(){
+  var ua=navigator.userAgent||"";
+  return /Twitter|FBAN|FBAV|Instagram|Line\/|MicroMessenger/i.test(ua);
+}
+function videoFile(){
+  if(!recBlob) return null;
+  var ext=recBlob.type.indexOf("mp4")>=0?"mp4":"webm";
+  try{ return new File([recBlob],"tetsukyu."+ext,{type:recBlob.type}); }catch(e){ return null; }
+}
+function canShareVideo(){
+  var f=videoFile();
+  return !!(f&&navigator.canShare&&navigator.canShare({files:[f]})&&!isInAppBrowser());
+}
+function updateVideoBtn(){
+  var b=$("videoBtn");
+  if(!recBlob){ b.textContent="🎬 動画を準備中"; b.disabled=true; return; }
+  b.disabled=false;
+  b.textContent=canShareVideo()?"🎬 動画をシェア":"🎬 動画を保存";
+}
+function saveVideo(){
+  if(!recBlob){ toast("動画を準備してるよ"); return; }
+  var ext=recBlob.type.indexOf("mp4")>=0?"mp4":"webm";
+  var a=document.createElement("a");
+  a.href=URL.createObjectURL(recBlob); a.download="tetsukyu."+ext;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){URL.revokeObjectURL(a.href)},4000);
+  toast("動画を保存したよ");
+}
+$("videoBtn").addEventListener("click",function(){
+  ensureAudio();
+  if(!recBlob){ toast("動画を準備してるよ"); return; }
+  if(!canShareVideo()){ saveVideo(); return; }
+  navigator.share({files:[videoFile()],text:shareText()}).catch(function(err){
+    if(err&&err.name==="AbortError") return;
+    saveVideo();
+    $("videoBtn").textContent="🎬 動画を保存";
+  });
+});
+var ANNOUNCE_URL=""; /* X告知URL（未投稿。投稿後にここへ入れる） */
+function shareText(){
+  var r=G.result, body;
+  if(!r) body="鉄球スーパーバウンドで遊んだ";
+  else if(r.best>=150) body="鉄球を着地ジャストで跳ばしまくったら"+fmtH(r.best)+"mまで跳んだ。もう空の住人です";
+  else if(r.best>=40) body="重い鉄球が"+fmtH(r.best)+"mまで跳んだ。着地の瞬間がすべてだった";
+  else if(r.best>=8) body="鉄球を"+fmtH(r.best)+"mまで跳ばした。ジャストの音が気持ちよすぎる";
+  else body="鉄球が地面にめり込んで終わった。最高"+fmtH(r.best)+"m";
+  var t=body+(r?"【"+r.title+"】":"")+(r&&r.failName?"。命名『"+r.failName+"』":"")+
+    "。何m跳ばせる？ #つくしゲーム #個人開発 #ゲーム開発\nhttps://tsukushigame.com/tetsukyu/";
+  if(ANNOUNCE_URL) t+="\n"+ANNOUNCE_URL;
+  return t;
+}
+$("xBtn").addEventListener("click",function(){
+  window.open("https://x.com/intent/tweet?text="+encodeURIComponent(shareText()),"_blank");
+});
+var toastTimer=null;
+function toast(msg){
+  var t=$("toast"); t.textContent=msg; t.classList.add("show");
+  clearTimeout(toastTimer); toastTimer=setTimeout(function(){t.classList.remove("show")},2200);
+}
+
+/* ============ 進行 ============ */
+var stageTimers=[];
+function clearStages(){
+  stageTimers.forEach(clearTimeout); stageTimers=[];
+  $("stage1").classList.remove("on"); $("stage2").classList.remove("on");
+}
+function buildGaugeTicks(){
+  var track=$("gaugeTrack");
+  track.querySelectorAll(".gtick").forEach(function(e){e.remove()});
+  LANDMARKS.forEach(function(lm){
+    var s=document.createElement("span");
+    s.className="gtick"; s.textContent=lm.icon;
+    s.style.bottom=(Math.log(1+lm.h)/Math.log(1+470)*100)+"%";
+    track.appendChild(s);
+  });
+}
+function updateHud(){
+  $("heightNum").innerHTML=fmtH(Math.max(ballH(),0))+"<small> m</small>";
+  var pips="";
+  for(var i=0;i<BOUNCES;i++) pips+=i<G.bounce?"●":"○";
+  $("bouncePips").textContent=pips;
+  $("comboLabel").textContent=G.combo>=2?G.combo+"コンボ":"";
+  $("gaugeFill").style.height=(Math.log(1+G.best)/Math.log(1+470)*100)+"%";
+}
+function startGame(){
+  ensureAudio();
+  G=newGame();
+  phase="play";
+  clearStages();
+  $("startScreen").classList.add("hidden");
+  $("resultScreen").classList.add("hidden");
+  $("hud").classList.remove("hidden"); $("retryBtn").classList.remove("hidden");
+  $("gauge").classList.remove("hidden");
+  buildGaugeTicks();
+  $("phaseLabel").textContent="リングが重なった瞬間にタップ";
+  updateHud();
+  startRecording();
+}
+function tryStart(e){
+  if(phase!=="start") return;
+  if(e&&e.preventDefault) e.preventDefault();
+  startGame();
+}
+$("startScreen").addEventListener("pointerdown",tryStart);
+$("startScreen").addEventListener("touchstart",tryStart,{passive:false});
+$("startBtn").addEventListener("click",function(){ if(phase==="start") startGame(); });
+$("againBtn").addEventListener("click",function(){ if(phase==="result") startGame(); });
+$("retryBtn").addEventListener("click",function(e){ e.stopPropagation(); if(phase==="play") startGame(); });
+
+function landTimeMs(){
+  /* 着地までの残りms（落下中のみ意味を持つ） */
+  return (1-G.u)*G.flight*1000;
+}
+function handleTap(){
+  if(phase!=="play") return;
+  ensureAudio();
+  if(G.state==="impact"){
+    var dt=performance.now()-G.impactAt;
+    if(G.tapDt===null&&!G.locked){ G.tapDt=dt; resolveBounce(); }
+    return;
+  }
+  if(G.u<0.5) return; /* 上昇中のタップは無効（連打対策の土台） */
+  var remain=landTimeMs();
+  if(G.locked||G.tapDt!==null){
+    /* 判定済み・ロック済みの追加タップは無効 */
+    return;
+  }
+  if(remain>220){
+    /* 早押し：この跳ねの増幅をロック */
+    G.locked=true; G.early++;
+    sndEarly();
+    G.lockFlash=1; pop(W/2,H*0.62,"ガキン！ はやい","#F87171"); if(navigator.vibrate) navigator.vibrate([30,40,30]);
+    spawnSparks(W/2,Math.min(G.groundY||H*0.8,H-10),10,"#F87171");
+    $("phaseLabel").textContent="早押しで跳ねが死んだ";
+    return;
+  }
+  G.tapDt=-remain;
+  pop(W/2,H*0.62,"タップ！","#FDE68A");
+}
+function resolveBounce(){
+  var dt=G.locked?999:(G.tapDt===null?999:G.tapDt);
+  var j=judgeFor(dt,G.combo);
+  if(G.locked) j={name:"MISS",factor:0.90,combo:0};
+  G.judges.push(j.name);
+  G.combo=j.combo;
+  G.maxCombo=Math.max(G.maxCombo,G.combo);
+  if(j.name==="JUST") G.justs++;
+  if(dt>40&&dt<900) G.late++;
+  sndLand(j.name,G.combo,G.bounce);
+  if(navigator.vibrate) navigator.vibrate(j.name==="JUST"?[18,30,28]:14);
+  G.shake=REDUCED?0:(j.name==="JUST"?1:0.55);
+  G.squash=1;
+  G.craters.push({x:W/2,r:26+Math.min(40,G.apex*0.22),a:0.5});
+  if(G.craters.length>10) G.craters.shift();
+  spawnDust(W/2,Math.min(G.groundY||H*0.8,H-10),j.name==="JUST"?26:14);
+  G.rings.push({x:W/2,y:Math.min(G.groundY||H*0.8,H-10),r:10,life:1,gold:j.name==="JUST"});
+  pop(W/2,H*0.66,j.name==="JUST"?"ジャスト！":j.name==="GOOD"?"グッド":j.name==="OK"?"オッケー":"ミス",
+      j.name==="JUST"?"#FDE68A":j.name==="MISS"?"#FDA4AF":"#F8FAFC");
+  G.bounce++;
+  var nextApex=G.apex*Math.pow(REST*j.factor,2);
+  nextApex=Math.max(nextApex,1.1);
+  G.best=Math.max(G.best,nextApex);
+  /* ランドマーク突破 */
+  for(var i=0;i<LANDMARKS.length;i++){
+    if(nextApex>=LANDMARKS[i].h&&G.crossed<i){
+      G.crossed=i;
+      sndBreakthrough(i);
+      pop(W/2,H*0.34,LANDMARKS[i].icon+" "+LANDMARKS[i].name+"を越えた！","#FDE68A");
+    }
+  }
+  if(G.bounce>=BOUNCES){
+    /* 最後の跳ねを見せてから結果へ */
+    G.apex=nextApex; G.flight=flightTime(nextApex); G.u=0; G.state="fly";
+    G.tapDt=null; G.locked=false;
+    $("phaseLabel").textContent="最後の跳ね！";
+    setTimeout(finishPlay,Math.min(1500,G.flight*620));
+    updateHud();
+    return;
+  }
+  G.apex=nextApex; G.flight=flightTime(nextApex); G.u=0; G.state="fly";
+  G.tapDt=null; G.locked=false;
+  $("phaseLabel").textContent=G.bounce===1?"その調子。着地でタップ":"";
+  updateHud();
+}
+function failNameFor(r){
+  if(r.best>=18) return "";
+  if(G.early>=3) return "早押し鉄球";
+  if(G.late>=3) return "聞いてから押す男";
+  if(r.best<8) return "地面にめり込んだ日";
+  return "電線の下の住人";
+}
+function pickComment(r){
+  if(r.best>=260) return "月が見えた。着地の瞬間を支配した跳ねだった";
+  if(r.best>=80) return "雲の上まで行った。ジャストの連鎖が効いてる";
+  if(G.early>=3) return "早押しが多いよ。リングが重なるまで我慢してみて";
+  if(G.late>=3) return "着地してから押すと遅いよ。落ちてくる球を見て先に構えて";
+  if(r.justs<=1) return "ジャストは着地のほんの少し前。リングの収束を目安に";
+  return "あと少しで化ける跳ねだった。コンボを切らさないのが鍵";
+}
+function finishPlay(){
+  if(phase!=="play") return;
+  phase="result";
+  var r={best:G.best,title:titleFor(G.best),justs:G.justs,maxCombo:G.maxCombo,
+         crossed:G.crossed,failName:""};
+  r.failName=failNameFor(r);
+  G.result=r;
+  $("phaseLabel").textContent="";
+  $("hud").classList.add("hidden"); $("retryBtn").classList.add("hidden");
+  var pct=percentFor(r.best);
+  $("titleName").textContent=r.title;
+  $("failName").textContent=r.failName?"命名『"+r.failName+"』":"";
+  $("scoreLine").innerHTML=fmtH(r.best)+"<small> m まで跳んだ</small>";
+  $("percentLine").textContent="上位"+(pct<1?pct.toFixed(1):Math.round(pct))+"%の跳ね";
+  var nt=nextTitle(r.best);
+  $("nextLine").textContent=nt?("次の称号『"+nt.name+"』まであと"+fmtH(nt.need)+"m"):"最高称号に到達した";
+  $("justVal").textContent=r.justs+"回";
+  $("comboVal").textContent=String(r.maxCombo);
+  $("landVal").textContent=r.crossed>=0?LANDMARKS[r.crossed].name:"なし";
+  var icons={JUST:"◎",GOOD:"○",OK:"△",MISS:"×"};
+  $("judgeLog").textContent=G.judges.map(function(j){return icons[j]}).join(" ");
+  $("comment").textContent=pickComment(r);
+  var bestCm=0,updated=false;
+  try{
+    bestCm=parseInt(localStorage.getItem("tetsukyu-best")||"0",10)||0;
+    var cm=Math.round(r.best*100);
+    if(cm>bestCm){ bestCm=cm; updated=true; localStorage.setItem("tetsukyu-best",String(bestCm)); }
+  }catch(e){}
+  $("bestLine").textContent="自己ベスト "+fmtH(updated?r.best:bestCm/100)+"m"+(updated?"　更新したよ":"");
+  $("resultScreen").classList.remove("hidden");
+  requestAnimationFrame(function(){$("stage1").classList.add("on")});
+  stageTimers.push(setTimeout(function(){$("stage2").classList.add("on")},650));
+  stopRecording(); updateVideoBtn();
+  sndJingle(r.best>=40);
+  updateHud();
+}
+
+/* ============ 入力 ============ */
+var lastAcceptedAt=0;
+function isControlTarget(e){
+  var t=e.target;
+  return !!(t&&t.closest&&t.closest("button,.overlay"));
+}
+function downHandler(e){
+  if(isControlTarget(e)) return;
+  var now=performance.now();
+  if(now-lastAcceptedAt<60) return;
+  lastAcceptedAt=now;
+  handleTap();
+}
+app.addEventListener("pointerdown",downHandler);
+app.addEventListener("touchstart",function(e){
+  if(isControlTarget(e)) return;
+  e.preventDefault();
+  downHandler(e);
+},{passive:false});
+window.addEventListener("touchmove",function(e){
+  if(phase==="play") e.preventDefault();
+},{passive:false});
+
+/* ============ パーティクル ============ */
+function pop(x,y,text,color){ G.pops.push({x:x,y:y,text:text,color:color,life:1}); }
+function spawnDust(x,y,n){
+  if(REDUCED) n=Math.ceil(n/3);
+  for(var i=0;i<n;i++){
+    var a=rand(Math.PI*1.05,Math.PI*1.95),sp=rand(40,190);
+    G.particles.push({x:x+rand(-14,14),y:y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp*0.5,
+      r:rand(1.6,4.2),life:1,color:"203,183,150"});
+  }
+}
+function spawnSparks(x,y,n,color){
+  for(var i=0;i<n;i++){
+    var a=rand(0,Math.PI*2),sp=rand(60,240);
+    G.particles.push({x:x,y:y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-60,
+      r:rand(1.2,2.6),life:1,color:"248,113,113"});
+  }
+}
+
+/* ============ 描画 ============ */
+function skyColors(camH){
+  /* 高度で空の色が変わる：朝焼け→青→成層圏→宇宙 */
+  var stops=[[0,[43,58,96],[125,160,205]],[60,[38,84,150],[140,190,230]],
+    [150,[24,52,110],[90,140,205]],[280,[10,20,54],[40,70,130]],[470,[4,6,20],[16,24,54]]];
+  for(var i=1;i<stops.length;i++){
+    if(camH<=stops[i][0]){
+      var a=stops[i-1],b=stops[i],t=(camH-a[0])/(b[0]-a[0]);
+      var mix=function(x,y){return "rgb("+Math.round(lerp(x[0],y[0],t))+","+Math.round(lerp(x[1],y[1],t))+","+Math.round(lerp(x[2],y[2],t))+")"};
+      return [mix(a[1],b[1]),mix(a[2],b[2])];
+    }
+  }
+  return ["rgb(4,6,20)","rgb(16,24,54)"];
+}
+function drawScene(c,w,h,t,dt){
+  var bh=ballH();
+  var targetCam=bh*0.8;
+  if(dt>0) G.cam+=(targetCam-G.cam)*Math.min(1,dt*3.2);
+  var pxPerM=clamp(h*0.55/Math.max(G.apex,6),0.85,44);
+  var groundY=h*0.8+G.cam*pxPerM; G.groundY=groundY;
+  var ballY=groundY-bh*pxPerM;
+  var ballX=w/2;
+  var ballR=clamp(w*0.085,26,44);
+  c.save();
+  if(G.shake>0&&!REDUCED){
+    var s=G.shake*3;
+    c.translate(rand(-s,s),rand(-s,s));
+  }
+  var cols=skyColors(G.cam);
+  var bg=c.createLinearGradient(0,0,0,h);
+  bg.addColorStop(0,cols[0]); bg.addColorStop(1,cols[1]);
+  c.fillStyle=bg; c.fillRect(-8,-8,w+16,h+16);
+  /* 星（高高度で濃く） */
+  var starA=clamp((G.cam-90)/260,0,1);
+  if(starA>0.02){
+    for(var si=0;si<80;si++){
+      var sx=((si*137.5)%100)/100*w, sy=((si*89.3)%100)/100*h;
+      var tw=0.4+0.6*Math.abs(Math.sin(t*1.6+si*1.3));
+      c.fillStyle="rgba(248,250,252,"+(starA*tw*0.9)+")";
+      c.beginPath(); c.arc(sx,sy,si%9===0?2:1.1,0,7); c.fill();
+    }
+  }
+  /* 遠景の雲（視差） */
+  for(var ci=0;ci<7;ci++){
+    var cloudWorld=40+ci*38;
+    var cy=groundY-cloudWorld*pxPerM*0.55+Math.sin(t*0.3+ci*2.2)*5;
+    if(cy<-60||cy>h+60) continue;
+    var cx=((ci*173)%100)/100*w+Math.sin(t*0.12+ci)*10;
+    var cr=w*(0.16+((ci*29)%10)/70);
+    [[-0.55,0.08,0.55],[0,-0.12,0.72],[0.55,0.06,0.58],[0.25,0.14,0.5]].forEach(function(l){
+      var lx=cx+l[0]*cr, ly=cy+l[1]*cr, lr=cr*l[2];
+      var cg=c.createRadialGradient(lx,ly-lr*0.3,2,lx,ly,lr);
+      cg.addColorStop(0,"rgba(248,250,252,.5)");
+      cg.addColorStop(0.7,"rgba(203,213,225,.22)");
+      cg.addColorStop(1,"rgba(203,213,225,0)");
+      c.fillStyle=cg;
+      c.beginPath(); c.ellipse(lx,ly,lr,lr*0.45,0,0,7); c.fill();
+    });
+  }
+  drawLandmarks(c,w,h,groundY,pxPerM,t);
+  /* 地面 */
+  if(groundY<h+80){
+    var gg=c.createLinearGradient(0,groundY,0,h);
+    gg.addColorStop(0,"#5B4632"); gg.addColorStop(0.25,"#3E2E20"); gg.addColorStop(1,"#241A10");
+    c.fillStyle=gg; c.fillRect(-8,groundY,w+16,h-groundY+8);
+    c.fillStyle="rgba(163,230,53,.55)"; c.fillRect(-8,groundY,w+16,3);
+    /* クレーター */
+    G.craters.forEach(function(cr){
+      c.fillStyle="rgba(20,12,6,"+cr.a+")";
+      c.beginPath(); c.ellipse(cr.x,groundY+6,cr.r,cr.r*0.24,0,0,7); c.fill();
+    });
+  }
+  /* 着地リング：落下に合わせて収束 */
+  if(phase==="play"&&G.state!=="impact"&&G.u>=0.5){
+    var remain=landTimeMs();
+    var ringR=ballR+clamp(remain/650,0,1)*w*0.34;
+    var ringY=clamp(groundY,ballR+30,h-16);
+    var inWindow=remain<=220;
+    c.strokeStyle=inWindow?"rgba(253,224,71,.95)":"rgba(248,250,252,.55)";
+    c.lineWidth=inWindow?4:2.5;
+    c.beginPath(); c.ellipse(ballX,ringY,ringR,ringR*0.3,0,0,7); c.stroke();
+    c.strokeStyle="rgba(253,224,71,.8)"; c.lineWidth=2;
+    c.beginPath(); c.ellipse(ballX,ringY,ballR,ballR*0.3,0,0,7); c.stroke();
+    if(groundY>h-16){
+      c.fillStyle="rgba(248,250,252,.9)";
+      c.font="800 13px 'Hiragino Sans','Noto Sans JP',sans-serif";
+      c.textAlign="center";
+      c.fillText("▼ 地面まで "+fmtH(bh)+"m",ballX,ringY-16);
+    }
+  }
+  /* 影 */
+  if(groundY<h+40){
+    var shScale=clamp(1-bh/(G.apex+8),0.25,1);
+    c.fillStyle="rgba(0,0,0,"+(0.42*shScale)+")";
+    c.beginPath(); c.ellipse(ballX,groundY+8,ballR*1.05*shScale+8,ballR*0.3*shScale+3,0,0,7); c.fill();
+  }
+  /* 速度線 */
+  var vel=Math.abs(ballVel());
+  if(vel>0.9&&!REDUCED){
+    c.strokeStyle="rgba(248,250,252,"+(0.16*(vel-0.9))+")"; c.lineWidth=2;
+    for(var li=0;li<7;li++){
+      var lx=ballX+(li-3)*ballR*0.55+rand(-3,3);
+      var ly=ballY+(ballVel()>0?ballR: -ballR);
+      c.beginPath(); c.moveTo(lx,ly);
+      c.lineTo(lx,ly+(ballVel()>0?1:-1)*vel*34); c.stroke();
+    }
+  }
+  drawBall(c,ballX,ballY,ballR,t);
+  drawFx(c,dt);
+  c.restore();
+}
+function drawBall(c,x,y,r,t){
+  var squash=G.state==="impact"?0.32:G.squash*0.18;
+  c.save();
+  c.translate(x,y+r*squash*0.6);
+  c.scale(1+squash*0.55,1-squash);
+  var g=c.createRadialGradient(-r*0.38,-r*0.42,r*0.1,0,0,r*1.15);
+  g.addColorStop(0,"#E8EDF3"); g.addColorStop(0.35,"#9AA7B5");
+  g.addColorStop(0.72,"#4B5766"); g.addColorStop(1,"#232B35");
+  c.fillStyle=g;
+  c.beginPath(); c.arc(0,0,r,0,7); c.fill();
+  /* 鋳物の帯とリベット */
+  c.strokeStyle="rgba(20,26,34,.55)"; c.lineWidth=r*0.07;
+  c.beginPath(); c.ellipse(0,0,r*0.98,r*0.34,0.25,0,7); c.stroke();
+  c.fillStyle="rgba(30,38,48,.8)";
+  for(var i=0;i<6;i++){
+    var a=i/6*Math.PI*2+t*0.4;
+    c.beginPath(); c.arc(Math.cos(a)*r*0.78,Math.sin(a)*r*0.78,r*0.07,0,7); c.fill();
+  }
+  /* ハイライト */
+  var hl=c.createRadialGradient(-r*0.4,-r*0.46,1,-r*0.4,-r*0.46,r*0.5);
+  hl.addColorStop(0,"rgba(255,255,255,.95)"); hl.addColorStop(1,"rgba(255,255,255,0)");
+  c.fillStyle=hl;
+  c.beginPath(); c.ellipse(-r*0.4,-r*0.46,r*0.42,r*0.3,-0.6,0,7); c.fill();
+  if(G.lockFlash>0){
+    c.fillStyle="rgba(248,113,113,"+(0.45*G.lockFlash)+")";
+    c.beginPath(); c.arc(0,0,r,0,7); c.fill();
+    c.strokeStyle="rgba(248,113,113,"+(0.9*G.lockFlash)+")"; c.lineWidth=4;
+    c.beginPath(); c.arc(0,0,r*1.08,0,7); c.stroke();
+  }
+  /* コンボのオーラ */
+  if(G.combo>=2){
+    c.strokeStyle="rgba(253,224,71,"+(0.35+0.1*G.combo)+")"; c.lineWidth=3;
+    c.beginPath(); c.arc(0,0,r*1.14+Math.sin(t*9)*2,0,7); c.stroke();
+  }
+  c.restore();
+}
+function drawLandmarks(c,w,h,groundY,pxPerM,t){
+  if(phase==="start") return;
+  LANDMARKS.forEach(function(lm,i){
+    var y=groundY-lm.h*pxPerM;
+    if(y<-90||y>h+90) return;
+    var crossed=G.best>=lm.h;
+    c.save();
+    c.globalAlpha=crossed?0.95:0.6;
+    c.strokeStyle=crossed?"rgba(253,224,71,.75)":"rgba(248,250,252,.4)";
+    c.lineWidth=1.6; c.setLineDash([6,7]);
+    c.beginPath(); c.moveTo(44,y); c.lineTo(w-14,y); c.stroke();
+    c.setLineDash([]);
+    c.fillStyle="rgba(248,250,252,.92)";
+    c.font="800 12px 'Hiragino Sans','Noto Sans JP',sans-serif";
+    c.textAlign="right";
+    c.fillText(lm.icon+" "+lm.name+" "+lm.h+"m",w-16,y-7);
+    /* 簡単なシルエット */
+    c.fillStyle="rgba(15,23,42,.55)";
+    if(i===0){ /* 電柱 */
+      c.fillRect(w*0.16,y-54,5,54); c.fillRect(w*0.16-20,y-50,45,4);
+    }else if(i===1){ /* ビル */
+      c.fillRect(w*0.78,y-64,52,64);
+      c.fillStyle="rgba(253,224,71,.8)";
+      for(var wy=0;wy<4;wy++) for(var wx=0;wx<3;wx++)
+        if((wx+wy)%2===0) c.fillRect(w*0.78+7+wx*15,y-56+wy*14,8,9);
+    }else if(i===2){ /* 観覧車 */
+      c.strokeStyle="rgba(15,23,42,.6)"; c.lineWidth=3;
+      c.beginPath(); c.arc(w*0.2,y-42,40,0,7); c.stroke();
+      for(var sp=0;sp<6;sp++){
+        var a=sp/6*Math.PI*2+t*0.15;
+        c.beginPath(); c.moveTo(w*0.2,y-42);
+        c.lineTo(w*0.2+Math.cos(a)*40,y-42+Math.sin(a)*40); c.stroke();
+      }
+    }else if(i===4){ /* 飛行機 */
+      var px=((t*36)%(w+220))-110;
+      c.fillStyle="rgba(248,250,252,.9)";
+      c.beginPath(); c.ellipse(px,y-16,30,6,0,0,7); c.fill();
+      c.beginPath(); c.moveTo(px-2,y-16); c.lineTo(px-16,y-32); c.lineTo(px-6,y-16); c.fill();
+      c.beginPath(); c.moveTo(px-26,y-16); c.lineTo(px-36,y-28); c.lineTo(px-30,y-14); c.fill();
+    }else if(i===7){ /* 月 */
+      var mg=c.createRadialGradient(w*0.8-8,y-58,4,w*0.8,y-50,42);
+      mg.addColorStop(0,"#FEF9C3"); mg.addColorStop(1,"#D6C98A");
+      c.fillStyle=mg;
+      c.beginPath(); c.arc(w*0.8,y-50,40,0,7); c.fill();
+      c.fillStyle="rgba(180,160,100,.5)";
+      c.beginPath(); c.arc(w*0.8-12,y-60,7,0,7); c.fill();
+      c.beginPath(); c.arc(w*0.8+14,y-38,5,0,7); c.fill();
+    }
+    c.restore();
+  });
+}
+function drawFx(c,dt){
+  G.rings=G.rings.filter(function(p){return p.life>0});
+  G.rings.forEach(function(p){
+    p.r+=340*dt; p.life-=dt*2.4;
+    c.strokeStyle=p.gold?"rgba(253,224,71,"+(0.9*Math.max(0,p.life))+")":
+      "rgba(248,250,252,"+(0.6*Math.max(0,p.life))+")";
+    c.lineWidth=3.5;
+    c.beginPath(); c.ellipse(p.x,p.y,p.r,p.r*0.3,0,0,7); c.stroke();
+  });
+  G.particles=G.particles.filter(function(p){return p.life>0});
+  G.particles.forEach(function(p){
+    p.x+=p.vx*dt; p.y+=p.vy*dt; p.vy+=420*dt; p.life-=dt*1.7;
+    c.fillStyle="rgba("+p.color+","+(0.9*Math.max(0,p.life))+")";
+    c.beginPath(); c.arc(p.x,p.y,p.r,0,7); c.fill();
+  });
+  G.pops=G.pops.filter(function(p){return p.life>0});
+  G.pops.forEach(function(p){
+    p.y-=52*dt; p.life-=dt*1.15;
+    c.font="900 26px 'Hiragino Sans','Noto Sans JP',sans-serif";
+    c.textAlign="center"; c.textBaseline="middle";
+    c.lineWidth=6; c.strokeStyle="rgba(8,12,24,"+(0.85*Math.max(0,p.life))+")";
+    c.strokeText(p.text,p.x,p.y);
+    c.globalAlpha=Math.max(0,Math.min(1,p.life*1.6));
+    c.fillStyle=p.color; c.fillText(p.text,p.x,p.y);
+    c.globalAlpha=1;
+  });
+}
+
+/* ============ ループ ============ */
+var lastT=performance.now(),recTick=false;
+function frame(now){
+  requestAnimationFrame(frame);
+  try{
+    var dt=Math.min(0.05,(now-lastT)/1000); lastT=now;
+    var t=now/1000;
+    G.shake=Math.max(0,G.shake-dt*7); G.lockFlash=Math.max(0,(G.lockFlash||0)-dt*2.2);
+    G.squash=Math.max(0,G.squash-dt*5);
+    if(phase==="play"){
+      if(G.state==="impact"){
+        if(now-G.impactAt>125&&G.tapDt===null) resolveBounce();
+      }else{
+        G.u+=dt/G.flight;
+        if(G.u>=1){
+          G.u=1;
+          if(G.bounce>=BOUNCES){ /* 最後の着地 */
+            G.state="impact"; G.impactAt=now;
+            sndLand("OK",0,G.bounce);
+            G.shake=REDUCED?0:0.6; G.squash=1;
+            spawnDust(W/2,Math.min(G.groundY||H*0.8,H-10),18);
+          }else if(G.tapDt!==null||G.locked){
+            G.state="impact"; G.impactAt=now;
+            /* ジャストのヒットストップ */
+            var j=judgeFor(G.locked?999:G.tapDt,G.combo);
+            setTimeout(resolveBounce,j.name==="JUST"?110:45);
+          }else{
+            G.state="impact"; G.impactAt=now;
+          }
+        }
+      }
+      updateHud();
+    }
+    /* 風音：高度と速度で、頂点では静寂に */
+    if(windGain&&AC){
+      var target=0;
+      if(phase==="play"){
+        var sp=Math.abs(ballVel());
+        target=clamp(G.cam/320,0,1)*clamp(sp,0,1.6)*0.16;
+        if(windFilter) windFilter.frequency.value=380+sp*520+G.cam*1.2;
+      }
+      windGain.gain.setTargetAtTime(muted?0:target,AC.currentTime,0.12);
+    }
+    ctx.setTransform(DPR,0,0,DPR,0,0);
+    drawScene(ctx,W,H,t,dt);
+    recTick=!recTick;
+    if(recorder&&recTick){
+      recCtx.save();
+      var scale=Math.max(420/W,740/H);
+      recCtx.translate(210,370); recCtx.scale(scale,scale); recCtx.translate(-W/2,-H/2);
+      drawScene(recCtx,W,H,t,0);
+      recCtx.restore();
+    }
+  }catch(e){ if(window.console) console.error(e); }
+}
+requestAnimationFrame(frame);
+/* 検証用フック */
+window.__tetsukyu={get phase(){return phase},get G(){return G},start:startGame,tap:handleTap,
+  shareText:shareText,judgeFor:judgeFor};
+</script>
+<section class="seo-desc">
+<h2>鉄球スーパーバウンド</h2>
+<p>重い鉄球を落として、着地の瞬間にタイミングよくタップで反発を増幅する一本勝負のミニゲームです。跳ねる回数は10回で、スコアは最高到達高さです。着地に近いほど反発が強くなり、ジャスト判定が続くとコンボでさらに高く跳びます。早押しや連打では跳ねが弱くなります。高く跳ぶほどカメラが空へ上がり、電線、ビルの屋上、観覧車、雲、飛行機、成層圏、人工衛星、月を越えていきます。結果画面では最高到達高さと想定分布にもとづく上位%、称号、次の称号までの差、10回の判定ログ、小言が見られます。称号は地面の住人からバウンド職人、雲突き鉄球、成層圏の鉄球、月面到達級、最高称号の天下無双の鉄球バカまで上がっていきます。自己ベストも保存されます。</p>
+<h3>遊び方とコツ</h3>
+<p>スタートしたら鉄球が落ちてきます。地面のリングが球の大きさに重なった瞬間にタップしてください。着地のほんの少し前がジャスト判定です。着地してから押すと遅くなります。落下の途中で早押しをするとその跳ねの増幅が効かなくなります。左側のゲージで到達高さと越えたものを確認できます。10回跳ね終わると結果が表示されます。結果は動画とスコアでシェアできます。動画シェアはSafariなどのブラウザで開くと使いやすくなります。</p>
+<h3 data-devnote="20261226">開発メモ</h3>
+<p>動詞「跳ねる」の一本勝負として作りました。操作は着地の瞬間のタップだけに絞り、差が出るのはタイミングの正確さとコンボの継続です。判定窓は着地前を広く着地後を狭くして、音を聞いてから押す後出しではジャストが取れない形にしました。連打と早押しは増幅がロックされるため、力任せでは高く跳びません。跳ねるたびに金属音の音程が上がり、高高度では風音が入ります。上位%は反応時間のばらつきを入れた人間ペースのシミュレーションから作った想定分布です。</p>
+<p>カテゴリ：一本勝負。あわせて遊ぶなら <a href="/mochi/">餅つき</a>・<a href="/iro/">この色、作れる？</a>・<a href="/shabondama/">特大シャボン玉</a> もおすすめです。ほかのゲームは<a href="/">つくしゲームのトップ</a>、制作の記録は<a href="/diary/">開発日記</a>、サイトについては<a href="/about/">このサイトについて</a>をご覧ください。</p>
+</section>
+<script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "5cd1abeb64fa4990a39903d5bd7a2610"}'></script>
+</body>
+</html>
