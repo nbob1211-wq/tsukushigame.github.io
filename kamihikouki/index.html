@@ -692,7 +692,7 @@ function finish(){
  if(isBest){best={dist:Math.round(finalDist*10)/10};try{localStorage.setItem('kamihikouki-best-v3',JSON.stringify(best))}catch(e){}}
  $('resultScore').textContent=finalDist.toFixed(1)+'m';
  drawResultShape();
- $('resultTitle').textContent='称号『'+titleFor(finalDist)+'』';
+ $('resultTitle').textContent='称号『'+titleFor(finalDist)+'』'+(finalDist<20?' 命名『足元に着陸した紙ヒコーキ』':'');
  $('resultFeature').textContent=shapeName()+'・仕上げ'+qWord()+'・'+twistWord();
  $('resultHint').textContent=resultHintText();
  var nt=nextTitle(finalDist);
@@ -1303,7 +1303,7 @@ function updateVideoButton(){
     if(note && !recFile && recDiag && !recorder && note.textContent.indexOf('動画なし')>=0) { note.innerHTML = note.textContent + '<br>ブラウザで開いて遊ぶと動画シェアできるよ<br><a href="https://tsukushigame.com/kamihikouki/" target="_blank" rel="noopener" style="font-weight:800">ブラウザで開く</a>'; }
 }
 function shareText(){
- return '自分で描いた紙ヒコーキが'+finalDist.toFixed(1)+'m飛んだ。滑空していく姿が気持ちいい。称号『'+titleFor(finalDist)+'』（'+shapeName()+'） #つくしゲーム #個人開発 #ゲーム開発\nhttps://tsukushigame.com/kamihikouki/?score='+finalDist.toFixed(1)+'\nhttps://x.com/tsukushi_game_/status/2134614803419377809';
+ return '自分で描いた紙ヒコーキが'+finalDist.toFixed(1)+'m飛んだ。滑空していく姿が気持ちいい。称号『'+titleFor(finalDist)+'』（'+shapeName()+'）'+(finalDist<20?'、命名『足元に着陸した紙ヒコーキ』':'')+'。何m飛ばせる？ #つくしゲーム #個人開発 #ゲーム開発\nhttps://tsukushigame.com/kamihikouki/?score='+finalDist.toFixed(1)+'\nhttps://x.com/tsukushi_game_/status/2134614803419377809';
 }
 /* ===== UI配線 ===== */
 (function buildPresets(){
