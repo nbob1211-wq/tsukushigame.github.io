@@ -605,7 +605,7 @@ function draw(){
 function shareText(){
  var errTxt=ura?'裏ルート成功！画面の泡で止めた':collapsed?(floodPct()>=100?'画面全部泡になった':'こんもり限界突破で溢れた'):(errPct>=0?'縁から+'+errPct.toFixed(1)+'%こんもり':'縁まであと'+Math.abs(errPct).toFixed(1)+'%')+'・泡'+Math.round(ratioPct)+'%';
  var ttl=ura?'泡の海を制した男':titleFor(score);
- return '泡がこんもり盛れるか読み合って '+fmt(score)+'点。称号『'+ttl+'』、'+errTxt+'🍺 注いだ後も膨らむのが意地悪で楽しい #つくしゲーム #個人開発 #ゲーム開発\nhttps://tsukushigame.com/awahachibunme/?score='+Math.floor(score)+'\nhttps://x.com/tsukushi_game_/status/2134614694447173741';
+ return '泡がこんもり盛れるか読み合って '+fmt(score)+'点。称号『'+ttl+'』、'+errTxt+'🍺 注いだ後も膨らむのが意地悪で楽しい'+(score<200&&!ura?'。命名『泡だけ先に帰宅』':'')+'。こんもり盛れる？ #つくしゲーム #個人開発 #ゲーム開発\nhttps://tsukushigame.com/awahachibunme/?score='+Math.floor(score)+'\nhttps://x.com/tsukushi_game_/status/2134614694447173741';
 }
 function finish(){
  state='result';holding=false;
@@ -614,7 +614,7 @@ function finish(){
  var isBest=!best||score>best.score;
  if(isBest){best={score:Math.floor(score)};try{localStorage.setItem('nama-hitotsu-best-v2',JSON.stringify(best))}catch(e){}}
  $('resultScore').textContent=fmt(score)+'点';
- $('resultTitle').textContent='称号『'+(ura?'泡の海を制した男':titleFor(score))+'』';
+ $('resultTitle').textContent='称号『'+(ura?'泡の海を制した男':titleFor(score))+'』'+(score<200&&!ura?' 命名『泡だけ先に帰宅』':'');
  var TfR=level+expand;
  var mainTxt=errPct>=0?('縁から+'+errPct.toFixed(1)+'%こんもり（理想+6%）／'+(collapsed?('決壊ライン108%を'+(TfR-108).toFixed(1)+'%超過'):('決壊まであと'+(108-TfR).toFixed(1)+'%'))):('縁まであと'+Math.abs(errPct).toFixed(1)+'%（理想は縁から+6%こんもり）');
  $('resultErr').textContent=ura?('裏ルート成功！画面の泡で止めた（誤差 '+floodErr.toFixed(1)+'%）'):((collapsed&&floodPct()>=100?'画面全部泡になった　':'')+mainTxt+'　泡は+'+expand.toFixed(1)+'%膨らんだ　泡比率 '+Math.round(ratioPct)+'%（黄金比は30%）');
