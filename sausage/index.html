@@ -326,17 +326,6 @@ function sndCut(){
   noiseBurst(0.25,0.3,3800,"bandpass",0.02,1.2);
   tone(420,90,0.38,"sawtooth",0.16);                    /* ぐにゃっと落ちる */
   tone(96,36,0.65,"sine",0.9,0.03);                     /* ドン */
-  /* カットイン: シャキーン→下降ブラス→太鼓 */
-  noiseBurst(0.3,0.28,8200,"highpass",0.04);
-  tone(5274,7902,0.24,"sine",0.12,0.04);
-  var brass=[622,587,554,466];
-  for(var i=0;i<brass.length;i++){
-    tone(brass[i],brass[i]*0.94,0.30,"sawtooth",0.13,0.10+i*0.13);
-    tone(brass[i]/2,brass[i]/2*0.94,0.30,"square",0.05,0.10+i*0.13);
-  }
-  tone(82,34,0.8,"sine",1.0,0.12);
-  tone(74,32,0.9,"sine",0.9,0.38);
-  noiseBurst(0.5,0.18,900,"lowpass",0.12);
 }
 function sndJingle(good){
   var notes=good?[659,880,1175,1568,2093]:[392,330,262];
@@ -819,68 +808,9 @@ function drawScene(c,cw,ch,time){
   c.globalAlpha=1;
   if(G.flash>0){c.fillStyle="rgba(255,240,220,"+G.flash*0.5+")";c.fillRect(0,0,cw,ch);}
 
-  if(G.cut&&(phase==="reveal"))drawCutIn(c,cw,ch);
   c.drawImage(layerCache.overlay,0,0,cw,ch);
 }
 
-/* 切断カットイン（パチンコ風: 集中線＋斜め帯＋大文字。切断時のみ） */
-function drawCutIn(c,cw,ch){
-  var t=G.cutT;
-  if(t>1.25)return;
-  var inP=clamp(t/0.16,0,1),outP=clamp((t-0.95)/0.3,0,1);
-  var ease=1-Math.pow(1-inP,3);
-  var alpha=(1-outP);
-  var cx=cw/2,cy=ch*0.46;
-  c.save();
-  c.globalAlpha=alpha;
-  /* 集中線 */
-  c.save();c.translate(cx,cy);
-  for(var i=0;i<44;i++){
-    var a=(i/44)*Math.PI*2+speck(i*3)*0.08;
-    var r0=64+speck(i*7)*70,r1=Math.max(cw,ch)*0.72;
-    c.strokeStyle=i%3===0?"rgba(255,214,120,"+(0.5*ease)+")":"rgba(255,255,255,"+(0.34*ease)+")";
-    c.lineWidth=i%3===0?3.2:1.8;
-    c.beginPath();
-    c.moveTo(Math.cos(a)*r0,Math.sin(a)*r0*0.72);
-    c.lineTo(Math.cos(a)*r1,Math.sin(a)*r1*0.72);
-    c.stroke();
-  }
-  c.restore();
-  /* 斜めの帯（左から滑り込む） */
-  var slide=(1-ease)*-cw*1.15+outP*cw*1.15;
-  c.save();
-  c.translate(cx+slide,cy);c.rotate(-0.085);
-  var bw=cw*1.35,bh=138;
-  var band=c.createLinearGradient(0,-bh/2,0,bh/2);
-  band.addColorStop(0,"#7F1D1D");band.addColorStop(0.18,"#B91C1C");
-  band.addColorStop(0.5,"#DC2626");band.addColorStop(0.82,"#991B1B");band.addColorStop(1,"#450A0A");
-  c.fillStyle=band;
-  c.beginPath();
-  c.moveTo(-bw/2,-bh/2+16);c.lineTo(bw/2,-bh/2-16);c.lineTo(bw/2,bh/2-16);c.lineTo(-bw/2,bh/2+16);
-  c.closePath();c.fill();
-  c.strokeStyle="#FDE68A";c.lineWidth=3;c.stroke();
-  c.strokeStyle="rgba(0,0,0,0.55)";c.lineWidth=9;
-  c.beginPath();c.moveTo(-bw/2,bh/2+16);c.lineTo(bw/2,bh/2-16);c.stroke();
-  /* 大文字 */
-  var main=LANG==="ja"?"切れた！":"IT CUT!";
-  var sub=LANG==="ja"?"『あと1mmの勇気』":"\"One Millimeter of Courage\"";
-  var pop=0.82+0.18*ease+(t<0.3?Math.sin(t/0.3*Math.PI)*0.07:0);
-  c.scale(pop,pop);
-  c.textAlign="center";c.textBaseline="middle";
-  c.font="900 "+(LANG==="ja"?76:64)+"px \"Hiragino Sans\",\"Noto Sans JP\",sans-serif";
-  c.lineJoin="round";
-  c.strokeStyle="#2A0603";c.lineWidth=14;
-  c.strokeText(main,0,-16);
-  var tg=c.createLinearGradient(0,-58,0,24);
-  tg.addColorStop(0,"#FFF7ED");tg.addColorStop(0.55,"#FDE68A");tg.addColorStop(1,"#F59E0B");
-  c.fillStyle=tg;c.fillText(main,0,-16);
-  c.font="800 25px \"Hiragino Sans\",\"Noto Sans JP\",sans-serif";
-  c.strokeStyle="#2A0603";c.lineWidth=7;
-  c.strokeText(sub,0,44);
-  c.fillStyle="#FFF7ED";c.fillText(sub,0,44);
-  c.restore();
-  c.restore();
-}
 function sausagePath(c,cx,cy,r,x0,x1,topY){
   var bend=10,er=r*0.92;
   c.beginPath();
