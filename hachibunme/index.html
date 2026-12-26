@@ -553,7 +553,7 @@ function draw(){
 function shareText(){
  var errTxt=ura?'裏ルート成功！画面の八分目で止めた':cracked?(floodPct()>=100?'画面全部お茶になった':'湯呑みが割れた'):'誤差'+errPct.toFixed(1)+'%';
  var ttl=ura?'画面八分目の男':titleFor(score);
- return '線が消えた湯呑みに記憶だけで注いで '+fmt(score)+'点。称号『'+ttl+'』、'+errTxt+'🍵 手が震えた #つくしゲーム #個人開発 #ゲーム開発\nhttps://tsukushigame.com/hachibunme/?score='+Math.floor(score)+'\nhttps://x.com/tsukushi_game_/status/2133543632980582822';
+ return '線が消えた湯呑みに記憶だけで注いで '+fmt(score)+'点。称号『'+ttl+'』、'+errTxt+'🍵 手が震えた'+(score<200&&!ura?'。命名『湯呑み半分で自信喪失』':'')+'。線なしで注げる？ #つくしゲーム #個人開発 #ゲーム開発\nhttps://tsukushigame.com/hachibunme/?score='+Math.floor(score)+'\nhttps://x.com/tsukushi_game_/status/2133543632980582822';
 }
 function finish(){
  state='result';holding=false;
@@ -562,7 +562,7 @@ function finish(){
  var isBest=!best||score>best.score;
  if(isBest){best={score:Math.floor(score),err:errPct};try{localStorage.setItem('hachibunme-best-v2',JSON.stringify(best))}catch(e){}}
  $('resultScore').textContent=fmt(score)+'点';
- $('resultTitle').textContent='称号『'+(ura?'画面八分目の男':titleFor(score))+'』';
+ $('resultTitle').textContent='称号『'+(ura?'画面八分目の男':titleFor(score))+'』'+(score<200&&!ura?' 命名『湯呑み半分で自信喪失』':'');
  $('resultErr').textContent=ura?('裏ルート成功！画面の八分目（誤差 '+floodErr.toFixed(1)+'%）'):((cracked?(floodPct()>=100?'画面全部お茶になった':floodPct()>0?'溢れて割れた':level<target?'少なすぎて割れた':'多すぎて割れた')+'　':'')+('誤差 '+errPct.toFixed(1)+'%'+(level<target?'（少なめ）':level>target?'（多め）':'')));
  var nt=nextTitle(score);
  $('resultNext').textContent=ura?'裏ルートを制した':nt?('あと'+fmt(nt[0]-score)+'点で『'+nt[1]+'』'):'最高称号に到達！';
