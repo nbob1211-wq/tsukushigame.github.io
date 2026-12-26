@@ -505,7 +505,7 @@ function shareText(){
   else if(r.length>=1000) body="餅をついたら"+fmtLen(r.length)+"伸びる餅ができた。これが私の餅です";
   else if(r.length>=10) body="餅をまんべんなくつきまくったら"+fmtLen(r.length)+"伸びるツヤツヤ餅ができた";
   else body="10秒餅をつきまくったら"+fmtLen(r.length)+"伸びる餅ができた";
-  var t=body+(r?"【"+r.title+"】":"")+" #つくしゲーム #個人開発 #ゲーム開発\nhttps://tsukushigame.com/mochi/";
+  var t=body+(r?"【"+r.title+"】":"")+(r&&r.length<3?"。命名『丸餅のまま終了』":"")+"。何m伸ばせる？ #つくしゲーム #個人開発 #ゲーム開発\nhttps://tsukushigame.com/mochi/";
   if(ANNOUNCE_URL) t+="\n"+ANNOUNCE_URL;
   return t;
 }
