@@ -464,7 +464,7 @@ cv.addEventListener('pointercancel',function(){aim=null});
      if(note && !recFile && recDiag && !recorder && note.textContent.indexOf('動画なし')>=0) { note.innerHTML = note.textContent + '<br>ブラウザで開いて遊ぶと動画シェアできるよ<br><a href="https://tsukushigame.com/hanabi/" target="_blank" rel="noopener" style="font-weight:800">ブラウザで開く</a>'; }
 }
 function shareText(){
- return '花火が連鎖して夜空いっぱいに咲いた。最大'+maxCombo+'連鎖で '+fmt(score)+'点、称号『'+titleFor(score)+'』🎆 #花火打ち上げ連鎖 #つくしゲーム #個人開発 #ゲーム開発\nhttps://tsukushigame.com/hanabi/?score='+Math.floor(score)+'\nhttps://x.com/tsukushi_game_/status/2132832359007576475';
+ return '花火が連鎖して夜空いっぱいに咲いた。最大'+maxCombo+'連鎖で '+fmt(score)+'点、称号『'+titleFor(score)+'』'+(score<15000?'、命名『線香花火で夏終了』':'')+'。何連鎖いける？🎆 #花火打ち上げ連鎖 #つくしゲーム #個人開発 #ゲーム開発\nhttps://tsukushigame.com/hanabi/?score='+Math.floor(score)+'\nhttps://x.com/tsukushi_game_/status/2132832359007576475';
 }
 function finish(){
  state='result';updateHud();
@@ -472,7 +472,7 @@ function finish(){
  var isBest=!best||score>best.score;
  if(isBest){best={score:Math.floor(score),combo:maxCombo};try{localStorage.setItem('hanabi-best',JSON.stringify(best))}catch(e){}}
  $('resultScore').textContent=fmt(score)+'点';
- $('resultTitle').textContent='称号『'+titleFor(score)+'』 最大'+maxCombo+'連鎖';
+ $('resultTitle').textContent='称号『'+titleFor(score)+'』 最大'+maxCombo+'連鎖'+(score<15000?' 命名『線香花火で夏終了』':'');
  var nt=nextTitle(score);
  $('resultNext').textContent=nt?('あと'+fmt(nt[0]-score)+'点で『'+nt[1]+'』'):'最高称号に到達！';
  $('resultBest').textContent=(isBest?'NEW RECORD！ ':'')+'自己ベスト '+fmt(best.score)+'点';
