@@ -718,7 +718,13 @@ function drawObject(o){
     var spd=Math.min(1,Math.hypot(o.vx,o.vy)/620);
     sqy=1+spd*0.28; sqx=1-spd*0.16;
   }
-  ctx.save(); ctx.translate(o.x,o.y); ctx.rotate(o.rot+lean+(o.wobble>0?Math.sin(o.wobble*22)*0.05*o.wobble:0));
+  ctx.save(); ctx.translate(o.x,o.y);
+  if(o.state==='pull'){ /* keep sucked objects readable inside the funnel */
+    ctx.strokeStyle='rgba(255,255,255,'+(0.55+0.3*Math.sin(S.t*14+o.seed))+')';
+    ctx.lineWidth=3; ctx.beginPath();
+    ctx.ellipse(0,0,w*0.62*o.scale,h*0.58*o.scale,0,0,7); ctx.stroke();
+  }
+  ctx.rotate(o.rot+lean+(o.wobble>0?Math.sin(o.wobble*22)*0.05*o.wobble:0));
   ctx.scale(o.scale*(o.face||1)*sqx,o.scale*sqy);
   ctx.lineWidth=2; ctx.strokeStyle='rgba(30,38,58,0.55)';
   var c='hsl('+o.hue+',65%,55%)', c2='hsl('+o.hue+',65%,38%)';
