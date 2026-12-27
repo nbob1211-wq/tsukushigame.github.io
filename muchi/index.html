@@ -585,17 +585,30 @@ var ARM_KMH=460; /* これを超えて落ちたら1振り消費（simの3800px/s
 var recCanvas=document.createElement("canvas");recCanvas.width=420;recCanvas.height=740;
 var recCtx=recCanvas.getContext("2d");
 var recorder=null,recChunks=[],recBlob=null,recMime="",recTimer=null,recGen=0,recState="idle"; /* idle/recording/ready/failed/generating */
-var snapshots=[],lastSnapAt=0,recStream=null;
-function drawRecFrame(){
-  /* Safari対策: captureStreamを作る前に録画canvasへ必ず描画しておく（ソーセージで実証済みの形）。
-     空のcanvasから録り始めるとSafariでフレームが来ず空動画になることがある */
+var snapshots=[],lastSnapAt=0,recStream=null,recStopTimer=null,recChunksRef=null,recMimeRef="",lastRecDrawAt=0;
+function drawRecFrame(force){
+  /* ソーセージで実証済みの形: 本画面canvasをコピーするだけにする。
+     以前は録画用に場面全体を毎フレーム再描画していて、45振りのような
+     高頻度操作ではSafariのメインスレッドとエンコーダが詰まり、
+     録画停止の完了（onstop）が返らず「動画を準備中」で固まった。
+     captureStreamは30fpsなので描画も約30fpsに間引く。
+     requestFrame()の毎フレーム呼び出しも実証済みの形にないため外した。 */
+  var now=performance.now();
+  if(!force&&now-lastRecDrawAt<33)return;
+  lastRecDrawAt=now;
   recCtx.fillStyle="#070D1F";recCtx.fillRect(0,0,420,740);
-  recCtx.save();
-  var scale=Math.max(420/W,740/H);
-  recCtx.translate(210,370);recCtx.scale(scale,scale);recCtx.translate(-W/2,-H/2);
-  drawScene(recCtx,W,H,performance.now()/1000,0);
-  recCtx.restore();
-  if(recStream){try{var vt=recStream.getVideoTracks()[0];if(vt&&vt.requestFrame)vt.requestFrame();}catch(e){}}
+  if(canvas.width>0&&canvas.height>0){
+    var scale=Math.max(420/canvas.width,740/canvas.height);
+    var dw=canvas.width*scale,dh=canvas.height*scale;
+    recCtx.drawImage(canvas,(420-dw)/2,(740-dh)/2,dw,dh);
+  }
+  recCtx.fillStyle="rgba(7,13,31,0.55)";recCtx.fillRect(0,0,420,64);
+  recCtx.fillStyle="#F8FAFC";recCtx.font="900 25px sans-serif";recCtx.textAlign="center";
+  recCtx.fillText({ja:"音速ムチ",en:"Sonic Whip",ko:"음속 채찍",th:"แส้เหนือเสียง","zh-TW":"音速鞭"}[LANG]||"音速ムチ",210,40);
+  if(phase==="play"||phase==="reveal"){
+    recCtx.font="900 34px sans-serif";
+    recCtx.fillText(fmtKmh(G.best)+" km/h",210,110);
+  }
 }
 function pickMime(){
   var cands=["video/mp4","video/webm"];
@@ -603,8 +616,8 @@ function pickMime(){
   for(var i=0;i<cands.length;i++){try{if(MediaRecorder.isTypeSupported(cands[i]))return cands[i];}catch(e){}}
   return "";
 }
-function takeSnapshot(now){
-  if(now-lastSnapAt<120||snapshots.length>=90)return;
+function takeSnapshot(now,force){
+  if((!force&&now-lastSnapAt<120)||snapshots.length>=90)return;
   lastSnapAt=now;
   try{
     var c=document.createElement("canvas");c.width=210;c.height=370;
@@ -613,7 +626,8 @@ function takeSnapshot(now){
   }catch(e){}
 }
 function startRecording(){
-  recBlob=null;recChunks=[];recState="recording";snapshots=[];lastSnapAt=0;
+  clearTimeout(recStopTimer);
+  recBlob=null;recChunks=[];recChunksRef=null;recMimeRef="";recState="recording";snapshots=[];lastSnapAt=0;
   var gen=++recGen;
   if(typeof MediaRecorder==="undefined"||!recCanvas.captureStream){recState="failed";updateVideoBtn();return;}
   if(recorder){var old=recorder;recorder=null;old.onstop=function(){};old.ondataavailable=function(){};old.onerror=function(){};if(old.state!=="inactive"){try{old.stop()}catch(e){}}}
@@ -626,7 +640,7 @@ function startRecording(){
     if(a>0&&att.mime===attempts[a-1].mime&&att.audio===attempts[a-1].audio)continue;
     var audioDest=null,stream=null;
     try{
-      drawRecFrame();
+      drawRecFrame(true);
       stream=recCanvas.captureStream(30);
       if(att.audio){
         audioDest=AC.createMediaStreamDestination();master.connect(audioDest);
@@ -644,6 +658,7 @@ function startRecording(){
         rec.ondataavailable=function(e){if(e.data&&e.data.size)chunks.push(e.data);};
         rec.onstop=function(){
           cleanup();if(gen!==recGen)return;
+          clearTimeout(recStopTimer);
           if(recorder===rec)recorder=null;
           var blob=chunks.length?new Blob(chunks,{type:outMime.split(";")[0].trim()||"video/webm"}):null;
           if(blob&&blob.size>1000){recBlob=blob;recMime=blob.type;recState="ready";}
@@ -652,12 +667,13 @@ function startRecording(){
         };
         rec.onerror=function(){
           cleanup();if(gen!==recGen)return;
+          clearTimeout(recStopTimer);
           if(recorder===rec)recorder=null;
           if(recState!=="ready"){recBlob=null;recState="failed";}
           updateVideoBtn();
         };
       })(rec,chunks,outMime,stream,audioDest,gen);
-      recorder=rec;recStream=stream;rec.start(250);drawRecFrame();
+      recorder=rec;recStream=stream;recChunksRef=chunks;recMimeRef=outMime;rec.start(250);drawRecFrame(true);
       clearTimeout(recTimer);
       recTimer=setTimeout(function(){if(gen===recGen)stopRecording();},11000); /* 10秒で止めるのが本線、これは保険 */
       return;
@@ -670,22 +686,50 @@ function startRecording(){
 }
 function stopRecording(){
   clearTimeout(recTimer);
-  if(recorder&&recorder.state!=="inactive"){
-    drawRecFrame(); /* 最終フレームを描いてから止める */
-    try{if(recorder.requestData)recorder.requestData();}catch(e){}
-    try{recorder.stop()}catch(e){}
+  if(recState==="ready"||recState==="failed"||recState==="generating")return;
+  if(!recorder||recorder.state==="inactive"){
+    /* onstopはもう来ない。ここで遷移しないと「動画を準備中」のまま固まる */
+    if(recState==="recording"){recState="failed";recorder=null;updateVideoBtn();}
+    return;
   }
+  drawRecFrame(true); /* 最終フレームを描いてから止める */
+  takeSnapshot(performance.now(),true); /* 作り直し用に最終画面も残す */
+  try{recorder.stop()}catch(e){
+    recState="failed";recorder=null;updateVideoBtn();return;
+  }
+  /* 見張り: Safariでonstopが返らないことがある（実機で「準備中」固まり）。
+     3秒返らなければ固まらせず、失敗として「動画を作る」ボタンへ切り替える。
+     mp4は最終化前のchunkだと壊れる可能性があるためreadyにはしない。
+     webmだけは途中chunkでも再生できることが多いので救済する。 */
+  var gen=recGen;
+  clearTimeout(recStopTimer);
+  recStopTimer=setTimeout(function(){
+    if(gen!==recGen||recState!=="recording")return;
+    recGen++; /* 遅れて来たonstopで状態を上書きさせない */
+    var chunks=recChunksRef||[],size=0;
+    for(var i=0;i<chunks.length;i++)size+=chunks[i].size||0;
+    if(recMimeRef.indexOf("webm")>=0&&size>1000){
+      recBlob=new Blob(chunks,{type:"video/webm"});recMime="video/webm";recState="ready";
+    }else{
+      recBlob=null;recState="failed";
+    }
+    recorder=null;recStream=null;
+    updateVideoBtn();
+  },3000);
   /* recorderはonstopでnullにする。ここで消すと最終フレームが録画用canvasに描かれない */
 }
 function generateReplay(){
   /* 録画が空・失敗した時の作り直し。スナップショットを再生して録り直す。
      生成に数秒かかるためshareは呼ばず、次のタップで共有する（Safariのユーザー操作期限対策） */
-  if(recState==="generating"||!snapshots.length){toast(T().videoFail);return;}
+  if(recState==="generating"){toast(T().videoFail);return;}
+  if(!snapshots.length){drawRecFrame(true);takeSnapshot(performance.now(),true);}
+  if(!snapshots.length){toast(T().videoFail);return;}
   if(typeof MediaRecorder==="undefined"||!recCanvas.captureStream){toast(T().videoFail);return;}
   recState="generating";updateVideoBtn();
   var gen=++recGen;
   var mime=pickMime(),stream,rec;
   try{
+    drawRecFrame(true);
     stream=recCanvas.captureStream(30);
     var opts={videoBitsPerSecond:2500000};
     if(mime)opts.mimeType=mime;
@@ -696,21 +740,29 @@ function generateReplay(){
   rec.onstop=function(){
     try{stream.getTracks().forEach(function(t){t.stop()})}catch(e){}
     if(gen!==recGen)return;
+    clearTimeout(recStopTimer);
     var blob=chunks.length?new Blob(chunks,{type:outMime.split(";")[0].trim()||"video/webm"}):null;
     if(blob&&blob.size>1000){recBlob=blob;recMime=blob.type;recState="ready";}
     else{recBlob=null;recState="failed";toast(T().videoFail);}
     updateVideoBtn();
   };
-  rec.onerror=function(){if(gen!==recGen)return;recState="failed";updateVideoBtn();toast(T().videoFail);};
+  rec.onerror=function(){if(gen!==recGen)return;clearTimeout(recStopTimer);recState="failed";updateVideoBtn();toast(T().videoFail);};
   recStream=stream;
   var frames=snapshots.slice();
   var idx=0;
   recCtx.drawImage(frames[0],0,0,420,740);
   rec.start(250);
+  /* 見張り: 作り直しでもonstopが返らなければ「作ってるよ」で固まらせず失敗へ戻す */
+  clearTimeout(recStopTimer);
+  recStopTimer=setTimeout(function(){
+    if(gen!==recGen||recState!=="generating")return;
+    recGen++;
+    try{stream.getTracks().forEach(function(t){t.stop()})}catch(e){}
+    recBlob=null;recState="failed";updateVideoBtn();toast(T().videoFail);
+  },frames.length*110+4000);
   var iv=setInterval(function(){
     if(gen!==recGen){clearInterval(iv);try{rec.stop()}catch(e){}return;}
     idx++;
-    if(recStream){try{var vt2=recStream.getVideoTracks()[0];if(vt2&&vt2.requestFrame)vt2.requestFrame();}catch(e){}}
     if(idx>=frames.length){
       clearInterval(iv);
       setTimeout(function(){try{rec.stop()}catch(e){}},350);
@@ -1378,7 +1430,7 @@ function frame(now){
     ctx.setTransform(DPR,0,0,DPR,0,0);
     drawScene(ctx,W,H,t,frozen?0:dtReal);
     if(recorder||phase==="play"){
-      drawRecFrame(); /* 毎フレーム描く（ソーセージと同じ。間引くとSafariでフレームが落ちる） */
+      drawRecFrame(); /* 本画面コピーを約30fpsで（ソーセージと同じ形） */
       if(phase==="play")takeSnapshot(now);
     }
   }catch(e){if(window.console)console.error(e);}
@@ -1394,7 +1446,7 @@ requestAnimationFrame(frame);
 <h3>遊び方とコツ</h3>
 <p>開いた瞬間に10秒のカウントが始まります。そのまま画面をドラッグして持ち手を動かしてください。持ち手を上や後ろへ大きく引いて一瞬止め、勢いよく振り下ろして急に止めるか返すと先端に波が集まって速度が伸びます。画面上部に残り時間、左側のゲージに現在の先端速度と音速のラインが出ます。先端速度が十分に上がって落ちると1振りとして数えられ、10秒たつと自動で結果画面に進みます。振りの途中でも、その振りの最高速度は数えられます。結果は動画とスコアでシェアできます。動画シェアはSafariなどのブラウザで開くと使いやすくなります。</p>
 <h3 data-devnote="20261226">開発メモ</h3>
-<p>「しならせる」という動詞を物理シミュレーションで作った一作です。ムチは20点のロープ物理で、根元を重く先端を軽くする質量の偏りと空気抵抗により、急な切り返しで生じた波が先端へ濃縮されるときだけ音速に届くバランスにしました。普通の振り・上手い振り・回し続けや連打の速度分布をシミュレーションで確かめ、称号と上位%の物差しを決めています。2026年12月28日に絡んで失速する要素と開始画面を外し、開いた瞬間に振れる形にしました。同日に、ぶん回し続けるほうが速くなってしまう問題を直し、持ち手が同じ向きに回り続けると空気抵抗が増す物理に変えて、「引いて止めて返す」一振りが一番速くなるようシミュレーションで確かめ直しました。音速を超えた瞬間には一瞬の静止と衝撃波、ピキーんとドンの衝撃音を重ねました。その後、終わりのない形に終着点をつけるため、開いた瞬間に始まる10秒勝負にしました。10秒で何振りできるか、その中で一番速い一振りを出すゲームです。同日に称号を7段階から14段階へ細かくし、初心者から音速突破までの刻みを増やしました。その後、実機で1,900km/h程度が出ることが分かり、音速を超えた先の称号が薄かったため、1,225km/hから先の刻みを増やして最高称号のラインを引き上げました。その後、最高称号を1,950km/hとし、1,700km/hからは50km/h刻みにして称号名も格の順に並べ直しました。あわせて左側ゲージの上限も1,950km/hに合わせています。その後、実機で2,239km/h、自己ベスト2,442km/hが出ることが分かり、称号を2,500km/hまで50km/h刻みで伸ばして「音の向こう側」などの称号を加え、左側ゲージの上限も2,500km/hに合わせました。最高称号に到達したときの小言が「あと少し」と矛盾していた点も直しています。あわせて上位%の分布も見直し、1,000km/hはほぼ確実に出る水準として上位38%前後、音速突破でも上位22%程度と、実分布に寄せて緩やかな刻みにしました。その後、上位%の上側をさらに見直し、2,000km/hで上位0.5%、2,200km/hで0.2%、2,400km/hで0.1%を基準に、音速突破から先を滑らかにつなぐ分布にしました。その後、日本語・英語・韓国語・タイ語・繁体字中国語の5言語に対応し、ブラウザ言語の自動判定と切替ボタンを付けました。</p>
+<p>「しならせる」という動詞を物理シミュレーションで作った一作です。ムチは20点のロープ物理で、根元を重く先端を軽くする質量の偏りと空気抵抗により、急な切り返しで生じた波が先端へ濃縮されるときだけ音速に届くバランスにしました。普通の振り・上手い振り・回し続けや連打の速度分布をシミュレーションで確かめ、称号と上位%の物差しを決めています。2026年12月28日に絡んで失速する要素と開始画面を外し、開いた瞬間に振れる形にしました。同日に、ぶん回し続けるほうが速くなってしまう問題を直し、持ち手が同じ向きに回り続けると空気抵抗が増す物理に変えて、「引いて止めて返す」一振りが一番速くなるようシミュレーションで確かめ直しました。音速を超えた瞬間には一瞬の静止と衝撃波、ピキーんとドンの衝撃音を重ねました。その後、終わりのない形に終着点をつけるため、開いた瞬間に始まる10秒勝負にしました。10秒で何振りできるか、その中で一番速い一振りを出すゲームです。同日に称号を7段階から14段階へ細かくし、初心者から音速突破までの刻みを増やしました。その後、実機で1,900km/h程度が出ることが分かり、音速を超えた先の称号が薄かったため、1,225km/hから先の刻みを増やして最高称号のラインを引き上げました。その後、最高称号を1,950km/hとし、1,700km/hからは50km/h刻みにして称号名も格の順に並べ直しました。あわせて左側ゲージの上限も1,950km/hに合わせています。その後、実機で2,239km/h、自己ベスト2,442km/hが出ることが分かり、称号を2,500km/hまで50km/h刻みで伸ばして「音の向こう側」などの称号を加え、左側ゲージの上限も2,500km/hに合わせました。最高称号に到達したときの小言が「あと少し」と矛盾していた点も直しています。あわせて上位%の分布も見直し、1,000km/hはほぼ確実に出る水準として上位38%前後、音速突破でも上位22%程度と、実分布に寄せて緩やかな刻みにしました。その後、上位%の上側をさらに見直し、2,000km/hで上位0.5%、2,200km/hで0.2%、2,400km/hで0.1%を基準に、音速突破から先を滑らかにつなぐ分布にしました。その後、日本語・英語・韓国語・タイ語・繁体字中国語の5言語に対応し、ブラウザ言語の自動判定と切替ボタンを付けました。その後、Safariで結果画面の動画が「準備中」のまま進まない不具合を直しました。録画用に場面全体を毎フレーム描き直していたのを、本画面をコピーする形に変えて負荷を下げ、録画停止の応答が返らない場合も数秒で「動画を作る」ボタンへ切り替わるようにしています。</p>
 <p>あわせて遊ぶなら <a href="/mochi/">餅つき</a>・<a href="/shabondama/">特大シャボン玉</a>・<a href="/iro/">この色、作れる？</a> もおすすめです。ほかのゲームは<a href="/">つくしゲームのトップ</a>、制作の記録は<a href="/diary/">開発日記</a>、サイトについては<a href="/about/">このサイトについて</a>をご覧ください。</p>
 </section>
 <script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "5cd1abeb64fa4990a39903d5bd7a2610"}'></script>
