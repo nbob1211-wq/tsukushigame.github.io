@@ -201,8 +201,9 @@ var $=function(id){return document.getElementById(id)};
 /* ===== 物理（仮想座標390x740。simで分布検証済みの定数） ===== */
 /*PHYSICS-BEGIN*/
 var VW=390, VH=740;
-var P={N:20,L:340,gravity:680,dragK:0.00015,linDamp:0.05,bendK:0.12,iters:20,
-       handleMaxSpeed:2600,handleSmooth:60,KMH:0.132,SONIC:1225};
+var P={N:20,L:340,gravity:680,dragK:0.00008,linDamp:0.02,bendK:0.12,iters:20,
+       handleMaxSpeed:3200,handleSmooth:45,KMH:0.132,SONIC:1225,
+       rotDamp:10,rotOnset:1.6,rotSpan:2.2};
 function makeWhip(hx,hy){
   var pts=[],segs=[],raw=[],sum=0,i;
   for(i=0;i<P.N-1;i++){var w=1-0.45*(i/(P.N-2));raw.push(w);sum+=w;}
@@ -212,7 +213,7 @@ function makeWhip(hx,hy){
   for(i=0;i<P.N-1;i++){x+=segs[i]*0.28;y+=segs[i]*0.96;pts.push({x:x,y:y,px:x,py:y});} /* 開いた瞬間は垂れて静止に近い形 */
   var inv=[];
   for(i=0;i<P.N;i++){var m=1-0.90*(i/(P.N-1));inv.push(1/m);}
-  return {pts:pts,segs:segs,hx:hx,hy:hy,inv:inv};
+  return {pts:pts,segs:segs,hx:hx,hy:hy,inv:inv,rotAcc:0,prevAng:null,rotSign:0};
 }
 function stepWhip(w,tx,ty,dt){
   var dx=tx-w.hx,dy=ty-w.hy;
@@ -220,6 +221,29 @@ function stepWhip(w,tx,ty,dt){
   var mx=dx*approach,my=dy*approach;
   var md=Math.hypot(mx,my),maxStep=P.handleMaxSpeed*dt;
   if(md>maxStep){mx*=maxStep/md;my*=maxStep/md;}
+  /* ぶん回し対策: 持ち手の移動方向が同じ向きに回り続けると、ムチ全体が
+     同じ空気を切り続けて抵抗が増す形で減衰する。「引いて止めて返す」
+     一振りは方向転換で持ち手が止まるため減衰に触れない（sim検証済み）。
+     絡まり表示やペナルティ文言は出さない。 */
+  var hs=Math.hypot(mx,my)/dt;
+  if(hs>250){
+    var ang=Math.atan2(my,mx);
+    if(w.prevAng!==null){
+      var da=ang-w.prevAng;
+      while(da>Math.PI)da-=2*Math.PI;
+      while(da<-Math.PI)da+=2*Math.PI;
+      if(Math.abs(da)>1.2){w.rotAcc=0;w.rotSign=0;} /* 急反転は一振りの返し。回転として数えない */
+      else if(Math.sign(da)===w.rotSign||w.rotSign===0){w.rotAcc+=Math.abs(da);w.rotSign=Math.sign(da)||w.rotSign;}
+      else{w.rotAcc=Math.max(0,w.rotAcc-Math.abs(da)*2);if(w.rotAcc<0.3)w.rotSign=Math.sign(da);}
+    }
+    w.prevAng=ang;
+  }else{
+    /* 短い停止では方向の記憶を消さない（タッチ更新が粗い端末でも回転を数えられるように） */
+    w.rotAcc=Math.max(0,w.rotAcc-dt*3);
+    if(w.rotAcc<0.3)w.rotSign=0;
+  }
+  var rotQ=clamp((w.rotAcc-P.rotOnset)/P.rotSpan,0,1);
+  var rotF=1/(1+P.rotDamp*rotQ*dt);
   w.hx+=mx;w.hy+=my;
   var pts=w.pts,i;
   pts[0].px=pts[0].x;pts[0].py=pts[0].y;
@@ -228,7 +252,7 @@ function stepWhip(w,tx,ty,dt){
     var p=pts[i];
     var vx=(p.x-p.px)/dt,vy=(p.y-p.py)/dt;
     var sp=Math.hypot(vx,vy);
-    var dragF=1/(1+P.dragK*sp*dt+P.linDamp*dt);
+    var dragF=rotF/(1+P.dragK*sp*dt+P.linDamp*dt);
     vx*=dragF;vy*=dragF;
     p.px=p.x;p.py=p.y;
     p.x+=vx*dt;p.y+=vy*dt+P.gravity*dt*dt;
@@ -1080,7 +1104,7 @@ requestAnimationFrame(frame);
 <h3>遊び方とコツ</h3>
 <p>開いたらそのまま画面をドラッグして持ち手を動かします。持ち手を上や後ろへ大きく引いて一瞬止め、勢いよく振り下ろして急に止めるか返すと先端に波が集まって速度が伸びます。左側のゲージで現在の先端速度と音速のラインを確認できます。先端速度が十分に上がって落ちると1振りとして数えられ、この回の最高速度が記録として残ります。「結果を見る」ボタンで結果に進めます。結果は動画とスコアでシェアできます。動画シェアはSafariなどのブラウザで開くと使いやすくなります。</p>
 <h3 data-devnote="20261226">開発メモ</h3>
-<p>「しならせる」という動詞を物理シミュレーションで作った一作です。ムチは20点のロープ物理で、根元を重く先端を軽くする質量の偏りと空気抵抗により、急な切り返しで生じた波が先端へ濃縮されるときだけ音速に届くバランスにしました。普通の振り・上手い振り・回し続けや連打の速度分布をシミュレーションで確かめ、称号と上位%の物差しを決めています。2026年12月28日に絡んで失速する要素と開始画面を外し、開いた瞬間に振れる形にしました。音速を超えた瞬間には一瞬の静止と衝撃波、ピキーんとドンの衝撃音を重ねました。</p>
+<p>「しならせる」という動詞を物理シミュレーションで作った一作です。ムチは20点のロープ物理で、根元を重く先端を軽くする質量の偏りと空気抵抗により、急な切り返しで生じた波が先端へ濃縮されるときだけ音速に届くバランスにしました。普通の振り・上手い振り・回し続けや連打の速度分布をシミュレーションで確かめ、称号と上位%の物差しを決めています。2026年12月28日に絡んで失速する要素と開始画面を外し、開いた瞬間に振れる形にしました。同日に、ぶん回し続けるほうが速くなってしまう問題を直し、持ち手が同じ向きに回り続けると空気抵抗が増す物理に変えて、「引いて止めて返す」一振りが一番速くなるようシミュレーションで確かめ直しました。音速を超えた瞬間には一瞬の静止と衝撃波、ピキーんとドンの衝撃音を重ねました。</p>
 <p>あわせて遊ぶなら <a href="/mochi/">餅つき</a>・<a href="/shabondama/">特大シャボン玉</a>・<a href="/iro/">この色、作れる？</a> もおすすめです。ほかのゲームは<a href="/">つくしゲームのトップ</a>、制作の記録は<a href="/diary/">開発日記</a>、サイトについては<a href="/about/">このサイトについて</a>をご覧ください。</p>
 </section>
 <script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "5cd1abeb64fa4990a39903d5bd7a2610"}'></script>
