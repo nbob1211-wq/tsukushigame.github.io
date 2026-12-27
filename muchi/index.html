@@ -40,6 +40,11 @@
     background:rgba(248,250,252,.14);pointer-events:none}
   #timeBarFill{height:100%;width:100%;background:linear-gradient(90deg,#0369A1,#38BDF8,#7DD3FC)}
   #timeBarFill.urgent{background:linear-gradient(90deg,#DC2626,#F59E0B)}
+  /* 最後3秒の赤ビネット（協議反映）。操作は邪魔しない */
+  #urgentVignette{position:absolute;inset:0;z-index:4;pointer-events:none;opacity:0;
+    transition:opacity .4s ease-out;
+    box-shadow:inset 0 0 90px 26px rgba(220,38,38,.42)}
+  #urgentVignette.on{opacity:1}
   /* 上部HUD：残り時間と最高速度 */
   #hud{position:absolute;top:calc(env(safe-area-inset-top,0px) + 14px);left:50%;
     transform:translateX(-50%);z-index:6;text-align:center;pointer-events:none;white-space:nowrap}
@@ -142,6 +147,7 @@
   <canvas id="game"></canvas>
 
   <div id="timeBarWrap" aria-hidden="true"><div id="timeBarFill"></div></div>
+  <div id="urgentVignette" aria-hidden="true"></div>
   <div id="hud">
     <div id="timeLeft">10.0<small> 秒</small></div>
     <div id="bestNum">0<small> km/h</small></div>
@@ -664,6 +670,7 @@ function updateTimerUi(){
   var bar=$("timeBarFill");
   bar.style.width=(tl/GAME_SECONDS*100)+"%";
   bar.classList.toggle("urgent",urgent);
+  $("urgentVignette").classList.toggle("on",urgent&&phase==="play");
 }
 function tickTimer(now){
   /* 残り時間は壁時計の10秒（ヒットストップや低fpsでも遅れない） */
@@ -757,6 +764,7 @@ function finishPlay(){
   $("hud").classList.add("hidden");
   $("gauge").classList.add("hidden");
   $("timeBarWrap").classList.add("hidden");
+  $("urgentVignette").classList.remove("on");
   setWind(0);
   stopRecording(); /* 録画は10秒で止める */
   prepareResult();
