@@ -394,7 +394,7 @@ var HOME={x:170,y:470};
 function newGame(){
   return {
     whip:makeWhip(HOME.x,HOME.y),
-    target:{x:HOME.x,y:HOME.y}, touching:false,
+    target:{x:HOME.x,y:HOME.y}, touching:false, touched:false,
     speedKmh:0, best:0, prevBest:0, swings:[], curPeak:0, curRawPeak:0, armed:false, armAt:0, settleAt:0,
     stageHit:0, sonicCount:0, hitStopUntil:0, flash:0, shake:0,
     playTime:0, physTime:0, maxHandleSpeed:0, prevHx:HOME.x, prevHy:HOME.y, handleSpeed:0, scoreKmhNow:0,
@@ -798,7 +798,7 @@ app.addEventListener("pointerdown",function(e){
   ensureAudio();
   if(phase==="reveal"){skipReveal();return;}
   if(phase!=="play")return;
-  G.touching=true;setTarget(e.clientX,e.clientY);
+  G.touching=true;G.touched=true;setTarget(e.clientX,e.clientY);
 });
 app.addEventListener("pointermove",function(e){
   if(phase!=="play"||!G.touching)return;
@@ -812,13 +812,13 @@ app.addEventListener("touchstart",function(e){
   if(phase==="reveal"){skipReveal();return;}
   if(phase!=="play")return;
   var t=e.changedTouches[0];if(!t)return;
-  G.touching=true;setTarget(t.clientX,t.clientY);
+  G.touching=true;G.touched=true;setTarget(t.clientX,t.clientY);
 },{passive:false});
 app.addEventListener("touchmove",function(e){
   if(phase!=="play")return;
   e.preventDefault();
   var t=e.changedTouches[0];if(!t)return;
-  G.touching=true;setTarget(t.clientX,t.clientY);
+  G.touching=true;G.touched=true;setTarget(t.clientX,t.clientY);
 },{passive:false});
 window.addEventListener("touchend",function(){G.touching=false;});
 
@@ -1033,7 +1033,7 @@ function frame(now){
         G.playTime+=dtReal;
         var kmh=G.speedKmh;
         var skmh=G.scoreKmhNow;
-        if(skmh>G.best){G.best=skmh;updateHud();}
+        if(G.touched&&skmh>G.best){G.best=skmh;updateHud();}
         /* 段階の火花 */
         for(var si=0;si<STAGE_LINES.length;si++){
           if(prevKmh<STAGE_LINES[si]&&kmh>=STAGE_LINES[si]&&G.stageHit<si+1){
