@@ -49,7 +49,7 @@
   #timerWrap.urgent #timerNum{color:#FDA4AF}
 
   /* ゲージ：左の縦バー（軌道と分離） */
-  #gauges{opacity:.82;position:absolute;left:14px;top:calc(env(safe-area-inset-top,0px) + 118px);z-index:6;
+  #gauges{opacity:.92;background:rgba(10,14,28,.38);padding:8px 7px;border-radius:999px;border:1px solid rgba(248,250,252,.12);backdrop-filter:blur(3px);position:absolute;left:14px;top:calc(env(safe-area-inset-top,0px) + 118px);z-index:6;
     display:flex;gap:10px;pointer-events:none}
   .gcol{display:flex;flex-direction:column;align-items:center;gap:6px}
   .gtrack{width:7px;height:min(330px,39dvh);border-radius:4px;background:rgba(248,250,252,.13);
@@ -76,12 +76,9 @@
   #startScreen{justify-content:flex-start;
     padding-top:calc(env(safe-area-inset-top,0px) + 40px)}
   .kicker{font-size:12px;font-weight:800;letter-spacing:.42em;color:#E63946;margin-bottom:10px}
-  h1{font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;
-    font-size:58px;margin:0;font-weight:700;letter-spacing:.22em;text-indent:.22em;line-height:1.15;
-    text-shadow:0 6px 30px rgba(0,0,0,.7)}
+  h1{font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;font-size:58px;margin:0;font-weight:700;letter-spacing:.22em;text-indent:.22em;line-height:1.15;background:linear-gradient(180deg,#FFFDF5 30%,#F5E3BC 78%,#E8C98A);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 6px 22px rgba(0,0,0,.75))}
   .rule{width:44px;height:2px;background:#E63946;margin:16px 0 14px;border-radius:1px}
-  .purpose{font-size:21px;font-weight:800;line-height:1.5;letter-spacing:.06em;
-    text-shadow:0 2px 16px rgba(0,0,0,.75)}
+  .purpose{font-size:21px;font-weight:800;line-height:1.5;letter-spacing:.06em;text-shadow:0 2px 16px rgba(0,0,0,.75);background:rgba(10,14,28,.42);padding:8px 20px;border-radius:999px;border:1px solid rgba(248,250,252,.16);backdrop-filter:blur(4px)}
   .howto{margin-top:14px;font-size:14px;font-weight:600;line-height:2;color:#CBD5E1;
     text-shadow:0 1px 10px rgba(0,0,0,.8)}
   .howto b{color:#F8FAFC}
@@ -104,14 +101,13 @@
   /* 結果：段階表示（3.5秒演出の後半） */
   #resultScreen{justify-content:flex-end;pointer-events:none;
     background:linear-gradient(180deg,rgba(15,23,42,0) 34%,rgba(8,12,24,.72) 78%)}
-  #resultCard{pointer-events:auto;background:rgba(13,20,38,.92);color:#F8FAFC;border-radius:24px;
-    width:100%;max-width:440px;padding:20px 22px 18px;border:1px solid rgba(248,250,252,.14);
+  #resultCard{pointer-events:auto;background:linear-gradient(180deg,rgba(43,28,18,.94),rgba(24,16,12,.96));color:#F8FAFC;border-radius:24px;
+    width:100%;max-width:440px;padding:20px 22px 18px;border:1px solid rgba(251,191,36,.35);
     box-shadow:0 24px 60px rgba(0,0,0,.6);max-height:72dvh;overflow-y:auto;backdrop-filter:blur(10px)}
   .stage{opacity:0;transform:translateY(14px);transition:opacity .45s ease-out,transform .45s ease-out}
   .stage.on{opacity:1;transform:translateY(0)}
   #resultHead{font-size:12.5px;font-weight:800;letter-spacing:.34em;color:#FB7185}
-  #titleName{font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;
-    font-size:30px;font-weight:700;margin:4px 0 2px;letter-spacing:.08em}
+  #titleName{font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;font-size:30px;font-weight:700;margin:4px 0 2px;letter-spacing:.08em;color:#FDE9BE}
   #scoreLine{display:flex;justify-content:center;align-items:baseline;gap:9px;font-size:48px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.15;
     letter-spacing:.01em}
   #scoreLine small{font-size:15px;white-space:nowrap;color:#94A3B8;font-weight:800}
@@ -418,7 +414,7 @@ function newGame(){
 }
 G=newGame();
 function geom(){
-  var usuW=Math.min(W*0.615,320);
+  var usuW=Math.min(W*0.74,348);
   return {cx:W*0.5, cy:H*0.66, usuW:usuW, usuH:usuW*0.52,
           rx:usuW*0.405, ry:usuW*0.405*0.46};
 }
@@ -738,25 +734,85 @@ function backgroundLayer(w,h,g){
   bgCache=document.createElement("canvas");
   bgCache.width=Math.max(2,Math.round(w*2)); bgCache.height=Math.max(2,Math.round(h*2));
   var c=bgCache.getContext("2d"); c.scale(2,2);
-  var bg=c.createRadialGradient(w*0.5,h*0.58,40,w*0.5,h*0.58,h*0.85);
-  bg.addColorStop(0,"#1B2A47"); bg.addColorStop(0.55,"#0F172A"); bg.addColorStop(1,"#080D1A");
+  /* 夜空：上は深い紺、地平線へ暖かく */
+  var bg=c.createLinearGradient(0,0,0,h);
+  bg.addColorStop(0,"#0A1230"); bg.addColorStop(0.38,"#16224A");
+  bg.addColorStop(0.62,"#3A2B4A"); bg.addColorStop(0.78,"#5A3540");
+  bg.addColorStop(1,"#241722");
   c.fillStyle=bg; c.fillRect(0,0,w,h);
-  var pat=c.createPattern(noiseCanvas,"repeat");
-  if(pat){ c.fillStyle=pat; c.fillRect(0,0,w,h); }
-  var glow=c.createRadialGradient(g.cx,g.cy,10,g.cx,g.cy,g.usuW*1.15);
-  glow.addColorStop(0,"rgba(251,191,36,.16)");
-  glow.addColorStop(0.6,"rgba(230,57,70,.05)");
+  /* 星 */
+  for(var si=0;si<130;si++){
+    var sx=((si*137.5+31)%100)/100*w, sy=((si*89.3+7)%58)/100*h;
+    var tw=0.3+0.7*Math.abs(Math.sin(si*1.71));
+    c.fillStyle="rgba(248,250,252,"+(0.16+0.6*tw*(1-sy/(h*0.62)))+")";
+    c.beginPath(); c.arc(sx,sy,si%11===0?1.9:1.05,0,7); c.fill();
+  }
+  /* 朱の月（バナーと同世界） */
+  var mx=w*0.5, my=h*0.525, mr=w*0.305;
+  var halo=c.createRadialGradient(mx,my,mr*0.4,mx,my,mr*1.9);
+  halo.addColorStop(0,"rgba(230,57,70,.34)"); halo.addColorStop(1,"rgba(230,57,70,0)");
+  c.fillStyle=halo; c.beginPath(); c.arc(mx,my,mr*1.9,0,7); c.fill();
+  var moon=c.createRadialGradient(mx-mr*0.35,my-mr*0.4,mr*0.1,mx,my,mr);
+  moon.addColorStop(0,"#F2604D"); moon.addColorStop(0.62,"#DE3B34"); moon.addColorStop(1,"#B92A30");
+  c.fillStyle=moon; c.beginPath(); c.arc(mx,my,mr,0,7); c.fill();
+  c.save(); c.beginPath(); c.arc(mx,my,mr,0,7); c.clip();
+  var mshade=c.createLinearGradient(0,my-mr,0,my+mr);
+  mshade.addColorStop(0,"rgba(255,214,170,.20)"); mshade.addColorStop(0.55,"rgba(255,214,170,0)");
+  mshade.addColorStop(1,"rgba(70,10,24,.34)");
+  c.fillStyle=mshade; c.fillRect(mx-mr,my-mr,mr*2,mr*2);
+  c.restore();
+  /* 遠山シルエット */
+  c.fillStyle="rgba(18,22,48,.88)";
+  c.beginPath(); c.moveTo(0,h*0.665);
+  c.lineTo(w*0.16,h*0.60); c.lineTo(w*0.30,h*0.645); c.lineTo(w*0.44,h*0.585);
+  c.lineTo(w*0.60,h*0.64); c.lineTo(w*0.76,h*0.60); c.lineTo(w*0.90,h*0.65);
+  c.lineTo(w,h*0.615); c.lineTo(w,h*0.72); c.lineTo(0,h*0.72); c.closePath(); c.fill();
+  /* 雲帯（月の下を横切る） */
+  for(var ci=0;ci<11;ci++){
+    var cx2=(ci/10)*w+((ci*47)%30)-15, cy2=h*0.615+((ci*53)%36)-18;
+    var cr=w*(0.15+((ci*29)%10)/70);
+    var cg=c.createRadialGradient(cx2,cy2-cr*0.32,2,cx2,cy2,cr);
+    cg.addColorStop(0,"rgba(255,240,226,.90)");
+    cg.addColorStop(0.65,"rgba(226,205,205,.52)");
+    cg.addColorStop(1,"rgba(226,205,205,0)");
+    c.fillStyle=cg;
+    c.beginPath(); c.ellipse(cx2,cy2,cr,cr*0.40,0,0,7); c.fill();
+  }
+  /* 木の台（前景の板） */
+  var deckY=g.cy+g.usuH*0.60;
+  var deck=c.createLinearGradient(0,deckY,0,h);
+  deck.addColorStop(0,"#4A3120"); deck.addColorStop(0.25,"#3A2617"); deck.addColorStop(1,"#1E130B");
+  c.fillStyle=deck; c.fillRect(0,deckY,w,h-deckY);
+  c.strokeStyle="rgba(255,214,160,.20)"; c.lineWidth=1.6;
+  c.beginPath(); c.moveTo(0,deckY); c.lineTo(w,deckY); c.stroke();
+  c.strokeStyle="rgba(0,0,0,.30)"; c.lineWidth=2;
+  for(var pi=1;pi<5;pi++){
+    var py=deckY+(h-deckY)*pi/5;
+    c.beginPath(); c.moveTo(0,py); c.lineTo(w,py); c.stroke();
+  }
+  c.strokeStyle="rgba(255,220,170,.07)"; c.lineWidth=1.2;
+  for(var gi=0;gi<26;gi++){
+    var gy=deckY+((gi*61)%100)/100*(h-deckY);
+    c.beginPath(); c.moveTo((gi*97)%w,gy);
+    c.quadraticCurveTo((gi*97)%w+w*0.2,gy+3,(gi*97)%w+w*0.42,gy); c.stroke();
+  }
+  /* 臼まわりの暖かい光と影 */
+  var glow=c.createRadialGradient(g.cx,g.cy,10,g.cx,g.cy,g.usuW*1.2);
+  glow.addColorStop(0,"rgba(251,191,36,.20)");
+  glow.addColorStop(0.6,"rgba(230,57,70,.06)");
   glow.addColorStop(1,"rgba(230,57,70,0)");
   c.fillStyle=glow;
-  c.beginPath(); c.arc(g.cx,g.cy,g.usuW*1.15,0,7); c.fill();
-  c.strokeStyle="rgba(248,250,252,.10)"; c.lineWidth=1.5;
-  c.beginPath(); c.arc(g.cx,g.cy,g.usuW*0.78,Math.PI*0.72,Math.PI*2.18); c.stroke();
-  c.strokeStyle="rgba(230,57,70,.35)"; c.lineWidth=2;
-  c.beginPath(); c.arc(g.cx,g.cy,g.usuW*0.78,-Math.PI*0.32,-Math.PI*0.08); c.stroke();
-  var sh=c.createRadialGradient(g.cx,g.cy+g.usuH*0.62,6,g.cx,g.cy+g.usuH*0.62,g.usuW*0.72);
-  sh.addColorStop(0,"rgba(0,0,0,.55)"); sh.addColorStop(1,"rgba(0,0,0,0)");
+  c.beginPath(); c.arc(g.cx,g.cy,g.usuW*1.2,0,7); c.fill();
+  var sh=c.createRadialGradient(g.cx,g.cy+g.usuH*0.66,6,g.cx,g.cy+g.usuH*0.66,g.usuW*0.74);
+  sh.addColorStop(0,"rgba(0,0,0,.62)"); sh.addColorStop(1,"rgba(0,0,0,0)");
   c.fillStyle=sh;
-  c.beginPath(); c.ellipse(g.cx,g.cy+g.usuH*0.62,g.usuW*0.72,g.usuH*0.30,0,0,7); c.fill();
+  c.beginPath(); c.ellipse(g.cx,g.cy+g.usuH*0.66,g.usuW*0.74,g.usuH*0.30,0,0,7); c.fill();
+  var pat=c.createPattern(noiseCanvas,"repeat");
+  if(pat){ c.fillStyle=pat; c.fillRect(0,0,w,h); }
+  /* 周辺減光 */
+  var vg=c.createRadialGradient(w*0.5,h*0.52,h*0.30,w*0.5,h*0.52,h*0.82);
+  vg.addColorStop(0,"rgba(0,0,0,0)"); vg.addColorStop(1,"rgba(4,6,16,.5)");
+  c.fillStyle=vg; c.fillRect(0,0,w,h);
   return bgCache;
 }
 function drawScene(c,w,h,t,dt){
@@ -771,7 +827,7 @@ function drawScene(c,w,h,t,dt){
   if(phase==="reveal"||phase==="result") drawReveal(c,w,h,g,t,dt);
   else drawMochi(c,g,t);
   c.drawImage(usuLayer(w,h,g,true),0,0,w,h);
-  if(phase==="pound"||phase==="start") drawKine(c,w,h,g,t);
+  if(phase==="pound"||phase==="start"){ drawStrands(c,g,t); drawKine(c,w,h,g,t); }
   drawSteam(c,g,t);
   drawParticles(c,dt);
   c.restore();
@@ -805,7 +861,7 @@ function drawUsuBack(c,g){
   c.fillStyle=body; c.fill();
   /* 木目 */
   c.save(); c.clip();
-  c.strokeStyle="rgba(33,20,10,.35)"; c.lineWidth=1.6;
+  c.strokeStyle="rgba(33,20,10,.22)"; c.lineWidth=1.6;
   for(var i=-4;i<=4;i++){
     var x=g.cx+i*g.usuW*0.105;
     c.beginPath(); c.moveTo(x,g.cy+rimRy*0.5);
@@ -822,7 +878,15 @@ function drawUsuBack(c,g){
   rim.addColorStop(0,"#8A6742"); rim.addColorStop(0.65,"#573D26"); rim.addColorStop(1,"#38250F");
   c.beginPath(); c.ellipse(g.cx,g.cy,g.usuW/2,rimRy,0,0,7);
   c.fillStyle=rim; c.fill();
-  c.strokeStyle="rgba(255,225,180,.28)"; c.lineWidth=1.5; c.stroke();
+  c.strokeStyle="rgba(255,225,180,.34)"; c.lineWidth=1.5; c.stroke();
+  for(var fi2=0;fi2<34;fi2++){
+    var fa=(fi2/34)*Math.PI*2+0.4;
+    var fr=0.86+((fi2*37)%10)/70;
+    c.fillStyle="rgba(255,250,238,"+(0.16+((fi2*23)%10)/34)+")";
+    c.beginPath();
+    c.ellipse(g.cx+Math.cos(fa)*g.usuW*0.5*fr,g.cy+Math.sin(fa)*rimRy*fr,2.6,1.3,fa,0,7);
+    c.fill();
+  }
   /* 内側の窪みと影 */
   var inner=c.createRadialGradient(g.cx,g.cy-rimRy*0.18,6,g.cx,g.cy,g.usuW*0.44);
   inner.addColorStop(0,"#3B2612"); inner.addColorStop(0.62,"#21140A"); inner.addColorStop(1,"#120A04");
@@ -852,27 +916,55 @@ function drawUsuFront(c,g){
 /* 餅：アイボリー〜白グラデーション + 頂点ハイライト + 極細の光 */
 function mochiPath(c,cx,cy,rx,ry){
   var s=clamp(G.squash,-0.45,1);
-  var sx=1+0.22*s, sy=1-0.30*s; /* 体積保存：横に広がり縦に潰れる */
+  var sx=1+0.20*s, sy=1-0.26*s; /* 体積保存：横に広がり縦に潰れる */
+  var topY=cy-ry*1.28*sy, botY=cy+ry*0.92;
   c.beginPath();
-  c.ellipse(cx,cy+ry*0.30*s,rx*sx,ry*sy,0,0,7);
+  c.moveTo(cx-rx*sx,cy+ry*0.28);
+  c.bezierCurveTo(cx-rx*sx,topY+ry*0.55,cx-rx*0.52*sx,topY,cx,topY);
+  c.bezierCurveTo(cx+rx*0.52*sx,topY,cx+rx*sx,topY+ry*0.55,cx+rx*sx,cy+ry*0.28);
+  c.bezierCurveTo(cx+rx*sx,botY,cx-rx*sx,botY,cx-rx*sx,cy+ry*0.28);
+  c.closePath();
 }
 function drawMochi(c,g,t){
   var st=G.stats;
+  var s=clamp(G.squash,-0.45,1);
   /* 餅の落とす影 */
-  c.fillStyle="rgba(0,0,0,.38)";
-  c.beginPath(); c.ellipse(g.cx,g.cy+g.ry*0.72,g.rx*0.96,g.ry*0.5,0,0,7); c.fill();
-  var grad=c.createRadialGradient(g.cx-g.rx*0.32,g.cy-g.ry*0.85,g.rx*0.08,g.cx,g.cy,g.rx*1.18);
-  grad.addColorStop(0,"#FFFFFF"); grad.addColorStop(0.42,"#FDFBF7");
-  grad.addColorStop(0.78,"#F1E8D2"); grad.addColorStop(1,"#E2D9C2");
+  c.fillStyle="rgba(0,0,0,.42)";
+  c.beginPath(); c.ellipse(g.cx,g.cy+g.ry*0.78,g.rx*1.0,g.ry*0.52,0,0,7); c.fill();
+  /* 本体：暖かいクリーム、頂点はほぼ白 */
+  var grad=c.createRadialGradient(g.cx-g.rx*0.34,g.cy-g.ry*1.05,g.rx*0.06,g.cx,g.cy-g.ry*0.1,g.rx*1.30);
+  grad.addColorStop(0,"#FFFFFF"); grad.addColorStop(0.34,"#FFF9EC");
+  grad.addColorStop(0.68,"#F6EBD2"); grad.addColorStop(0.9,"#EADFC4"); grad.addColorStop(1,"#DCC9A4");
   mochiPath(c,g.cx,g.cy,g.rx,g.ry);
   c.fillStyle=grad; c.fill();
-  /* 下側の陰 */
   c.save(); mochiPath(c,g.cx,g.cy,g.rx,g.ry); c.clip();
-  var shade=c.createLinearGradient(0,g.cy-g.ry,0,g.cy+g.ry);
+  /* 下側の陰と側面の回り込み */
+  var shade=c.createLinearGradient(0,g.cy-g.ry*1.3,0,g.cy+g.ry);
   shade.addColorStop(0,"rgba(255,255,255,0)");
-  shade.addColorStop(0.72,"rgba(180,150,105,0)");
-  shade.addColorStop(1,"rgba(160,128,84,.38)");
-  c.fillStyle=shade; c.fillRect(g.cx-g.rx*1.3,g.cy-g.ry*1.3,g.rx*2.6,g.ry*2.6);
+  shade.addColorStop(0.62,"rgba(190,155,105,0)");
+  shade.addColorStop(1,"rgba(150,115,70,.42)");
+  c.fillStyle=shade; c.fillRect(g.cx-g.rx*1.35,g.cy-g.ry*1.45,g.rx*2.7,g.ry*2.6);
+  var side=c.createLinearGradient(g.cx-g.rx,0,g.cx+g.rx,0);
+  side.addColorStop(0,"rgba(150,115,70,.30)"); side.addColorStop(0.22,"rgba(150,115,70,0)");
+  side.addColorStop(0.8,"rgba(150,115,70,0)"); side.addColorStop(1,"rgba(140,105,62,.36)");
+  c.fillStyle=side; c.fillRect(g.cx-g.rx*1.35,g.cy-g.ry*1.45,g.rx*2.7,g.ry*2.6);
+  /* 折り目（餅のうねり） */
+  c.lineCap="round";
+  var folds=[[-0.58,0.30,-0.30,0.52,0.05,0.44],[0.12,0.58,0.42,0.66,0.66,0.50],
+             [-0.42,-0.05,-0.12,0.14,0.22,0.06],[0.30,-0.28,0.55,-0.14,0.72,0.06]];
+  folds.forEach(function(f,i){
+    var wob=Math.sin(t*2.1+i*1.7)*g.ry*0.03*(1+Math.abs(s)*2);
+    c.strokeStyle="rgba(196,164,112,.18)"; c.lineWidth=g.ry*0.13;
+    c.beginPath();
+    c.moveTo(g.cx+f[0]*g.rx,g.cy+f[1]*g.ry+wob);
+    c.quadraticCurveTo(g.cx+f[2]*g.rx,g.cy+f[3]*g.ry+wob,g.cx+f[4]*g.rx,g.cy+f[5]*g.ry+wob);
+    c.stroke();
+    c.strokeStyle="rgba(255,255,255,.34)"; c.lineWidth=g.ry*0.06;
+    c.beginPath();
+    c.moveTo(g.cx+f[0]*g.rx,g.cy+f[1]*g.ry-g.ry*0.07+wob);
+    c.quadraticCurveTo(g.cx+f[2]*g.rx,g.cy+f[3]*g.ry-g.ry*0.07+wob,g.cx+f[4]*g.rx,g.cy+f[5]*g.ry-g.ry*0.07+wob);
+    c.stroke();
+  });
   /* ついた場所のツヤ */
   G.positions.slice(-18).forEach(function(p){
     var x=g.cx+clamp(p.x,-1,1)*g.rx, y=g.cy+clamp(p.y,-1,1)*g.ry;
@@ -898,50 +990,59 @@ function drawMochi(c,g,t){
     c.strokeStyle="rgba(190,130,60,"+(0.65*depth)+")"; c.lineWidth=2;
     c.beginPath(); c.ellipse(dx,dy,g.rx*(0.16-0.07*depth),g.ry*(0.55-0.25*depth),0,0,7); c.stroke();
   }
+  /* 打ち粉 */
+  for(var fi=0;fi<46;fi++){
+    var fx=g.cx+(((fi*73.7)%100)/100-0.5)*g.rx*1.7;
+    var fy=g.cy-g.ry*0.95+(((fi*41.3)%100)/100)*g.ry*1.55;
+    c.fillStyle="rgba(255,255,255,"+(0.10+((fi*29)%10)/38)+")";
+    c.beginPath(); c.arc(fx,fy,0.8+((fi*17)%10)/6,0,7); c.fill();
+  }
   c.restore();
-  /* 頂点ハイライト楕円 */
-  var hl=c.createRadialGradient(g.cx-g.rx*0.36,g.cy-g.ry*0.52,2,g.cx-g.rx*0.36,g.cy-g.ry*0.52,g.rx*0.42);
-  hl.addColorStop(0,"rgba(255,255,255,.95)");
-  hl.addColorStop(0.55,"rgba(255,255,255,.38)");
+  /* 頂点ハイライト（細長いツヤ） */
+  var hl=c.createRadialGradient(g.cx-g.rx*0.38,g.cy-g.ry*0.78,2,g.cx-g.rx*0.38,g.cy-g.ry*0.78,g.rx*0.46);
+  hl.addColorStop(0,"rgba(255,255,255,.96)");
+  hl.addColorStop(0.5,"rgba(255,255,255,.34)");
   hl.addColorStop(1,"rgba(255,255,255,0)");
   c.fillStyle=hl;
-  c.beginPath(); c.ellipse(g.cx-g.rx*0.36,g.cy-g.ry*0.52,g.rx*0.42,g.ry*0.52,-0.32,0,7); c.fill();
+  c.beginPath(); c.ellipse(g.cx-g.rx*0.38,g.cy-g.ry*0.78,g.rx*0.46,g.ry*0.42,-0.38,0,7); c.fill();
+  c.save();
+  c.translate(g.cx-g.rx*0.30,g.cy-g.ry*0.66); c.rotate(-0.5);
+  var streak=c.createLinearGradient(-g.rx*0.34,0,g.rx*0.34,0);
+  streak.addColorStop(0,"rgba(255,255,255,0)"); streak.addColorStop(0.5,"rgba(255,255,255,.85)");
+  streak.addColorStop(1,"rgba(255,255,255,0)");
+  c.fillStyle=streak;
+  c.beginPath(); c.ellipse(0,0,g.rx*0.34,g.ry*0.10,0,0,7); c.fill();
+  c.restore();
   /* 極細のリムライト */
-  c.strokeStyle="rgba(255,255,255,.55)"; c.lineWidth=1.4;
-  var s=clamp(G.squash,-0.45,1);
+  c.strokeStyle="rgba(255,246,224,.6)"; c.lineWidth=1.5;
   c.beginPath();
-  c.ellipse(g.cx,g.cy+g.ry*0.30*s,g.rx*(1+0.22*s),g.ry*(1-0.30*s),0,Math.PI*1.08,Math.PI*1.72);
+  c.ellipse(g.cx,g.cy+g.ry*0.06,g.rx*(1+0.20*s),g.ry*1.22*(1-0.26*s),0,Math.PI*1.12,Math.PI*1.68);
   c.stroke();
 }
 /* 湯気：曲線2〜3本 */
 function drawSteam(c,g,t){
   if(REDUCED) return;
   c.save();
-  c.lineCap="round";
-  for(var i=0;i<3;i++){
-    var baseX=g.cx+(i-1)*g.rx*0.42;
-    var ph=t*1.15+i*2.1;
-    var rise=(ph%2.6)/2.6;
-    var alpha=0.17*Math.sin(rise*Math.PI);
-    if(alpha<=0.01) continue;
-    var y0=g.cy-g.ry*0.8-rise*H*0.10;
-    c.strokeStyle="rgba(248,250,252,"+(alpha*0.35)+")";
-    c.lineWidth=8-rise*3;
-    c.beginPath();
-    c.moveTo(baseX,y0);
-    c.bezierCurveTo(baseX+Math.sin(ph*2.2)*14,y0-H*0.045,
-                    baseX-Math.sin(ph*2.2+1.2)*16,y0-H*0.09,
-                    baseX+Math.sin(ph*1.7)*18,y0-H*0.135);
-    c.stroke();
-    c.strokeStyle="rgba(248,250,252,"+(alpha*0.8)+")";
-    c.lineWidth=2.4-rise*1.1;
-    c.stroke();
+  for(var i=0;i<7;i++){
+    var ph=t*0.55+i*0.9;
+    var rise=(ph%1.9)/1.9;
+    var alpha=0.085*Math.sin(rise*Math.PI);
+    if(alpha<=0.012) continue;
+    var x=g.cx+((i%3)-1)*g.rx*0.40+Math.sin(ph*2.4+i)*g.rx*0.16*rise;
+    var y=g.cy-g.ry*1.15-rise*H*0.17;
+    var r=g.rx*(0.12+rise*0.22);
+    var pg=c.createRadialGradient(x,y,1,x,y,r);
+    pg.addColorStop(0,"rgba(255,250,240,"+alpha+")");
+    pg.addColorStop(0.6,"rgba(248,244,235,"+(alpha*0.45)+")");
+    pg.addColorStop(1,"rgba(248,244,235,0)");
+    c.fillStyle=pg;
+    c.beginPath(); c.ellipse(x,y,r,r*0.72,0,0,7); c.fill();
   }
   c.restore();
 }
 /* 杵：右上から斜め45度回転を伴う振り下ろし */
 function kinePose(t,g){
-  var idleX=W*0.80, idleY=H*0.452+Math.sin(t*2.2)*H*0.008, idleAng=0.72;
+  var idleX=W*0.685, idleY=H*0.475+Math.sin(t*2.2)*H*0.008, idleAng=0.72;
   var anim=G.kine.anim;
   if(anim<=0) return {x:idleX,y:idleY,ang:idleAng+Math.sin(t*2.2)*0.04};
   var p=1-anim; /* 0→1 */
@@ -973,7 +1074,7 @@ function drawKine(c,w,h,g,t){
   c.fillStyle="rgba(90,65,35,.20)";
   c.beginPath(); c.ellipse(pose.x,Math.min(pose.y+H*0.05,g.cy+g.ry*0.4),w*0.055,w*0.02,0.4,0,7); c.fill();
   c.save(); c.translate(pose.x,pose.y); c.rotate(pose.ang);
-  var kw=w*0.062, kh=H*0.205;
+  var kw=w*0.066, kh=H*0.172;
   var grad=c.createLinearGradient(-kw,0,kw,0);
   grad.addColorStop(0,"#7A5636"); grad.addColorStop(0.32,"#A97E4E");
   grad.addColorStop(0.55,"#C89B64"); grad.addColorStop(1,"#6E4A2A");
@@ -1009,6 +1110,31 @@ function drawKine(c,w,h,g,t){
   c.beginPath(); c.ellipse(0,kh*0.02,kw*0.72,kh*0.028,0,0,7); c.fill();
   c.restore();
 }
+/* 杵が離れるときの餅の糸 */
+function drawStrands(c,g,t){
+  var anim=G.kine.anim;
+  if(anim<=0||!G.positions.length) return;
+  var p=1-anim;
+  if(p<0.55||p>0.97) return;
+  var lift=(p-0.55)/0.42;
+  var fade=Math.sin(clamp(lift,0,1)*Math.PI);
+  if(fade<=0.03) return;
+  var last=G.positions[G.positions.length-1];
+  var bx=g.cx+clamp(last.x,-1,1)*g.rx*0.85, by=g.cy+clamp(last.y,-1,1)*g.ry*0.7-g.ry*0.35;
+  var pose=kinePose(t,g);
+  c.save(); c.lineCap="round";
+  for(var i=-2;i<=2;i++){
+    var off=i*g.rx*0.055;
+    var sway=Math.sin(t*9+i*1.9)*3*fade;
+    c.strokeStyle="rgba(255,248,232,"+(0.75*fade)+")";
+    c.lineWidth=Math.max(0.8,(3.2-Math.abs(i)*0.8)*(1-lift*0.55));
+    c.beginPath();
+    c.moveTo(bx+off,by);
+    c.quadraticCurveTo((bx+pose.x)/2+off*0.4+sway,(by+pose.y)/2,pose.x+off*0.5,pose.y+4);
+    c.stroke();
+  }
+  c.restore();
+}
 /* 結果演出：0-0.8上端を突き破る / 0.8-1.5長さ巨大表示バウンド */
 function drawReveal(c,w,h,g,t,dt){
   /* 雲と星空（長く伸びるほど雲を突き破って星空へ） */
@@ -1025,8 +1151,8 @@ function drawReveal(c,w,h,g,t,dt){
     var cx2=(ci/8)*w+Math.sin(t*0.35+ci*2.1)*8, cy2=cloudY+((ci*53)%40)-20;
     var cr=w*(0.13+((ci*29)%10)/90);
     var cg=c.createRadialGradient(cx2,cy2-cr*0.3,2,cx2,cy2,cr);
-    cg.addColorStop(0,"rgba(248,250,252,.92)");
-    cg.addColorStop(0.7,"rgba(203,213,225,.55)");
+    cg.addColorStop(0,"rgba(248,250,252,.55)");
+    cg.addColorStop(0.7,"rgba(203,213,225,.30)");
     cg.addColorStop(1,"rgba(203,213,225,0)");
     c.fillStyle=cg;
     c.beginPath(); c.ellipse(cx2,cy2,cr,cr*0.42,0,0,7); c.fill();
@@ -1041,7 +1167,7 @@ function drawReveal(c,w,h,g,t,dt){
   var topY=lerp(g.cy-g.ry,h*(0.30-big*0.42),ease); /* 大きいほど上端を突き破る */
   var neckW=g.rx*lerp(0.44,0.06,big);
   var alpha=lerp(0.97,0.62,big);
-  var sway=Math.sin(t*3.0)*w*0.008*(0.4+big);
+  var sway=Math.sin(t*3.0)*w*0.014*(0.4+big);
   var midX=g.cx+sway, midY=(g.cy+topY)/2;
   var grad=c.createLinearGradient(g.cx,g.cy,g.cx,topY);
   grad.addColorStop(0,"rgba(241,232,210,"+alpha+")");
@@ -1050,9 +1176,9 @@ function drawReveal(c,w,h,g,t,dt){
   var baseW=neckW*1.9;
   c.beginPath();
   c.moveTo(g.cx-baseW,g.cy+g.ry*0.18);
-  c.quadraticCurveTo(midX-neckW*0.52,midY,g.cx-neckW*0.5,topY);
-  c.quadraticCurveTo(g.cx,topY-g.ry*0.85,g.cx+neckW*0.52,topY);
-  c.quadraticCurveTo(midX+neckW*0.52,midY,g.cx+baseW,g.cy+g.ry*0.18);
+  c.bezierCurveTo(midX-neckW*0.20,g.cy-g.ry*1.2,midX-neckW*0.24,midY,g.cx-neckW*0.34,topY);
+  c.quadraticCurveTo(g.cx,topY-g.ry*0.95,g.cx+neckW*0.34,topY);
+  c.bezierCurveTo(midX+neckW*0.24,midY,midX+neckW*0.20,g.cy-g.ry*1.2,g.cx+baseW,g.cy+g.ry*0.18);
   c.quadraticCurveTo(g.cx,g.cy+g.ry*0.42,g.cx-baseW,g.cy+g.ry*0.18);
   c.closePath();
   c.fillStyle=grad; c.fill();
@@ -1060,10 +1186,10 @@ function drawReveal(c,w,h,g,t,dt){
   /* ツヤの縦帯 */
   c.save(); c.clip();
   var gloss=c.createLinearGradient(g.cx-neckW,0,g.cx+neckW,0);
-  gloss.addColorStop(0,"rgba(180,150,105,.28)");
-  gloss.addColorStop(0.38,"rgba(255,255,255,.55)");
+  gloss.addColorStop(0,"rgba(180,150,105,.42)");
+  gloss.addColorStop(0.38,"rgba(255,255,255,.75)");
   gloss.addColorStop(0.62,"rgba(255,255,255,0)");
-  gloss.addColorStop(1,"rgba(180,150,105,.22)");
+  gloss.addColorStop(1,"rgba(180,150,105,.38)");
   c.fillStyle=gloss; c.fillRect(g.cx-baseW*1.2,topY-g.ry,baseW*2.4,g.cy-topY+g.ry*1.6);
   c.restore();
   if(big>0.3){
@@ -1075,11 +1201,7 @@ function drawReveal(c,w,h,g,t,dt){
     c.fillStyle=lg; c.beginPath(); c.arc(0,0,h*0.20,0,7); c.fill();
     c.restore();
   }
-  /* 先端の塊 */
-  var blob=c.createRadialGradient(g.cx-neckW*0.3,topY-g.ry*0.25,2,g.cx,topY,neckW*1.3);
-  blob.addColorStop(0,"#FFFFFF"); blob.addColorStop(1,"#E2D9C2");
-  c.fillStyle=blob;
-  c.beginPath(); c.ellipse(g.cx,topY,neckW*0.98,g.ry*0.5,0,0,7); c.fill();
+  /* 先端は雫形のまま（塊は付けない） */
   if(dt>0&&prog>0.15&&Math.random()<0.45) spawnSparkles(g.cx+rand(-neckW*2,neckW*2),rand(Math.max(topY,10),g.cy),1);
   /* 長さ巨大表示（0.8-1.5秒でバウンド） */
   if(elapsed<1750){
@@ -1112,7 +1234,7 @@ function drawParticles(c,dt){
   G.rings.forEach(function(p){
     p.r+=170*dt; p.life-=dt*2.8;
     c.strokeStyle="rgba(248,250,252,"+(0.7*Math.max(0,p.life))+")"; c.lineWidth=2.5;
-    c.beginPath(); c.arc(p.x,p.y,p.r,0,7); c.stroke();
+    c.beginPath(); c.ellipse(p.x,p.y,p.r,p.r*0.42,0,0,7); c.stroke();
   });
   G.particles=G.particles.filter(function(p){return p.life>0});
   G.particles.forEach(function(p){
