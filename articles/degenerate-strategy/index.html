@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="canonical" href="https://tsukushigame.com/articles/degenerate-strategy/">
+<title>退化戦略を潰す点検｜押しっぱなし・連打・固定・ぶん回しが最適解にならないために | つくしゲーム</title>
+<meta name="description" content="工夫なしの操作が最適解にならないよう、つくしゲーム全31本で行っている点検の考え方。竜巻、音速ムチ、黄身つまみの実例と、裏技を残す判断基準について。">
+<meta property="og:title" content="退化戦略を潰す点検｜押しっぱなし・連打・固定・ぶん回しが最適解にならないために">
+<meta property="og:description" content="工夫なしの操作が最適解にならないよう、つくしゲーム全31本で行っている点検の考え方。竜巻、音速ムチ、黄身つまみの実例と、裏技を残す判断基準について。">
+<meta property="og:type" content="article">
+
+<style>body{font-family:"Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif;background:#fff8ec;color:#3a2e22;margin:0;padding:24px 16px 48px;line-height:1.9}main{max-width:680px;margin:0 auto}h1{font-size:23px;line-height:1.5;margin:0 0 6px}h2{font-size:17px;margin:32px 0 6px}p,li{font-size:15px}a{color:#c96a1e}time,.meta{color:#8a7a63;font-size:13px}img{max-width:100%;height:auto;border-radius:12px}.nav{margin-top:40px;border-top:1px solid #e5d5bd;padding-top:16px}</style>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4277262427491860" crossorigin="anonymous"></script>
+</head>
+<body>
+<main>
+<p class="meta"><a href="/">つくしゲーム</a> ＞ <a href="/articles/">読みもの</a></p>
+<h1>退化戦略を潰す点検｜押しっぱなし・連打・固定・ぶん回しが最適解にならないために</h1>
+<p class="meta"><time datetime="2026-12-28">2026年12月28日</time>・つくしゲーム開発記録</p>
+
+
+<p>つくしゲームでは、新作を作るときも既存作を直すときも、「工夫なしの操作が最適解になっていないか」を点検しています。押しっぱなし、連打、同じ位置の固定、指を回し続けること。こうした退化戦略で勝ててしまうと、操作の腕前が結果を変えなくなり、ゲームではなく作業になります。爽快感と達成感は、プレイヤーの操作が結果を変える仕組みから生まれる、というのがこのサイトの土台です。</p>
+<h2>竜巻のうねり</h2>
+<p><a href="/tornado/">竜巻で全部吸い込め！</a>では、「ずっと右下に向けて押しっぱなしにしておけばいい」という指摘を受けました。そこで、竜巻がうねって常に位置調整が必要になる仕組みを入れました。同じ時期に既存ゲーム全体へ点検を広げ、9本に退化対策を実装しています。1本の指摘を全体の物差しに広げることが、品質を保つ方法だと考えています。</p>
+<h2>音速ムチのぶん回し</h2>
+<p><a href="/muchi/">音速ムチ</a>では、絡まり要素を消した直後に、指で回し続けるぶん回しが最適解になりました。回転を続けると空気抵抗が増える仕組みを入れ、一振りの鋭さが勝つように調整しています。シミュレーションでは良い一振り1,336km/h、回転の最大901km/h、連打573km/hです。想定した軌道だけでなく、人間が実際にやりそうな雑な操作まで含めて点検することが大事だと学びました。</p>
+<h2>黄身つまみの個体差</h2>
+<p><a href="/kimi/">黄身つまみ</a>では、卵ごとに膜の固さと粘度を変えることで、同じ操作の繰り返しが最適解にならないようにしています。急に引くと即割れ、押しっぱなしの固定は約6秒で滑落します。シミュレーションで人間ペースを検証し、初心者の中央値80.6mm、平均114.4mm、上手い人の最大198mmという分布から称号ラインを決めました。</p>
+<h2>裏技は潰さない</h2>
+<p>退化戦略と裏技は質が違います。<a href="/mochi/">餅つき</a>で同じ場所をつき続けるとkm級まで伸びるのは、発見と実行が要る裏技として残しています。想定外のやり方が桁違いに強いことは、発見と自慢の材料になります。上限で潰すのではなく、称号や裏ルートで受け止める。経路はゲーム内で名指しせず、結果を淡々と出す。判断基準は「工夫なしで誰でも再現できるか」です。誰でも固定で勝てるなら退化戦略、気づいた人だけが伸ばせるなら裏技です。</p>
+<h2>人間ペースの検証</h2>
+<p>バランス調整は最適プレイ前提の計算だけで決めません。迷う時間、ミス、親指の実際の速度を含めて、到達できるか、クリアできるかを検証します。餅つきの10秒55回、ムチの自己ベスト2,442km/h、黄身の中央値80.6mm。実測の数字が称号ラインの根拠です。称号は実績の少し上に置き、届きそうで届かない距離を保ちます。</p>
+<p>関連記事に<a href="/articles/muchi-10seconds/">音速ムチ開発記録</a>と<a href="/articles/mochi-stretch/">餅つき開発記録</a>があります。ゲーム一覧は<a href="/">トップページ</a>からどうぞ。</p>
+
+<h2>点検の手順</h2>
+<p>点検は、まず人間が実際にやりそうな雑な操作を列挙することから始めます。押しっぱなし、連打、同じ位置の固定、回し続けること、放置すること。次にシミュレーションで、それぞれの操作の到達点を測ります。上手い操作の到達点より雑な操作が上回っていたら、抵抗や疲労、個体差などの仕組みで順序を入れ替えます。最後に実機で触って、数字では分からない手触りを確認します。</p>
+<p>シミュレーションが通っても実機で見つかる問題は多いため、確認できた範囲と未確認の範囲を分けて記録しています。表示と結果の一致、結果画面のスクロール、動画シェアの実投稿、ゲージの見え方。渡す前に確認を通し、確認できていない範囲は未確認と明言することが決め事です。</p>
+<h2>称号ラインとの関係</h2>
+<p>退化戦略が残っていると、称号ラインの意味が崩れます。雑な操作で最高称号に届くなら、腕前で届いた人の自慢が薄れます。逆に、裏技で桁違いに届く場合は、称号の上限を伸ばして受け止めます。餅つきの30km、ムチの2,500km/h、ソーセージの0.01mm以下。実績が出るたびに上限を見直すことが、記録への信頼を保つ方法です。</p>
+<div class="nav"><p><a href="/articles/">読みもの一覧へ</a>　<a href="/diary/">開発日記</a>　<a href="/">トップへ戻る</a></p></div>
+</main>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "5cd1abeb64fa4990a39903d5bd7a2610"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>
