@@ -92,11 +92,13 @@
   .videonote{margin-top:13px;font-size:12px;font-weight:700;color:#94A3B8;letter-spacing:.03em;
     text-shadow:0 1px 8px rgba(0,0,0,.85)}
 
-  #resultScreen{justify-content:flex-end;pointer-events:none;
+  #resultScreen{justify-content:flex-end;pointer-events:none;touch-action:pan-y;
     background:linear-gradient(180deg,rgba(7,13,31,0) 30%,rgba(4,8,20,.78) 76%)}
   #resultCard{pointer-events:auto;background:rgba(9,16,36,.93);color:#F8FAFC;border-radius:24px;
-    width:100%;max-width:440px;padding:20px 22px 18px;border:1px solid rgba(125,211,252,.22);
-    box-shadow:0 24px 60px rgba(0,0,0,.6);max-height:74dvh;overflow-y:auto;backdrop-filter:blur(10px)}
+    width:100%;max-width:440px;padding:18px 22px 16px;border:1px solid rgba(125,211,252,.22);
+    box-shadow:0 24px 60px rgba(0,0,0,.6);backdrop-filter:blur(10px);
+    max-height:calc(100dvh - env(safe-area-inset-top,0px) - max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) - 46px);
+    overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
   .stage{opacity:0;transform:translateY(14px);transition:opacity .45s ease-out,transform .45s ease-out}
   .stage.on{opacity:1;transform:translateY(0)}
   #resultHead{font-size:12.5px;font-weight:800;letter-spacing:.34em;color:#7DD3FC}
@@ -128,6 +130,19 @@
     font-size:14.5px;font-weight:800;border-radius:999px;padding:11px 22px;opacity:0;
     pointer-events:none;transition:opacity .25s,transform .25s;white-space:nowrap;max-width:92%}
   #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  @media (max-height:760px){
+    .overlay{padding-top:12px}
+    #resultCard{padding:14px 18px 12px}
+    #titleName{font-size:26px}
+    #scoreLine{font-size:42px}
+    #nextLine{margin-bottom:8px}
+    .resultGrid{margin-bottom:8px}
+    .rcell{padding:7px 4px}
+    #comment{font-size:14px;line-height:1.5;margin-bottom:7px}
+    #bestLine{margin-bottom:10px}
+    .sharebtn{min-height:48px;padding:10px 16px}
+    .videonote{margin-top:9px}
+  }
   @media (prefers-reduced-motion:reduce){
     .stage,#toast{transition:none}
     #timeLeft.tick{animation:none}
@@ -1023,6 +1038,8 @@ window.addEventListener("pointerup",function(){G.touching=false;});
 window.addEventListener("pointercancel",function(){G.touching=false;});
 app.addEventListener("touchstart",function(e){
   if(isControlTarget(e))return;
+  /* 結果カード内はスクロールを殺さない（プレイ中のスクロール禁止は維持） */
+  if(phase==="result"&&e.target&&e.target.closest&&e.target.closest("#resultCard"))return;
   e.preventDefault();ensureAudio();
   if(phase==="reveal"){skipReveal();return;}
   if(phase!=="play")return;
@@ -1318,7 +1335,7 @@ requestAnimationFrame(frame);
 <h3>遊び方とコツ</h3>
 <p>開いた瞬間に10秒のカウントが始まります。そのまま画面をドラッグして持ち手を動かしてください。持ち手を上や後ろへ大きく引いて一瞬止め、勢いよく振り下ろして急に止めるか返すと先端に波が集まって速度が伸びます。画面上部に残り時間とこの回の最高速度が出ます。先端速度が十分に上がって落ちると1振りとして数えられ、10秒たつと自動で結果画面に進みます。振りの途中でも、その振りの最高速度は数えられます。結果は動画とスコアでシェアできます。動画シェアはSafariなどのブラウザで開くと使いやすくなります。</p>
 <h3 data-devnote="20261226">開発メモ</h3>
-<p>「しならせる」という動詞を物理シミュレーションで作った一作です。ムチは20点のロープ物理で、根元を重く先端を軽くする質量の偏りと空気抵抗により、急な切り返しで生じた波が先端へ濃縮されるときだけ音速に届くバランスにしました。普通の振り・上手い振り・回し続けや連打の速度分布をシミュレーションで確かめ、称号と上位%の物差しを決めています。2026年12月28日に絡んで失速する要素と開始画面を外し、開いた瞬間に振れる形にしました。同日に、ぶん回し続けるほうが速くなってしまう問題を直し、持ち手が同じ向きに回り続けると空気抵抗が増す物理に変えて、「引いて止めて返す」一振りが一番速くなるようシミュレーションで確かめ直しました。音速を超えた瞬間には一瞬の静止と衝撃波、ピキーんとドンの衝撃音を重ねました。その後、終わりのない形に終着点をつけるため、開いた瞬間に始まる10秒勝負にしました。10秒で何振りできるか、その中で一番速い一振りを出すゲームです。同日に称号を7段階から14段階へ細かくし、初心者から音速突破までの刻みを増やしました。その後、実機で1,900km/h程度が出ることが分かり、音速を超えた先の称号が薄かったため、1,225km/hから先の刻みを増やして最高称号のラインを引き上げました。その後、最高称号を1,950km/hとし、1,700km/hからは50km/h刻みにして称号名も格の順に並べ直しました。あわせてその後、実機で2,239km/h、自己ベスト2,442km/hが出ることが分かり、称号を2,500km/hまで50km/h刻みで伸ばして「音の向こう側」などの称号を加え。最高称号に到達したときの小言が「あと少し」と矛盾していた点も直しています。あわせて上位%の分布も見直し、1,000km/hはほぼ確実に出る水準として上位38%前後、音速突破でも上位22%程度と、実分布に寄せて緩やかな刻みにしました。その後、上位%の上側をさらに見直し、2,000km/hで上位0.5%、2,200km/hで0.2%、2,400km/hで0.1%を基準に、音速突破から先を滑らかにつなぐ分布にしました。その後、日本語・英語・韓国語・タイ語・繁体字中国語の5言語に対応し、ブラウザ言語の自動判定と切替ボタンを付けました。その後、Safariで結果画面の動画が「準備中」のまま進まない不具合を直しました。録画用に場面全体を毎フレーム描き直していたのを、本画面をコピーする形に変えて負荷を下げ、録画停止の応答が返らない場合も数秒で「動画を作る」ボタンへ切り替わるようにしています。その後も実機で準備中のままになる報告があったため、停止処理を何度呼んでも壊れない形にし、結果画面専用の独立した見張りと、準備中ボタンを押すこと自体が作り直しへの脱出路になる形を加えました。その後も実機で動画が作れない報告と、プレイ中画面の中央に振りの速度が二重に表示される指摘、左側ゲージが不要との指摘を受けたため、プレイ中の録画そのものをやめて約120ms間隔の静止画撮影だけにし、動画化は結果画面でまとめて行う形に変えました。あわせて速度表示は振り終わりのポップだけにし、左側の先端速度ゲージを外しました。</p>
+<p>「しならせる」という動詞を物理シミュレーションで作った一作です。ムチは20点のロープ物理で、根元を重く先端を軽くする質量の偏りと空気抵抗により、急な切り返しで生じた波が先端へ濃縮されるときだけ音速に届くバランスにしました。普通の振り・上手い振り・回し続けや連打の速度分布をシミュレーションで確かめ、称号と上位%の物差しを決めています。2026年12月28日に絡んで失速する要素と開始画面を外し、開いた瞬間に振れる形にしました。同日に、ぶん回し続けるほうが速くなってしまう問題を直し、持ち手が同じ向きに回り続けると空気抵抗が増す物理に変えて、「引いて止めて返す」一振りが一番速くなるようシミュレーションで確かめ直しました。音速を超えた瞬間には一瞬の静止と衝撃波、ピキーんとドンの衝撃音を重ねました。その後、終わりのない形に終着点をつけるため、開いた瞬間に始まる10秒勝負にしました。10秒で何振りできるか、その中で一番速い一振りを出すゲームです。同日に称号を7段階から14段階へ細かくし、初心者から音速突破までの刻みを増やしました。その後、実機で1,900km/h程度が出ることが分かり、音速を超えた先の称号が薄かったため、1,225km/hから先の刻みを増やして最高称号のラインを引き上げました。その後、最高称号を1,950km/hとし、1,700km/hからは50km/h刻みにして称号名も格の順に並べ直しました。あわせてその後、実機で2,239km/h、自己ベスト2,442km/hが出ることが分かり、称号を2,500km/hまで50km/h刻みで伸ばして「音の向こう側」などの称号を加え。最高称号に到達したときの小言が「あと少し」と矛盾していた点も直しています。あわせて上位%の分布も見直し、1,000km/hはほぼ確実に出る水準として上位38%前後、音速突破でも上位22%程度と、実分布に寄せて緩やかな刻みにしました。その後、上位%の上側をさらに見直し、2,000km/hで上位0.5%、2,200km/hで0.2%、2,400km/hで0.1%を基準に、音速突破から先を滑らかにつなぐ分布にしました。その後、日本語・英語・韓国語・タイ語・繁体字中国語の5言語に対応し、ブラウザ言語の自動判定と切替ボタンを付けました。その後、Safariで結果画面の動画が「準備中」のまま進まない不具合を直しました。録画用に場面全体を毎フレーム描き直していたのを、本画面をコピーする形に変えて負荷を下げ、録画停止の応答が返らない場合も数秒で「動画を作る」ボタンへ切り替わるようにしています。その後も実機で準備中のままになる報告があったため、停止処理を何度呼んでも壊れない形にし、結果画面専用の独立した見張りと、準備中ボタンを押すこと自体が作り直しへの脱出路になる形を加えました。その後も実機で動画が作れない報告と、プレイ中画面の中央に振りの速度が二重に表示される指摘、左側ゲージが不要との指摘を受けたため、プレイ中の録画そのものをやめて約120ms間隔の静止画撮影だけにし、動画化は結果画面でまとめて行う形に変えました。あわせて速度表示は振り終わりのポップだけにし、左側の先端速度ゲージを外しました。その後、結果画面でカードの下部が切れてスクロールもできない指摘を受けたため、結果カード内ではタッチスクロールを止めない形にし、カードの高さ上限と短い画面での余白も見直して、ボタンまで1画面に収まるかスクロールで届くようにしました。プレイ中のスクロール禁止は維持しています。</p>
 <p>あわせて遊ぶなら <a href="/mochi/">餅つき</a>・<a href="/shabondama/">特大シャボン玉</a>・<a href="/iro/">この色、作れる？</a> もおすすめです。ほかのゲームは<a href="/">つくしゲームのトップ</a>、制作の記録は<a href="/diary/">開発日記</a>、サイトについては<a href="/about/">このサイトについて</a>をご覧ください。</p>
 </section>
 <script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "5cd1abeb64fa4990a39903d5bd7a2610"}'></script>
