@@ -8,9 +8,9 @@
 <title>静電気3万ボルト | tsukushigame.com</title>
 <meta http-equiv="cache-control" content="no-cache">
 <link rel="canonical" href="https://tsukushigame.com/seidenki/">
-<meta name="description" content="Museの初期キャラJollyをこすって静電気を溜める10秒勝負。電子が体に集まるほど毛が逆立ち、電圧は3万、10万、30万ボルトへ馬鹿げて伸びる。溜めたらドアへ歩いてドアノブに触れる。溜めた電力に応じた雷撃が待っている無料ミニゲーム。">
+<meta name="description" content="Museの初期キャラJollyをこすって静電気を溜める10秒勝負。電子が体に集まるほど毛が逆立ち、電圧は3万、10万、24万ボルトへ馬鹿げて伸びる。溜めたらドアへ歩いてドアノブに触れる。溜めた電力に応じた雷撃が待っている無料ミニゲーム。">
 <meta property="og:title" content="静電気3万ボルト | tsukushigame.com">
-<meta property="og:description" content="Jollyをこすって10秒。電子が集まって毛が逆立ち、電圧は3万→10万→30万ボルトへ。そのままドアノブに触れたらどうなる？">
+<meta property="og:description" content="Jollyをこすって10秒。電子が集まって毛が逆立ち、電圧は3万→10万→24万ボルトへ。そのままドアノブに触れたらどうなる？">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://tsukushigame.com/seidenki/">
 <meta property="og:image" content="https://tsukushigame.com/seidenki/image.jpeg">
@@ -18,7 +18,7 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="静電気3万ボルト | tsukushigame.com">
-<meta name="twitter:description" content="Jollyをこすって10秒。電子が集まって毛が逆立ち、電圧は3万→10万→30万ボルトへ。そのままドアノブに触れたらどうなる？">
+<meta name="twitter:description" content="Jollyをこすって10秒。電子が集まって毛が逆立ち、電圧は3万→10万→24万ボルトへ。そのままドアノブに触れたらどうなる？">
 <meta name="twitter:image" content="https://tsukushigame.com/seidenki/image.jpeg">
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -56,9 +56,6 @@
     border:1px solid rgba(248,250,252,.25)}
   .gfill{display:block;width:100%;height:0%;border-radius:7px}
   #voltFill{background:linear-gradient(0deg,#38BDF8,#FCD34D 72%,#F87171 94%)}
-  #riskFill{background:linear-gradient(0deg,#F59E0B,#EF4444)}
-  .gdanger{position:absolute;left:0;right:0;top:0;height:20%;background:rgba(239,68,68,.32);
-    border-bottom:2px dashed #F87171}
   .glab{writing-mode:vertical-rl;font-size:11px;font-weight:800;letter-spacing:.3em;color:#E2E8F0;
     text-shadow:0 1px 8px rgba(0,0,0,.85)}
   #muteBtn,#langBtn{position:absolute;top:calc(env(safe-area-inset-top,0px) + 10px);z-index:12;
@@ -78,7 +75,7 @@
     text-shadow:0 2px 12px rgba(0,0,0,.95)}
   #speedWrap{margin:0 2px 10px}
   #speedTrack{position:relative;height:14px;border-radius:7px;overflow:hidden;
-    background:linear-gradient(to right,#33406B 0%,#33406B 33%,#2E7D5B 33%,#2E7D5B 59%,#8A6D1F 72%,#A63A3A 88%);
+    background:linear-gradient(to right,#33406B 0%,#33406B 20%,#2E7D5B 38%,#2E7D5B 75%,#8A6D1F 100%);
     border:1px solid rgba(248,250,252,.2)}
   #speedMark{position:absolute;top:-1px;width:4px;height:16px;background:#fff;border-radius:2px;
     box-shadow:0 0 5px rgba(0,0,0,.8);left:0}
@@ -139,10 +136,8 @@
       <div id="timeLabel"></div></div>
   </div>
   <div id="gauges" aria-hidden="true">
-    <div class="gcol"><span class="gtrack"><i class="gfill" id="voltFill"></i><i class="gdanger"></i></span>
+    <div class="gcol"><span class="gtrack"><i class="gfill" id="voltFill"></i></span>
       <span class="glab" id="voltLab">電圧</span></div>
-    <div class="gcol"><span class="gtrack"><i class="gfill" id="riskFill"></i></span>
-      <span class="glab" id="riskLab">逃げ</span></div>
   </div>
   <button id="langBtn" aria-label="Language">EN</button>
   <button id="muteBtn" aria-label="音のオンオフ">🔊</button>
@@ -187,17 +182,17 @@
 
 <section class="seo-desc">
   <h2>静電気3万ボルトの遊び方</h2>
-  <p>開いた瞬間から10秒勝負が始まります。画面のJollyを指で左右にこすってください。こするたびに電子（マイナス）が体に集まって青く光り、絨毯にはプラスが残ります。静電気が溜まるほど毛が逆立ち、電圧は3万ボルトで止まらず、10万、そして30万ボルトまで馬鹿げて伸びていきます。</p>
+  <p>開いた瞬間から10秒勝負が始まります。画面のJollyを指で左右にこすってください。こするたびに電子（マイナス）が体に集まって青く光り、絨毯にはプラスが残ります。静電気が溜まるほど毛が逆立ち、電圧は3万ボルトで止まらず、10万、そして24万ボルトまで馬鹿げて伸びていきます。</p>
   <h3>静電気はなぜ起こる？</h3>
   <p>物同士がこすれると、電子が片方へ移ります。体に電子が集まって偏りができると、金属のドアノブに触れた瞬間に電子が一気に移動して、パチッと放電します。このゲームはその仕組みそのままで、溜めた電力に応じた雷撃がドアノブで待っています。</p>
-  <h3>ちょうどいい速さで、大きくこする</h3>
-  <p>コツは速さです。画面下の速さメーターで緑の帯に入るくらい、大きく左右にこすると一番溜まります。遅すぎると電荷が漏れて溜まらず、小刻みに震わせてもほとんど増えません。速すぎたり溜めすぎたりすると左の「逃げ」ゲージが上がり、満タンになると床に放電して得点は3割になってしまいます。</p>
+  <h3>大きく、速くこするほど溜まる</h3>
+  <p>コツは大きく、速くこすることです。画面下の速さメーターで緑の帯に入るくらい大きく左右に往復すると、電子がどんどん集まります。小刻みに震わせてもほとんど増えません。溜めすぎて逃げられることはないので、10秒いっぱい欲張ってこすり続けてください。</p>
   <h3>溜めたらドアノブへ</h3>
-  <p>下のボタンでJollyがドアへ歩き、ドアノブに触れます。歩いている間も電荷は少しずつ漏れるので、欲張りすぎにも注意。電圧が低いと「…ん？」で終わり、高いと毛が爆発して煤まみれ、馬鹿げて高いとドアごと吹き飛びます。10秒たつと自動でドアへ向かいます。</p>
+  <p>下のボタンでJollyがドアへ歩き、ドアノブに触れます。電圧が低いと「…ん？」で終わり、高いと毛が爆発して煤まみれ、馬鹿げて高いとドアごと吹き飛びます。10秒たつと自動でドアへ向かいます。</p>
   <h3>称号と上位%</h3>
-  <p>結果には称号と上位%が出ます。3万ボルトで「静電気3万ボルト達成！」、最高称号「天下無双の静電気バカ」は30万ボルト到達が条件です。結果は動画やXでシェアできます。好きなだけシェアしてね。</p>
+  <p>結果には称号と上位%が出ます。3万ボルトで「静電気3万ボルト達成！」、最高称号「天下無双の静電気バカ」は24万ボルト到達が条件です。結果は動画やXでシェアできます。好きなだけシェアしてね。</p>
   <h3>開発メモ</h3>
-  <p>冬の乾燥した部屋でドアノブに触るあの恐怖を10秒に詰めました。連打や押しっぱなし、小刻みな震わせ、速すぎるこすりでは溜まらないよう、反転してからの移動量と速さの両方で蓄電効率を決めています。電圧表示は内部の電荷量を指数スケールで変換していて、終盤ほど数字が跳ね上がる気持ちよさを狙いました。</p>
+  <p>冬の乾燥した部屋でドアノブに触るあの恐怖を10秒に詰めました。連打や押しっぱなし、小刻みな震わせでは溜まらないよう、反転してからの移動量で蓄電効率を決めています。大きく速くこするほど溜まり、溜めすぎのペナルティはありません。電圧表示は内部の電荷量を累乗スケールで変換していて、終盤ほど数字が跳ね上がる気持ちよさを狙いました。</p>
   <p>ほかの10秒勝負もどうぞ。<a href="../muchi/">音速ムチ</a>はムチの先端で音速を破る勝負、<a href="../mochi/">餅つき</a>は10秒つくだけで餅がどこまで伸びるか、<a href="../sausage/">ヒュンッ！ソーセージ</a>は包丁をギリギリで止める一本勝負です。<a href="../">つくしゲームのトップ</a>には無料ミニゲームがそろっています。</p>
 </section>
 
@@ -229,65 +224,61 @@ var LANG="ja";
   LANG=pk(q)||pk(saved)||pk(navigator.language)||"en";
 })();
 var STR={
- ja:{title:"静電気3万ボルト",voltLab:"電圧",riskLab:"逃げ",
-   spSlow:"おそい…溜まらない",spSweet:"ちょうどいい速さ",spFast:"速すぎ！逃げる",
+ ja:{title:"静電気3万ボルト",voltLab:"電圧",
+   spSlow:"おそい…溜まりにくい",spSweet:"大きく速いほど溜まる",spFast:"速い！その調子",
    discharge:"🚪 ドアノブへ行く",videoNote:"🎬 Safariなどブラウザで開くと動画シェアできるよ",
    remain:function(s){return "のこり "+s+" 秒"},
    sub0:"Jollyをこすって電子を集めよう",sub1:"電子が集まってきた…！",sub2:"3万ボルト到達！",
-   sub3:"6万ボルト超え！",sub4:"15万ボルト級！ドアが危ない",
+   sub3:"6万ボルト超え！",sub4:"13万ボルト級！ドアが危ない",
    hintStart:"Jollyを左右にこすって！",hintGood:"その調子！毛が逆立ってきた",
-   hintSlow:"もっと速く、大きくこすって",hintFast:"速すぎ！電荷が逃げる",
-   hintOver:"⚠ 溜めすぎ注意！欲張ると床に放電する…",
-   hintRisk:"⚠ 逃げそう！ドアへ行くか、ゆっくりに！",
+   hintSlow:"もっと速く、大きくこすって",hintFast:"いい速さ！そのまま大きく",
+   hintOver:"すごい電圧！まだまだこすれるよ",
    hintWalk:"ドアノブへ歩いていく…",hintReach:"指が近づく…火花が飛ぶ…！",
-   headZap:"⚡ バチッ！",headEscape:"💨 床に放電してしまった…",headTime:"⚡ バチッ！",
+   headZap:"⚡ バチッ！",headTime:"⚡ バチッ！",
    top:function(p){return "上位 "+p+"%"},
    next:function(d,t){return "あと "+d+" V で「"+t+"」"},nextMax:"最高称号に到達した",
    kPeak:"最高電圧",kRub:"こすった距離",kEnd:"終わり方",
-   endZap:"ドアノブ",endEscape:"床に放電",endTime:"ドアノブ",
+   endZap:"ドアノブ",endTime:"ドアノブ",
    best:function(v){return "自己ベスト "+v+" V"},bestNew:"自己ベスト更新！",
    videoShare:"🎬 動画をシェア",videoSave:"🎬 動画を保存",videoPrep:"🎬 動画を準備中",
    xShare:"Xでシェア",again:"もう一度",toastPrep:"動画を準備してるよ",toastSaved:"動画を保存したよ",
    shareQ:"何ボルトまで溜められる？",
    shareBody:function(v,kind){
-     if(kind==="escape") return "Jollyをこすって静電気を溜めまくったら、欲張りすぎて床に放電した。得点は"+fmtV(v)+"Vまで目減りした";
-     if(v>=150000) return "Jollyをこすって"+fmtV(v)+"Vまで溜めてドアノブに触れたら、ドアごと吹き飛んだ";
-     if(v>=50000) return "Jollyをこすって静電気"+fmtV(v)+"Vを溜めてドアノブに触れたら、毛が爆発して煤まみれになった";
+     if(v>=130000) return "Jollyをこすって"+fmtV(v)+"Vまで溜めてドアノブに触れたら、ドアごと吹き飛んだ";
+     if(v>=55000) return "Jollyをこすって静電気"+fmtV(v)+"Vを溜めてドアノブに触れたら、毛が爆発して煤まみれになった";
      if(v>=30000) return "Jollyをこすって静電気"+fmtV(v)+"V。ドアノブでバチッと雷撃を食らった";
-     return "Jollyをこすって静電気"+fmtV(v)+"Vを溜めてドアノブに触れた。速すぎても遅すぎても溜まらないのが難しい";}},
- en:{title:"30,000-Volt Static",voltLab:"VOLTS",riskLab:"ESCAPE",
-   spSlow:"too slow… leaks away",spSweet:"just-right speed",spFast:"too fast! it escapes",
+     return "Jollyをこすって静電気"+fmtV(v)+"Vを溜めてドアノブに触れた。大きく速くこするほど溜まる";}},
+ en:{title:"30,000-Volt Static",voltLab:"VOLTS",
+   spSlow:"too slow… barely charges",spSweet:"bigger & faster charges more",spFast:"fast! keep going",
    discharge:"🚪 Go to the doorknob",videoNote:"🎬 Open in Safari or a browser to share the video",
    remain:function(s){return s+"s left"},
    sub0:"Rub Jolly to gather electrons",sub1:"Electrons are gathering…!",sub2:"30,000 volts!",
-   sub3:"Over 60,000 volts!",sub4:"150,000 volts! The door is in danger",
+   sub3:"Over 60,000 volts!",sub4:"130,000 volts! The door is in danger",
    hintStart:"Rub Jolly left and right!",hintGood:"That's it! Fur is standing up",
-   hintSlow:"Rub faster, with big strokes",hintFast:"Too fast! Charge is escaping",
-   hintOver:"⚠ Overcharging! Greed discharges into the floor…",
-   hintRisk:"⚠ About to escape! Head to the door or slow down!",
+   hintSlow:"Rub faster, with big strokes",hintFast:"Great speed! Keep the strokes big",
+   hintOver:"Huge voltage! You can still rub more",
    hintWalk:"Walking to the doorknob…",hintReach:"Finger approaching… sparks jump…!",
-   headZap:"⚡ ZAP!",headEscape:"💨 Discharged into the floor…",headTime:"⚡ ZAP!",
+   headZap:"⚡ ZAP!",headTime:"⚡ ZAP!",
    top:function(p){return "Top "+p+"%"},
    next:function(d,t){return d+" V to “"+t+"”"},nextMax:"Top title reached",
    kPeak:"Peak volts",kRub:"Rubbed",kEnd:"Ending",
-   endZap:"Doorknob",endEscape:"Floor zap",endTime:"Doorknob",
+   endZap:"Doorknob",endTime:"Doorknob",
    best:function(v){return "Best "+v+" V"},bestNew:"New personal best!",
    videoShare:"🎬 Share video",videoSave:"🎬 Save video",videoPrep:"🎬 Preparing video",
    xShare:"Share on X",again:"Play again",toastPrep:"Preparing the video…",toastSaved:"Video saved",
    shareQ:"How many volts can you build up?",
    shareBody:function(v,kind){
-     if(kind==="escape") return "I rubbed Jolly to build up static, got greedy, and discharged into the floor. Score shrank to "+fmtV(v)+"V";
-     if(v>=150000) return "I rubbed Jolly up to "+fmtV(v)+"V and touched the doorknob — the whole door blew off";
-     if(v>=50000) return "Rubbed Jolly to "+fmtV(v)+"V of static and touched the doorknob. Fur exploded, covered in soot";
+     if(v>=130000) return "I rubbed Jolly up to "+fmtV(v)+"V and touched the doorknob — the whole door blew off";
+     if(v>=55000) return "Rubbed Jolly to "+fmtV(v)+"V of static and touched the doorknob. Fur exploded, covered in soot";
      if(v>=30000) return "Rubbed Jolly to "+fmtV(v)+"V of static, then took a lightning strike from the doorknob";
-     return "Rubbed Jolly to "+fmtV(v)+"V and touched the doorknob. Too fast or too slow and it won't charge";}}
+     return "Rubbed Jolly to "+fmtV(v)+"V and touched the doorknob. Bigger, faster strokes charge more";}}
 };
 function L(){return STR[LANG]}
 function applyLang(){
   document.documentElement.lang=LANG;
   document.title=L().title+" | tsukushigame.com";
   $("gameTitle").textContent=L().title;
-  $("voltLab").textContent=L().voltLab; $("riskLab").textContent=L().riskLab;
+  $("voltLab").textContent=L().voltLab;
   $("spSlow").textContent=L().spSlow; $("spSweet").textContent=L().spSweet; $("spFast").textContent=L().spFast;
   $("discharge").textContent=L().discharge;
   $("videoNote").textContent=L().videoNote; $("videoNote2").textContent=L().videoNote;
@@ -303,21 +294,27 @@ $("langBtn").addEventListener("click",function(){
   if(S&&S.over&&S.result) showResult(false);
 });
 
-/* ============ 物理（現行simと同一式・同一係数） ============ */
-var GMAX=5000, V0=720, SIG_SLOW=320, SIG_FAST=380, VSAT=56000, TIME_LIMIT=10;
-function bell(s){var sig=s<V0?SIG_SLOW:SIG_FAST; var d=(s-V0)/sig; return Math.exp(-d*d);}
-function strokeFactor(d){return d<=30?0.06:(d>=90?1:0.06+0.94*(d-30)/60);}
-function dispVolts(v){return 358*(Math.exp(Math.max(0,v)/4143)-1);}
+/* ============ 物理（2026-12-29 kon指摘で再調整：逃げ要素なし） ============
+   人間ペースsim: 初心者(A60,f1.6)約3万V / 通常(A90,f2.5)約14万V /
+   速い(A95,f3.2)約21万V / 最大級 約24.5万V / 小刻み連打 2千V未満 */
+var GMAX=5600, VSAT=36000, TIME_LIMIT=10;
+function speedFactor(s){
+  if(s<250) return s/250*0.35;
+  if(s<=1600) return 0.35+0.65*(s-250)/1350;
+  return Math.max(0.55,1-(s-1600)/3000);
+}
+function strokeFactor(d){return d<=30?0.05:(d>=80?1:0.05+0.95*(d-30)/50);}
+function dispVolts(v){return v<=0?0:3.23e-7*Math.pow(v,2.727);}
 function fmtV(v){return Math.floor(v).toLocaleString(LANG==="ja"?"ja-JP":"en-US");}
 var TITLES=[
- [300000,"天下無双の静電気バカ","Peerless Static Maniac"],
- [240000,"帯電王","Static King"],
- [190000,"歩く雷雲","Walking Thundercloud"],
- [150000,"ドア吹き飛ばし級","Door-Blowing Class"],
- [110000,"雷神の弟子","Disciple of the Thunder God"],
- [80000,"冬の支配者","Ruler of Winter"],
- [60000,"バチバチの覇者","Crackling Champion"],
- [45000,"帯電マスター","Charge Master"],
+ [240000,"天下無双の静電気バカ","Peerless Static Maniac"],
+ [200000,"帯電王","Static King"],
+ [165000,"歩く雷雲","Walking Thundercloud"],
+ [130000,"ドア吹き飛ばし級","Door-Blowing Class"],
+ [100000,"雷神の弟子","Disciple of the Thunder God"],
+ [75000,"冬の支配者","Ruler of Winter"],
+ [55000,"バチバチの覇者","Crackling Champion"],
+ [42000,"帯電マスター","Charge Master"],
  [30000,"静電気3万ボルト達成！","30,000 Volts Reached!"],
  [20000,"ドアノブの敵","Enemy of Doorknobs"],
  [12000,"毛が逆立つ職人","Fur-Raising Artisan"],
@@ -328,8 +325,8 @@ var TITLES=[
  [0,"ただのもふもふ","Just Fluffy"]];
 function titleOf(dv){for(var i=0;i<TITLES.length;i++) if(dv>=TITLES[i][0]) return TITLES[i]; return TITLES[TITLES.length-1];}
 function nextTitle(dv){for(var i=TITLES.length-1;i>=0;i--) if(dv<TITLES[i][0]) return TITLES[i]; return null;}
-var TOP_TABLE=[[0,100],[1000,90],[5000,72],[15000,50],[30000,36],[60000,24],
- [100000,15],[150000,8],[200000,4],[250000,1.5],[300000,0.5]];
+var TOP_TABLE=[[0,100],[1000,92],[5000,78],[15000,58],[30000,42],[60000,26],
+ [100000,14],[140000,7],[180000,3],[215000,1.2],[240000,0.5]];
 function topPct(dv){
   if(dv<=0) return 100;
   for(var i=1;i<TOP_TABLE.length;i++){
@@ -339,10 +336,6 @@ function topPct(dv){
   return 0.1;
 }
 var FAIL_NAMES={
- escape:[["欲張りすぎの静電気バカ","Greedy Static Maniac"],
-         ["床に振られたJolly","Dumped by the Floor"],
-         ["溜めすぎ注意報","Overcharge Warning"],
-         ["ドアまで届かなかったJolly","Never Reached the Door"]],
  low:[["こすり足りないJolly","Under-Rubber"],
       ["毛が寝たまま","Fur Stayed Asleep"],
       ["静電気未満","Below Static"],
@@ -350,29 +343,23 @@ var FAIL_NAMES={
  fast:[["速すぎて漏電","Leaked It All by Speed"],
        ["せっかち帯電","Impatient Charger"]]};
 var COMMENTS={
- escape:["溜めすぎ・こすりすぎで床に放電した。得点は3割。逃げゲージが赤いうちにドアへ行こう。",
-         "あと少しが一番危ない。次は欲張る前にドアノブへ。",
-         "ドアまであと少しだった。溜めたら早めに歩き出そう。"],
  high:["ドアが吹き飛ぶ級の雷撃。冬の乾燥した部屋の覇者。",
        "ここまで溜めると、近づくだけでパチッと来そう。",
        "爆発した毛と煤まみれが勲章。放電の音が気持ちよかったはず。"],
- mid:["いいバチッと感。あと少し欲張るか、逃げる前にドアへ行くか。",
+ mid:["いいバチッと感。10秒いっぱいこすり続けるともっと伸びる。",
       "毛の逆立ちが見事。速さの帯を掴んでる。",
       "ドアノブに触る前に一度深呼吸したくなる電圧。"],
- low:["ちょうどいい速さで、大きく左右にこするのがコツ。速すぎても遅すぎても溜まらない。",
+ low:["大きく、速く左右にこするほど溜まる。10秒いっぱい欲張ってみよう。",
       "速さメーターの緑の帯を狙って、大きく往復してみよう。",
       "小刻みに震わせても溜まらない。大きくこするのが近道。"]};
 var COMMENTS_EN={
- escape:["Overcharged and discharged into the floor. Score cut to 30%. Head to the door while the gauge is red.",
-         "“Just a little more” is the dangerous part. Walk to the doorknob before greed wins.",
-         "So close to the door. Charge up, then start walking early."],
  high:["A door-blowing lightning strike. Champion of the dry winter room.",
        "At this voltage, things probably zap you just for walking near.",
        "Exploded fur and soot are medals here. That discharge must have sounded great."],
- mid:["Nice crackle. Push a little more, or head to the door before it escapes?",
+ mid:["Nice crackle. Rubbing for the full 10 seconds pushes it higher.",
       "Beautiful fur-raising. You've found the speed band.",
       "Enough volts to make you hesitate before touching the knob."],
- low:["Rub big and steady in the green band. Too fast or too slow and it won't charge.",
+ low:["Bigger, faster strokes charge more. Use the full 10 seconds.",
       "Aim for the green zone on the speed meter with big strokes.",
       "Tiny shakes won't charge it. Big strokes are the shortcut."]};
 
@@ -418,7 +405,6 @@ function zapSound(big){
   tone(2400,300,0.18,"square",0.08);
   if(big){ tone(90,30,1.0,"sine",0.4,0.02); noiseBurst(0.9,0.35,400); }
 }
-function escapeSound(){ tone(1400,180,0.55,"sine",0.16); noiseBurst(0.4,0.1,1200); }
 $("muteBtn").addEventListener("click",function(){
   muted=!muted; $("muteBtn").textContent=muted?"🔇":"🔊";
   if(rubGain&&muted) rubGain.gain.value=0;
@@ -525,7 +511,7 @@ function geom(){
           knobX:W*0.78,knobY:H*0.44,personH:Math.min(H*0.55,W*1.1),startX:W*0.46};
 }
 function reset(){
-  S={phase:"rub",V:0,risk:0,t:0,over:false,endKind:null,result:null,
+  S={phase:"rub",V:0,t:0,over:false,endKind:null,result:null,
      pointerId:null,lastX:null,pendingPath:0,speed:0,dir:0,distSinceRev:0,
      electrons:[],pluses:[],sparks:[],bolts:[],flash:0,maxV:0,rubDist:0,fastTime:0,
      crackleT:0,noteIdx:-1,walkT:0,zapT:0,personX:geom().startX,band:0,doorFall:0,
@@ -551,34 +537,30 @@ function finish(kind){
   if(!S||S.over) return;
   S.over=true; S.phase="zap"; S.zapT=0; S.endKind=kind;
   hideWalkVideo(); /* 雷撃演出はcanvas側で電圧帯ごとに描く */
-  var scoreV=kind==="escape"?S.V*0.3:S.V;
+  var scoreV=S.V;
   var dv=dispVolts(scoreV);
-  S.band=dv>=150000?3:(dv>=30000?2:(dv>=3000?1:0));
+  S.band=dv>=130000?3:(dv>=30000?2:(dv>=3000?1:0));
   var failName=null;
-  if(kind==="escape") failName=pick(FAIL_NAMES.escape);
-  else if(dv<3000) failName=(S.fastTime>2.5)?pick(FAIL_NAMES.fast):pick(FAIL_NAMES.low);
+  if(dv<3000) failName=(S.fastTime>2.5)?pick(FAIL_NAMES.fast):pick(FAIL_NAMES.low);
   S.result={kind:kind,scoreV:scoreV,disp:dv,title:titleOf(dv),failName:failName,
             peak:dispVolts(S.maxV),rub:S.rubDist};
-  S.flash=kind==="escape"?0.4:(S.band>=2?1:0.55);
+  S.flash=S.band>=2?1:0.55;
   S.shake=S.band>=3?14:(S.band===2?7:(S.band===1?3:0));
-  if(kind==="escape"){ escapeSound(); makeBolts("floor"); }
-  else{
-    zapSound(S.band>=2); makeBolts("knob");
-    var nsp=[4,16,42,90][S.band];
-    for(var si=0;si<nsp;si++) S.sparks.push({x:W*0.72+(Math.random()-0.5)*W*0.2,y:H*0.43+(Math.random()-0.5)*H*0.12,
-      vx:(Math.random()-0.5)*(120+S.band*260),vy:-Math.random()*(120+S.band*220),life:0,ttl:0.4+S.band*0.18});
-    if(S.band>=2){ S.afro=1; S.soot=1; }
-    if(S.band>=3){ S.blackout=1; }
-  }
+  zapSound(S.band>=2); makeBolts("knob");
+  var nsp=[4,16,42,90][S.band];
+  for(var si=0;si<nsp;si++) S.sparks.push({x:W*0.72+(Math.random()-0.5)*W*0.2,y:H*0.43+(Math.random()-0.5)*H*0.12,
+    vx:(Math.random()-0.5)*(120+S.band*260),vy:-Math.random()*(120+S.band*220),life:0,ttl:0.4+S.band*0.18});
+  if(S.band>=2){ S.afro=1; S.soot=1; }
+  if(S.band>=3){ S.blackout=1; }
   if(rubGain) rubGain.gain.value=0;
   $("discharge").disabled=true;
-  if(navigator.vibrate&&S.band>=1&&kind!=="escape"){ try{navigator.vibrate(S.band>=3?90:35)}catch(e){} }
+  if(navigator.vibrate&&S.band>=1){ try{navigator.vibrate(S.band>=3?90:35)}catch(e){} }
   setTimeout(stopRecording,2200);
   setTimeout(function(){ showResult(true); },REDUCED?500:2100);
 }
 function showResult(animate){
   var r=S.result; if(!r) return;
-  var heads={zap:L().headZap,escape:L().headEscape,time:L().headTime};
+  var heads={zap:L().headZap,time:L().headTime};
   $("resultHead").textContent=heads[r.kind]||L().headZap;
   $("failName").textContent=r.failName?(LANG==="ja"?r.failName[0]:r.failName[1]):"";
   $("titleName").textContent="「"+(LANG==="ja"?r.title[1]:r.title[2])+"」";
@@ -589,10 +571,9 @@ function showResult(animate){
   $("nextLine").textContent=nt?L().next(fmtV(nt[0]-r.disp),LANG==="ja"?nt[1]:nt[2]):L().nextMax;
   $("peakVal").textContent=fmtV(r.peak)+" V";
   $("rubVal").textContent=(r.rub/100).toFixed(1)+" m";
-  $("endVal").textContent=r.kind==="escape"?L().endEscape:L().endZap;
+  $("endVal").textContent=L().endZap;
   var pool=(LANG==="ja"?COMMENTS:COMMENTS_EN);
-  $("comment").textContent=pick(r.kind==="escape"?pool.escape:
-    (r.disp>=80000?pool.high:(r.disp>=30000?pool.mid:pool.low)));
+  $("comment").textContent=pick(r.disp>=100000?pool.high:(r.disp>=30000?pool.mid:pool.low));
   var best=bestGet(), isNew=r.disp>best;
   if(isNew) bestSet(r.disp);
   $("bestLine").textContent=isNew?L().bestNew+" "+fmtV(r.disp)+" V":L().best(fmtV(Math.max(best,r.disp)));
@@ -629,7 +610,7 @@ function moveRub(e){
   if(S.lastX===null){ S.lastX=px; S.lastY=py; return; }
   var rawDx=px-S.lastX; S.lastX=px; S.lastY=py;
   var scale=390/Math.max(300,W);
-  var dx=clamp(rawDx*scale,-45,45);
+  var dx=clamp(rawDx*scale,-90,90);
   S.pendingPath+=Math.abs(dx);
   S.rubDist+=Math.abs(dx);
   if(Math.abs(dx)>1.5){
@@ -705,8 +686,7 @@ function personGeom(){
 function makeBolts(target){
   S.bolts=[];
   var fx,fy,tx,ty;
-  if(target==="floor"){ fx=W*0.46; fy=H*0.62; tx=W*0.50; ty=H*0.82; }
-  else{ fx=W*0.58; fy=H*0.47; tx=W*0.82; ty=H*0.40; } /* 指先→ドアノブ（ズーム画面） */
+  fx=W*0.58; fy=H*0.47; tx=W*0.82; ty=H*0.40; /* 指先→ドアノブ（ズーム画面） */
   var n=S.band>=3?9:(S.band===2?5:(S.band===1?2:1));
   for(var b=0;b<n;b++){
       var pts=[[fx,fy]];
@@ -755,8 +735,7 @@ function drawScene(charge,t){
   }else{ /* zap */
     if(VIDEO_OK&&sceneVideo.readyState>=2) drawCover(sceneVideo,1.02,0,0);
     else drawCover(IMGS.zoom,1.0,0,0);
-    if(S.endKind==="escape") drawCover(IMGS.charge,1.05,0,0);
-    if(S.band>=2&&S.endKind!=="escape"){
+    if(S.band>=2){
       var vg=ctx.createRadialGradient(W/2,H/2,W*0.2,W/2,H/2,W*0.85);
       vg.addColorStop(0,"rgba(0,0,0,0)"); vg.addColorStop(1,"rgba(20,12,6,0.55)");
       ctx.fillStyle=vg; ctx.fillRect(0,0,W,H);
@@ -770,7 +749,7 @@ function drawScene(charge,t){
       }
     }
     /* 電圧帯で見た目が変わる反応ラベル */
-    if(S.endKind!=="escape"&&S.zapT<1.6){
+    if(S.zapT<1.6){
       var lab=(LANG==="ja"?["…ん？","パチッ！","バチッ！！","ドガーン！！！"]
                           :["…huh?","Snap!","CRACK!!","KABOOM!!!"])[S.band];
       var pop=clamp(S.zapT*6,0,1); pop=1-Math.pow(1-pop,3);
@@ -836,31 +815,24 @@ function drawBolts(){
 }
 
 /* ============ メインループ ============ */
-var lastNow=performance.now(), simAcc=0;
+var lastNow=performance.now();
 function frame(now){
   requestAnimationFrame(frame);
   var dt=Math.min(0.05,(now-lastNow)/1000); lastNow=now;
   var t=now/1000;
   if(!S) return;
-  var charge=clamp(S.V/24000,0,1);
+  var charge=clamp(dispVolts(S.V)/140000,0,1);
 
   if(S.phase==="rub"){
     S.t+=dt;
-    simAcc+=dt;
-    var STEP=1/60;
-    while(simAcc>=STEP){
-      simAcc-=STEP;
-      var path=S.pendingPath; S.pendingPath=0;
-      var speed=path/STEP;
-      S.speed=lerp(S.speed,speed,0.35);
-      var eff=bell(S.speed)*strokeFactor(S.distSinceRev);
-      var gain=GMAX*eff*(1-S.V/VSAT)*STEP;
-      S.V=Math.max(0,S.V+gain-S.V*0.006*STEP*60*0.016);
-      if(S.speed>1250){ S.risk+=STEP*0.55; S.fastTime+=STEP; }
-      else if(S.V>26000) S.risk+=STEP*(0.10+(S.V-26000)/60000);
-      else S.risk=Math.max(0,S.risk-STEP*0.22);
-      if(S.V>S.maxV) S.maxV=S.V;
-    }
+    /* フレーム時間基準で蓄電（端末のHzで溜まり方が変わらない） */
+    var path=S.pendingPath; S.pendingPath=0;
+    var speed=dt>0?path/dt:0;
+    S.speed=lerp(S.speed,speed,1-Math.exp(-dt*18));
+    var eff=speedFactor(S.speed)*strokeFactor(S.distSinceRev);
+    S.V=Math.max(0,S.V+GMAX*eff*(1-S.V/VSAT)*dt);
+    if(S.speed>2100) S.fastTime+=dt;
+    if(S.V>S.maxV) S.maxV=S.V;
     /* こすり音 */
     if(rubGain&&!muted){
       var target=S.pointerId!==null?clamp(S.speed/1400,0,1)*0.14:0;
@@ -876,8 +848,7 @@ function frame(now){
       S.sparks.push({x:W*0.46+(Math.random()-0.5)*W*0.42,y:H*0.36,
         vx:(Math.random()-0.5)*160,vy:-60-Math.random()*120,life:0,ttl:0.35});
     }
-    if(S.risk>=1){ finish("escape"); }
-    else if(S.t>=TIME_LIMIT){ goToDoor("time"); }
+    if(S.t>=TIME_LIMIT){ goToDoor("time"); }
   }
   else if(S.phase==="walk"){
     S.walkT+=dt;
@@ -886,8 +857,8 @@ function frame(now){
     var wt=clamp(S.walkT/1.55,0,1);
     var ease=wt*wt*(3-2*wt);
     S.personX=lerp(g.startX,targetX,ease);
-    /* 歩く間も少し漏れる */
-    S.V*=Math.pow(0.965,dt);
+    /* 歩く間の漏れはほぼなし（高得点を目減りさせない） */
+    S.V*=Math.pow(0.998,dt);
     S.stepT-=dt;
     if(S.walkT<1.55&&S.stepT<=0){ S.stepT=0.34; tone(120,70,0.09,"sine",0.05); }
     if(VIDEO_PLAYING&&sceneVideo.readyState>=2){
@@ -897,7 +868,7 @@ function frame(now){
   }
   else if(S.phase==="zap"){
     S.zapT+=dt;
-    if(S.band>=3&&S.endKind!=="escape"){
+    if(S.band>=3){
       S.doorFall=clamp(S.doorFall+dt*1.6,0,1);
       S.launch=clamp(Math.sin(Math.min(1,S.zapT/0.9)*Math.PI),0,1);
       S.personX-=dt*W*0.05*(S.zapT<0.5?1:0);
@@ -923,22 +894,20 @@ function frame(now){
   /* HUD */
   var dv=dispVolts(S.V);
   $("voltNum").innerHTML=fmtV(dv)+"<small>V</small>";
-  $("voltSub").textContent=dv>=150000?L().sub4:(dv>=60000?L().sub3:(dv>=30000?L().sub2:(dv>=3000?L().sub1:L().sub0)));
+  $("voltSub").textContent=dv>=130000?L().sub4:(dv>=60000?L().sub3:(dv>=30000?L().sub2:(dv>=3000?L().sub1:L().sub0)));
   var remain=clamp(TIME_LIMIT-S.t,0,TIME_LIMIT);
   $("timeBar").style.width=(remain/TIME_LIMIT*100)+"%";
   $("timeBar").style.background=remain<3?"#F87171":"#FCD34D";
   $("timeLabel").textContent=S.phase==="rub"?L().remain(Math.ceil(remain)):"";
-  $("voltFill").style.height=clamp(dv/300000*100,0,100)+"%";
-  $("riskFill").style.height=clamp(S.risk*100,0,100)+"%";
-  $("speedMark").style.left=clamp(S.speed/1600*100,0,100)+"%";
+  $("voltFill").style.height=clamp(dv/240000*100,0,100)+"%";
+  $("speedMark").style.left=clamp(S.speed/2400*100,0,100)+"%";
   var hint;
   if(S.phase==="walk") hint=(VIDEO_PLAYING?sceneVideo.currentTime>VIDEO_ZAP_T-0.9:S.walkT>1.4)?L().hintReach:L().hintWalk;
   else if(S.phase==="zap") hint="";
-  else if(S.risk>0.72) hint=L().hintRisk;
-  else if(S.V>26000) hint=L().hintOver;
-  else if(S.speed>1250) hint=L().hintFast;
+  else if(dv>=100000) hint=L().hintOver;
+  else if(S.speed>1600) hint=L().hintFast;
   else if(S.t<1.2&&S.rubDist<60) hint=L().hintStart;
-  else if(S.speed>330&&S.speed<1150) hint=L().hintGood;
+  else if(S.speed>500) hint=L().hintGood;
   else hint=L().hintSlow;
   $("hint").textContent=hint;
 
