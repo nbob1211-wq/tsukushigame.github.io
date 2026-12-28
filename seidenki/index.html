@@ -28,7 +28,9 @@
     -webkit-touch-callout:none;touch-action:pan-y}
   #app{position:relative;width:100%;max-width:560px;margin:0 auto;overflow:hidden;
     background:#0B0E1A;touch-action:none;height:100dvh}
-  canvas#game{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+  canvas#game{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;z-index:2}
+  #sceneVideo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;pointer-events:none;z-index:3;background:#0B0E1A}
+  #sceneVideo.show{opacity:1}
   button{font-family:inherit;cursor:pointer;border:none}
   button:focus-visible{outline:3px solid #F8FAFC;outline-offset:2px}
   .hidden{display:none!important}
@@ -36,7 +38,7 @@
     text-align:center;pointer-events:none;padding:0 124px}
   #gameTitle{font-size:11.5px;font-weight:800;letter-spacing:.08em;white-space:nowrap;color:#FCD34D;
     text-shadow:0 2px 10px rgba(0,0,0,.85)}
-  #voltNum{font-size:clamp(30px,9.5vw,42px);white-space:nowrap;font-weight:900;line-height:1.08;font-variant-numeric:tabular-nums;
+  #voltNum{font-size:clamp(26px,8.5vw,38px);white-space:nowrap;font-weight:900;line-height:1.08;font-variant-numeric:tabular-nums;
     text-shadow:0 3px 18px rgba(0,0,0,.8),0 0 26px rgba(125,211,252,.35)}
   #voltNum small{font-size:18px;color:#FCD34D;font-weight:900;margin-left:2px}
   #voltSub{font-size:13px;font-weight:800;color:#BAE6FD;min-height:18px;
@@ -128,7 +130,7 @@
 <body>
 <div id="app">
   <canvas id="game"></canvas>
-  <video id="sceneVideo" src="walk.mp4" muted playsinline preload="auto" style="display:none"></video>
+  <video id="sceneVideo" src="walk.mp4" muted playsinline webkit-playsinline preload="auto" disablepictureinpicture></video>
   <div id="hud">
     <div id="gameTitle">静電気3万ボルト</div>
     <div id="voltNum">0<small>V</small></div>
@@ -532,6 +534,7 @@ function reset(){
   $("stage1").classList.remove("on"); $("stage2").classList.remove("on");
   $("discharge").disabled=false;
   $("bottom").classList.remove("hidden");
+  hideWalkVideo(); try{ sceneVideo.pause(); }catch(e){}
   startRecording();
 }
 function bestGet(){ try{return parseFloat(localStorage.getItem("seidenki-best"))||0}catch(e){return 0} }
@@ -541,12 +544,13 @@ function goToDoor(kind){
   if(!S||S.phase!=="rub") return;
   S.phase="walk"; S.walkT=0; S.endKind=kind;
   $("discharge").disabled=true;
-  if(VIDEO_OK){ try{ sceneVideo.currentTime=VIDEO_WALK_T; sceneVideo.play(); }catch(e){} }
+  playWalkVideo();
   if(rubGain) rubGain.gain.value=0;
 }
 function finish(kind){
   if(!S||S.over) return;
   S.over=true; S.phase="zap"; S.zapT=0; S.endKind=kind;
+  hideWalkVideo(); /* 雷撃演出はcanvas側で電圧帯ごとに描く */
   var scoreV=kind==="escape"?S.V*0.3:S.V;
   var dv=dispVolts(scoreV);
   S.band=dv>=150000?3:(dv>=30000?2:(dv>=3000?1:0));
@@ -560,6 +564,9 @@ function finish(kind){
   if(kind==="escape"){ escapeSound(); makeBolts("floor"); }
   else{
     zapSound(S.band>=2); makeBolts("knob");
+    var nsp=[4,16,42,90][S.band];
+    for(var si=0;si<nsp;si++) S.sparks.push({x:W*0.72+(Math.random()-0.5)*W*0.2,y:H*0.43+(Math.random()-0.5)*H*0.12,
+      vx:(Math.random()-0.5)*(120+S.band*260),vy:-Math.random()*(120+S.band*220),life:0,ttl:0.4+S.band*0.18});
     if(S.band>=2){ S.afro=1; S.soot=1; }
     if(S.band>=3){ S.blackout=1; }
   }
@@ -604,7 +611,7 @@ $("discharge").addEventListener("pointerdown",function(e){
 
 /* ============ 入力：Jollyをこする ============ */
 canvas.addEventListener("pointerdown",function(e){
-  ensureAudio();
+  ensureAudio(); primeVideo();
   if(!S||S.phase!=="rub"||S.pointerId!==null) return;
   S.pointerId=e.pointerId;
   try{canvas.setPointerCapture(e.pointerId)}catch(err){}
@@ -623,7 +630,7 @@ function moveRub(e){
   var rawDx=px-S.lastX; S.lastX=px; S.lastY=py;
   var scale=390/Math.max(300,W);
   var dx=clamp(rawDx*scale,-45,45);
-  S.pendingPath+=Math.abs(dx); S.rubShift=clamp((S.rubShift||0)+dx*0.35,-16,16);
+  S.pendingPath+=Math.abs(dx);
   S.rubDist+=Math.abs(dx);
   if(Math.abs(dx)>1.5){
     var d=dx>0?1:-1;
@@ -653,9 +660,42 @@ var IMG_SRC={charge:"data:image/webp;base64,UklGRqaXAABXRUJQVlA4IJqXAACwMQOdASoc
 var IMGS={};
 for(var _k in IMG_SRC){ IMGS[_k]=new Image(); IMGS[_k].src=IMG_SRC[_k]; }
 var sceneVideo=document.getElementById("sceneVideo");
-var VIDEO_OK=false, VIDEO_WALK_T=1.9, VIDEO_ZAP_T=4.55;
-sceneVideo.addEventListener("canplaythrough",function(){ VIDEO_OK=true; });
-sceneVideo.addEventListener("error",function(){ VIDEO_OK=false; });
+var VIDEO_OK=false, VIDEO_PLAYING=false, VIDEO_PRIMED=false, VIDEO_WALK_T=1.9, VIDEO_ZAP_T=4.55;
+sceneVideo.muted=true; sceneVideo.playsInline=true;
+["loadeddata","canplay","canplaythrough"].forEach(function(ev){
+  sceneVideo.addEventListener(ev,function(){ VIDEO_OK=true; }); });
+sceneVideo.addEventListener("playing",function(){ VIDEO_OK=true; VIDEO_PLAYING=true; });
+sceneVideo.addEventListener("pause",function(){ VIDEO_PLAYING=false; });
+sceneVideo.addEventListener("error",function(){ VIDEO_OK=false; VIDEO_PLAYING=false; sceneVideo.classList.remove("show"); });
+function primeVideo(){ /* 最初のタッチで再生許可を取る（iOS対策） */
+  if(VIDEO_PRIMED) return; VIDEO_PRIMED=true;
+  try{
+    sceneVideo.muted=true;
+    var pr=sceneVideo.play();
+    if(pr&&pr.then) pr.then(function(){
+      if(!S||S.phase==="rub"){ sceneVideo.pause();
+        try{ sceneVideo.currentTime=VIDEO_WALK_T; }catch(e){} }
+    }).catch(function(){ VIDEO_PRIMED=false; });
+  }catch(e){ VIDEO_PRIMED=false; }
+}
+function playWalkVideo(){
+  sceneVideo.classList.add("show");
+  try{
+    sceneVideo.muted=true; sceneVideo.playsInline=true;
+    var startPlay=function(){
+      var pr=sceneVideo.play();
+      if(pr&&pr.catch) pr.catch(function(){ /* 再生不可なら画像フォールバック */
+        VIDEO_PLAYING=false; sceneVideo.classList.remove("show"); });
+    };
+    if(sceneVideo.currentTime<VIDEO_WALK_T-0.3||sceneVideo.ended){
+      var done=false, go=function(){ if(!done){ done=true; startPlay(); } };
+      sceneVideo.addEventListener("seeked",go,{once:true});
+      setTimeout(go,700);
+      try{ sceneVideo.currentTime=VIDEO_WALK_T; }catch(e){ go(); }
+    }else startPlay();
+  }catch(e){ sceneVideo.classList.remove("show"); }
+}
+function hideWalkVideo(){ sceneVideo.classList.remove("show"); }
 function personGeom(){
   var g=geom(), ph=g.personH;
   return {cx:W*0.46,feetY:g.floorY,ph:ph,headR:ph*0.14,
@@ -666,10 +706,12 @@ function makeBolts(target){
   S.bolts=[];
   var fx,fy,tx,ty;
   if(target==="floor"){ fx=W*0.46; fy=H*0.62; tx=W*0.50; ty=H*0.82; }
-  var n=S.band>=3?7:(S.band===2?5:(S.band===1?3:1));
+  else{ fx=W*0.58; fy=H*0.47; tx=W*0.82; ty=H*0.40; } /* 指先→ドアノブ（ズーム画面） */
+  var n=S.band>=3?9:(S.band===2?5:(S.band===1?2:1));
   for(var b=0;b<n;b++){
-    var pts=[[fx,fy]];
-    var ex=tx+(Math.random()-0.5)*W*0.18, ey=ty+(Math.random()-0.5)*H*0.10;
+      var pts=[[fx,fy]];
+    var spread=[0.02,0.08,0.20,0.42][S.band]||0.1;
+    var ex=tx+(Math.random()-0.5)*W*spread, ey=ty+(Math.random()-0.5)*H*spread*0.7;
     for(var k=1;k<=8;k++){
       pts.push([fx+(ex-fx)*k/8+(Math.random()-0.5)*W*0.06,
                 fy+(ey-fy)*k/8+(Math.random()-0.5)*H*0.03]);
@@ -688,8 +730,7 @@ function drawCover(src,scale,ox,oy){
 function drawScene(charge,t){
   ctx.fillStyle="#0B0E1A"; ctx.fillRect(0,0,W,H);
   if(S.phase==="rub"){
-    var wob=REDUCED?0:Math.sin(t*9)*charge*2.2;
-    drawCover(IMGS.charge,1.03+charge*0.035,(S.rubShift||0)+wob,Math.abs(S.rubShift||0)*-0.25);
+    drawCover(IMGS.charge,1.03,0,0); /* 画面固定（kon指摘 2026-12-29） */
     /* 帯電の光 */
     if(charge>0.03){
       var aura=ctx.createRadialGradient(W*0.46,H*0.52,10,W*0.46,H*0.52,W*0.75);
@@ -727,6 +768,21 @@ function drawScene(charge,t){
       for(var s2=0;s2<14;s2++){
         ctx.beginPath(); ctx.arc((s2*97)%W,(s2*57)%Math.floor(H*0.5),1.6,0,7); ctx.fill();
       }
+    }
+    /* 電圧帯で見た目が変わる反応ラベル */
+    if(S.endKind!=="escape"&&S.zapT<1.6){
+      var lab=(LANG==="ja"?["…ん？","パチッ！","バチッ！！","ドガーン！！！"]
+                          :["…huh?","Snap!","CRACK!!","KABOOM!!!"])[S.band];
+      var pop=clamp(S.zapT*6,0,1); pop=1-Math.pow(1-pop,3);
+      var fs=[26,38,52,62][S.band]*(0.6+0.4*pop);
+      ctx.save();
+      ctx.globalAlpha=clamp(1.6-S.zapT,0,1);
+      ctx.font="900 "+fs+"px sans-serif"; ctx.textAlign="center";
+      ctx.lineWidth=fs*0.16; ctx.strokeStyle="rgba(11,14,26,0.9)";
+      ctx.strokeText(lab,W/2,H*0.30);
+      ctx.fillStyle=["#CBD5E1","#BAE6FD","#FCD34D","#F87171"][S.band];
+      ctx.fillText(lab,W/2,H*0.30);
+      ctx.restore();
     }
   }
 }
@@ -768,7 +824,7 @@ function drawBolts(){
   for(var pass=0;pass<3;pass++){
     ctx.strokeStyle=pass===0?"rgba(56,189,248,"+(0.35*fade)+")":
       (pass===1?"rgba(186,230,253,"+(0.8*fade)+")":"rgba(255,255,255,"+fade+")");
-    ctx.lineWidth=pass===0?9:(pass===1?4.5:2);
+    var bw=[2.5,5,10,18][S.band]||6; ctx.lineWidth=pass===0?bw:(pass===1?bw*0.5:bw*0.22);
     ctx.lineJoin="round"; ctx.lineCap="round";
     for(var b=0;b<S.bolts.length;b++){
       var pts=S.bolts[b];
@@ -834,9 +890,10 @@ function frame(now){
     S.V*=Math.pow(0.965,dt);
     S.stepT-=dt;
     if(S.walkT<1.55&&S.stepT<=0){ S.stepT=0.34; tone(120,70,0.09,"sine",0.05); }
-    if(VIDEO_OK&&sceneVideo.readyState>=2){
+    if(VIDEO_PLAYING&&sceneVideo.readyState>=2){
       if(sceneVideo.currentTime>=VIDEO_ZAP_T||S.walkT>5.2){ finish(S.endKind==="time"?"time":"zap"); }
-    }else if(S.walkT>=2.05){ finish(S.endKind==="time"?"time":"zap"); }
+    }else if(S.walkT>=2.05&&!sceneVideo.classList.contains("show")){ finish(S.endKind==="time"?"time":"zap"); }
+    else if(S.walkT>5.2){ finish(S.endKind==="time"?"time":"zap"); }
   }
   else if(S.phase==="zap"){
     S.zapT+=dt;
@@ -861,7 +918,6 @@ function frame(now){
   }
   for(var j=S.pluses.length-1;j>=0;j--){ S.pluses[j].life+=dt; if(S.pluses[j].life>6) S.pluses.splice(j,1); }
   if(S.flash>0) S.flash=Math.max(0,S.flash-dt*2.2);
-  if(S.rubShift) S.rubShift*=Math.pow(0.0018,dt);
   if(S.shake>0) S.shake=Math.max(0,S.shake-dt*26);
 
   /* HUD */
@@ -876,7 +932,7 @@ function frame(now){
   $("riskFill").style.height=clamp(S.risk*100,0,100)+"%";
   $("speedMark").style.left=clamp(S.speed/1600*100,0,100)+"%";
   var hint;
-  if(S.phase==="walk") hint=(VIDEO_OK?sceneVideo.currentTime>VIDEO_ZAP_T-0.9:S.walkT>1.4)?L().hintReach:L().hintWalk;
+  if(S.phase==="walk") hint=(VIDEO_PLAYING?sceneVideo.currentTime>VIDEO_ZAP_T-0.9:S.walkT>1.4)?L().hintReach:L().hintWalk;
   else if(S.phase==="zap") hint="";
   else if(S.risk>0.72) hint=L().hintRisk;
   else if(S.V>26000) hint=L().hintOver;
