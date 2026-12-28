@@ -1,0 +1,1352 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>黄身つまみ | tsukushigame.com</title>
+<meta http-equiv="cache-control" content="no-cache">
+<link rel="canonical" href="https://tsukushigame.com/kimi/">
+<meta name="description" content="開いた瞬間に始まる一本勝負。皿の上の卵の黄身を指でつまんで、そっと持ち上げる無料ミニゲーム。速く引くと膜が破れて割れ、止まるとつるんと滑り落ちる。最高到達高さmmと称号、上位%と小言つき。動画とスコアでシェアできる。">
+<meta property="og:title" content="黄身つまみ | tsukushigame.com">
+<meta property="og:description" content="黄身をつまんで、そっと持ち上げる一本勝負。速いと割れる。止まると滑る。何mmまで持ち上げられるか、称号と上位%つきで競う無料ミニゲーム。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://tsukushigame.com/kimi/">
+<meta property="og:image" content="https://tsukushigame.com/kimi/image.jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="黄身つまみ | tsukushigame.com">
+<meta name="twitter:description" content="黄身をつまんで、そっと持ち上げる一本勝負。速いと割れる。止まると滑る。何mmまで持ち上げられるか、称号と上位%つきで競う無料ミニゲーム。">
+<meta name="twitter:image" content="https://tsukushigame.com/kimi/image.jpeg">
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;overflow-x:hidden;overscroll-behavior-y:none}
+  body{
+    font-family:"Hiragino Sans","Noto Sans JP",system-ui,sans-serif;
+    background:#160E07;color:#FFF7E8;user-select:none;-webkit-user-select:none;
+    -webkit-touch-callout:none;touch-action:pan-y;
+  }
+  #app{position:relative;width:100%;max-width:560px;margin:0 auto;overflow:hidden;
+    background:#160E07;touch-action:none;height:100dvh}
+  canvas#game{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+  button{font-family:inherit;cursor:pointer;border:none}
+  button:focus-visible{outline:3px solid #FFF7E8;outline-offset:2px}
+  .hidden{display:none!important}
+
+  #hud{position:absolute;top:calc(env(safe-area-inset-top,0px) + 14px);left:calc(50% - 36px);
+    transform:translateX(-50%);z-index:6;text-align:center;pointer-events:none;white-space:nowrap}
+  #hudMm{font-size:46px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums;
+    letter-spacing:.02em;text-shadow:0 2px 16px rgba(0,0,0,.75)}
+  #hudMm small{font-size:16px;font-weight:800;color:#FCD34D}
+  #hudLabel{margin-top:5px;font-size:11px;font-weight:800;letter-spacing:.3em;color:#E7C9A0;
+    text-shadow:0 1px 8px rgba(0,0,0,.85)}
+  #eggCount{margin-top:5px;font-size:12.5px;font-weight:800;letter-spacing:.16em;color:#FBBF24;
+    text-shadow:0 1px 8px rgba(0,0,0,.85);font-variant-numeric:tabular-nums}
+
+  #muteBtn{position:absolute;top:calc(env(safe-area-inset-top,0px) + 10px);right:12px;z-index:12;
+    width:48px;height:48px;border-radius:50%;background:rgba(22,14,7,.55);
+    border:1px solid rgba(255,247,232,.25);color:#FFF7E8;font-size:20px;
+    display:flex;align-items:center;justify-content:center}
+  #langBtn{position:absolute;top:calc(env(safe-area-inset-top,0px) + 10px);right:68px;z-index:12;
+    height:48px;min-width:58px;padding:0 16px;border-radius:999px;background:rgba(22,14,7,.55);
+    border:1px solid rgba(255,247,232,.25);color:#FFF7E8;font-size:14px;font-weight:900;
+    letter-spacing:.08em;display:flex;align-items:center;justify-content:center}
+  #muteBtn:active,#langBtn:active{transform:scale(.95)}
+
+  #hint{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 26px);
+    transform:translateX(-50%);z-index:6;text-align:center;pointer-events:none;
+    width:min(92%,440px);text-shadow:0 2px 12px rgba(0,0,0,.9)}
+  #hintMain{font-size:19px;font-weight:900;letter-spacing:.04em;line-height:1.35}
+  #hintSub{margin-top:4px;font-size:13px;font-weight:700;color:#FDE68A;letter-spacing:.05em}
+  #hint.warn #hintMain{color:#FCA5A5}
+  #hint.warn #hintSub{color:#FECACA}
+
+  .overlay{position:absolute;inset:0;z-index:10;display:flex;flex-direction:column;
+    align-items:center;padding:18px 14px calc(env(safe-area-inset-bottom,0px) + 18px)}
+  #resultScreen{justify-content:flex-end;pointer-events:none;touch-action:pan-y;
+    background:linear-gradient(180deg,rgba(22,14,7,0) 26%,rgba(16,9,3,.82) 74%)}
+  #resultCard{pointer-events:auto;background:rgba(34,20,8,.94);color:#FFF7E8;border-radius:24px;
+    width:100%;max-width:440px;padding:18px 22px 16px;border:1px solid rgba(251,191,36,.28);
+    box-shadow:0 24px 60px rgba(0,0,0,.65);backdrop-filter:blur(10px);text-align:center;
+    max-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 40px);
+    overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+  .stage{opacity:0;transform:translateY(14px);transition:opacity .45s ease-out,transform .45s ease-out}
+  .stage.on{opacity:1;transform:translateY(0)}
+  #resultHead{font-size:12.5px;font-weight:800;letter-spacing:.34em;color:#FBBF24}
+  #failName{margin-top:5px;font-size:13.5px;font-weight:800;color:#FCA5A5;letter-spacing:.06em}
+  #titleName{font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;
+    font-size:30px;font-weight:700;margin:4px 0 2px;letter-spacing:.06em;overflow-wrap:anywhere}
+  html[lang="en"] #titleName{font-family:inherit;letter-spacing:.02em}
+  #scoreLine{display:flex;justify-content:center;align-items:baseline;gap:9px;font-size:52px;
+    font-weight:900;font-variant-numeric:tabular-nums;line-height:1.15;letter-spacing:.01em}
+  #scoreLine small{font-size:16px;white-space:nowrap;color:#FCD34D;font-weight:800}
+  #percentLine{font-size:14px;font-weight:700;color:#FDE9C8;margin-bottom:4px}
+  #nextLine{font-size:13px;font-weight:700;color:#FDE68A;margin-bottom:12px}
+  .resultGrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:12px}
+  .rcell{background:rgba(255,247,232,.06);border:1px solid rgba(255,247,232,.1);
+    border-radius:14px;padding:9px 4px}
+  .rcell .k{font-size:11.5px;font-weight:800;color:#E7C9A0;letter-spacing:.14em}
+  .rcell .v{font-size:17px;overflow-wrap:anywhere;font-weight:900;font-variant-numeric:tabular-nums}
+  #comment{font-size:15px;font-weight:600;line-height:1.65;color:#FFF3D6;margin-bottom:10px}
+  #bestLine{font-size:13px;font-weight:800;color:#FBBF24;margin-bottom:14px;
+    font-variant-numeric:tabular-nums}
+  .btnrow{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+  .sharebtn{min-height:52px;padding:12px 20px;border-radius:999px;font-size:15.5px;font-weight:900}
+  #againBtn{background:linear-gradient(180deg,#F59E0B,#D97706);color:#fff;
+    box-shadow:0 10px 26px rgba(217,119,6,.4),inset 0 1px 0 rgba(255,255,255,.45)}
+  #videoBtn,#xBtn{background:rgba(255,247,232,.08);color:#FFF7E8;
+    border:1px solid rgba(255,247,232,.3)}
+  .sharebtn:active{transform:scale(.96)}
+  .sharebtn:disabled{opacity:.5}
+  .videonote{margin-top:13px;font-size:12px;font-weight:700;color:#E7C9A0;letter-spacing:.03em}
+  #toast{position:absolute;left:50%;top:19%;transform:translateX(-50%) translateY(-8px);z-index:20;
+    background:rgba(26,15,5,.94);border:1px solid rgba(255,247,232,.22);color:#FFF7E8;
+    font-size:14.5px;font-weight:800;border-radius:999px;padding:11px 22px;opacity:0;
+    pointer-events:none;transition:opacity .25s,transform .25s;white-space:nowrap;max-width:92%}
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  @media (max-height:760px){
+    .overlay{padding-top:12px}
+    #resultCard{padding:14px 18px 12px}
+    #titleName{font-size:26px}
+    #scoreLine{font-size:44px}
+    #nextLine{margin-bottom:8px}
+    .resultGrid{margin-bottom:8px}
+    .rcell{padding:7px 4px}
+    #comment{font-size:14px;line-height:1.5;margin-bottom:7px}
+    #bestLine{margin-bottom:10px}
+    .sharebtn{min-height:48px;padding:10px 16px}
+    .videonote{margin-top:9px}
+    #hudMm{font-size:38px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .stage{transition:none}
+  }
+
+  .seo-desc{max-width:680px;margin:0 auto;padding:34px 22px 56px;line-height:1.9;
+    font-size:15px;color:#EAD9BE;background:#160E07}
+  .seo-desc h2{font-size:22px;color:#FFF7E8;margin:0 0 12px}
+  .seo-desc h3{font-size:17px;color:#FDE68A;margin:26px 0 8px}
+  .seo-desc p{margin:0 0 12px}
+  .seo-desc ul{margin:0 0 12px;padding-left:1.3em}
+  .seo-desc li{margin-bottom:4px}
+  .seo-desc a{color:#FBBF24}
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="game"></canvas>
+
+  <div id="hud">
+    <div id="hudMm">0<small> mm</small></div>
+    <div id="hudLabel">いまの高さ</div>
+    <div id="eggCount"></div>
+  </div>
+
+  <button id="langBtn" aria-label="Language">EN</button>
+  <button id="muteBtn" aria-label="音のオンオフ">🔊</button>
+  <div id="hint">
+    <div id="hintMain">黄身をつまんで、そっと持ち上げて</div>
+    <div id="hintSub">速いと割れる。止まると滑る</div>
+  </div>
+  <div id="toast" role="status"></div>
+
+  <section id="resultScreen" class="overlay hidden">
+    <div id="resultCard">
+      <div class="stage" id="stage1">
+        <div id="resultHead">この卵の記録</div>
+        <div id="failName"></div>
+        <div id="titleName">黄身つまみ見習い</div>
+        <div id="scoreLine">0<small> mm</small></div>
+        <div id="percentLine"></div>
+        <div id="nextLine"></div>
+      </div>
+      <div class="stage" id="stage2">
+        <div class="resultGrid">
+          <div class="rcell"><div class="k" id="k1">終わり方</div><div class="v" id="v1">-</div></div>
+          <div class="rcell"><div class="k" id="k2">つまんだ時間</div><div class="v" id="v2">-</div></div>
+          <div class="rcell"><div class="k" id="k3">この回の最高</div><div class="v" id="v3">-</div></div>
+        </div>
+        <div id="comment"></div>
+        <div id="bestLine"></div>
+        <div class="btnrow">
+          <button id="againBtn" class="sharebtn">次の卵</button>
+          <button id="videoBtn" class="sharebtn">🎬 動画をシェア</button>
+          <button id="xBtn" class="sharebtn">Xでシェア</button>
+        </div>
+        <div class="videonote" id="videoNote">🎬 Safariなどブラウザで開くと動画シェアできるよ。好きなだけシェアしてね</div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<section class="seo-desc" id="seoDesc">
+<h2>黄身つまみ</h2>
+<p>皿の上の卵の黄身を指でつまんで、そっと持ち上げる一本勝負の無料ミニゲームです。ページを開いた瞬間に卵が待っています。スタートボタンはありません。黄身に触れて、そのままゆっくり上へ運んでください。最高到達高さがmmで記録され、称号と上位%、小言がつきます。</p>
+<p>黄身の膜は思ったより繊細です。速く引っ張ると膜が伸びきって破れ、黄身は皿の上で割れてしまいます。逆に止まったまま握り続けると、指のあいだからつるんと滑り落ちます。持ち上げるほど膜は薄くなり、横の揺れも大きくなります。速すぎず、止まらず、揺れを指先でいなしながら運ぶのがコツです。</p>
+<h3>遊び方</h3>
+<ul>
+<li>黄身を指で押さえてつまみます。真ん中をつまむほど安定します。</li>
+<li>そのまま上へドラッグして持ち上げます。指の跡が黄身に残ります。</li>
+<li>膜が伸びて細くなり、白っぽくなってきたら限界が近い合図です。少し緩めてください。</li>
+<li>止まると滑り始めます。横揺れは指を小さく動かして打ち消してください。</li>
+<li>割れるか滑り落ちたら、その卵は終了です。「次の卵」で何個でも挑戦できます。</li>
+</ul>
+<h3>称号一覧</h3>
+<ul>
+<li>黄身つまみ見習い（0mm）</li>
+<li>ぷにっと初心者（20mm）</li>
+<li>黄身に触れた者（40mm）</li>
+<li>そっと持ち上げ隊（60mm）</li>
+<li>膜と会話する人（80mm）</li>
+<li>黄身持ち上げ職人（100mm）</li>
+<li>一寸先は黄身（120mm）</li>
+<li>黄身の綱渡り師（140mm）</li>
+<li>膜の限界を知る者（152mm）</li>
+<li>黄身仙人（166mm）</li>
+<li>天下無双の黄身バカ（180mm）</li>
+</ul>
+<p>卵ごとに膜の丈夫さが少し違います。同じ運び方でも、割れる高さは毎回変わります。結果画面からは、持ち上げの様子を動画でシェアしたり、スコアをXでシェアしたりできます。</p>
+<p>あわせて遊ぶなら <a href="/sausage/">ヒュンッ！ソーセージ</a>・<a href="/iro/">この色、作れる？</a>・<a href="/mochi/">餅つき</a> もおすすめです。ほかのゲームは<a href="/">つくしゲームのトップ</a>、制作の記録は<a href="/diary/">開発日記</a>、サイトについては<a href="/about/">このサイトについて</a>をご覧ください。</p>
+</section>
+
+<script>
+"use strict";
+var app=document.getElementById("app"), canvas=document.getElementById("game"), ctx=canvas.getContext("2d");
+function $(id){return document.getElementById(id);}
+function clamp(v,a,b){return v<a?a:(v>b?b:v);}
+function lerp(a,b,t){return a+(b-a)*t;}
+var REDUCED=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ---------- language ---------- */
+var LANG="ja";
+function normLang(v){
+  if(!v)return null;v=String(v).toLowerCase();
+  var base=v.split("-")[0];
+  return (base==="ja"||base==="en")?base:null;
+}
+(function(){
+  var q=new URLSearchParams(location.search).get("lang");
+  var saved=null;try{saved=localStorage.getItem("kimi-lang");}catch(e){}
+  var picked=normLang(q)||normLang(saved);
+  if(picked){LANG=picked;return;}
+  var navs=navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||"ja"];
+  for(var i=0;i<navs.length;i++){var n=normLang(navs[i]);if(n){LANG=n;return;}}
+  LANG="en";
+})();
+
+/* ---------- titles / percent / failure names ---------- */
+/* [mm, ja, en] descending */
+var TITLES=[
+  [180,"天下無双の黄身バカ","Unrivaled Yolk Fool"],
+  [166,"黄身仙人","Yolk Sage"],
+  [152,"膜の限界を知る者","One Who Knows the Membrane"],
+  [140,"黄身の綱渡り師","Yolk Tightrope Walker"],
+  [120,"一寸先は黄身","An Inch Ahead Lies Yolk"],
+  [100,"黄身持ち上げ職人","Yolk Lifting Artisan"],
+  [80,"膜と会話する人","Membrane Whisperer"],
+  [60,"そっと持ち上げ隊","Gentle Lift Squad"],
+  [40,"黄身に触れた者","One Who Touched the Yolk"],
+  [20,"ぷにっと初心者","Squishy Beginner"],
+  [0,"黄身つまみ見習い","Yolk Pinch Rookie"]
+];
+var PERCENT_POINTS=[[0,99],[20,84],[40,68],[60,52],[80,38],[100,26],[120,17],[140,9.5],[155,5],[168,2.4],[180,1.0],[195,0.35],[210,0.1]];
+function titleFor(mm){
+  for(var i=0;i<TITLES.length;i++) if(mm>=TITLES[i][0]) return TITLES[i][LANG==="ja"?1:2];
+  return TITLES[TITLES.length-1][LANG==="ja"?1:2];
+}
+function nextTitle(mm){
+  for(var i=TITLES.length-1;i>=0;i--) if(mm<TITLES[i][0]) return TITLES[i];
+  return null;
+}
+function percentFor(mm){
+  var pts=PERCENT_POINTS;
+  if(mm<=pts[0][0]) return pts[0][1];
+  for(var i=1;i<pts.length;i++){
+    if(mm<=pts[i][0]){
+      var a=pts[i-1],b=pts[i];
+      return a[1]+(b[1]-a[1])*(mm-a[0])/(b[0]-a[0]);
+    }
+  }
+  return pts[pts.length-1][1];
+}
+function fmtMm(v){return (Math.round(v*10)/10).toFixed(1).replace(/\.0$/,"");}
+function fmtPct(p){return p>=10?String(Math.round(p)):(Math.round(p*10)/10).toFixed(1).replace(/\.0$/,"");}
+
+var STR={
+ ja:{docTitle:"黄身つまみ | tsukushigame.com",hudLabel:"いまの高さ",
+  egg:function(n){return n+"個目の卵";},mute:"音のオンオフ",
+  traits:{normal:"",soft:"・ぷるぷる",firm:"・しっかり",slippery:"・つるつる",tough:"・膜が丈夫そう"},
+  hintIdle:"黄身をつまんで、そっと持ち上げて",hintIdleSub:"速いと割れる。止まると滑る",
+  hintFast:"速い！膜が危ない",hintFastSub:"少し緩めて",
+  hintSlow:"止まると滑るよ",hintSlowSub:"そっと運び続けて",
+  hintSway:"揺れてる",hintSwaySub:"指で小さく打ち消して",
+  hintGood:"いい運び",hintGoodSub:"その調子でそっと",
+  resultHead:"この卵の記録",k1:"終わり方",k2:"つまんだ時間",k3:"この回の最高",
+  burst:"割れた",slip:"滑り落ちた",sec:"秒",
+  again:"次の卵",xshare:"Xでシェア",
+  videoShare:"🎬 動画をシェア",videoSave:"🎬 動画を保存",videoPrep:"🎬 動画を準備中",
+  videoMake:"🎬 動画を作る",videoMaking:"🎬 動画を作ってるよ",
+  videoFail:"動画を作れなかった。もう一回押してみて",saved:"動画を保存したよ",prep:"動画を準備してるよ",
+  videoNote:"🎬 Safariなどブラウザで開くと動画シェアできるよ。好きなだけシェアしてね",
+  topPct:function(p){return "上位"+p+"%";},
+  nextTitle:function(name,need){return "次の称号『"+name+"』まであと"+need+"mm";},
+  topTitle:"最高称号に到達したよ",
+  selfBest:function(v,u){return "自己ベスト "+v+"mm"+(u?"　更新したよ":"");},
+  recTitle:"黄身つまみ",seo:null},
+ en:{docTitle:"Yolk Pinch | tsukushigame.com",hudLabel:"HEIGHT NOW",
+  egg:function(n){return "Egg #"+n;},mute:"Toggle sound",
+  traits:{normal:"",soft:" · jiggly",firm:" · firm",slippery:" · slippery",tough:" · tough membrane"},
+  hintIdle:"Pinch the yolk and lift it gently",hintIdleSub:"Too fast and it bursts. Stop and it slips",
+  hintFast:"Too fast! The membrane is straining",hintFastSub:"Ease off a little",
+  hintSlow:"It slips if you stop",hintSlowSub:"Keep carrying it gently",
+  hintSway:"It is swaying",hintSwaySub:"Cancel it with tiny finger moves",
+  hintGood:"Nice carry",hintGoodSub:"Keep it gentle, just like that",
+  resultHead:"THIS EGG'S RECORD",k1:"How it ended",k2:"Pinch time",k3:"Best this egg",
+  burst:"Burst",slip:"Slipped off",sec:"s",
+  again:"Next egg",xshare:"Share on X",
+  videoShare:"🎬 Share video",videoSave:"🎬 Save video",videoPrep:"🎬 Preparing video",
+  videoMake:"🎬 Make video",videoMaking:"🎬 Making video",
+  videoFail:"Could not make the video. Tap again",saved:"Video saved",prep:"Preparing the video",
+  videoNote:"🎬 Open in Safari or a browser to share video. Share as much as you like",
+  topPct:function(p){return "Top "+p+"%";},
+  nextTitle:function(name,need){return need+"mm to \""+name+"\"";},
+  topTitle:"You reached the top title!",
+  selfBest:function(v,u){return "Personal best "+v+"mm"+(u?" — new record!":"");},
+  recTitle:"Yolk Pinch",
+  seo:"<h2>Yolk Pinch</h2><p>A one-shot game that starts the moment you open it. Pinch the egg yolk on the plate with your finger and lift it gently. There is no start button. Your best height is recorded in millimeters, with a title, a percentile, and a snarky comment.</p><p>The yolk membrane is more delicate than it looks. Pull too fast and it stretches until it bursts. Hold still too long and the yolk slips right out of your fingers. The higher you lift, the thinner the membrane gets and the more it sways. Carry it neither too fast nor too slow, and cancel the sway with tiny finger movements.</p><h3>How to play</h3><ul><li>Press the yolk to pinch it. Pinching near the center is more stable.</li><li>Drag upward to lift. Your fingerprint stays on the yolk.</li><li>When the membrane stretches thin and turns pale, the limit is near. Ease off.</li><li>Stopping makes it slip. Cancel the sway with small moves.</li><li>When it bursts or slips off, that egg is done. Tap Next egg to try as many as you like.</li></ul><h3>Titles</h3><ul><li>Yolk Pinch Rookie (0mm)</li><li>Squishy Beginner (20mm)</li><li>One Who Touched the Yolk (40mm)</li><li>Gentle Lift Squad (60mm)</li><li>Membrane Whisperer (80mm)</li><li>Yolk Lifting Artisan (100mm)</li><li>An Inch Ahead Lies Yolk (120mm)</li><li>Yolk Tightrope Walker (140mm)</li><li>One Who Knows the Membrane (152mm)</li><li>Yolk Sage (166mm)</li><li>Unrivaled Yolk Fool (180mm)</li></ul><p>Each egg has a slightly different membrane strength, so the bursting height changes every time. From the result screen you can share a video of your lift or post your score on X.</p>"}
+};
+function T(){return STR[LANG];}
+
+var FAILURE_NAMES={
+  instant:["黄身、即死","Instant Yolk Death"],
+  touched:["触っただけ","Just Touched It"],
+  fried:["ただの目玉焼き","Just a Fried Egg"],
+  burstHigh:["膜の限界突破（破）","Membrane Limit: Broken"],
+  burstMid:["あと少しで届いたのに","So Close, Yet Burst"],
+  sway:["揺れすぎ黄身","Over-Swayed Yolk"],
+  slipHigh:["つるんと脱走","The Great Slip Escape"],
+  grip:["握りすぎ注意","Held On Too Long"],
+  gentle:["優しすぎて落とした","Too Gentle, Dropped It"]
+};
+function failureName(r){
+  if(!r)return "";
+  var key=null;
+  if(r.endType==="burst"){
+    if(r.best<8)key="instant";
+    else if(Math.abs(r.swayAtEnd)>0.16)key="sway";
+    else if(r.best>=130)key="burstHigh";
+    else if(r.best>=70)key="burstMid";
+    else if(r.best<22)key="touched";
+  }else{
+    if(r.best<8)key="touched";
+    else if(r.best<26)key="fried";
+    else if(r.best>=110)key="slipHigh";
+    else if(r.time>=7)key="grip";
+    else if(r.best>=55)key="gentle";
+  }
+  if(!key)return "";
+  return FAILURE_NAMES[key][LANG==="ja"?0:1];
+}
+
+var COMMENTS={
+ ja:{
+  low:["黄身は無事な顔で皿にいる。次はもう少しだけ勇気を。","つまむ力より、運ぶ速度の調整が大事だよ。","膜は思ったより繊細。急がば回れ、だね。","指の跡だけが残った。黄身の勝ち。","まずは真ん中をつまんでみて。安定感が違うよ。"],
+  mid:["いい高さまで来た。揺れをいなせると一気に伸びるよ。","膜が白くなってきたら緩める合図。その読みが大事。","止まらない、急がない。その真ん中が一番難しい。","黄身が少しだけ空を見た気がする。","指先の微調整が冴えてきたね。"],
+  high:["そこまで運べる人は少ない。膜との会話ができてる。","手が震えたでしょ。その震えが本物の証拠。","あと少しで黄身仙人の領域。揺れの打ち消しが鍵だよ。","皿がずいぶん下に見えたはず。よく運んだね。"],
+  top:["天下無双。黄身もさぞ誇らしいだろうね。","膜の限界を指先で測れる人、ここに極まれり。","これはもう職人芸。動画で自慢していいやつ。"]
+ },
+ en:{
+  low:["The yolk sits on the plate, unbothered. A little more courage next time.","Carrying speed matters more than pinch strength.","The membrane is delicate. Slow and steady wins.","Only a fingerprint remains. The yolk wins this round.","Try pinching the very center. It is far more stable."],
+  mid:["Good height. Cancel the sway and you will go much further.","Pale membrane means ease off. Reading that sign is everything.","Not stopping, not rushing. The middle is the hardest part.","The yolk almost saw the sky for a second.","Your fingertip adjustments are getting sharp."],
+  high:["Few people carry it that far. You speak membrane.","Your hand was shaking, right? That is proof it was real.","Nearly Yolk Sage territory. Sway control is the key.","The plate must have looked far below. Well carried."],
+  top:["Unrivaled. The yolk itself must be proud.","You can measure a membrane's limit with your fingertips.","That is craftsmanship. Brag with the video."]
+ }
+};
+function pickComment(mm){
+  var c=COMMENTS[LANG],arr=mm>=180?c.top:(mm>=130?c.high:(mm>=55?c.mid:c.low));
+  return arr[Math.floor(Math.random()*arr.length)];
+}
+
+/* ---------- layout ---------- */
+var W=0,H=0,DPR=1;
+var plateX=0,plateY=0,plateRx=0,plateRy=0,yolkR=62,restY=0,MAXY=500,SC=1;
+function resize(){
+  var r=app.getBoundingClientRect();
+  DPR=Math.min(window.devicePixelRatio||1,2);
+  W=r.width;H=r.height;
+  canvas.width=Math.round(W*DPR);canvas.height=Math.round(H*DPR);
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  plateX=W/2;
+  plateY=H*0.76;
+  plateRx=Math.min(W*0.46,250);
+  plateRy=plateRx*0.34;
+  yolkR=clamp(W*0.165,48,70);
+  restY=plateY-yolkR*0.42;
+  MAXY=Math.max(280,plateY-150);
+  SC=MAXY/500;
+}
+window.addEventListener("resize",resize);
+resize();
+function mmOf(y){return y/MAXY*210;}
+
+/* ---------- game state ---------- */
+var phase="idle"; /* idle | pinch | ending | result */
+var eggNo=1;
+var G=null;
+var particles=[],splats=[];
+var sessionBest=0,selfBest=0;
+try{selfBest=parseFloat(localStorage.getItem("kimi-best"))||0;}catch(e){}
+function newEgg(){
+  G={
+    y:0,vy:0,f:0,fv:0,fx:0,fvx:0,fax:0,
+    sway:0,swayV:0,slip:0,fatigue:1,
+    strength:0.86+Math.random()*0.24, /* firmness of the membrane */
+    viscosity:0.82+Math.random()*0.4, /* how slowly the yolk follows */
+    trait:"normal",
+    gripQ:1,gripDx:0,gripDy:0,grabbed:false,
+    best:0,time:0,endType:null,swayAtEnd:0,
+    wobble:0,wobbleV:0,fallY:0,fallV:0,squash:0,
+    whiteSeed:[],result:null,endedAt:0
+  };
+  for(var i=0;i<14;i++)G.whiteSeed.push(0.82+Math.random()*0.36);
+  if(G.viscosity<0.94&&G.strength<0.95)G.trait="soft";
+  else if(G.viscosity>1.1&&G.strength>1.02)G.trait="firm";
+  else if(G.viscosity<0.94)G.trait="slippery";
+  else if(G.strength>1.04)G.trait="tough";
+  particles=[];splats=[];
+  phase="idle";
+  updateHud(0);
+  setHint("idle");
+}
+function updateHud(mm){
+  $("hudMm").innerHTML=fmtMm(mm)+"<small> mm</small>";
+  $("eggCount").textContent=T().egg(eggNo)+(G?T().traits[G.trait]:"")+(sessionBest>0?"　・　"+fmtMm(sessionBest)+"mm":"");
+}
+var hintState="";
+function setHint(s){
+  if(s===hintState)return;hintState=s;
+  var t=T(),main="",sub="";
+  if(s==="idle"){main=t.hintIdle;sub=t.hintIdleSub;}
+  else if(s==="fast"){main=t.hintFast;sub=t.hintFastSub;}
+  else if(s==="slow"){main=t.hintSlow;sub=t.hintSlowSub;}
+  else if(s==="sway"){main=t.hintSway;sub=t.hintSwaySub;}
+  else if(s==="good"){main=t.hintGood;sub=t.hintGoodSub;}
+  else{main="";sub="";}
+  $("hintMain").textContent=main;
+  $("hintSub").textContent=sub;
+  $("hint").className=(s==="fast"||s==="slow"||s==="sway")?"warn":"";
+  $("hint").style.opacity=main?"1":"0";
+}
+
+/* ---------- audio (created only on first gesture) ---------- */
+var AC=null,master=null,muted=false,stretchGain=null,stretchFilter=null;
+try{muted=localStorage.getItem("kimi-muted")==="1";}catch(e){}
+function ensureAudio(){
+  if(AC){if(AC.state==="suspended"){try{var p=AC.resume();if(p&&p.catch)p.catch(function(){});}catch(e){}}return;}
+  try{
+    AC=new (window.AudioContext||window.webkitAudioContext)();
+    master=AC.createGain();master.gain.value=muted?0:0.9;master.connect(AC.destination);
+    /* membrane stretch: looping filtered noise, gain follows tension */
+    var len=AC.sampleRate*2,buf=AC.createBuffer(1,len,AC.sampleRate),d=buf.getChannelData(0);
+    var last=0;
+    for(var i=0;i<len;i++){var white=Math.random()*2-1;last=(last+0.03*white)/1.03;d[i]=(white*0.4+last*2.4)*0.7;}
+    var src=AC.createBufferSource();src.buffer=buf;src.loop=true;
+    stretchFilter=AC.createBiquadFilter();stretchFilter.type="bandpass";
+    stretchFilter.frequency.value=900;stretchFilter.Q.value=6;
+    stretchGain=AC.createGain();stretchGain.gain.value=0;
+    src.connect(stretchFilter);stretchFilter.connect(stretchGain);stretchGain.connect(master);
+    src.start();
+  }catch(e){}
+}
+function tone(f0,f1,dur,type,vol,delay){
+  if(!AC||!master)return;
+  try{
+    var t0=AC.currentTime+(delay||0);
+    var o=AC.createOscillator(),g=AC.createGain();
+    o.type=type||"sine";
+    o.frequency.setValueAtTime(f0,t0);
+    o.frequency.exponentialRampToValueAtTime(Math.max(30,f1),t0+dur);
+    g.gain.setValueAtTime(0,t0);
+    g.gain.linearRampToValueAtTime(vol||0.2,t0+0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+    o.connect(g);g.connect(master);o.start(t0);o.stop(t0+dur+0.05);
+  }catch(e){}
+}
+function noiseHit(dur,fFrom,fTo,vol,type){
+  if(!AC||!master)return;
+  try{
+    var len=Math.ceil(AC.sampleRate*dur),buf=AC.createBuffer(1,len,AC.sampleRate),d=buf.getChannelData(0);
+    for(var i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len);
+    var src=AC.createBufferSource();src.buffer=buf;
+    var flt=AC.createBiquadFilter();flt.type=type||"bandpass";flt.Q.value=1.1;
+    var t0=AC.currentTime;
+    flt.frequency.setValueAtTime(fFrom,t0);
+    flt.frequency.exponentialRampToValueAtTime(Math.max(40,fTo),t0+dur);
+    var g=AC.createGain();g.gain.value=vol;
+    src.connect(flt);flt.connect(g);g.connect(master);src.start();
+  }catch(e){}
+}
+function sndPinch(){ /* puni */
+  tone(340,130,0.16,"sine",0.32);
+  tone(680,300,0.1,"triangle",0.1);
+  noiseHit(0.09,700,240,0.12,"lowpass");
+}
+function sndBurst(){
+  noiseHit(0.28,2600,320,0.5,"bandpass");
+  tone(190,46,0.34,"sine",0.5);
+  tone(900,1400,0.09,"sine",0.08,0.03);
+  tone(620,980,0.08,"sine",0.07,0.1);
+  noiseHit(0.5,900,180,0.2,"lowpass");
+}
+function sndSlip(){
+  tone(760,240,0.42,"sine",0.2);
+  tone(150,52,0.3,"sine",0.42,0.34);
+  noiseHit(0.22,800,200,0.24,"lowpass");
+}
+function sndLand(){tone(220,90,0.18,"sine",0.3);noiseHit(0.12,600,200,0.14,"lowpass");}
+function sndJingle(high){
+  var base=high?[880,1174,1568,2093]:[659,880,1174];
+  for(var i=0;i<base.length;i++)tone(base[i],base[i],0.32,"triangle",0.14,i*0.09);
+}
+function setStretchSound(ratio,swayAbs){
+  if(!AC||!stretchGain)return;
+  var target=phase==="pinch"?clamp((ratio-0.32)*0.34,0,0.2)+clamp(swayAbs-0.08,0,0.2)*0.25:0;
+  try{
+    stretchGain.gain.setTargetAtTime(target,AC.currentTime,0.05);
+    stretchFilter.frequency.setTargetAtTime(650+ratio*1900,AC.currentTime,0.05);
+  }catch(e){}
+}
+$("muteBtn").addEventListener("click",function(ev){
+  ev.stopPropagation();
+  ensureAudio();
+  muted=!muted;
+  try{localStorage.setItem("kimi-muted",muted?"1":"0");}catch(e){}
+  if(master)master.gain.value=muted?0:0.9;
+  $("muteBtn").textContent=muted?"🔇":"🔊";
+});
+$("muteBtn").textContent=muted?"🔇":"🔊";
+
+/* ---------- physics (tuned by human-pace sim) ---------- */
+var tensionRatio=0;
+function stepPhysics(dt){
+  if(phase!=="pinch")return;
+  var sub=2,sdt=dt/sub;
+  for(var s=0;s<sub;s++){
+    G.time+=sdt;
+    /* sway pendulum, driven by finger horizontal acceleration */
+    var L=(90+G.y*0.55)*SC+40;
+    var hFrac=G.y/MAXY;
+    /* higher up, the sway is driven harder and damped less */
+    G.swayV+=(-(980*SC/L)*G.sway-(G.fax*(1+hFrac*0.9))/L-G.swayV*(0.62-hFrac*0.4))*sdt;
+    G.sway+=G.swayV*sdt;
+    G.fax*=Math.pow(0.001,sdt); /* decay impulse */
+    /* yolk spring-follows the finger lift */
+    var stretch=G.f-G.y;
+    var vRoot=Math.sqrt(G.viscosity);
+    G.vy+=((50/vRoot)*stretch-(10.5*vRoot)*G.vy)*sdt;
+    G.y+=G.vy*sdt;
+    if(G.y<0){G.y=0;G.vy=Math.max(G.vy,0);}
+    if(G.y>MAXY){G.y=MAXY;}
+    G.best=Math.max(G.best,G.y);
+    /* membrane fatigue / creep */
+    G.fatigue-=sdt*(0.003+0.022*Math.pow(G.y/MAXY,2))*(1+Math.abs(G.sway)*2);
+    /* burst check */
+    var thin=1-0.62*Math.pow(G.y/MAXY,1.3);
+    var limit=58*SC*thin*G.strength*G.gripQ*G.fatigue;
+    var shock=Math.max(0,G.fv-460*SC)*0.05;
+    var eff=(stretch+shock)*(1+Math.abs(G.sway)*1.6);
+    tensionRatio=limit>0?eff/limit:0;
+    if(eff>limit&&G.y>4*SC){endEgg("burst");return;}
+    /* slip check */
+    var rate=0.008+0.045*Math.pow(G.y/MAXY,2);
+    if(G.vy<55*SC&&G.y>36*SC)rate+=0.30*(0.34+G.y/MAXY);
+    rate+=Math.abs(G.sway)*0.22;
+    rate*=1.18-(G.viscosity-0.82)*0.9; /* runny yolks slip sooner */
+    if(G.vy>60*SC&&G.vy<160*SC&&Math.abs(G.sway)<0.10)rate-=0.016;
+    G.slip+=Math.max(0,rate)*sdt;
+    if(G.slip>=1){endEgg("slip");return;}
+    /* jelly wobble */
+    G.wobbleV+=(-G.wobble*70-G.wobbleV*(3.2+G.viscosity*2.4)+G.swayV*4.6)*sdt;
+    G.wobble+=G.wobbleV*sdt;
+  }
+  setStretchSound(tensionRatio,Math.abs(G.sway));
+  /* hints */
+  if(tensionRatio>0.78)setHint("fast");
+  else if(Math.abs(G.sway)>0.17)setHint("sway");
+  else if(G.vy<40*SC&&G.y>50*SC)setHint("slow");
+  else if(G.y>30*SC)setHint("good");
+  else setHint("idle");
+  updateHud(mmOf(G.y));
+}
+function endEgg(type){
+  if(phase!=="pinch")return;
+  phase="ending";
+  G.endType=type;
+  G.swayAtEnd=G.sway;
+  G.endedAt=performance.now();
+  G.fallY=G.y;G.fallV=0;G.squash=0;
+  setStretchSound(0,0);
+  setHint("none");
+  if(type==="burst"){
+    sndBurst();
+    spawnBurst();
+  }else{
+    sndSlip();
+  }
+  var mm=mmOf(G.best);
+  G.result={best:mm,endType:type,time:G.time,swayAtEnd:G.sway};
+  if(mm>sessionBest)sessionBest=mm;
+  clearTimeout(G.resultTimer);
+  G.resultTimer=setTimeout(showResult,type==="burst"?720:1020);
+}
+function spawnBurst(){
+  var cx=yolkCenterX(),cy=yolkCenterY();
+  var n=REDUCED?26:64;
+  for(var i=0;i<n;i++){
+    var ang=Math.random()*Math.PI*2,sp=40+Math.random()*260;
+    particles.push({x:cx,y:cy,vx:Math.cos(ang)*sp,vy:Math.sin(ang)*sp-120,
+      r:2+Math.random()*7,life:0,max:0.9+Math.random()*0.7});
+  }
+  for(var j=0;j<9;j++){
+    splats.push({dx:(Math.random()-0.5)*plateRx*1.15,dy:(Math.random()-0.5)*plateRy*1.1,
+      r:8+Math.random()*30,a:0.25+Math.random()*0.4});
+  }
+}
+function yolkCenterX(){
+  return plateX+G.fx*0.55+Math.sin(G.sway)*(60+G.y*0.5)*SC;
+}
+function yolkCenterY(){
+  if(phase==="ending"&&G.endType==="slip")return restY-G.fallY;
+  return restY-G.y;
+}
+
+/* ---------- rendering ---------- */
+function drawScene(now){
+  /* warm kitchen backdrop */
+  var bg=ctx.createLinearGradient(0,0,0,H);
+  bg.addColorStop(0,"#2A1A0C");bg.addColorStop(0.55,"#1E1208");bg.addColorStop(1,"#120A04");
+  ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+  var glow=ctx.createRadialGradient(W*0.32,H*0.2,40,W*0.32,H*0.2,W*0.95);
+  glow.addColorStop(0,"rgba(255,190,90,0.20)");glow.addColorStop(1,"rgba(255,190,90,0)");
+  ctx.fillStyle=glow;ctx.fillRect(0,0,W,H);
+  /* wooden table */
+  var tableY=plateY+plateRy*0.72;
+  var tg=ctx.createLinearGradient(0,tableY,0,H);
+  tg.addColorStop(0,"#4A2C14");tg.addColorStop(1,"#2A180A");
+  ctx.fillStyle=tg;ctx.fillRect(0,tableY,W,H-tableY);
+  ctx.strokeStyle="rgba(0,0,0,0.28)";ctx.lineWidth=2;
+  for(var i=1;i<4;i++){
+    var ly=tableY+(H-tableY)*i/4;
+    ctx.beginPath();ctx.moveTo(0,ly);ctx.lineTo(W,ly);ctx.stroke();
+  }
+  ctx.strokeStyle="rgba(255,205,140,0.05)";ctx.lineWidth=7;
+  for(var gLine=0;gLine<7;gLine++){
+    var gy=tableY+14+gLine*((H-tableY)/7)+Math.sin(gLine*7.3)*5;
+    ctx.beginPath();ctx.moveTo(0,gy);
+    ctx.bezierCurveTo(W*0.3,gy+4,W*0.7,gy-4,W,gy+2);ctx.stroke();
+  }
+  drawGauge();
+  drawPlate();
+  drawWhite(now);
+  drawSplats();
+  drawStrand(now);
+  drawYolk(now);
+  drawParticles();
+  /* tension edge warning */
+  if(phase==="pinch"&&tensionRatio>0.72){
+    var a=clamp((tensionRatio-0.72)*1.6,0,0.4)*(0.75+0.25*Math.sin(now/70));
+    var vg=ctx.createRadialGradient(W/2,H/2,H*0.32,W/2,H/2,H*0.72);
+    vg.addColorStop(0,"rgba(220,60,30,0)");vg.addColorStop(1,"rgba(220,60,30,"+a+")");
+    ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);
+  }
+}
+function drawGauge(){
+  /* left height gauge: ticks every 30mm, current + session best markers */
+  var gx=26,top=restY-MAXY,bottom=restY;
+  ctx.save();
+  ctx.strokeStyle="rgba(255,240,214,0.28)";ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(gx,top);ctx.lineTo(gx,bottom);ctx.stroke();
+  ctx.fillStyle="rgba(255,240,214,0.62)";
+  ctx.font="700 10px sans-serif";ctx.textAlign="left";
+  for(var mm=0;mm<=210;mm+=30){
+    var y=bottom-(mm/210)*MAXY;
+    ctx.strokeStyle="rgba(255,240,214,0.4)";ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.moveTo(gx-5,y);ctx.lineTo(gx+5,y);ctx.stroke();
+    if(mm>0)ctx.fillText(String(mm),gx+9,y+3);
+  }
+  if(sessionBest>0){
+    var by=bottom-(sessionBest/210)*MAXY;
+    ctx.fillStyle="#FBBF24";
+    ctx.beginPath();ctx.moveTo(gx-11,by);ctx.lineTo(gx-4,by-5);ctx.lineTo(gx-4,by+5);
+    ctx.closePath();ctx.fill();
+  }
+  var curY=bottom-G.y;
+  ctx.fillStyle="#FFF7E8";
+  ctx.beginPath();ctx.arc(gx,curY,4.5,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle="rgba(255,247,232,0.35)";ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.moveTo(gx+6,curY);ctx.lineTo(gx+34,curY);ctx.stroke();
+  ctx.restore();
+}
+function drawPlate(){
+  /* shadow */
+  ctx.save();
+  ctx.fillStyle="rgba(0,0,0,0.45)";
+  ctx.beginPath();ctx.ellipse(plateX,plateY+plateRy*0.78,plateRx*1.02,plateRy*0.62,0,0,Math.PI*2);ctx.fill();
+  /* rim */
+  var rg=ctx.createRadialGradient(plateX-plateRx*0.35,plateY-plateRy*0.7,plateRx*0.1,plateX,plateY,plateRx*1.05);
+  rg.addColorStop(0,"#FFFFFF");rg.addColorStop(0.55,"#F3EDE2");rg.addColorStop(0.85,"#D8CDB8");rg.addColorStop(1,"#B7A98F");
+  ctx.fillStyle=rg;
+  ctx.beginPath();ctx.ellipse(plateX,plateY,plateRx,plateRy,0,0,Math.PI*2);ctx.fill();
+  /* blue rim line */
+  ctx.strokeStyle="rgba(70,110,170,0.55)";ctx.lineWidth=3;
+  ctx.beginPath();ctx.ellipse(plateX,plateY,plateRx*0.93,plateRy*0.9,0,0,Math.PI*2);ctx.stroke();
+  /* inner well */
+  var wg=ctx.createRadialGradient(plateX-plateRx*0.3,plateY-plateRy*0.55,plateRx*0.08,plateX,plateY,plateRx*0.8);
+  wg.addColorStop(0,"#FDFBF6");wg.addColorStop(0.7,"#EFE7D6");wg.addColorStop(1,"#D9CCAF");
+  ctx.fillStyle=wg;
+  ctx.beginPath();ctx.ellipse(plateX,plateY,plateRx*0.8,plateRy*0.78,0,0,Math.PI*2);ctx.fill();
+  /* yolk shadow on plate, shrinks and fades with height */
+  var hFrac=clamp(G.y/MAXY,0,1);
+  var shR=yolkR*(1.25-hFrac*0.55);
+  ctx.fillStyle="rgba(90,50,10,"+(0.3-hFrac*0.19)+")";
+  ctx.beginPath();
+  ctx.ellipse(yolkCenterX()+14+hFrac*26,plateY+plateRy*0.16,shR,shR*0.3,0,0,Math.PI*2);
+  ctx.fill();
+  ctx.restore();
+}
+function whitePath(scale){
+  var n=G.whiteSeed.length;
+  ctx.beginPath();
+  for(var i=0;i<=n;i++){
+    var idx=i%n,ang=idx/n*Math.PI*2;
+    var rr=G.whiteSeed[idx]*scale;
+    var x=plateX+Math.cos(ang)*plateRx*0.62*rr;
+    var y=plateY+Math.sin(ang)*plateRy*0.66*rr;
+    if(i===0)ctx.moveTo(x,y);
+    else{
+      var pAng=(idx-0.5)/n*Math.PI*2;
+      var cxp=plateX+Math.cos(pAng)*plateRx*0.66*rr;
+      var cyp=plateY+Math.sin(pAng)*plateRy*0.7*rr;
+      ctx.quadraticCurveTo(cxp,cyp,x,y);
+    }
+  }
+  ctx.closePath();
+}
+function drawWhite(now){
+  ctx.save();
+  /* glossy egg white blob */
+  var wg=ctx.createRadialGradient(plateX-plateRx*0.22,plateY-plateRy*0.4,10,plateX,plateY,plateRx*0.72);
+  wg.addColorStop(0,"rgba(255,255,250,0.96)");
+  wg.addColorStop(0.55,"rgba(252,248,232,0.9)");
+  wg.addColorStop(1,"rgba(238,226,196,0.82)");
+  whitePath(1);
+  ctx.fillStyle=wg;ctx.fill();
+  ctx.strokeStyle="rgba(210,190,150,0.5)";ctx.lineWidth=1.5;ctx.stroke();
+  /* wet sheen streaks */
+  ctx.clip();
+  ctx.fillStyle="rgba(255,255,255,0.5)";
+  ctx.beginPath();ctx.ellipse(plateX-plateRx*0.3,plateY-plateRy*0.34,plateRx*0.2,plateRy*0.16,-0.4,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle="rgba(255,255,255,0.32)";
+  ctx.beginPath();ctx.ellipse(plateX+plateRx*0.34,plateY+plateRy*0.2,plateRx*0.16,plateRy*0.13,0.3,0,Math.PI*2);ctx.fill();
+  /* faint bubbles in the white */
+  ctx.fillStyle="rgba(255,255,255,0.55)";
+  var bubbles=[[-0.42,-0.1,4],[0.4,-0.24,3],[0.24,0.3,5],[-0.3,0.32,3],[0.52,0.08,2.5]];
+  for(var i=0;i<bubbles.length;i++){
+    ctx.beginPath();
+    ctx.arc(plateX+bubbles[i][0]*plateRx,plateY+bubbles[i][1]*plateRy,bubbles[i][2],0,Math.PI*2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+function drawSplats(){
+  if(!splats.length)return;
+  ctx.save();
+  for(var i=0;i<splats.length;i++){
+    var s=splats[i];
+    var sg=ctx.createRadialGradient(plateX+s.dx,plateY+s.dy,1,plateX+s.dx,plateY+s.dy,s.r);
+    sg.addColorStop(0,"rgba(249,158,11,"+s.a+")");
+    sg.addColorStop(1,"rgba(217,119,6,0)");
+    ctx.fillStyle=sg;
+    ctx.beginPath();ctx.ellipse(plateX+s.dx,plateY+s.dy,s.r,s.r*0.42,0,0,Math.PI*2);ctx.fill();
+  }
+  ctx.restore();
+}
+function drawStrand(now){
+  /* translucent strand from yolk down to the white, thinning with height */
+  if(G.y<8||phase==="result")return;
+  if(phase==="ending")return;
+  var cx=yolkCenterX(),cy=yolkCenterY();
+  var hFrac=clamp(G.y/MAXY,0,1);
+  var wTop=yolkR*(0.36-hFrac*0.24);
+  var wBot=yolkR*(0.24-hFrac*0.17);
+  var baseX=plateX+Math.sin(now/420)*3,baseY=plateY-plateRy*0.1;
+  var midX=(cx+baseX)/2+Math.sin(G.sway)*30,midY=(cy+baseY)/2;
+  ctx.save();
+  var sg=ctx.createLinearGradient(0,cy,0,baseY);
+  sg.addColorStop(0,"rgba(251,176,32,0.55)");
+  sg.addColorStop(0.5,"rgba(253,214,120,0.36)");
+  sg.addColorStop(1,"rgba(255,248,226,0.55)");
+  ctx.fillStyle=sg;
+  ctx.beginPath();
+  ctx.moveTo(cx-wTop,cy+yolkR*0.55);
+  ctx.quadraticCurveTo(midX-wBot,midY,baseX-wBot*0.8,baseY);
+  ctx.lineTo(baseX+wBot*0.8,baseY);
+  ctx.quadraticCurveTo(midX+wBot,midY,cx+wTop,cy+yolkR*0.55);
+  ctx.closePath();ctx.fill();
+  /* strand sheen */
+  ctx.strokeStyle="rgba(255,255,255,0.4)";ctx.lineWidth=2;
+  ctx.beginPath();
+  ctx.moveTo(cx-wTop*0.45,cy+yolkR*0.6);
+  ctx.quadraticCurveTo(midX-wBot*0.4,midY,baseX-wBot*0.3,baseY);
+  ctx.stroke();
+  ctx.restore();
+}
+function drawYolk(now){
+  if(phase==="ending"&&G.endType==="burst"){
+    /* deflated membrane shreds left on the white */
+    ctx.save();
+    ctx.fillStyle="rgba(245,158,11,0.85)";
+    ctx.beginPath();
+    ctx.ellipse(plateX,plateY-plateRy*0.12,yolkR*1.05,yolkR*0.3,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle="rgba(253,196,60,0.9)";
+    ctx.beginPath();
+    ctx.ellipse(plateX-yolkR*0.3,plateY-plateRy*0.2,yolkR*0.55,yolkR*0.2,-0.2,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle="rgba(255,240,200,0.65)";ctx.lineWidth=2;
+    ctx.beginPath();
+    ctx.ellipse(plateX+yolkR*0.15,plateY-plateRy*0.24,yolkR*0.6,yolkR*0.17,0.15,Math.PI*1.05,Math.PI*1.75);
+    ctx.stroke();
+    ctx.restore();
+    return;
+  }
+  var cx=yolkCenterX(),cy=yolkCenterY();
+  var stretch=clamp(G.f-G.y,0,90*SC);
+  var hFrac=clamp(G.y/MAXY,0,1);
+  /* dome morphs: narrower and taller as it lifts and stretches */
+  var squash=G.squash||0;
+  var softness=clamp(1.14-G.strength,0.04,0.3); /* soft eggs jiggle more */
+  var wob=REDUCED?0:G.wobble*(0.05+softness*0.32);
+  var firmShape=(G.strength-0.98)*0.35;
+  var rx=yolkR*(1-hFrac*0.16-stretch/(340*SC)+wob-firmShape*0.4)*(1+squash*0.35);
+  var ry=yolkR*(0.86+hFrac*0.3+stretch/(260*SC)-wob+firmShape)*(1-squash*0.4);
+  if(phase==="idle"){
+    var breathe=REDUCED?0:Math.sin(now/520)*(0.006+softness*0.05);
+    rx*=1+breathe;ry*=1-breathe;
+  }
+  ctx.save();
+  ctx.translate(cx,cy);
+  ctx.rotate(clamp(G.sway*0.55,-0.4,0.4));
+  /* body gradient: deep orange edge to bright crown */
+  var yg=ctx.createRadialGradient(-rx*0.38,-ry*0.55,rx*0.08,0,0,rx*1.25);
+  yg.addColorStop(0,"#FFE9A8");
+  yg.addColorStop(0.28,"#FFC93C");
+  yg.addColorStop(0.62,"#F59E0B");
+  yg.addColorStop(0.88,"#E07B06");
+  yg.addColorStop(1,"#B95A04");
+  ctx.fillStyle=yg;
+  ctx.beginPath();
+  /* dome with a slightly flattened base */
+  ctx.moveTo(-rx,ry*0.55);
+  ctx.bezierCurveTo(-rx,ry*0.05,-rx*0.82,-ry*0.95,0,-ry);
+  ctx.bezierCurveTo(rx*0.82,-ry*0.95,rx,ry*0.05,rx,ry*0.55);
+  ctx.bezierCurveTo(rx*0.6,ry*0.92,-rx*0.6,ry*0.92,-rx,ry*0.55);
+  ctx.closePath();ctx.fill();
+  ctx.clip();
+  /* warm bounce light at the base */
+  var bounce=ctx.createLinearGradient(0,ry*0.2,0,ry);
+  bounce.addColorStop(0,"rgba(255,120,20,0)");
+  bounce.addColorStop(1,"rgba(190,70,5,0.4)");
+  ctx.fillStyle=bounce;ctx.fillRect(-rx,-ry,rx*2,ry*2);
+  /* membrane whitening under tension: the danger sign */
+  if(phase==="pinch"&&tensionRatio>0.45){
+    var pa=clamp((tensionRatio-0.45)*0.85,0,0.5);
+    var pg=ctx.createRadialGradient(G.gripDx,-ry*0.72,2,G.gripDx,-ry*0.72,rx*0.85);
+    pg.addColorStop(0,"rgba(255,246,220,"+pa+")");
+    pg.addColorStop(1,"rgba(255,246,220,0)");
+    ctx.fillStyle=pg;ctx.fillRect(-rx,-ry,rx*2,ry*2);
+  }
+  /* fingerprint dent where the finger pinches */
+  if(G.grabbed&&(phase==="pinch"||phase==="ending")){
+    var fx=G.gripDx,fy=-ry*0.78+G.gripDy*0.3;
+    var dent=ctx.createRadialGradient(fx,fy,1,fx,fy,rx*0.42);
+    dent.addColorStop(0,"rgba(160,80,5,0.42)");
+    dent.addColorStop(0.7,"rgba(190,100,10,0.18)");
+    dent.addColorStop(1,"rgba(190,100,10,0)");
+    ctx.fillStyle=dent;
+    ctx.beginPath();ctx.ellipse(fx,fy,rx*0.42,ry*0.3,0,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle="rgba(150,75,5,0.4)";ctx.lineWidth=1.4;
+    for(var ring=1;ring<=3;ring++){
+      ctx.beginPath();
+      ctx.ellipse(fx,fy,rx*0.11*ring,ry*0.08*ring,0.2,Math.PI*0.15,Math.PI*1.25);
+      ctx.stroke();
+    }
+  }
+  /* specular highlight */
+  var hg=ctx.createRadialGradient(-rx*0.4,-ry*0.58,1,-rx*0.4,-ry*0.58,rx*0.5);
+  hg.addColorStop(0,"rgba(255,255,255,0.95)");
+  hg.addColorStop(0.35,"rgba(255,255,255,0.4)");
+  hg.addColorStop(1,"rgba(255,255,255,0)");
+  ctx.fillStyle=hg;
+  ctx.beginPath();ctx.ellipse(-rx*0.4,-ry*0.58,rx*0.34,ry*0.22,-0.5,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle="rgba(255,255,255,0.95)";
+  ctx.beginPath();ctx.ellipse(-rx*0.44,-ry*0.64,rx*0.1,ry*0.06,-0.5,0,Math.PI*2);ctx.fill();
+  /* membrane sheen arc along the crown */
+  ctx.strokeStyle="rgba(255,250,230,0.55)";ctx.lineWidth=2.5;
+  ctx.beginPath();
+  ctx.ellipse(0,-ry*0.06,rx*0.88,ry*0.86,0,Math.PI*1.12,Math.PI*1.62);
+  ctx.stroke();
+  ctx.restore();
+}
+function drawParticles(){
+  if(!particles.length)return;
+  ctx.save();
+  for(var i=0;i<particles.length;i++){
+    var p=particles[i];
+    var a=clamp(1-p.life/p.max,0,1);
+    ctx.fillStyle="rgba(249,158,11,"+(a*0.92)+")";
+    ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle="rgba(255,236,180,"+(a*0.7)+")";
+    ctx.beginPath();ctx.arc(p.x-p.r*0.3,p.y-p.r*0.35,p.r*0.38,0,Math.PI*2);ctx.fill();
+  }
+  ctx.restore();
+}
+function stepEnding(dt){
+  if(phase!=="ending")return;
+  if(G.endType==="slip"&&G.fallY>0){
+    G.fallV+=1500*SC*dt;
+    G.fallY-=G.fallV*dt;
+    if(G.fallY<=0){
+      G.fallY=0;
+      if(!G.landed){G.landed=true;G.squash=1;sndLand();}
+    }
+  }
+  if(G.squash>0)G.squash=Math.max(0,G.squash-dt*3.2);
+  G.fx*=Math.pow(0.01,dt);
+  G.y=G.fallY;
+}
+function stepParticles(dt){
+  for(var i=particles.length-1;i>=0;i--){
+    var p=particles[i];
+    p.life+=dt;
+    p.vy+=980*SC*dt;
+    p.x+=p.vx*dt;p.y+=p.vy*dt;
+    if(p.y>plateY+plateRy*0.4){p.y=plateY+plateRy*0.4;p.vy*=-0.25;p.vx*=0.7;}
+    if(p.life>=p.max)particles.splice(i,1);
+  }
+}
+
+/* ---------- input ---------- */
+var activePointer=null,grabPointerY=0,grabPointerX=0,lastPointerX=0,lastPointerY=0,lastMoveT=0;
+function isControlTarget(ev){
+  var t=ev.target;
+  return t&&t.closest&&(t.closest("button")||t.closest("#resultCard"));
+}
+app.addEventListener("pointerdown",function(ev){
+  ensureAudio();
+  if(isControlTarget(ev))return;
+  if(phase==="ending"&&performance.now()-G.endedAt>320){
+    clearTimeout(G.resultTimer);showResult();return;
+  }
+  if(phase!=="idle"||activePointer!==null)return;
+  var rect=app.getBoundingClientRect();
+  var x=ev.clientX-rect.left,y=ev.clientY-rect.top;
+  var cx=yolkCenterX(),cy=yolkCenterY();
+  var dx=x-cx,dy=y-cy;
+  var dist=Math.sqrt(dx*dx+dy*dy);
+  if(dist>yolkR*1.65)return;
+  ev.preventDefault();
+  activePointer=ev.pointerId;
+  try{app.setPointerCapture(ev.pointerId);}catch(e){}
+  grabPointerY=y;grabPointerX=x;lastPointerX=x;lastPointerY=y;lastMoveT=performance.now();
+  G.grabbed=true;
+  G.gripDx=clamp(dx,-yolkR*0.6,yolkR*0.6);
+  G.gripDy=clamp(dy,-yolkR*0.5,yolkR*0.5);
+  var off=clamp(dist/yolkR,0,1);
+  G.gripQ=1.06-0.3*off;
+  G.f=G.y;G.grabY=G.y;G.fv=0;G.fvx=0;G.fax=0;
+  G.slip*=0.4; /* re-grip after a gentle set-down, membrane keeps its fatigue */
+  phase="pinch";
+  sndPinch();
+  G.wobbleV+=3.6;
+  startRecording();
+});
+app.addEventListener("pointermove",function(ev){
+  if(activePointer!==ev.pointerId||phase!=="pinch")return;
+  ev.preventDefault();
+  var rect=app.getBoundingClientRect();
+  var x=ev.clientX-rect.left,y=ev.clientY-rect.top;
+  var now=performance.now();
+  var dt=Math.max(1,now-lastMoveT)/1000;
+  /* finger lift relative to grab point, anchored at yolk height when grabbed */
+  var newF=clamp((grabPointerY-y)+G.grabY,-30*SC,MAXY+40*SC);
+  G.fv=clamp((newF-G.f)/dt,-900*SC,1100*SC);
+  G.f=newF;
+  var newFvx=clamp((x-lastPointerX)/dt,-900,900);
+  G.fax=clamp((newFvx-G.fvx)/Math.max(dt,0.008),-5200,5200);
+  G.fvx=newFvx;
+  G.fx=clamp(x-grabPointerX,-W*0.4,W*0.4);
+  lastPointerX=x;lastPointerY=y;lastMoveT=now;
+});
+function releasePointer(ev){
+  if(activePointer!==ev.pointerId)return;
+  activePointer=null;
+  if(phase!=="pinch")return;
+  if(G.y>=82*SC){
+    endEgg("slip"); /* let go up high: it drops */
+  }else{
+    /* gentle set-down: egg survives, membrane fatigues a little */
+    phase="idle";
+    G.fatigue-=0.055;
+    G.f=G.y;G.fv=0;
+    setStretchSound(0,0);
+    setHint("idle");
+    sndLand();
+  }
+}
+app.addEventListener("pointerup",releasePointer);
+app.addEventListener("pointercancel",releasePointer);
+app.addEventListener("contextmenu",function(ev){ev.preventDefault();});
+
+/* ---------- recording (sausage style: record during play) ---------- */
+var recCanvas=document.createElement("canvas");recCanvas.width=420;recCanvas.height=740;
+var recCtx=recCanvas.getContext("2d");
+var recorder=null,recBlob=null,recMime="",recState="idle",recGen=0;
+var recTimer=null,recStopTimer=null;
+var snapshots=[],lastSnapAt=0;
+function drawRecFrame(){
+  recCtx.fillStyle="#1E1208";recCtx.fillRect(0,0,420,740);
+  if(canvas.width>0&&canvas.height>0){
+    var scale=Math.max(420/canvas.width,740/canvas.height);
+    var dw=canvas.width*scale,dh=canvas.height*scale;
+    recCtx.drawImage(canvas,(420-dw)/2,(740-dh)/2,dw,dh);
+  }
+  recCtx.fillStyle="rgba(22,14,7,0.55)";recCtx.fillRect(0,0,420,64);
+  recCtx.fillStyle="#FFF7E8";recCtx.font="900 25px sans-serif";recCtx.textAlign="center";
+  recCtx.fillText(T().recTitle,210,40);
+  if(phase==="pinch"||phase==="ending"){
+    recCtx.font="900 34px sans-serif";
+    recCtx.fillText(fmtMm(mmOf(Math.max(G.y,G.best)))+" mm",210,112);
+  }
+}
+function takeSnapshot(now,force){
+  if((!force&&now-lastSnapAt<120)||snapshots.length>=90)return;
+  lastSnapAt=now;
+  try{
+    var c=document.createElement("canvas");c.width=210;c.height=370;
+    c.getContext("2d").drawImage(recCanvas,0,0,210,370);
+    snapshots.push(c);
+  }catch(e){}
+}
+function pickMime(){
+  var cands=["video/mp4","video/webm"];
+  if(typeof MediaRecorder==="undefined")return "";
+  for(var i=0;i<cands.length;i++){try{if(MediaRecorder.isTypeSupported(cands[i]))return cands[i];}catch(e){}}
+  return "";
+}
+function startRecording(){
+  recBlob=null;recState="recording";snapshots=[];lastSnapAt=0;
+  var gen=++recGen;
+  if(typeof MediaRecorder==="undefined"||!recCanvas.captureStream){recState="failed";updateVideoBtn();return;}
+  if(recorder){var old=recorder;recorder=null;old.onstop=function(){};old.ondataavailable=function(){};old.onerror=function(){};if(old.state!=="inactive"){try{old.stop();}catch(e){}}}
+  var mime=pickMime();
+  var audioOK=!!(AC&&master&&AC.state==="running");
+  var attempts=audioOK?[{mime:mime,audio:true},{mime:"",audio:true},{mime:mime,audio:false},{mime:"",audio:false}]
+                      :[{mime:mime,audio:false},{mime:"",audio:false}];
+  for(var a=0;a<attempts.length;a++){
+    var att=attempts[a];
+    if(a>0&&att.mime===attempts[a-1].mime&&att.audio===attempts[a-1].audio)continue;
+    var audioDest=null,stream=null;
+    try{
+      drawRecFrame();
+      stream=recCanvas.captureStream(30);
+      if(att.audio){
+        audioDest=AC.createMediaStreamDestination();master.connect(audioDest);
+        audioDest.stream.getAudioTracks().forEach(function(t){stream.addTrack(t);});
+      }
+      var opts={videoBitsPerSecond:2500000};
+      if(att.mime)opts.mimeType=att.mime;
+      var rec=new MediaRecorder(stream,opts);
+      var chunks=[],outMime=rec.mimeType||att.mime||"video/webm";
+      (function(rec,chunks,outMime,stream,audioDest,gen){
+        function cleanup(){
+          if(audioDest&&master){try{master.disconnect(audioDest);}catch(e){}}
+          try{stream.getTracks().forEach(function(t){t.stop();});}catch(e){}
+        }
+        rec.ondataavailable=function(e){if(e.data&&e.data.size)chunks.push(e.data);};
+        rec.onstop=function(){
+          cleanup();if(gen!==recGen)return;
+          clearTimeout(recStopTimer);
+          if(recorder===rec)recorder=null;
+          var blob=chunks.length?new Blob(chunks,{type:outMime.split(";")[0].trim()||"video/webm"}):null;
+          if(blob&&blob.size>1000){recBlob=blob;recMime=blob.type;recState="ready";}
+          else{recBlob=null;recState="failed";}
+          updateVideoBtn();
+        };
+        rec.onerror=function(){
+          cleanup();if(gen!==recGen)return;
+          clearTimeout(recStopTimer);
+          if(recorder===rec)recorder=null;
+          if(recState!=="ready"){recBlob=null;recState="failed";}
+          updateVideoBtn();
+        };
+      })(rec,chunks,outMime,stream,audioDest,gen);
+      recorder=rec;rec.start(250);
+      clearTimeout(recTimer);
+      recTimer=setTimeout(function(){if(gen===recGen)stopRecording();},60000);
+      updateVideoBtn();
+      return;
+    }catch(e){
+      if(audioDest&&master){try{master.disconnect(audioDest);}catch(e2){}}
+      if(stream){try{stream.getTracks().forEach(function(t){t.stop();});}catch(e3){}}
+    }
+  }
+  recState="failed";updateVideoBtn();
+}
+function stopRecording(){
+  clearTimeout(recTimer);
+  var gen=recGen;
+  if(recorder&&recorder.state!=="inactive"){try{recorder.stop();}catch(e){}}
+  /* watchdog: never stay stuck on "preparing" if onstop never returns */
+  clearTimeout(recStopTimer);
+  recStopTimer=setTimeout(function(){
+    if(gen!==recGen||recState!=="recording")return;
+    recGen++;recorder=null;recBlob=null;recState="failed";updateVideoBtn();
+  },3000);
+}
+function generateReplay(){
+  /* rebuild from snapshots when live recording failed; share on the next tap
+     so Safari's user-gesture window is not spent on generation */
+  if(recState==="generating"||!snapshots.length){toast(T().videoFail);return;}
+  if(typeof MediaRecorder==="undefined"||!recCanvas.captureStream){recState="failed";updateVideoBtn();toast(T().videoFail);return;}
+  recState="generating";updateVideoBtn();
+  var gen=++recGen;
+  var mime=pickMime(),stream,rec;
+  try{
+    stream=recCanvas.captureStream(30);
+    var opts={videoBitsPerSecond:2500000};
+    if(mime)opts.mimeType=mime;
+    rec=new MediaRecorder(stream,opts);
+  }catch(e){recState="failed";updateVideoBtn();toast(T().videoFail);return;}
+  var chunks=[],outMime=rec.mimeType||mime||"video/webm";
+  rec.ondataavailable=function(e){if(e.data&&e.data.size)chunks.push(e.data);};
+  rec.onstop=function(){
+    try{stream.getTracks().forEach(function(t){t.stop();});}catch(e){}
+    if(gen!==recGen)return;
+    clearTimeout(recStopTimer);
+    var blob=chunks.length?new Blob(chunks,{type:outMime.split(";")[0].trim()||"video/webm"}):null;
+    if(blob&&blob.size>1000){recBlob=blob;recMime=blob.type;recState="ready";}
+    else{recBlob=null;recState="failed";toast(T().videoFail);}
+    updateVideoBtn();
+  };
+  rec.onerror=function(){if(gen!==recGen)return;clearTimeout(recStopTimer);recState="failed";updateVideoBtn();toast(T().videoFail);};
+  var frames=snapshots.slice();
+  var idx=0;
+  recCtx.drawImage(frames[0],0,0,420,740);
+  rec.start(250);
+  clearTimeout(recStopTimer);
+  recStopTimer=setTimeout(function(){
+    if(gen!==recGen||recState!=="generating")return;
+    recGen++;
+    try{stream.getTracks().forEach(function(t){t.stop();});}catch(e){}
+    recBlob=null;recState="failed";updateVideoBtn();toast(T().videoFail);
+  },frames.length*110+5000);
+  var iv=setInterval(function(){
+    if(gen!==recGen){clearInterval(iv);try{rec.stop();}catch(e){}return;}
+    idx++;
+    if(idx>=frames.length){
+      clearInterval(iv);
+      setTimeout(function(){try{rec.stop();}catch(e){}},350);
+      return;
+    }
+    recCtx.drawImage(frames[idx],0,0,420,740);
+  },110);
+}
+function isInAppBrowser(){
+  var ua=navigator.userAgent||"";
+  return /Twitter|FBAN|FBAV|Instagram|Line\/|MicroMessenger/i.test(ua);
+}
+function videoFile(){
+  if(!recBlob)return null;
+  var ext=recBlob.type.indexOf("mp4")>=0?"mp4":"webm";
+  try{return new File([recBlob],"kimi-tsumami."+ext,{type:recBlob.type});}catch(e){return null;}
+}
+function canShareVideo(){
+  var f=videoFile();
+  return !!(f&&navigator.canShare&&navigator.canShare({files:[f]})&&!isInAppBrowser());
+}
+function updateVideoBtn(){
+  var b=$("videoBtn");
+  if(recState==="ready"&&recBlob){
+    b.disabled=false;
+    b.textContent=canShareVideo()?T().videoShare:T().videoSave;
+  }else if(recState==="failed"){
+    b.disabled=false;
+    b.textContent=T().videoMake;
+  }else if(recState==="generating"){
+    b.disabled=true;
+    b.textContent=T().videoMaking;
+  }else{
+    b.disabled=true;
+    b.textContent=T().videoPrep;
+  }
+}
+function saveVideo(){
+  if(!recBlob){toast(T().prep);return;}
+  var ext=recBlob.type.indexOf("mp4")>=0?"mp4":"webm";
+  var a=document.createElement("a");
+  a.href=URL.createObjectURL(recBlob);a.download="kimi-tsumami."+ext;
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(function(){URL.revokeObjectURL(a.href);},4000);
+  toast(T().saved);
+}
+$("videoBtn").addEventListener("click",function(){
+  ensureAudio();
+  if(recState==="failed"){generateReplay();return;}
+  if(!recBlob){toast(T().prep);return;}
+  if(!canShareVideo()){saveVideo();return;}
+  var f=videoFile();
+  navigator.share({files:[f],text:shareText()}).catch(function(err){
+    if(err&&err.name==="AbortError")return;
+    saveVideo();
+    $("videoBtn").textContent=T().videoSave;
+  });
+});
+
+/* ---------- share text ---------- */
+var ANNOUNCE_URL=""; /* X告知URL（投稿後に親が入れる） */
+function shareText(){
+  var r=G?G.result:null,body,t;
+  var url="https://tsukushigame.com/kimi/"+(LANG==="ja"?"":"?lang="+LANG);
+  var fn=failureName(r);
+  var title=r?titleFor(r.best):"";
+  if(LANG==="ja"){
+    if(!r)body="黄身つまみで遊んだ";
+    else if(r.best>=180)body="黄身をつまんで持ち上げたら"+fmtMm(r.best)+"mmまでいった。膜が伸びて細くなって、手が震えた";
+    else if(r.best>=120)body="黄身をつまんで"+fmtMm(r.best)+"mmまで持ち上げた。あと少しで膜が限界だった";
+    else if(r.best>=60)body="黄身をそっと持ち上げて"+fmtMm(r.best)+"mm。速いと割れるし、止まると滑るし、忙しい";
+    else if(r.endType==="burst")body="黄身をつまんで持ち上げたら"+fmtMm(r.best)+"mmで割れた。膜、思ったより繊細";
+    else body="黄身をつまんで"+fmtMm(r.best)+"mmまでいったのに、つるんと滑り落ちた";
+    t=body+(r?"【"+title+"】":"")+(fn?"。命名『"+fn+"』":"")+"。黄身、何mmまで持ち上げられる？ #つくしゲーム #個人開発 #ゲーム開発\n"+url;
+  }else{
+    if(!r)body="I played Yolk Pinch";
+    else if(r.best>=180)body="Pinched a yolk and lifted it "+fmtMm(r.best)+"mm. The membrane stretched thin and my hand was shaking";
+    else if(r.best>=120)body="Lifted a yolk "+fmtMm(r.best)+"mm by pinching it. The membrane was right at its limit";
+    else if(r.best>=60)body="Gently lifted a yolk "+fmtMm(r.best)+"mm. Too fast it bursts, stop and it slips. Busy work";
+    else if(r.endType==="burst")body="Pinched a yolk, lifted it "+fmtMm(r.best)+"mm, and it burst. That membrane is delicate";
+    else body="Got a yolk up to "+fmtMm(r.best)+"mm and it slipped right out of my fingers";
+    t=body+(r?" ["+title+"]":"")+(fn?". \""+fn+"\"":"")+". How many mm can you lift a yolk? #つくしゲーム #個人開発 #ゲーム開発\n"+url;
+  }
+  if(ANNOUNCE_URL)t+="\n"+ANNOUNCE_URL;
+  return t;
+}
+$("xBtn").addEventListener("click",function(){
+  window.open("https://x.com/intent/tweet?text="+encodeURIComponent(shareText()),"_blank");
+});
+var toastTimer=null;
+function toast(msg){
+  var el=$("toast");
+  el.textContent=msg;el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(function(){el.classList.remove("show");},2600);
+}
+
+/* ---------- result ---------- */
+function showResult(){
+  if(phase!=="ending")return;
+  phase="result";
+  stopRecording();
+  var r=G.result,t=T();
+  var updated=r.best>selfBest;
+  if(updated){selfBest=r.best;try{localStorage.setItem("kimi-best",String(selfBest));}catch(e){}}
+  $("resultHead").textContent=t.resultHead;
+  var fn=failureName(r);
+  $("failName").textContent=fn?(LANG==="ja"?"命名『"+fn+"』":"\""+fn+"\""):"";
+  $("failName").style.display=fn?"block":"none";
+  $("titleName").textContent=titleFor(r.best);
+  $("scoreLine").innerHTML=fmtMm(r.best)+"<small> mm</small>";
+  $("percentLine").textContent=t.topPct(fmtPct(percentFor(r.best)));
+  var nt=nextTitle(r.best);
+  $("nextLine").textContent=nt?t.nextTitle(nt[LANG==="ja"?1:2],fmtMm(nt[0]-r.best)):t.topTitle;
+  $("k1").textContent=t.k1;$("k2").textContent=t.k2;$("k3").textContent=t.k3;
+  $("v1").textContent=r.endType==="burst"?t.burst:t.slip;
+  $("v2").textContent=fmtMm(r.time)+t.sec;
+  $("v3").textContent=fmtMm(r.best)+"mm";
+  $("comment").textContent=pickComment(r.best);
+  $("bestLine").textContent=t.selfBest(fmtMm(selfBest),updated);
+  $("againBtn").textContent=t.again;
+  $("xBtn").textContent=t.xshare;
+  $("videoNote").textContent=t.videoNote;
+  updateVideoBtn();
+  $("resultScreen").classList.remove("hidden");
+  $("stage1").classList.remove("on");$("stage2").classList.remove("on");
+  requestAnimationFrame(function(){
+    $("stage1").classList.add("on");
+    setTimeout(function(){$("stage2").classList.add("on");},REDUCED?0:380);
+  });
+  if(r.best>=120)sndJingle(r.best>=180);
+  updateHud(r.best);
+}
+$("againBtn").addEventListener("click",function(){
+  ensureAudio();
+  eggNo++;
+  $("resultScreen").classList.add("hidden");
+  newEgg();
+});
+
+/* ---------- language apply ---------- */
+var seoJa=$("seoDesc").innerHTML;
+function applyLang(){
+  var t=T();
+  document.documentElement.lang=LANG;
+  document.title=t.docTitle;
+  $("hudLabel").textContent=t.hudLabel;
+  $("muteBtn").setAttribute("aria-label",t.mute);
+  $("langBtn").textContent=LANG==="ja"?"EN":"日本語";
+  if(t.seo)$("seoDesc").innerHTML=t.seo;
+  else $("seoDesc").innerHTML=seoJa;
+  hintState="__reset";
+  setHint(phase==="idle"?"idle":"none");
+  updateHud(G?mmOf(G.y):0);
+  if(phase==="result")updateVideoBtn();
+}
+$("langBtn").addEventListener("click",function(ev){
+  ev.stopPropagation();
+  LANG=LANG==="ja"?"en":"ja";
+  try{localStorage.setItem("kimi-lang",LANG);}catch(e){}
+  applyLang();
+});
+
+/* ---------- main loop ---------- */
+var lastT=performance.now();
+function frame(now){
+  requestAnimationFrame(frame);
+  var dt=Math.min(0.05,(now-lastT)/1000);
+  lastT=now;
+  if(phase==="pinch"){
+    /* finger speed decays when no move events arrive (holding still) */
+    if(now-lastMoveT>90){G.fv*=Math.pow(0.0001,dt);G.fvx*=Math.pow(0.0001,dt);}
+    stepPhysics(dt);
+  }
+  if(phase==="idle"&&G.y>0){
+    /* yolk settles back onto the white after a gentle set-down */
+    G.vy-=1400*SC*dt;G.y+=G.vy*dt;
+    if(G.y<=0){G.y=0;G.vy=0;G.squash=Math.max(G.squash,0.55);}
+    updateHud(mmOf(G.y));
+  }
+  if(G.squash>0&&phase!=="ending")G.squash=Math.max(0,G.squash-dt*3.2);
+  stepEnding(dt);
+  stepParticles(dt);
+  drawScene(now);
+  if(phase==="pinch"||phase==="ending"){
+    drawRecFrame();
+    takeSnapshot(now,false);
+  }
+}
+newEgg();
+applyLang();
+requestAnimationFrame(frame);
+</script>
+<script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "5cd1abeb64fa4990a39903d5bd7a2610"}'></script>
+</body>
+</html>
