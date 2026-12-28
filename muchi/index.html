@@ -102,6 +102,18 @@
   .stage{opacity:0;transform:translateY(14px);transition:opacity .45s ease-out,transform .45s ease-out}
   .stage.on{opacity:1;transform:translateY(0)}
   #resultHead{font-size:12.5px;font-weight:800;letter-spacing:.34em;color:#7DD3FC}
+  #modeBadge{display:inline-flex;align-items:center;gap:6px;margin-bottom:9px;padding:6px 16px;
+    border-radius:999px;font-size:14px;font-weight:900;letter-spacing:.14em;
+    color:#BAE6FD;background:rgba(56,189,248,.14);border:1.5px solid rgba(125,211,252,.65)}
+  #resultCard.freeResult{background:linear-gradient(180deg,rgba(69,39,6,.95),rgba(36,22,4,.95));
+    border:2px solid rgba(245,158,11,.85);
+    box-shadow:0 24px 60px rgba(0,0,0,.6),0 0 42px rgba(245,158,11,.35)}
+  #resultCard.freeResult #modeBadge{color:#451A03;background:linear-gradient(180deg,#FCD34D,#F59E0B);
+    border-color:#FDE68A;box-shadow:0 6px 20px rgba(245,158,11,.5)}
+  #resultCard.freeResult #resultHead{color:#FCD34D}
+  #resultCard.freeResult #scoreLine{color:#FDE68A}
+  #resultCard.freeResult #scoreLine small{color:#F59E0B}
+  #resultCard.freeResult .rcell{background:rgba(245,158,11,.08);border-color:rgba(245,158,11,.25)}
   #titleName{font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;
     font-size:30px;font-weight:700;margin:4px 0 2px;letter-spacing:.08em}
   #scoreLine{display:flex;justify-content:center;align-items:baseline;gap:9px;font-size:50px;
@@ -186,6 +198,7 @@
   <section id="resultScreen" class="overlay hidden">
     <div id="resultCard">
       <div class="stage" id="stage1">
+        <div id="modeBadge">⏱ 10秒勝負</div>
         <div id="resultHead">10秒の記録</div>
         <div id="titleName">ムチ見習い</div>
         <div id="scoreLine">0<small> km/h</small></div>
@@ -250,7 +263,7 @@ function normLang(v){
 var STR={
  ja:{docTitle:"音速ムチ | tsukushigame.com",sec:" 秒",bestLabel:"この回の最高速度",
   hint:"引いて、止めて、返す",mute:"音のオンオフ",resultHead:"10秒の記録",sonicHead:"音速突破",
-  k1:"最高",k2:"2番目",k3:"振った回数",again:"もう一本",xshare:"Xでシェア",freeBtn:"時間無制限で振る",freeAgain:"時間無制限でもう一回",timedAgain:"10秒勝負",finishBtn:"終わる",freeHead:"時間無制限の記録",freeLabel:"無制限",freeHint:"満足するまで振ってね",
+  k1:"最高",k2:"2番目",k3:"振った回数",again:"もう一本",xshare:"Xでシェア",freeBtn:"時間無制限で振る",freeAgain:"時間無制限でもう一回",timedAgain:"10秒勝負",finishBtn:"終わる",freeHead:"時間無制限の記録",freeLabel:"無制限",freeHint:"満足するまで振ってね",timedBadge:"10秒勝負",freeBadge:"時間無制限モード",
   videoShare:"🎬 動画をシェア",videoSave:"🎬 動画を保存",videoPrep:"🎬 動画を準備中",videoMake:"🎬 動画を作る",videoMaking:"🎬 動画を作ってるよ",
   videoFail:"動画を作れなかった。もう一回押してみて",saved:"動画を保存したよ",prep:"動画を準備してるよ",
   videoNote:"🎬 Safariなどブラウザで開くと動画シェアできるよ",
@@ -262,7 +275,7 @@ var STR={
   bestPhase:function(v){return "ベスト更新 "+v+"km/h"},seo:null},
  en:{docTitle:"Sonic Whip | tsukushigame.com",sec:"s",bestLabel:"BEST THIS RUN",
   hint:"Pull, stop, snap back",mute:"Toggle sound",resultHead:"10-SECOND RECORD",sonicHead:"SOUND BARRIER BROKEN",
-  k1:"Best",k2:"2nd",k3:"Swings",again:"One more",xshare:"Share on X",freeBtn:"No time limit",freeAgain:"No limit again",timedAgain:"10-second run",finishBtn:"Finish",freeHead:"NO-LIMIT RECORD",freeLabel:"NO LIMIT",freeHint:"Swing as long as you like",
+  k1:"Best",k2:"2nd",k3:"Swings",again:"One more",xshare:"Share on X",freeBtn:"No time limit",freeAgain:"No limit again",timedAgain:"10-second run",finishBtn:"Finish",freeHead:"NO-LIMIT RECORD",freeLabel:"NO LIMIT",freeHint:"Swing as long as you like",timedBadge:"10-SECOND RUN",freeBadge:"NO TIME LIMIT",
   videoShare:"🎬 Share video",videoSave:"🎬 Save video",videoPrep:"🎬 Preparing video",videoMake:"🎬 Make video",videoMaking:"🎬 Making video",
   videoFail:"Could not make the video. Tap again",saved:"Video saved",prep:"Preparing the video",
   videoNote:"🎬 Open in Safari or a browser to share video",
@@ -275,7 +288,7 @@ var STR={
   seo:"<h2>Sonic Whip</h2><p>A 10-second game that starts the moment you open it. Drag to swing the whip handle and chase the fastest tip speed in 10 seconds. Pull back, stop sharp, and snap it back so the wave gathers at the tip. Break 1,225km/h and the air cracks with a sharp snap. Titles climb in 32 stages up to 2,500km/h, with a percentile, comments, and video sharing.</p><h3>How to play</h3><p>The 10-second countdown starts immediately. Drag anywhere to move the handle. Pull wide, stop for an instant, then whip it back. When the timer ends, your best swing is your score. After one run, the result screen also offers a no-time-limit mode where you swing until you are satisfied and finish whenever you like.</p>"},
  ko:{docTitle:"음속 채찍 | tsukushigame.com",sec:"초",bestLabel:"이번 최고 속도",
   hint:"당기고, 멈추고, 되돌려라",mute:"소리 켜기/끄기",resultHead:"10초 기록",sonicHead:"음속 돌파",
-  k1:"최고",k2:"2번째",k3:"휘두른 횟수",again:"한 번 더",xshare:"X에 공유",freeBtn:"시간 무제한",freeAgain:"시간 무제한 한 번 더",timedAgain:"10초 승부",finishBtn:"끝내기",freeHead:"시간 무제한 기록",freeLabel:"무제한",freeHint:"만족할 때까지 휘둘러봐",
+  k1:"최고",k2:"2번째",k3:"휘두른 횟수",again:"한 번 더",xshare:"X에 공유",freeBtn:"시간 무제한",freeAgain:"시간 무제한 한 번 더",timedAgain:"10초 승부",finishBtn:"끝내기",freeHead:"시간 무제한 기록",freeLabel:"무제한",freeHint:"만족할 때까지 휘둘러봐",timedBadge:"10초 승부",freeBadge:"시간 무제한 모드",
   videoShare:"🎬 영상 공유",videoSave:"🎬 영상 저장",videoPrep:"🎬 영상 준비 중",videoMake:"🎬 영상 만들기",videoMaking:"🎬 영상 만드는 중",
   videoFail:"영상을 만들지 못했어. 다시 눌러봐",saved:"영상을 저장했어",prep:"영상을 준비하고 있어",
   videoNote:"🎬 Safari 등 브라우저에서 열면 영상 공유 가능",
@@ -288,7 +301,7 @@ var STR={
   seo:"<h2>음속 채찍</h2><p>여는 순간 시작되는 10초 승부. 채찍 손잡이를 드래그해 휘둘러 10초 안에 끝 속도의 최고 기록을 노리는 미니게임입니다. 크게 당겨 급히 멈추고 되돌리면 파동이 끝에 모여 속도가 치솟습니다. 1,225km/h를 넘으면 공기가 쩍 하고 갈라집니다. 칭호는 2,500km/h까지 32단계, 상위 %와 한마디, 영상 공유까지 있습니다.</p><h3>노는 법</h3><p>여는 순간 10초 카운트가 시작됩니다. 화면을 드래그해 손잡이를 움직이세요. 크게 당겨 잠깐 멈춘 뒤 세게 되돌리는 것이 요령입니다. 시간이 끝나면 가장 빠른 한 번이 기록이 됩니다. 한 번 플레이한 뒤 결과 화면에서 시간 무제한 모드도 고를 수 있어, 만족할 때까지 휘두르고 원하는 때 끝낼 수 있습니다.</p>"},
  th:{docTitle:"แส้เหนือเสียง | tsukushigame.com",sec:" วิ",bestLabel:"เร็วสุดรอบนี้",
   hint:"ดึง หยุด แล้วสะบัดกลับ",mute:"เปิด/ปิดเสียง",resultHead:"สถิติ 10 วินาที",sonicHead:"ทะลุกำแพงเสียง",
-  k1:"เร็วสุด",k2:"อันดับ 2",k3:"จำนวนครั้ง",again:"อีกครั้ง",xshare:"แชร์บน X",freeBtn:"เหวี่ยงไม่จำกัดเวลา",freeAgain:"ไม่จำกัดเวลาอีกครั้ง",timedAgain:"แข่ง 10 วินาที",finishBtn:"จบ",freeHead:"สถิติไม่จำกัดเวลา",freeLabel:"ไม่จำกัดเวลา",freeHint:"เหวี่ยงจนพอใจเลย",
+  k1:"เร็วสุด",k2:"อันดับ 2",k3:"จำนวนครั้ง",again:"อีกครั้ง",xshare:"แชร์บน X",freeBtn:"เหวี่ยงไม่จำกัดเวลา",freeAgain:"ไม่จำกัดเวลาอีกครั้ง",timedAgain:"แข่ง 10 วินาที",finishBtn:"จบ",freeHead:"สถิติไม่จำกัดเวลา",freeLabel:"ไม่จำกัดเวลา",freeHint:"เหวี่ยงจนพอใจเลย",timedBadge:"แข่ง 10 วินาที",freeBadge:"โหมดไม่จำกัดเวลา",
   videoShare:"🎬 แชร์วิดีโอ",videoSave:"🎬 บันทึกวิดีโอ",videoPrep:"🎬 กำลังเตรียมวิดีโอ",videoMake:"🎬 สร้างวิดีโอ",videoMaking:"🎬 กำลังสร้างวิดีโอ",
   videoFail:"สร้างวิดีโอไม่สำเร็จ ลองแตะอีกครั้ง",saved:"บันทึกวิดีโอแล้ว",prep:"กำลังเตรียมวิดีโอ",
   videoNote:"🎬 เปิดใน Safari หรือเบราว์เซอร์เพื่อแชร์วิดีโอ",
@@ -301,7 +314,7 @@ var STR={
   seo:"<h2>แส้เหนือเสียง</h2><p>เกม 10 วินาทีที่เริ่มทันทีที่เปิด ลากด้ามแส้เหวี่ยงเพื่อทำสถิติความเร็วปลายแส้ให้เร็วที่สุดใน 10 วินาที ดึงกว้างๆ หยุดกะทันหัน แล้วสะบัดกลับ คลื่นจะรวมที่ปลายแส้จนความเร็วพุ่ง เกิน 1,225km/h เมื่อไหร่ อากาศจะแตกดังเปรี๊ยะ ฉายามี 32 ระดับถึง 2,500km/h พร้อมเปอร์เซ็นต์ท็อปและแชร์วิดีโอ</p><h3>วิธีเล่น</h3><p>เปิดปุ๊บ นับถอยหลัง 10 วินาทีทันที ลากหน้าจอเพื่อขยับด้ามแส้ ดึงกว้าง หยุดสั้นๆ แล้วสะบัดกลับแรงๆ หมดเวลาแล้ว การเหวี่ยงที่เร็วที่สุดคือคะแนนของคุณ เล่นจบหนึ่งรอบแล้ว ในหน้าผลลัพธ์เลือกโหมดไม่จำกัดเวลาได้ เหวี่ยงจนพอใจแล้วจบเมื่อไหร่ก็ได้</p>"},
  "zh-TW":{docTitle:"音速鞭 | tsukushigame.com",sec:" 秒",bestLabel:"本輪最高速度",
   hint:"拉、停、甩回去",mute:"聲音開關",resultHead:"10秒紀錄",sonicHead:"突破音速",
-  k1:"最高",k2:"第二名",k3:"揮鞭次數",again:"再來一鞭",xshare:"分享到 X",freeBtn:"無限時間揮鞭",freeAgain:"無限時間再來一鞭",timedAgain:"10秒勝負",finishBtn:"結束",freeHead:"無限時間紀錄",freeLabel:"無限時間",freeHint:"揮到滿意為止",
+  k1:"最高",k2:"第二名",k3:"揮鞭次數",again:"再來一鞭",xshare:"分享到 X",freeBtn:"無限時間揮鞭",freeAgain:"無限時間再來一鞭",timedAgain:"10秒勝負",finishBtn:"結束",freeHead:"無限時間紀錄",freeLabel:"無限時間",freeHint:"揮到滿意為止",timedBadge:"10秒勝負",freeBadge:"無限時間模式",
   videoShare:"🎬 分享影片",videoSave:"🎬 儲存影片",videoPrep:"🎬 影片準備中",videoMake:"🎬 製作影片",videoMaking:"🎬 影片製作中",
   videoFail:"影片製作失敗，再點一次試試",saved:"影片已儲存",prep:"正在準備影片",
   videoNote:"🎬 用 Safari 等瀏覽器開啟就能分享影片",
@@ -1075,7 +1088,10 @@ function prepareResult(){
   var r=G.result;
   var pct=percentFor(r.best);
   var fn=failureName(r);
-  $("resultHead").textContent=r.best>=1225?T().sonicHead:(r.mode==="free"?T().freeHead:T().resultHead);
+  var freeResult=r.mode==="free";
+  $("resultCard").classList.toggle("freeResult",freeResult);
+  $("modeBadge").textContent=freeResult?("∞ "+T().freeBadge):("⏱ "+T().timedBadge);
+  $("resultHead").textContent=freeResult?(T().freeHead+(r.best>=1225?" ・ "+T().sonicHead:"")):(r.best>=1225?T().sonicHead:T().resultHead);
   $("titleName").textContent=titleFor(r.best);
   var sl=$("scoreLine");
   sl.innerHTML=fmtKmh(r.best)+"<small> km/h</small>";
@@ -1096,7 +1112,7 @@ function prepareResult(){
     var cur=Math.round(r.best);
     if(cur>bestSaved){bestSaved=cur;updated=true;localStorage.setItem(bestKey,String(bestSaved));}
   }catch(e){}
-  $("bestLine").textContent=T().selfBest(fmtKmh(updated?r.best:bestSaved),updated);
+  $("bestLine").textContent=(freeResult?"∞ ":"")+T().selfBest(fmtKmh(updated?r.best:bestSaved),updated);
   updateModeBtns();
   updateVideoBtn();
 }
