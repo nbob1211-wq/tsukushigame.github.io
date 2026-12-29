@@ -69,6 +69,18 @@
     z-index:13;background:rgba(11,14,26,.85);color:#F8FAFC;font-size:13px;font-weight:800;
     padding:8px 14px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .25s;white-space:nowrap}
   #toast.on{opacity:1}
+  #countdown{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 132px);z-index:8;
+    text-align:center;pointer-events:none}
+  #countLabel{font-size:15px;font-weight:900;letter-spacing:.14em;color:#FCD34D;
+    text-shadow:0 2px 12px rgba(0,0,0,.95)}
+  #countNum{display:inline-flex;align-items:center;justify-content:center;width:118px;height:118px;margin-top:6px;
+    border-radius:50%;background:rgba(11,14,26,.62);border:3px solid rgba(252,211,77,.9);
+    box-shadow:0 0 34px rgba(252,211,77,.35),inset 0 0 24px rgba(125,211,252,.18);
+    font-size:76px;font-weight:900;line-height:1;color:#F8FAFC;font-variant-numeric:tabular-nums;
+    text-shadow:0 3px 18px rgba(0,0,0,.85)}
+  #countNum.pop{animation:countPop .45s ease-out}
+  @keyframes countPop{0%{transform:scale(1.28)}100%{transform:scale(1)}}
+  @media (prefers-reduced-motion: reduce){#countNum.pop{animation:none}}
   #bottom{position:absolute;left:0;right:0;z-index:7;
     bottom:calc(env(safe-area-inset-bottom,0px) + 12px);padding:0 16px}
   #hint{text-align:center;font-size:15.5px;font-weight:900;min-height:22px;margin:0 0 8px;
@@ -146,6 +158,7 @@
   <button id="langBtn" aria-label="Language">EN</button>
   <button id="muteBtn" aria-label="音のオンオフ">🔊</button>
   <div id="toast" role="status"></div>
+  <div id="countdown" class="hidden" aria-live="polite"><div id="countLabel"></div><div id="countNum">3</div></div>
   <div id="bottom">
     <p id="hint"></p>
     <div id="speedWrap">
@@ -185,7 +198,7 @@
 
 <section class="seo-desc">
   <h2>静電気3万ボルトの遊び方</h2>
-  <p>開いた瞬間から10秒勝負が始まります。画面のもふもふを指で上下左右にこすってください。こするたびに電子（マイナス）が体に集まって青く光り、絨毯にはプラスが残ります。静電気が溜まるほど毛が逆立ち、電圧は3万ボルトで止まらず、10万、そして24万ボルトまで馬鹿げて伸びていきます。</p>
+  <p>開くと3秒カウントダウンのあと、10秒勝負が始まります。画面のもふもふを指で上下左右にこすってください。こするたびに電子（マイナス）が体に集まって青く光り、絨毯にはプラスが残ります。静電気が溜まるほど毛が逆立ち、電圧は3万ボルトで止まらず、10万、そして24万ボルトまで馬鹿げて伸びていきます。</p>
   <h3>静電気はなぜ起こる？</h3>
   <p>物同士がこすれると、電子が片方へ移ります。体に電子が集まって偏りができると、金属のドアノブに触れた瞬間に電子が一気に移動して、パチッと放電します。このゲームはその仕組みそのままで、溜めた電力に応じた雷撃がドアノブで待っています。</p>
   <h3>大きく、速くこするほど溜まる</h3>
@@ -233,6 +246,7 @@ var STR={
    remain:function(s){return "のこり "+s+" 秒"},
    sub0:"こすって電子を集めよう",sub1:"電子が集まってきた…！",sub2:"3万ボルト到達！",
    sub3:"6万ボルト超え！",sub4:"13万V級！ドアが危ない",sub5:"20万V級！日本が危ない",
+   countLabel:"まもなく開始",hintCount:"カウントダウン中は溜まらないよ。大きくこする準備をして",
    hintStart:"上下左右にこすって！",hintGood:"その調子！毛が逆立ってきた",
    hintSlow:"もっと速く、大きくこすって",hintFast:"いい速さ！そのまま大きく",
    hintOver:"すごい電圧！まだまだこすれるよ",
@@ -258,6 +272,7 @@ var STR={
    remain:function(s){return s+"s left"},
    sub0:"Rub to gather electrons",sub1:"Electrons are gathering…!",sub2:"30,000 volts!",
    sub3:"Over 60,000 volts!",sub4:"130,000 volts! The door is in danger",sub5:"200kV! All of Japan in danger",
+   countLabel:"Get ready",hintCount:"No charging during the countdown. Get ready for big strokes",
    hintStart:"Rub up, down, left, right!",hintGood:"That's it! Fur is standing up",
    hintSlow:"Rub faster, with big strokes",hintFast:"Great speed! Keep the strokes big",
    hintOver:"Huge voltage! You can still rub more",
@@ -285,6 +300,7 @@ function applyLang(){
   $("voltLab").textContent=L().voltLab;
   $("spSlow").textContent=L().spSlow; $("spSweet").textContent=L().spSweet; $("spFast").textContent=L().spFast;
   $("discharge").textContent=L().discharge;
+  $("countLabel").textContent=L().countLabel;
   $("videoNote").textContent=L().videoNote; $("videoNote2").textContent=L().videoNote;
   $("kPeak").textContent=L().kPeak; $("kRub").textContent=L().kRub;
   $("xBtn").textContent=L().xShare; $("againBtn").textContent=L().again;
@@ -515,21 +531,43 @@ function geom(){
           knobX:W*0.78,knobY:H*0.44,personH:Math.min(H*0.55,W*1.1),startX:W*0.46};
 }
 function reset(){
-  S={phase:"rub",V:0,t:0,over:false,endKind:null,result:null,
+  S={phase:"count",countT:3,countShown:0,V:0,t:0,over:false,endKind:null,result:null,
      pointerId:null,lastX:null,lastY:null,pendingPath:0,speed:0,dir:0,dirX:0,dirY:0,anchorX:null,anchorY:null,distSinceRev:0,
      electrons:[],pluses:[],sparks:[],bolts:[],flash:0,maxV:0,rubDist:0,fastTime:0,
      crackleT:0,noteIdx:-1,walkT:0,zapT:0,personX:geom().startX,band:0,doorFall:0,
      launch:0,afro:0,soot:0,shake:0,blackout:0,stepT:0,rubShift:0};
   $("resultScreen").classList.add("hidden");
   $("stage1").classList.remove("on"); $("stage2").classList.remove("on");
-  $("discharge").disabled=false;
+  $("discharge").disabled=true;
   $("bottom").classList.remove("hidden");
-  hideWalkVideo(); sceneVideos.forEach(function(v){ try{v.pause();}catch(e){} });
-  startRecording();
+  hideWalkVideo();
+  sceneVideos.forEach(function(v,i){ try{ v.pause(); v.currentTime=VIDEO_SET[i].walkT; }catch(e){} });
+  recBlob=null; recChunks=[]; recState="idle"; updateVideoBtn();
+  $("countdown").classList.remove("hidden");
+  updateCountdown(true);
 }
 function bestGet(){ try{return parseFloat(localStorage.getItem("seidenki-best"))||0}catch(e){return 0} }
 function bestSet(v){ try{localStorage.setItem("seidenki-best",String(v))}catch(e){} }
 
+function updateCountdown(force){
+  if(!S||S.phase!=="count") return;
+  var n=Math.max(1,Math.min(3,Math.ceil(S.countT)));
+  if(force||n!==S.countShown){
+    S.countShown=n;
+    var el=$("countNum"); el.textContent=String(n);
+    el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop");
+    if(AC&&AC.state==="running"&&!muted) tone(660,660,0.12,"sine",0.10);
+  }
+}
+function beginRub(){
+  if(!S||S.phase!=="count") return;
+  S.phase="rub"; S.t=0; S.pendingPath=0; S.speed=0; S.distSinceRev=0;
+  S.anchorX=null; S.anchorY=null; S.dirX=0; S.dirY=0;
+  $("countdown").classList.add("hidden");
+  $("discharge").disabled=false;
+  if(AC&&AC.state==="running"&&!muted) tone(990,1320,0.18,"sine",0.12);
+  startRecording();
+}
 function goToDoor(kind){
   if(!S||S.phase!=="rub") return;
   S.phase="walk"; S.walkT=0; S.endKind=kind;
@@ -596,13 +634,24 @@ $("discharge").addEventListener("pointerdown",function(e){
 /* ============ 入力：こする ============ */
 canvas.addEventListener("pointerdown",function(e){
   ensureAudio(); primeVideo();
-  if(!S||S.phase!=="rub"||S.pointerId!==null) return;
+  if(!S||(S.phase!=="rub"&&S.phase!=="count")||S.pointerId!==null) return;
   S.pointerId=e.pointerId;
   try{canvas.setPointerCapture(e.pointerId)}catch(err){}
+  if(S.phase==="count"){
+    var rect=canvas.getBoundingClientRect();
+    S.lastX=e.clientX-rect.left; S.lastY=e.clientY-rect.top;
+    return;
+  }
   moveRub(e);
 });
 canvas.addEventListener("pointermove",function(e){
-  if(!S||e.pointerId!==S.pointerId||S.phase!=="rub") return;
+  if(!S||e.pointerId!==S.pointerId) return;
+  if(S.phase==="count"){
+    var rect=canvas.getBoundingClientRect();
+    S.lastX=e.clientX-rect.left; S.lastY=e.clientY-rect.top;
+    return;
+  }
+  if(S.phase!=="rub") return;
   var subs=e.getCoalescedEvents?e.getCoalescedEvents():[e];
   if(!subs.length) subs=[e];
   for(var i=0;i<subs.length;i++) moveRub(subs[i]);
@@ -687,7 +736,7 @@ function primeVideo(){ /* 最初のタッチで全帯の動画の再生許可を
       v.muted=true;
       var pr=v.play();
       if(pr&&pr.then) pr.then(function(){
-        if(!S||S.phase==="rub"){ v.pause();
+        if(!S||S.phase==="rub"||S.phase==="count"){ v.pause();
           try{ v.currentTime=VIDEO_SET[i].walkT; }catch(e){} }
       }).catch(function(){ VIDEO_PRIMED=false; });
     }catch(e){ VIDEO_PRIMED=false; }
@@ -708,7 +757,7 @@ function playWalkVideo(){
       if(pr&&pr.catch) pr.catch(function(){ /* 再生不可なら画像フォールバック */
         VIDEO_PLAYING=false; sceneVideo.classList.remove("show"); });
     };
-    if(sceneVideo.currentTime<VIDEO_WALK_T-0.3||sceneVideo.ended){
+    if(Math.abs(sceneVideo.currentTime-VIDEO_WALK_T)>0.05||sceneVideo.ended){
       var done=false, go=function(){ if(!done){ done=true; startPlay(); } };
       sceneVideo.addEventListener("seeked",go,{once:true});
       setTimeout(go,700);
@@ -749,7 +798,7 @@ function drawCover(src,scale,ox,oy){
 }
 function drawScene(charge,t){
   ctx.fillStyle="#0B0E1A"; ctx.fillRect(0,0,W,H);
-  if(S.phase==="rub"){
+  if(S.phase==="rub"||S.phase==="count"){
     drawCover(IMGS.charge,1.03,0,0); /* 画面固定（kon指摘 2026-12-29） */
     /* 帯電の光 */
     if(charge>0.03){
@@ -915,7 +964,14 @@ function frame(now){
   if(!S) return;
   var charge=clamp(dispVolts(S.V)/140000,0,1);
 
-  if(S.phase==="rub"){
+  if(S.phase==="count"){
+    S.countT-=dt;
+    S.pendingPath=0; S.speed=0;
+    if(rubGain) rubGain.gain.value=0;
+    if(S.countT<=0) beginRub();
+    else updateCountdown(false);
+  }
+  else if(S.phase==="rub"){
     S.t+=dt;
     /* フレーム時間基準で蓄電（端末のHzで溜まり方が変わらない） */
     var path=S.pendingPath; S.pendingPath=0;
@@ -995,11 +1051,12 @@ function frame(now){
   var remain=clamp(TIME_LIMIT-S.t,0,TIME_LIMIT);
   $("timeBar").style.width=(remain/TIME_LIMIT*100)+"%";
   $("timeBar").style.background=remain<3?"#F87171":"#FCD34D";
-  $("timeLabel").textContent=S.phase==="rub"?L().remain(Math.ceil(remain)):"";
+  $("timeLabel").textContent=(S.phase==="rub"||S.phase==="count")?L().remain(Math.ceil(remain)):"";
   $("voltFill").style.height=clamp(dv/240000*100,0,100)+"%";
   $("speedMark").style.left=clamp(S.speed/2400*100,0,100)+"%";
   var hint;
-  if(S.phase==="walk") hint=(VIDEO_PLAYING?sceneVideo.currentTime>VIDEO_ZAP_T-0.9:S.walkT>1.4)?L().hintReach:L().hintWalk;
+  if(S.phase==="count") hint=L().hintCount;
+  else if(S.phase==="walk") hint=(VIDEO_PLAYING?sceneVideo.currentTime>VIDEO_ZAP_T-0.9:S.walkT>1.4)?L().hintReach:L().hintWalk;
   else if(S.phase==="zap") hint="";
   else if(dv>=100000) hint=L().hintOver;
   else if(S.speed>1600) hint=L().hintFast;
