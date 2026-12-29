@@ -16,7 +16,7 @@
     <meta property="og:image:type" content="image/jpeg" />
     <meta name="twitter:image" content="https://tsukushigame.com/image.jpeg?v=2" />
     <meta name="twitter:card" content="summary_large_image" />
-    <link rel="icon" href="data:," />
+    <link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" href="/favicon-192.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
     <link rel="canonical" href="https://tsukushigame.com/">
 <title>つくしゲーム｜ブラウザで遊べる無料ミニゲーム集（全32本）</title>
     <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4277262427491860" crossorigin="anonymous"></script>
@@ -212,6 +212,13 @@
       }
       @media (prefers-color-scheme: dark) { .f-x { background:#f2ead9; color:#1d1a16; } }
       .f-copy { color:var(--ink-soft); font-size:12.5px; margin:16px 0 0; }
+      .logo img { width:34px; height:34px; object-fit:contain; margin-right:8px; }
+      .hero-emblem { width:104px; height:auto; display:block; margin:0 auto 4px; }
+      .diary-card .d-emblem { width:44px; height:44px; object-fit:contain; flex:0 0 auto; }
+      .emblem-divider { display:block; width:min(240px,60vw); height:auto; margin:36px auto 0; opacity:.9; }
+      .f-emblem { width:76px; height:auto; display:block; margin:0 auto 6px; }
+      .f-icons { display:flex; justify-content:center; align-items:center; gap:14px; margin-top:16px; }
+      .f-icons img { width:30px; height:30px; object-fit:contain; opacity:.85; }
       @media (prefers-reduced-motion: no-preference) {
         .reveal { opacity:0; transform:translateY(14px); transition:opacity .45s ease-out, transform .45s ease-out; }
         .reveal.in { opacity:1; transform:none; }
@@ -222,7 +229,7 @@
     <a class="skip" href="#main">ゲーム一覧へスキップ</a>
     <div class="topnav">
       <div class="topnav-in">
-        <a class="logo" href="./">つくしゲーム<span class="dot">。</span></a>
+        <a class="logo" href="./"><img src="assets/emblem/icon-black.webp" alt="" width="182" height="187">つくしゲーム<span class="dot">。</span></a>
         <nav aria-label="サイト内ナビゲーション">
           <a href="#new">新作</a>
           <a href="#categories">カテゴリ</a>
@@ -233,6 +240,7 @@
     </div>
     <div class="wrap">
       <header class="hero">
+        <img class="hero-emblem" src="assets/emblem/emblem.webp" alt="つくし（アカツクシガモ）のエンブレム" width="720" height="794">
         <p class="hero-badge">無料・登録不要・インストール不要</p>
         <h1>つくしゲーム<span class="dot">。</span></h1>
         <p class="sub">ブラウザでそのまま遊べる無料ミニゲーム集。派手に壊す連鎖系から、静かな一本勝負まで。スマホでもPCでも、開いたらすぐ遊べます。</p>
@@ -299,6 +307,7 @@
       </section>
 
       <a class="diary-card reveal" href="diary/">
+        <img class="d-emblem" src="assets/emblem/icon-line.webp" alt="" width="189" height="192" loading="lazy">
         <span>
           <span class="d-label">開発日記</span>
           <span class="d-title">作った経緯と、直した記録</span>
@@ -621,6 +630,7 @@
       </main>
 
 
+<img class="emblem-divider" src="assets/emblem/divider.webp" alt="" width="529" height="190" loading="lazy">
 <section class="seo-desc" aria-label="このサイトについて">
 <h2>つくしゲームについて</h2>
 <p>つくしゲームは、ブラウザでそのまま遊べる無料のミニゲーム集です。インストール不要で、スマホでもPCでも遊べます。合体させて育てるマージゲーム、机の上に積み上げる物理ゲーム、ペンギンのレースなど、短時間で遊べるゲームを少しずつ増やしています。</p>
@@ -628,6 +638,7 @@
 <p data-portal="20261220">ゲームは「物理・破壊」「連鎖」「タイミング」「一本勝負」「創作・職人」など、遊び方の違うものを少しずつ増やしています。派手に壊して連鎖させる爽快系から、八分目や生一つでのような静かな一本勝負、指で描いた形がそのまま飛ぶ紙ヒコーキ、影の橋を架けて旅人を渡らせる月影の橋、息で育てて風に乗せる特大シャボン玉、お題の色を覚えて水に絵の具を垂らす色作り、10秒ついて伸びる餅を作る餅つき、ムチの先端で音速を破る音速ムチ、着地タップで跳ねを増幅する鉄球スーパーバウンド、磁石で鉄くずを弾き飛ばす巨大磁石！鉄くず射出、包丁をギリギリで止めるヒュンッ！ソーセージ、黄身をつまんで持ち上げる黄身つまみまで、短い時間で何度も遊べるものを目指しています。各ゲームには自己ベストと称号があり、結果や見せ場の動画をシェアできます。制作の経緯や更新内容は<a href="/diary/">開発日記</a>に記録しています。</p>
 </section>
 <footer class="site-footer">
+        <img class="f-emblem" src="assets/emblem/emblem.webp" alt="" width="720" height="794" loading="lazy">
         <p class="f-name">つくしゲーム</p>
         <p class="f-line">ブラウザでそのまま遊べる無料ミニゲーム集</p>
         <nav class="f-nav" aria-label="ゲーム一覧">
@@ -672,6 +683,7 @@
           <a href="terms/">利用規約</a>
         </nav>
         <a class="f-x" href="https://x.com/tsukushi_game_" target="_blank" rel="noopener">𝕏 @tsukushi_game_ をフォロー</a>
+        <div class="f-icons" aria-hidden="true"><img src="assets/emblem/icon-black.webp" alt="" loading="lazy"><img src="assets/emblem/icon-line.webp" alt="" loading="lazy"><img src="assets/emblem/icon-beak.webp" alt="" loading="lazy"><img src="assets/emblem/icon-wing.webp" alt="" loading="lazy"><img src="assets/emblem/icon-sprout.webp" alt="" loading="lazy"></div>
         <p class="f-copy">© 2026 つくしゲーム</p>
       </footer>
     </div>
