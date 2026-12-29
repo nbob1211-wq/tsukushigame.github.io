@@ -541,7 +541,7 @@ function reset(){
   $("discharge").disabled=true;
   $("bottom").classList.remove("hidden");
   hideWalkVideo();
-  sceneVideos.forEach(function(v,i){ try{ v.pause(); v.currentTime=VIDEO_SET[i].walkT; }catch(e){} });
+  sceneVideos.forEach(function(v,i){ try{ v.pause(); if(v.readyState>=1) v.currentTime=VIDEO_SET[i].walkT; }catch(e){} });
   recBlob=null; recChunks=[]; recState="idle"; updateVideoBtn();
   $("countdown").classList.remove("hidden");
   updateCountdown(true);
@@ -718,29 +718,38 @@ var VIDEO_SET=[
   {id:"sceneVideo4",walkT:0.15,zapT:2.6}];
 var sceneVideos=VIDEO_SET.map(function(v){ return document.getElementById(v.id); });
 var sceneVideo=sceneVideos[2];
-var VIDEO_OK=false, VIDEO_PLAYING=false, VIDEO_PRIMED=false;
+var VIDEO_OK=false, VIDEO_PLAYING=false, VIDEO_PRIMED=false, VIDEO_RETRIED=false;
 var VIDEO_WALK_T=VIDEO_SET[2].walkT, VIDEO_ZAP_T=VIDEO_SET[2].zapT;
 function bandOf(dv){ return dv>=220000?4:(dv>=150000?3:(dv>=70000?2:(dv>=3000?1:0))); }
 sceneVideos.forEach(function(v){
-  v.muted=true; v.playsInline=true;
+  v.muted=true; v.playsInline=true; v.setAttribute("muted",""); v.setAttribute("playsinline","");
   ["loadeddata","canplay","canplaythrough"].forEach(function(ev){
     v.addEventListener(ev,function(){ if(v===sceneVideo) VIDEO_OK=true; }); });
   v.addEventListener("playing",function(){ if(v===sceneVideo){ VIDEO_OK=true; VIDEO_PLAYING=true; } });
   v.addEventListener("pause",function(){ if(v===sceneVideo) VIDEO_PLAYING=false; });
   v.addEventListener("error",function(){ if(v===sceneVideo){ VIDEO_OK=false; VIDEO_PLAYING=false; v.classList.remove("show"); } });
 });
-function primeVideo(){ /* 最初のタッチで全帯の動画の再生許可を取る（iOS対策） */
+function primeVideo(){ /* 最初のタッチで全帯の動画の再生許可を取る（iOS対策）。
+   5本同時再生はiOSのデコーダ上限に当たるため1本ずつ順にプライミングする */
   if(VIDEO_PRIMED) return; VIDEO_PRIMED=true;
-  sceneVideos.forEach(function(v,i){
+  var idx=0;
+  (function next(){
+    if(idx>=sceneVideos.length) return;
+    var v=sceneVideos[idx], i=idx; idx++;
+    var done=false, adv=function(){ if(!done){ done=true; next(); } };
     try{
       v.muted=true;
+      if(v.readyState===0){ try{ v.load(); }catch(e){} }
       var pr=v.play();
       if(pr&&pr.then) pr.then(function(){
         if(!S||S.phase==="rub"||S.phase==="count"){ v.pause();
-          try{ v.currentTime=VIDEO_SET[i].walkT; }catch(e){} }
-      }).catch(function(){ VIDEO_PRIMED=false; });
-    }catch(e){ VIDEO_PRIMED=false; }
-  });
+          if(v.readyState>=1){ try{ v.currentTime=VIDEO_SET[i].walkT; }catch(e){} } }
+        adv();
+      }).catch(function(){ VIDEO_PRIMED=false; adv(); });
+      else adv();
+      setTimeout(adv,600);
+    }catch(e){ VIDEO_PRIMED=false; adv(); }
+  })();
 }
 function playWalkVideo(){
   /* 溜めた電圧の帯で動画自体を切り替える */
@@ -750,20 +759,18 @@ function playWalkVideo(){
   VIDEO_PLAYING=false; VIDEO_OK=sceneVideo.readyState>=2;
   sceneVideos.forEach(function(v){ if(v!==sceneVideo){ v.classList.remove("show"); try{v.pause();}catch(e){} } });
   sceneVideo.classList.add("show");
+  VIDEO_RETRIED=false;
   try{
     sceneVideo.muted=true; sceneVideo.playsInline=true;
-    var startPlay=function(){
-      var pr=sceneVideo.play();
-      if(pr&&pr.catch) pr.catch(function(){ /* 再生不可なら画像フォールバック */
-        VIDEO_PLAYING=false; sceneVideo.classList.remove("show"); });
-    };
-    if(Math.abs(sceneVideo.currentTime-VIDEO_WALK_T)>0.05||sceneVideo.ended){
-      var done=false, go=function(){ if(!done){ done=true; startPlay(); } };
-      sceneVideo.addEventListener("seeked",go,{once:true});
-      setTimeout(go,700);
-      try{ sceneVideo.currentTime=VIDEO_WALK_T; }catch(e){ go(); }
-    }else startPlay();
-  }catch(e){ sceneVideo.classList.remove("show"); }
+    /* seek完了を待たず同一タスクでplayする。ドアボタン押下の
+       ユーザージェスチャ内で再生を開始しないとiOSで拒否されうる */
+    if(sceneVideo.readyState>=1&&(Math.abs(sceneVideo.currentTime-VIDEO_WALK_T)>0.05||sceneVideo.ended)){
+      try{ sceneVideo.currentTime=VIDEO_WALK_T; }catch(e){}
+    }
+    var pr=sceneVideo.play();
+    if(pr&&pr.catch) pr.catch(function(){ /* 再生不可なら画像フォールバック */
+      VIDEO_PLAYING=false; VIDEO_OK=false; sceneVideo.classList.remove("show"); });
+  }catch(e){ VIDEO_OK=false; sceneVideo.classList.remove("show"); }
 }
 function hideWalkVideo(){ sceneVideos.forEach(function(v){ v.classList.remove("show"); }); }
 function personGeom(){
@@ -1015,7 +1022,16 @@ function frame(now){
     if(S.walkT<1.55&&S.stepT<=0){ S.stepT=0.34; tone(120,70,0.09,"sine",0.05); }
     if(VIDEO_PLAYING&&sceneVideo.readyState>=2){
       if(sceneVideo.currentTime>=VIDEO_ZAP_T||S.walkT>5.2){ finish(S.endKind==="time"?"time":"zap"); }
-    }else if(S.walkT>=2.05&&!sceneVideo.classList.contains("show")){ finish(S.endKind==="time"?"time":"zap"); }
+    }else if(S.walkT>0.6&&!VIDEO_RETRIED&&sceneVideo.classList.contains("show")){
+      VIDEO_RETRIED=true;
+      try{ var rp=sceneVideo.play();
+        if(rp&&rp.catch) rp.catch(function(){ VIDEO_OK=false; sceneVideo.classList.remove("show"); });
+      }catch(e){ VIDEO_OK=false; sceneVideo.classList.remove("show"); }
+    }else if(S.walkT>=2.05&&!VIDEO_PLAYING){
+      /* 再生が始まらないまま静止画で止まらないよう画像アニメへ切り替えて終える */
+      VIDEO_OK=false; sceneVideo.classList.remove("show");
+      finish(S.endKind==="time"?"time":"zap");
+    }
     else if(S.walkT>5.2){ finish(S.endKind==="time"?"time":"zap"); }
   }
   else if(S.phase==="zap"){
