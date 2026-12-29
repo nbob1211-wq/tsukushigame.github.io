@@ -285,25 +285,36 @@ if(state==="ending"||state==="result"){
 }
 return side<0?bendL:bendR;
 }
+function fullySplit(){return result&&(result.type==="perfect"||result.type==="slight"||result.type==="jagged"||result.type==="toothpick");}
+function openAmount(spreadPx,fall){var scale=W/390;
+/* closed at rest: the lower half is free but touching; it opens only as fingers pull.
+   Separation (fall) applies only once fully split; half/none stay joined. */
+var o=Math.min(64*scale,spreadPx*0.30);
+if(state==="ending"||state==="result"){o=fullySplit()?Math.min(64*scale,spreadPx*0.30)+fall*36*scale:Math.min(34*scale,spreadPx*0.14)*(0.25+0.75*crack);}
+return o;}
 function drawHalf(side,spreadPx,fall){
 var g=geom(),scale=W/390;
 var vf=frontT(); /* crack front: PRE at start, 1 when fully split */
 var bend=bendFor(side,fall);
-var openPx=(15*scale+Math.min(40,spreadPx*0.12)+fall*36*scale);
-var bendPx=bend*46*scale;
+var openPx=openAmount(spreadPx,fall);
+if(!fullySplit())fall=0;
+var bendPx=bend*30*scale;
 ctx.save();
 ctx.translate(side*(fall*30*scale),fall*fall*26*scale);
 var rough=(result&&(result.type==="jagged"||result.type==="powder"))?1:Math.min(1,damage*1.6);
 var N=56,pts=[];
 for(var i=0;i<=N;i++){var t=i/N,y=yAt(g,t),hw=halfWidthAt(t);
-var drift=offset*hw*1.15*Math.pow(t,1.6);
-/* u: 0 at crack front (joined), 1 at thin tip. Lower half starts pre-split. */
+/* u: 0 at crack front (joined), 1 at thin tip. Lower half is free but closed at rest. */
 var u=t<vf?Math.min(1,(vf-t)/Math.max(vf,0.001)):0;
-/* bow: curvature peaks mid free-section, tip displaced most */
-var shift=side*(openPx*u+bendPx*Math.sin(u*Math.PI*0.62));
-var inner=g.cx+drift+shift+side*(t<vf?1.4:0.3);
-if(t>=PRE&&t<=vf)inner+=jag[i%41]*rough*4.2*scale*(0.4+0.6*t);
-var outer=g.cx+drift*0.25+shift+side*hw;
+/* drift (crack wandering off-center) exists only below the crack front and
+   fades to zero at the front, so the un-split upper part never deforms. */
+var drift=offset*hw*1.15*Math.pow(t,1.6)*Math.min(1,u*3);
+/* bow inward: gripped tips open outward while the free section stays convex
+   toward the center (real waribashi flex), tip displaced most. */
+var shift=side*(openPx*Math.pow(u,1.25)-bendPx*Math.sin(u*Math.PI*0.85)*u);
+var inner=g.cx+drift+shift;
+if(t>=PRE&&t<vf)inner+=jag[i%41]*rough*4.2*scale*(0.4+0.6*t)*Math.min(1,u*3);
+var outer=g.cx+drift+shift+side*hw;
 pts.push({t:t,y:y,inner:inner,outer:outer,hw:hw,u:u});}
 ctx.beginPath();
 pts.forEach(function(q,i){if(i===0)ctx.moveTo(q.inner,q.y);else ctx.lineTo(q.inner,q.y);});
@@ -336,10 +347,10 @@ ctx.strokeStyle="rgba(255,246,222,0.55)";ctx.lineWidth=1.4;ctx.stroke();
 if(crack>0.02){ctx.lineWidth=1;
 var nF=Math.round(6+rough*22+(result&&result.type==="half"?10:0));
 for(var i=0;i<nF;i++){var t=PRE+(vf-PRE)*Math.pow(Math.random(),0.7);var y=yAt(g,t);
-var drift2=offset*halfWidthAt(t)*1.15*Math.pow(t,1.6);
 var u2=Math.min(1,(vf-t)/Math.max(vf,0.001));
-var shift2=side*(openPx*u2+bendPx*Math.sin(u2*Math.PI*0.62));
-var x0=g.cx+drift2+shift2+side*1.4;
+var drift2=offset*halfWidthAt(t)*1.15*Math.pow(t,1.6)*Math.min(1,u2*3);
+var shift2=side*(openPx*Math.pow(u2,1.25)-bendPx*Math.sin(u2*Math.PI*0.85)*u2);
+var x0=g.cx+drift2+shift2;
 ctx.strokeStyle="rgba(246,230,196,"+(0.35+Math.random()*0.5)+")";
 ctx.beginPath();ctx.moveTo(x0,y);
 ctx.quadraticCurveTo(x0-side*(3+Math.random()*7)*scale,y+(Math.random()-0.5)*16,
@@ -350,13 +361,13 @@ ctx.restore();
 function drawBridges(spreadPx,fall){
 if(crack<0.03||crack>=1&&fall>0.4)return;
 var g=geom(),scale=W/390,vf=frontT();
-var openPx=(15*scale+Math.min(40,spreadPx*0.12)+fall*36*scale);
+var openPx=openAmount(spreadPx,fullySplit()?fall:0);
 ctx.lineWidth=1;
 var nB=result&&result.type==="half"?26:14;
 for(var i=0;i<nB;i++){var t=Math.max(PRE,vf-0.12*Math.random());var y=yAt(g,t);
-var drift=offset*halfWidthAt(t)*1.15*Math.pow(t,1.6);
 var u=Math.min(1,(vf-t)/Math.max(vf,0.001));
-var gap=openPx*u+2;
+var drift=offset*halfWidthAt(t)*1.15*Math.pow(t,1.6)*Math.min(1,u*3);
+var gap=openPx*Math.pow(u,1.25)+1;
 ctx.strokeStyle="rgba(248,234,202,"+(0.3+Math.random()*0.45)+")";
 ctx.beginPath();ctx.moveTo(g.cx+drift-gap,y+(Math.random()-0.5)*8);
 ctx.quadraticCurveTo(g.cx+drift,y+4+Math.random()*8,g.cx+drift+gap,y+(Math.random()-0.5)*8);ctx.stroke();}
@@ -382,7 +393,7 @@ if(result&&result.type==="powder"&&fall>0){
   /* shadow */
   ctx.fillStyle="rgba(0,0,0,0.4)";ctx.beginPath();ctx.ellipse(g.cx,g.bottom+26,54*(W/390),13,0,0,7);ctx.fill();
   drawHalf(-1,spreadPx,fall);drawHalf(1,spreadPx,fall);drawBridges(spreadPx,fall);
-  if(state==="play"&&crack<0.98){ctx.beginPath();ctx.moveTo(g.cx,yAt(g,1));ctx.lineTo(g.cx+offset*halfWidthAt(frontT())*1.15*Math.pow(frontT(),1.6),yAt(g,frontT()));
+  if(state==="play"&&crack<0.98){ctx.beginPath();ctx.moveTo(g.cx,yAt(g,1));ctx.lineTo(g.cx,yAt(g,frontT()));
   ctx.strokeStyle="rgba(110,72,30,0.65)";ctx.lineWidth=1.6;ctx.stroke();}
 }
 /* grip markers */
