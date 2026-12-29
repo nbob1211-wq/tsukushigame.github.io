@@ -125,8 +125,11 @@ function updateCollection(){document.getElementById("collection").textContent=T(
 var state="play", started=false, crack=0, damage=0, offset=0, balSum=0, balN=0, speedSum=0, speedN=0;
 var pointers={}, grip=null, maxSpread=0, startTime=0, endAnim=0, result=null, particles=[], shake=0, hitstop=0;
 var seed=1; function rnd(){seed=(seed*1103515245+12345)%2147483648;return seed/2147483648;}
+var PRE=0.5; /* lower half is pre-split in real waribashi; only upper half is joined */
+var bendL=0,bendR=0,bendPeakL=0,bendPeakR=0;
+function frontT(){return PRE+crack*(1-PRE);}
 var jag=[]; function newJag(){jag=[];for(var i=0;i<=40;i++)jag.push((rnd()-0.5)*2);} newJag();
-function reset(){state="play";started=false;crack=0;damage=0;offset=0;balSum=0;balN=0;speedSum=0;speedN=0;pointers={};grip=null;maxSpread=0;endAnim=0;result=null;particles=[];shake=0;seed=(Date.now()%2147483647)||1;newJag();
+function reset(){state="play";started=false;crack=0;damage=0;offset=0;balSum=0;balN=0;speedSum=0;speedN=0;pointers={};grip=null;maxSpread=0;endAnim=0;result=null;particles=[];shake=0;bendL=0;bendR=0;bendPeakL=0;bendPeakR=0;seed=(Date.now()%2147483647)||1;newJag();
 document.getElementById("result").classList.add("hidden");document.getElementById("hint").classList.remove("hidden");applyLang();startRecording();}
 function geom(){var cx=W/2, top=H*0.16, len=H*0.58;return{cx:cx,top:top,len:len,bottom:top+len};}
 function halfWidthAt(t){return (8.5+20.5*Math.pow(t,1.12))*(W/390);} /* t=0 thin tip (bottom) -> t=1 thick head (top) */
@@ -210,8 +213,12 @@ if(spread>=need&&crack<1){
   creakTimer-=dt;if(tension>0.35&&creakTimer<=0){creak(tension*0.55);creakTimer=0.11;}
 }
 grip.prevSpread=spread;grip.prevVel=smoothVel;grip.vel=smoothVel;grip.bal=bal;grip.skew=skew;grip.dxL=dxL;grip.dxR=dxR;grip.spread=spread;
+var tens=Math.min(1,spread/Math.max(need,1));
+bendL+=(Math.min(1.15,dxL/125)*(0.35+0.65*tens)-bendL)*0.35;
+bendR+=(Math.min(1.15,dxR/125)*(0.35+0.65*tens)-bendR)*0.35;
+bendPeakL=Math.max(bendPeakL,bendL);bendPeakR=Math.max(bendPeakR,bendR);
 }
-function spawnFibers(n){var g=geom();var y=yAt(g,crack);
+function spawnFibers(n){var g=geom();var y=yAt(g,frontT());
 for(var i=0;i<n;i++)particles.push({x:g.cx+(Math.random()-0.5)*10,y:y,vx:(Math.random()-0.5)*70,vy:(Math.random()-0.35)*70,life:0.7+Math.random()*0.5,t:0});}
 
 function finish(powder){
@@ -270,22 +277,34 @@ updateVideoBtn();
 }
 
 /* ===== drawing ===== */
+function bendFor(side,fall){
+if(state==="ending"||state==="result"){
+  /* springback: bent halves snap back with a damped oscillation */
+  var pk=side<0?bendPeakL:bendPeakR;
+  return pk*Math.exp(-3.4*endAnim)*Math.cos(15*endAnim);
+}
+return side<0?bendL:bendR;
+}
 function drawHalf(side,spreadPx,fall){
 var g=geom(),scale=W/390;
-/* halves open from the thin bottom; pivot sits at the crack front */
-var ang=-side*(0.004+Math.min(0.13,spreadPx/1500)+fall*0.055);
-var pivotY=yAt(g,Math.min(1,crack+0.02));
-ctx.save();ctx.translate(g.cx,pivotY);ctx.rotate(ang);ctx.translate(-g.cx,-pivotY);
+var vf=frontT(); /* crack front: PRE at start, 1 when fully split */
+var bend=bendFor(side,fall);
+var openPx=(15*scale+Math.min(40,spreadPx*0.12)+fall*36*scale);
+var bendPx=bend*46*scale;
+ctx.save();
 ctx.translate(side*(fall*30*scale),fall*fall*26*scale);
 var rough=(result&&(result.type==="jagged"||result.type==="powder"))?1:Math.min(1,damage*1.6);
-var N=48,pts=[];
+var N=56,pts=[];
 for(var i=0;i<=N;i++){var t=i/N,y=yAt(g,t),hw=halfWidthAt(t);
-/* crack path drifts to one side as it runs up when balance is off -> one side peels thin */
 var drift=offset*hw*1.15*Math.pow(t,1.6);
-var inner=g.cx+drift+side*(t<=crack?1.6:0.3);
-if(t<=crack)inner+=jag[i%41]*rough*4.2*scale*(0.4+0.6*t);
-var outer=g.cx+side*hw+drift*0.25;
-pts.push({t:t,y:y,inner:inner,outer:outer,hw:hw});}
+/* u: 0 at crack front (joined), 1 at thin tip. Lower half starts pre-split. */
+var u=t<vf?Math.min(1,(vf-t)/Math.max(vf,0.001)):0;
+/* bow: curvature peaks mid free-section, tip displaced most */
+var shift=side*(openPx*u+bendPx*Math.sin(u*Math.PI*0.62));
+var inner=g.cx+drift+shift+side*(t<vf?1.4:0.3);
+if(t>=PRE&&t<=vf)inner+=jag[i%41]*rough*4.2*scale*(0.4+0.6*t);
+var outer=g.cx+drift*0.25+shift+side*hw;
+pts.push({t:t,y:y,inner:inner,outer:outer,hw:hw,u:u});}
 ctx.beginPath();
 pts.forEach(function(q,i){if(i===0)ctx.moveTo(q.inner,q.y);else ctx.lineTo(q.inner,q.y);});
 for(var i=N;i>=0;i--)ctx.lineTo(pts[i].outer,pts[i].y);
@@ -294,44 +313,50 @@ ctx.fillStyle="#EFE0BE";ctx.fill();
 ctx.save();ctx.clip();
 if(woodImg.complete&&woodImg.naturalWidth){ctx.drawImage(woodImg,g.cx-halfWidthAt(1)-8,g.top,halfWidthAt(1)*2+16,g.len);}
 else{ctx.fillStyle="#F1E2C4";ctx.fillRect(g.cx-60,g.top,120,g.len);}
-/* square-section shading: lit face, darker side face near outer edge */
 var grad=ctx.createLinearGradient(g.cx,0,g.cx+side*halfWidthAt(1),0);
 grad.addColorStop(0,"rgba(255,250,235,0.10)");grad.addColorStop(0.72,"rgba(160,110,55,0.05)");grad.addColorStop(1,"rgba(120,78,32,0.38)");
-ctx.fillStyle=grad;ctx.fillRect(g.cx-halfWidthAt(1)-10,g.top,halfWidthAt(1)*2+20,g.len);
-/* torn split face along the crack: rough pale-tan strip */
-if(crack>0.01){ctx.beginPath();
-pts.forEach(function(q,i){if(q.t<=crack){if(i===0)ctx.moveTo(q.inner,q.y);else ctx.lineTo(q.inner,q.y);}});
-for(var i=N;i>=0;i--){var q=pts[i];if(q.t<=crack)ctx.lineTo(q.inner+side*(3+rough*5)*scale,q.y);}
+ctx.fillStyle=grad;ctx.fillRect(g.cx-halfWidthAt(1)-70,g.top,halfWidthAt(1)*2+140,g.len);
+/* smooth inner face of the pre-split lower half: soft shade, no tearing */
+ctx.beginPath();
+pts.forEach(function(q,i){if(q.t<PRE){if(i===0)ctx.moveTo(q.inner,q.y);else ctx.lineTo(q.inner,q.y);}});
+for(var i=N;i>=0;i--){var q=pts[i];if(q.t<PRE)ctx.lineTo(q.inner+side*3.5*scale,q.y);}
+ctx.closePath();ctx.fillStyle="rgba(196,156,96,0.30)";ctx.fill();
+/* torn split face only where it actually tore (PRE..vf) */
+if(crack>0.01){ctx.beginPath();var started2=false;
+pts.forEach(function(q){if(q.t>=PRE&&q.t<=vf){if(!started2){ctx.moveTo(q.inner,q.y);started2=true;}else ctx.lineTo(q.inner,q.y);}});
+for(var i=N;i>=0;i--){var q=pts[i];if(q.t>=PRE&&q.t<=vf)ctx.lineTo(q.inner+side*(3+rough*5)*scale,q.y);}
 ctx.closePath();ctx.fillStyle="rgba(214,178,122,"+(0.35+rough*0.4)+")";ctx.fill();}
 ctx.restore();
 ctx.beginPath();pts.forEach(function(q,i){if(i===0)ctx.moveTo(q.inner,q.y);else ctx.lineTo(q.inner,q.y);});
 for(var i=N;i>=0;i--)ctx.lineTo(pts[i].outer,pts[i].y);ctx.closePath();
 ctx.strokeStyle="rgba(122,84,38,0.5)";ctx.lineWidth=1.2;ctx.stroke();
-/* outer square edge highlight */
 ctx.beginPath();pts.forEach(function(q,i){var x=q.outer-side*1.6*scale;if(i===0)ctx.moveTo(x,q.y);else ctx.lineTo(x,q.y);});
 ctx.strokeStyle="rgba(255,246,222,0.55)";ctx.lineWidth=1.4;ctx.stroke();
-/* fibrous splinters sticking out of the split face */
+/* splinters only from the torn section */
 if(crack>0.02){ctx.lineWidth=1;
 var nF=Math.round(6+rough*22+(result&&result.type==="half"?10:0));
-for(var i=0;i<nF;i++){var t=crack*Math.pow(Math.random(),0.7);var y=yAt(g,t);
+for(var i=0;i<nF;i++){var t=PRE+(vf-PRE)*Math.pow(Math.random(),0.7);var y=yAt(g,t);
 var drift2=offset*halfWidthAt(t)*1.15*Math.pow(t,1.6);
-var x0=g.cx+drift2+side*1.6;
+var u2=Math.min(1,(vf-t)/Math.max(vf,0.001));
+var shift2=side*(openPx*u2+bendPx*Math.sin(u2*Math.PI*0.62));
+var x0=g.cx+drift2+shift2+side*1.4;
 ctx.strokeStyle="rgba(246,230,196,"+(0.35+Math.random()*0.5)+")";
 ctx.beginPath();ctx.moveTo(x0,y);
 ctx.quadraticCurveTo(x0-side*(3+Math.random()*7)*scale,y+(Math.random()-0.5)*16,
   x0-side*(5+Math.random()*11)*scale,y+(Math.random()-0.3)*26);ctx.stroke();}}
 ctx.restore();
 }
-/* fibers still bridging the two halves (half-split / mid-tear) */
+/* fibers bridging near the crack front while tearing */
 function drawBridges(spreadPx,fall){
 if(crack<0.03||crack>=1&&fall>0.4)return;
-var g=geom(),scale=W/390;
-var open=Math.min(0.13,spreadPx/1500)+fall*0.055;
+var g=geom(),scale=W/390,vf=frontT();
+var openPx=(15*scale+Math.min(40,spreadPx*0.12)+fall*36*scale);
 ctx.lineWidth=1;
 var nB=result&&result.type==="half"?26:14;
-for(var i=0;i<nB;i++){var t=Math.max(0,crack-0.14*Math.random());var y=yAt(g,t);
+for(var i=0;i<nB;i++){var t=Math.max(PRE,vf-0.12*Math.random());var y=yAt(g,t);
 var drift=offset*halfWidthAt(t)*1.15*Math.pow(t,1.6);
-var gap=(g.bottom-y)*Math.sin(open)+2;
+var u=Math.min(1,(vf-t)/Math.max(vf,0.001));
+var gap=openPx*u+2;
 ctx.strokeStyle="rgba(248,234,202,"+(0.3+Math.random()*0.45)+")";
 ctx.beginPath();ctx.moveTo(g.cx+drift-gap,y+(Math.random()-0.5)*8);
 ctx.quadraticCurveTo(g.cx+drift,y+4+Math.random()*8,g.cx+drift+gap,y+(Math.random()-0.5)*8);ctx.stroke();}
@@ -357,7 +382,7 @@ if(result&&result.type==="powder"&&fall>0){
   /* shadow */
   ctx.fillStyle="rgba(0,0,0,0.4)";ctx.beginPath();ctx.ellipse(g.cx,g.bottom+26,54*(W/390),13,0,0,7);ctx.fill();
   drawHalf(-1,spreadPx,fall);drawHalf(1,spreadPx,fall);drawBridges(spreadPx,fall);
-  if(state==="play"&&crack<0.98){ctx.beginPath();ctx.moveTo(g.cx,yAt(g,1));ctx.lineTo(g.cx+offset*halfWidthAt(crack)*1.15*Math.pow(crack,1.6),yAt(g,crack));
+  if(state==="play"&&crack<0.98){ctx.beginPath();ctx.moveTo(g.cx,yAt(g,1));ctx.lineTo(g.cx+offset*halfWidthAt(frontT())*1.15*Math.pow(frontT(),1.6),yAt(g,frontT()));
   ctx.strokeStyle="rgba(110,72,30,0.65)";ctx.lineWidth=1.6;ctx.stroke();}
 }
 /* grip markers */
@@ -417,7 +442,7 @@ document.getElementById("xBtn").addEventListener("click",function(){
 window.open("https://x.com/intent/tweet?text="+encodeURIComponent(shareText()),"_blank");});
 document.getElementById("retryBtn").addEventListener("click",function(){audio();reset();});
 applyLang();startRecording();
-window.__waribashi={get state(){return state;},get crack(){return crack;},get result(){return result;},get started(){return started;},reset:reset};
+window.__waribashi={get state(){return state;},get crack(){return crack;},get result(){return result;},get started(){return started;},get bendL(){return bendL;},get bendR(){return bendR;},get frontT(){return frontT();},reset:reset};
 </script>
 <script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "5cd1abeb64fa4990a39903d5bd7a2610"}'></script>
 <!-- tsukushi-emblem --><img src="/assets/emblem/icon-sprout.webp" alt="" aria-hidden="true" style="position:fixed;right:calc(10px + env(safe-area-inset-right));bottom:calc(10px + env(safe-area-inset-bottom));width:36px;height:36px;object-fit:contain;opacity:.5;pointer-events:none;z-index:5" loading="lazy">
