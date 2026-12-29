@@ -187,7 +187,7 @@
   <h3>大きく、速くこするほど溜まる</h3>
   <p>コツは大きく、速くこすることです。画面下の速さメーターで緑の帯に入るくらい大きく左右に往復すると、電子がどんどん集まります。小刻みに震わせてもほとんど増えません。溜めすぎて逃げられることはないので、10秒いっぱい欲張ってこすり続けてください。</p>
   <h3>溜めたらドアノブへ</h3>
-  <p>下のボタンでもふもふがドアへ歩き、ドアノブに触れます。電圧が低いと「…ん？」で終わり、高いと毛が爆発して煤まみれ、馬鹿げて高いとドアごと吹き飛びます。10秒たつと自動でドアへ向かいます。</p>
+  <p>下のボタンでもふもふがドアへ歩き、ドアノブに触れます。電圧が低いと「…ん？」で終わり、高いと毛が爆発して煤まみれ、馬鹿げて高いとドアごと吹き飛び、20万ボルト級まで溜めると部屋ごと停電します。10秒たつと自動でドアへ向かいます。</p>
   <h3>称号と上位%</h3>
   <p>結果には称号と上位%が出ます。3万ボルトで「静電気3万ボルト達成！」、最高称号「天下無双の静電気バカ」は24万ボルト到達が条件です。結果は動画やXでシェアできます。好きなだけシェアしてね。</p>
   <h3>開発メモ</h3>
@@ -228,7 +228,7 @@ var STR={
    discharge:"🚪 ドアノブへ行く",videoNote:"🎬 Safariなどブラウザで開くと動画シェアできるよ",
    remain:function(s){return "のこり "+s+" 秒"},
    sub0:"こすって電子を集めよう",sub1:"電子が集まってきた…！",sub2:"3万ボルト到達！",
-   sub3:"6万ボルト超え！",sub4:"13万ボルト級！ドアが危ない",
+   sub3:"6万ボルト超え！",sub4:"13万V級！ドアが危ない",sub5:"20万V級！部屋が危ない",
    hintStart:"左右にこすって！",hintGood:"その調子！毛が逆立ってきた",
    hintSlow:"もっと速く、大きくこすって",hintFast:"いい速さ！そのまま大きく",
    hintOver:"すごい電圧！まだまだこすれるよ",
@@ -241,17 +241,19 @@ var STR={
    videoShare:"🎬 動画をシェア",videoSave:"🎬 動画を保存",videoPrep:"🎬 動画を準備中",
    xShare:"Xでシェア",again:"もう一度",toastPrep:"動画を準備してるよ",toastSaved:"動画を保存したよ",
    shareQ:"何ボルトまで溜められる？",
-   shareBody:function(v,kind){
-     if(v>=130000) return "こすって"+fmtV(v)+"Vまで溜めてドアノブに触れたら、ドアごと吹き飛んだ";
-     if(v>=55000) return "こすって静電気"+fmtV(v)+"Vを溜めてドアノブに触れたら、毛が爆発して煤まみれになった";
-     if(v>=30000) return "こすって静電気"+fmtV(v)+"V。ドアノブでバチッと雷撃を食らった";
-     return "こすって静電気"+fmtV(v)+"Vを溜めてドアノブに触れた。大きく速くこするほど溜まる";}},
+   shareBody:function(v,kind,title){
+     var man=(Math.round(v/1000)/10).toFixed(1).replace(/\.0$/,"");
+     if(v>=200000) return "10秒で"+man+"万ボルト出して部屋ごと停電させた【"+title+"】";
+     if(v>=130000) return "10秒で"+man+"万ボルト出してドアぶっ飛ばした【"+title+"】";
+     if(v>=55000) return "10秒で"+man+"万ボルト出して毛が爆発した【"+title+"】";
+     if(v>=30000) return "10秒で"+man+"万ボルト出してドアノブでバチッときた【"+title+"】";
+     return "10秒で"+fmtV(v)+"V溜めてドアノブに触れた【"+title+"】";}},
  en:{title:"30,000-Volt Static",voltLab:"VOLTS",
    spSlow:"too slow… barely charges",spSweet:"bigger & faster charges more",spFast:"fast! keep going",
    discharge:"🚪 Go to the doorknob",videoNote:"🎬 Open in Safari or a browser to share the video",
    remain:function(s){return s+"s left"},
    sub0:"Rub to gather electrons",sub1:"Electrons are gathering…!",sub2:"30,000 volts!",
-   sub3:"Over 60,000 volts!",sub4:"130,000 volts! The door is in danger",
+   sub3:"Over 60,000 volts!",sub4:"130,000 volts! The door is in danger",sub5:"200kV! Whole room in danger",
    hintStart:"Rub left and right!",hintGood:"That's it! Fur is standing up",
    hintSlow:"Rub faster, with big strokes",hintFast:"Great speed! Keep the strokes big",
    hintOver:"Huge voltage! You can still rub more",
@@ -264,11 +266,12 @@ var STR={
    videoShare:"🎬 Share video",videoSave:"🎬 Save video",videoPrep:"🎬 Preparing video",
    xShare:"Share on X",again:"Play again",toastPrep:"Preparing the video…",toastSaved:"Video saved",
    shareQ:"How many volts can you build up?",
-   shareBody:function(v,kind){
-     if(v>=130000) return "I rubbed up to "+fmtV(v)+"V and touched the doorknob — the whole door blew off";
-     if(v>=55000) return "Rubbed up to "+fmtV(v)+"V of static and touched the doorknob. Fur exploded, covered in soot";
-     if(v>=30000) return "Rubbed up to "+fmtV(v)+"V of static, then took a lightning strike from the doorknob";
-     return "Rubbed up to "+fmtV(v)+"V and touched the doorknob. Bigger, faster strokes charge more";}}
+   shareBody:function(v,kind,title){
+     if(v>=200000) return "Rubbed for 10 seconds, hit "+fmtV(v)+"V and blacked out the whole room 【"+title+"】";
+     if(v>=130000) return "Rubbed for 10 seconds, hit "+fmtV(v)+"V and blew the door off 【"+title+"】";
+     if(v>=55000) return "Rubbed for 10 seconds, hit "+fmtV(v)+"V and my fur exploded 【"+title+"】";
+     if(v>=30000) return "Rubbed for 10 seconds, hit "+fmtV(v)+"V and took a zap from the doorknob 【"+title+"】";
+     return "Rubbed for 10 seconds, built up "+fmtV(v)+"V and touched the doorknob 【"+title+"】";}}
 };
 function L(){return STR[LANG]}
 function applyLang(){
@@ -485,7 +488,7 @@ var ANNOUNCE_URL=""; /* X告知URL（未投稿。投稿後にここへ入れる�
 function shareText(){
   var r=S&&S.result; if(!r) return "";
   var v=fmtV(r.disp);
-  var t=L().shareBody(r.disp,r.kind)+"\n"+L().shareQ+"\nhttps://tsukushigame.com/seidenki/\n#つくしゲーム #個人開発 #ゲーム開発";
+  var t=L().shareBody(r.disp,r.kind,LANG==="ja"?r.title[1]:r.title[2])+"\n"+L().shareQ+"\nhttps://tsukushigame.com/seidenki/\n#つくしゲーム #個人開発 #ゲーム開発";
   if(ANNOUNCE_URL) t+="\n"+ANNOUNCE_URL;
   return t;
 }
@@ -536,22 +539,22 @@ function finish(kind){
   hideWalkVideo(); /* 雷撃演出はcanvas側で電圧帯ごとに描く */
   var scoreV=S.V;
   var dv=dispVolts(scoreV);
-  S.band=dv>=130000?3:(dv>=30000?2:(dv>=3000?1:0));
+  S.band=dv>=200000?4:(dv>=130000?3:(dv>=30000?2:(dv>=3000?1:0)));
   var failName=null;
   if(dv<3000) failName=(S.fastTime>2.5)?pick(FAIL_NAMES.fast):pick(FAIL_NAMES.low);
   S.result={kind:kind,scoreV:scoreV,disp:dv,title:titleOf(dv),failName:failName,
             peak:dispVolts(S.maxV),rub:S.rubDist};
   S.flash=S.band>=2?1:0.55;
-  S.shake=S.band>=3?14:(S.band===2?7:(S.band===1?3:0));
+  S.shake=S.band>=4?20:(S.band===3?14:(S.band===2?7:(S.band===1?3:0)));
   zapSound(S.band>=2); makeBolts("knob");
-  var nsp=[4,16,42,90][S.band];
+  var nsp=[4,16,42,90,150][S.band];
   for(var si=0;si<nsp;si++) S.sparks.push({x:W*0.72+(Math.random()-0.5)*W*0.2,y:H*0.43+(Math.random()-0.5)*H*0.12,
     vx:(Math.random()-0.5)*(120+S.band*260),vy:-Math.random()*(120+S.band*220),life:0,ttl:0.4+S.band*0.18});
   if(S.band>=2){ S.afro=1; S.soot=1; }
-  if(S.band>=3){ S.blackout=1; }
+  if(S.band>=3){ S.blackout=S.band>=4?2:1; }
   if(rubGain) rubGain.gain.value=0;
   $("discharge").disabled=true;
-  if(navigator.vibrate&&S.band>=1){ try{navigator.vibrate(S.band>=3?90:35)}catch(e){} }
+  if(navigator.vibrate&&S.band>=1){ try{navigator.vibrate(S.band>=4?160:(S.band>=3?90:35))}catch(e){} }
   setTimeout(stopRecording,2200);
   setTimeout(function(){ showResult(true); },REDUCED?500:2100);
 }
@@ -613,12 +616,21 @@ function moveRub(e){
     var d=dx>0?1:-1;
     if(S.dir!==0&&d!==S.dir) S.distSinceRev=0;
     S.dir=d; S.distSinceRev+=Math.abs(dx);
-    /* 電子が指先から体へ吸い込まれる */
-    if(Math.random()<0.35&&S.electrons.length<36){
-      S.electrons.push({x:px,y:py,vx:(Math.random()-0.5)*60,vy:-40-Math.random()*60,
-        life:0,seed:Math.random()*7});
+    /* 電子が指先から体へ吸い込まれる（派手に: 速いほど多く・大きく） */
+    var nEl=Math.abs(dx)>14?3:(Math.abs(dx)>7?2:1);
+    for(var ei=0;ei<nEl;ei++){
+      if(Math.random()<0.75&&S.electrons.length<110){
+        S.electrons.push({x:px+(Math.random()-0.5)*26,y:py+(Math.random()-0.5)*26,
+          vx:(Math.random()-0.5)*90,vy:-50-Math.random()*90,
+          life:0,seed:Math.random()*7,r:4+Math.random()*4.5,px:px,py:py});
+      }
     }
-    if(Math.random()<0.3&&S.pluses.length<40){
+    /* 指の軌跡に火花 */
+    if(Math.abs(dx)>6&&Math.random()<0.55&&S.sparks.length<160){
+      S.sparks.push({x:px,y:py,vx:-dx*6+(Math.random()-0.5)*120,
+        vy:-40-Math.random()*110,life:0,ttl:0.30+Math.random()*0.2});
+    }
+    if(Math.random()<0.45&&S.pluses.length<60){
       var g=geom();
       S.pluses.push({x:W*0.46+(Math.random()-0.5)*W*0.55,y:g.floorY+6+Math.random()*H*0.08,life:0});
     }
@@ -683,10 +695,10 @@ function makeBolts(target){
   S.bolts=[];
   var fx,fy,tx,ty;
   fx=W*0.58; fy=H*0.47; tx=W*0.82; ty=H*0.40; /* 指先→ドアノブ（ズーム画面） */
-  var n=S.band>=3?9:(S.band===2?5:(S.band===1?2:1));
+  var n=S.band>=4?13:(S.band===3?9:(S.band===2?5:(S.band===1?2:1)));
   for(var b=0;b<n;b++){
       var pts=[[fx,fy]];
-    var spread=[0.02,0.08,0.20,0.42][S.band]||0.1;
+    var spread=[0.02,0.08,0.20,0.42,0.62][S.band]||0.1;
     var ex=tx+(Math.random()-0.5)*W*spread, ey=ty+(Math.random()-0.5)*H*spread*0.7;
     for(var k=1;k<=8;k++){
       pts.push([fx+(ex-fx)*k/8+(Math.random()-0.5)*W*0.06,
@@ -710,10 +722,11 @@ function drawScene(charge,t){
     /* 帯電の光 */
     if(charge>0.03){
       var aura=ctx.createRadialGradient(W*0.46,H*0.52,10,W*0.46,H*0.52,W*0.75);
-      aura.addColorStop(0,"rgba(125,211,252,"+(0.04+charge*0.15)+")");
+      aura.addColorStop(0,"rgba(125,211,252,"+(0.05+charge*0.24)+")");
       aura.addColorStop(1,"rgba(125,211,252,0)");
       ctx.fillStyle=aura; ctx.fillRect(0,0,W,H);
     }
+    drawFur(charge,t);
     drawElectrons();
   }else if(S.phase==="walk"){
     if(VIDEO_OK&&sceneVideo.readyState>=2){
@@ -737,44 +750,95 @@ function drawScene(charge,t){
       ctx.fillStyle=vg; ctx.fillRect(0,0,W,H);
     }
     if(S.blackout>0){
-      ctx.fillStyle="rgba(0,0,0,"+clamp(0.55-S.zapT*0.35,0,0.55)+")";
+      var bo=S.blackout>=2?clamp(0.88-S.zapT*0.30,0,0.88):clamp(0.55-S.zapT*0.35,0,0.55);
+      ctx.fillStyle="rgba(0,0,0,"+bo+")";
       ctx.fillRect(0,0,W,H);
       ctx.fillStyle="rgba(254,249,195,0.9)";
-      for(var s2=0;s2<14;s2++){
+      for(var s2=0;s2<(S.blackout>=2?42:14);s2++){
         ctx.beginPath(); ctx.arc((s2*97)%W,(s2*57)%Math.floor(H*0.5),1.6,0,7); ctx.fill();
       }
     }
     /* 電圧帯で見た目が変わる反応ラベル */
-    if(S.zapT<1.6){
-      var lab=(LANG==="ja"?["…ん？","パチッ！","バチッ！！","ドガーン！！！"]
-                          :["…huh?","Snap!","CRACK!!","KABOOM!!!"])[S.band];
+    if(S.zapT<(S.band>=4?2.4:1.6)){
+      var lab=(LANG==="ja"?["…ん？","パチッ！","バチッ！！","ドガーン！！！","部屋ごと停電！！"]
+                          :["…huh?","Snap!","CRACK!!","KABOOM!!!","WHOLE ROOM BLACKOUT!!!"])[S.band];
       var pop=clamp(S.zapT*6,0,1); pop=1-Math.pow(1-pop,3);
-      var fs=[26,38,52,62][S.band]*(0.6+0.4*pop);
+      var fs=[26,38,52,62,34][S.band]*(0.6+0.4*pop); if(LANG!=="ja"&&S.band>=4) fs*=0.66;
       ctx.save();
-      ctx.globalAlpha=clamp(1.6-S.zapT,0,1);
+      ctx.globalAlpha=clamp((S.band>=4?2.4:1.6)-S.zapT,0,1);
       ctx.font="900 "+fs+"px sans-serif"; ctx.textAlign="center";
       ctx.lineWidth=fs*0.16; ctx.strokeStyle="rgba(11,14,26,0.9)";
       ctx.strokeText(lab,W/2,H*0.30);
-      ctx.fillStyle=["#CBD5E1","#BAE6FD","#FCD34D","#F87171"][S.band];
+      ctx.fillStyle=["#CBD5E1","#BAE6FD","#FCD34D","#F87171","#FDE68A"][S.band];
       ctx.fillText(lab,W/2,H*0.30);
       ctx.restore();
     }
   }
 }
-function drawElectrons(){
-  ctx.font="900 12px sans-serif"; ctx.textAlign="center";
-  for(var e=0;e<S.electrons.length;e++){
-    var el=S.electrons[e];
-    ctx.fillStyle="rgba(56,189,248,0.95)";
-    ctx.beginPath(); ctx.arc(el.x,el.y,5.5,0,7); ctx.fill();
-    ctx.fillStyle="#082F49"; ctx.fillText("−",el.x,el.y+4);
+
+/* 毛の揺れ: 画面自体は動かさず、体の輪郭の毛だけがこすりに合わせて揺れる。
+   溜まるほど逆立ち、20万V級では全部逆立って固まる（揺れが止まり毛先が光る）。 */
+function drawFur(charge,t){
+  var dv=dispVolts(S.V);
+  var stand=clamp(dv/200000,0,1);              /* 逆立ち具合 */
+  var frozen=clamp((dv-185000)/25000,0,1);     /* 固まり具合 */
+  var swayAmp=(1-frozen)*(2+clamp(Math.abs(S.speed)/140,0,9));
+  var lean=(1-frozen)*clamp(S.speed/900,0,1)*(S.dir||0)*10;
+  var cx=W*0.44, cy=H*0.515, rx=W*0.265, ry=H*0.23;
+  ctx.lineCap="round";
+  for(var i=0;i<HAIR.length;i++){
+    var h=HAIR[i];
+    var a=h.a; /* 0..PI: 上半分〜横 */
+    var bx=cx+Math.cos(a)*rx*(h.layer===1?1:0.93);
+    var by=cy-Math.sin(a)*ry*(h.layer===1?1:0.9)+ (h.layer===2?H*0.02:0);
+    if(by>H*0.76) continue;
+    var out=0.35+stand*0.95;                   /* 外へ立つ量 */
+    if(h.seed<0.28) continue;
+    var len=(7+h.len*13)*(0.4+stand*0.65)*(h.layer===1?1:0.65);
+    var wob=Math.sin(t*(7+h.seed*6)+h.seed*20+h.wob*4)*swayAmp;
+    var tx=bx+Math.cos(a)*len*out+lean+wob;
+    var ty=by-Math.sin(a)*len*(0.35+stand*0.85)-stand*4+Math.cos(t*6+h.seed*17)*swayAmp*0.4;
+    var mx=(bx+tx)/2+lean*0.4+wob*0.6, my=(by+ty)/2-3-stand*4;
+    var alpha=0.04+stand*0.40+(h.layer===1?0.05:0);
+    ctx.strokeStyle="rgba(254,243,199,"+alpha+")";
+    ctx.lineWidth=h.layer===1?1.7:1.1;
+    ctx.beginPath(); ctx.moveTo(bx,by);
+    ctx.quadraticCurveTo(mx,my,tx,ty); ctx.stroke();
+    if(stand>0.45&&(i%5===0)){
+      ctx.fillStyle="rgba(186,230,253,"+(0.2+stand*0.55)+")";
+      ctx.beginPath(); ctx.arc(tx,ty,0.8+stand*1.1+frozen*0.8,0,7); ctx.fill();
+    }
   }
-  ctx.fillStyle="rgba(252,165,165,0.9)"; ctx.font="900 13px sans-serif";
+}
+function drawElectrons(){
+  ctx.textAlign="center"; ctx.lineCap="round";
+  for(var e=0;e<S.electrons.length;e++){
+    var el=S.electrons[e], r=el.r||5.5;
+    var fade=clamp(1.15-el.life,0,1);
+    /* 軌跡 */
+    ctx.strokeStyle="rgba(125,211,252,"+(0.55*fade)+")"; ctx.lineWidth=r*0.55;
+    ctx.beginPath(); ctx.moveTo(el.px!==undefined?el.px:el.x,el.py!==undefined?el.py:el.y);
+    ctx.lineTo(el.x,el.y); ctx.stroke();
+    /* 発光 */
+    var gl=ctx.createRadialGradient(el.x,el.y,0,el.x,el.y,r*3.2);
+    gl.addColorStop(0,"rgba(186,230,253,"+(0.85*fade)+")");
+    gl.addColorStop(0.4,"rgba(56,189,248,"+(0.45*fade)+")");
+    gl.addColorStop(1,"rgba(56,189,248,0)");
+    ctx.fillStyle=gl;
+    ctx.beginPath(); ctx.arc(el.x,el.y,r*3.2,0,7); ctx.fill();
+    ctx.fillStyle="rgba(56,189,248,"+(0.97*fade)+")";
+    ctx.beginPath(); ctx.arc(el.x,el.y,r,0,7); ctx.fill();
+    ctx.fillStyle="#082F49"; ctx.font="900 "+Math.round(r*2.1)+"px sans-serif";
+    ctx.fillText("−",el.x,el.y+r*0.72);
+  }
+  ctx.fillStyle="rgba(252,165,165,0.95)"; ctx.font="900 16px sans-serif";
+  ctx.shadowColor="rgba(248,113,113,0.9)"; ctx.shadowBlur=8;
   for(var j=0;j<S.pluses.length;j++){
     var pl=S.pluses[j];
     ctx.globalAlpha=clamp(1-pl.life/6,0,1)*0.9;
     ctx.fillText("+",pl.x,pl.y);
   }
+  ctx.shadowBlur=0;
   ctx.globalAlpha=1;
 }
 function drawSparks(dt){
@@ -799,7 +863,7 @@ function drawBolts(){
   for(var pass=0;pass<3;pass++){
     ctx.strokeStyle=pass===0?"rgba(56,189,248,"+(0.35*fade)+")":
       (pass===1?"rgba(186,230,253,"+(0.8*fade)+")":"rgba(255,255,255,"+fade+")");
-    var bw=[2.5,5,10,18][S.band]||6; ctx.lineWidth=pass===0?bw:(pass===1?bw*0.5:bw*0.22);
+    var bw=[2.5,5,10,18,20][S.band]||6; ctx.lineWidth=pass===0?bw:(pass===1?bw*0.5:bw*0.22);
     ctx.lineJoin="round"; ctx.lineCap="round";
     for(var b=0;b<S.bolts.length;b++){
       var pts=S.bolts[b];
@@ -837,12 +901,16 @@ function frame(now){
     }
     /* バチバチ音：溜まるほど高く */
     S.crackleT-=dt;
-    if(charge>0.12&&S.crackleT<=0){
-      S.crackleT=0.34-charge*0.24+Math.random()*0.12;
-      noiseBurst(0.04,0.03+charge*0.08,3000+charge*3000);
-      var p=personGeom();
-      S.sparks.push({x:W*0.46+(Math.random()-0.5)*W*0.42,y:H*0.36,
-        vx:(Math.random()-0.5)*160,vy:-60-Math.random()*120,life:0,ttl:0.35});
+    if(charge>0.08&&S.crackleT<=0){
+      S.crackleT=0.26-charge*0.19+Math.random()*0.08;
+      noiseBurst(0.04,0.03+charge*0.09,3000+charge*3000);
+      var nCr=1+Math.floor(charge*3);
+      for(var ci=0;ci<nCr;ci++){
+        var ca=Math.random()*Math.PI;
+        S.sparks.push({x:W*0.44+Math.cos(ca)*W*0.27,y:H*0.515-Math.sin(ca)*H*0.235,
+          vx:(Math.random()-0.5)*(200+charge*320),vy:-70-Math.random()*(120+charge*180),
+          life:0,ttl:0.35+charge*0.2});
+      }
     }
     if(S.t>=TIME_LIMIT){ goToDoor("time"); }
   }
@@ -880,8 +948,9 @@ function frame(now){
     var tx=W*0.46+Math.sin(el.seed)*W*0.13, ty=lerp(H*0.40,H*0.68,(el.seed%1));
     el.vx+=(tx-el.x)*22*dt; el.vy+=(ty-el.y)*22*dt;
     el.vx*=0.86; el.vy*=0.86;
+    el.px=el.x; el.py=el.y;
     el.x+=el.vx*dt*3; el.y+=el.vy*dt*3;
-    if(el.life>0.85) S.electrons.splice(i,1);
+    if(el.life>1.0) S.electrons.splice(i,1);
   }
   for(var j=S.pluses.length-1;j>=0;j--){ S.pluses[j].life+=dt; if(S.pluses[j].life>6) S.pluses.splice(j,1); }
   if(S.flash>0) S.flash=Math.max(0,S.flash-dt*2.2);
@@ -890,7 +959,7 @@ function frame(now){
   /* HUD */
   var dv=dispVolts(S.V);
   $("voltNum").innerHTML=fmtV(dv)+"<small>V</small>";
-  $("voltSub").textContent=dv>=130000?L().sub4:(dv>=60000?L().sub3:(dv>=30000?L().sub2:(dv>=3000?L().sub1:L().sub0)));
+  $("voltSub").textContent=dv>=200000?L().sub5:(dv>=130000?L().sub4:(dv>=60000?L().sub3:(dv>=30000?L().sub2:(dv>=3000?L().sub1:L().sub0))));
   var remain=clamp(TIME_LIMIT-S.t,0,TIME_LIMIT);
   $("timeBar").style.width=(remain/TIME_LIMIT*100)+"%";
   $("timeBar").style.background=remain<3?"#F87171":"#FCD34D";
