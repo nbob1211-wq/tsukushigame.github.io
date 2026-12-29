@@ -185,11 +185,11 @@
 
 <section class="seo-desc">
   <h2>静電気3万ボルトの遊び方</h2>
-  <p>開いた瞬間から10秒勝負が始まります。画面のもふもふを指で左右にこすってください。こするたびに電子（マイナス）が体に集まって青く光り、絨毯にはプラスが残ります。静電気が溜まるほど毛が逆立ち、電圧は3万ボルトで止まらず、10万、そして24万ボルトまで馬鹿げて伸びていきます。</p>
+  <p>開いた瞬間から10秒勝負が始まります。画面のもふもふを指で上下左右にこすってください。こするたびに電子（マイナス）が体に集まって青く光り、絨毯にはプラスが残ります。静電気が溜まるほど毛が逆立ち、電圧は3万ボルトで止まらず、10万、そして24万ボルトまで馬鹿げて伸びていきます。</p>
   <h3>静電気はなぜ起こる？</h3>
   <p>物同士がこすれると、電子が片方へ移ります。体に電子が集まって偏りができると、金属のドアノブに触れた瞬間に電子が一気に移動して、パチッと放電します。このゲームはその仕組みそのままで、溜めた電力に応じた雷撃がドアノブで待っています。</p>
   <h3>大きく、速くこするほど溜まる</h3>
-  <p>コツは大きく、速くこすることです。画面下の速さメーターで緑の帯に入るくらい大きく左右に往復すると、電子がどんどん集まります。小刻みに震わせてもほとんど増えません。溜めすぎて逃げられることはないので、10秒いっぱい欲張ってこすり続けてください。</p>
+  <p>コツは大きく、速くこすることです。画面下の速さメーターで緑の帯に入るくらい大きく上下左右に往復すると、電子がどんどん集まります。小刻みに震わせてもほとんど増えません。溜めすぎて逃げられることはないので、10秒いっぱい欲張ってこすり続けてください。</p>
   <h3>溜めたらドアノブへ</h3>
   <p>下のボタンでもふもふがドアへ歩き、ドアノブに触れます。電圧が低いと「…ん？」で終わり、高いと毛が爆発して煤まみれ、馬鹿げて高いとドアごと吹き飛び、20万ボルト級まで溜めると雷が落ちて家ごと吹き飛び、日本全体が停電します。10秒たつと自動でドアへ向かいます。</p>
   <h3>称号と上位%</h3>
@@ -233,7 +233,7 @@ var STR={
    remain:function(s){return "のこり "+s+" 秒"},
    sub0:"こすって電子を集めよう",sub1:"電子が集まってきた…！",sub2:"3万ボルト到達！",
    sub3:"6万ボルト超え！",sub4:"13万V級！ドアが危ない",sub5:"20万V級！日本が危ない",
-   hintStart:"左右にこすって！",hintGood:"その調子！毛が逆立ってきた",
+   hintStart:"上下左右にこすって！",hintGood:"その調子！毛が逆立ってきた",
    hintSlow:"もっと速く、大きくこすって",hintFast:"いい速さ！そのまま大きく",
    hintOver:"すごい電圧！まだまだこすれるよ",
    hintWalk:"ドアノブへ歩いていく…",hintReach:"指が近づく…火花が飛ぶ…！",
@@ -258,7 +258,7 @@ var STR={
    remain:function(s){return s+"s left"},
    sub0:"Rub to gather electrons",sub1:"Electrons are gathering…!",sub2:"30,000 volts!",
    sub3:"Over 60,000 volts!",sub4:"130,000 volts! The door is in danger",sub5:"200kV! All of Japan in danger",
-   hintStart:"Rub left and right!",hintGood:"That's it! Fur is standing up",
+   hintStart:"Rub up, down, left, right!",hintGood:"That's it! Fur is standing up",
    hintSlow:"Rub faster, with big strokes",hintFast:"Great speed! Keep the strokes big",
    hintOver:"Huge voltage! You can still rub more",
    hintWalk:"Walking to the doorknob…",hintReach:"Finger approaching… sparks jump…!",
@@ -353,7 +353,7 @@ var COMMENTS={
  mid:["いいバチッと感。10秒いっぱいこすり続けるともっと伸びる。",
       "毛の逆立ちが見事。速さの帯を掴んでる。",
       "ドアノブに触る前に一度深呼吸したくなる電圧。"],
- low:["大きく、速く左右にこするほど溜まる。10秒いっぱい欲張ってみよう。",
+ low:["大きく、速く上下左右にこするほど溜まる。10秒いっぱい欲張ってみよう。",
       "速さメーターの緑の帯を狙って、大きく往復してみよう。",
       "小刻みに震わせても溜まらない。大きくこするのが近道。"]};
 var COMMENTS_EN={
@@ -516,7 +516,7 @@ function geom(){
 }
 function reset(){
   S={phase:"rub",V:0,t:0,over:false,endKind:null,result:null,
-     pointerId:null,lastX:null,pendingPath:0,speed:0,dir:0,distSinceRev:0,
+     pointerId:null,lastX:null,lastY:null,pendingPath:0,speed:0,dir:0,dirX:0,dirY:0,anchorX:null,anchorY:null,distSinceRev:0,
      electrons:[],pluses:[],sparks:[],bolts:[],flash:0,maxV:0,rubDist:0,fastTime:0,
      crackleT:0,noteIdx:-1,walkT:0,zapT:0,personX:geom().startX,band:0,doorFall:0,
      launch:0,afro:0,soot:0,shake:0,blackout:0,stepT:0,rubShift:0};
@@ -611,17 +611,23 @@ function moveRub(e){
   var rect=canvas.getBoundingClientRect();
   var px=e.clientX-rect.left, py=e.clientY-rect.top;
   if(S.lastX===null){ S.lastX=px; S.lastY=py; return; }
-  var rawDx=px-S.lastX; S.lastX=px; S.lastY=py;
+  var prevX=S.lastX, prevY=S.lastY;
+  var rawDx=px-prevX, rawDy=py-prevY; S.lastX=px; S.lastY=py;
   var scale=390/Math.max(300,W);
-  var dx=clamp(rawDx*scale,-90,90);
-  S.pendingPath+=Math.abs(dx);
-  S.rubDist+=Math.abs(dx);
-  if(Math.abs(dx)>1.5){
-    var d=dx>0?1:-1;
-    if(S.dir!==0&&d!==S.dir) S.distSinceRev=0;
-    S.dir=d; S.distSinceRev+=Math.abs(dx);
+  var dx=clamp(rawDx*scale,-90,90), dy=clamp(rawDy*scale,-90,90);
+  var dist=Math.hypot(dx,dy);
+  S.pendingPath+=dist;
+  S.rubDist+=dist;
+  if(dist>1.5){
+    /* 上下・左右・斜め、どの向きの往復でも溜まる（kon指示 2026-12-29）。
+       反転点からの直線距離でストローク長を測るので、小刻み震わせ・小さい円回しでは溜まらない */
+    var ux=dx/dist, uy=dy/dist;
+    if(S.anchorX===null){ S.anchorX=prevX; S.anchorY=prevY; }
+    if((S.dirX||S.dirY)&&(ux*S.dirX+uy*S.dirY)<-0.35){ S.anchorX=prevX; S.anchorY=prevY; }
+    S.dirX=ux; S.dirY=uy; S.dir=ux>0.2?1:(ux<-0.2?-1:S.dir);
+    S.distSinceRev=Math.hypot(px-S.anchorX,py-S.anchorY)*scale;
     /* 電子が指先から体へ吸い込まれる（派手に: 速いほど多く・大きく） */
-    var nEl=Math.abs(dx)>14?3:(Math.abs(dx)>7?2:1);
+    var nEl=dist>14?3:(dist>7?2:1);
     for(var ei=0;ei<nEl;ei++){
       if(Math.random()<0.75&&S.electrons.length<110){
         S.electrons.push({x:px+(Math.random()-0.5)*26,y:py+(Math.random()-0.5)*26,
@@ -630,9 +636,9 @@ function moveRub(e){
       }
     }
     /* 指の軌跡に火花 */
-    if(Math.abs(dx)>6&&Math.random()<0.55&&S.sparks.length<160){
+    if(dist>6&&Math.random()<0.55&&S.sparks.length<160){
       S.sparks.push({x:px,y:py,vx:-dx*6+(Math.random()-0.5)*120,
-        vy:-40-Math.random()*110,life:0,ttl:0.30+Math.random()*0.2});
+        vy:-dy*6-40-Math.random()*110,life:0,ttl:0.30+Math.random()*0.2});
     }
     if(Math.random()<0.45&&S.pluses.length<60){
       var g=geom();
@@ -640,7 +646,7 @@ function moveRub(e){
     }
   }
 }
-function release(e){ if(S&&e.pointerId===S.pointerId){ S.pointerId=null; S.lastX=null; } }
+function release(e){ if(S&&e.pointerId===S.pointerId){ S.pointerId=null; S.lastX=null; S.lastY=null; S.anchorX=null; S.anchorY=null; S.dirX=0; S.dirY=0; S.distSinceRev=0; } }
 canvas.addEventListener("pointerup",release);
 canvas.addEventListener("pointercancel",release);
 
