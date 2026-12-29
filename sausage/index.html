@@ -1666,11 +1666,11 @@ requestAnimationFrame(frame);
 (function(){
 "use strict";
 var STR={
- ja:{title:"ランキング",weekly:"今週",all:"歴代",namePh:"名前（12文字まで）",submit:"記録を送る",sending:"送信中…",sent:function(r){return "今週"+r+"位に登録！" },empty:"まだ記録がないよ。最初の一人になろう",loadFail:"ランキングを読み込めなかった",sendFail:"送れなかった。もう一度どうぞ",needName:"名前を入れてね",note:"名前と記録だけ送ります"},
- en:{title:"Ranking",weekly:"This week",all:"All time",namePh:"Name (max 12 chars)",submit:"Submit score",sending:"Sending…",sent:function(r){return "Ranked #"+r+" this week!"},empty:"No records yet. Be the first!",loadFail:"Could not load ranking",sendFail:"Could not send. Try again",needName:"Enter a name",note:"Only your name and score are sent"},
- ko:{title:"랭킹",weekly:"이번 주",all:"역대",namePh:"이름 (12자까지)",submit:"기록 보내기",sending:"전송 중…",sent:function(r){return "이번 주 "+r+"위 등록!"},empty:"아직 기록이 없어요. 첫 번째가 되어보세요",loadFail:"랭킹을 불러오지 못했어요",sendFail:"보내지 못했어요. 다시 시도해 주세요",needName:"이름을 입력해 주세요",note:"이름과 기록만 전송됩니다"},
- th:{title:"อันดับ",weekly:"สัปดาห์นี้",all:"ตลอดกาล",namePh:"ชื่อ (ไม่เกิน 12 ตัว)",submit:"ส่งคะแนน",sending:"กำลังส่ง…",sent:function(r){return "ติดอันดับ "+r+" ของสัปดาห์นี้!"},empty:"ยังไม่มีบันทึก เป็นคนแรกเลย",loadFail:"โหลดอันดับไม่ได้",sendFail:"ส่งไม่ได้ ลองอีกครั้ง",needName:"ใส่ชื่อก่อนนะ",note:"ส่งเฉพาะชื่อและคะแนนเท่านั้น"},
- "zh-TW":{title:"排行榜",weekly:"本週",all:"歷代",namePh:"名字（12字以內）",submit:"送出紀錄",sending:"傳送中…",sent:function(r){return "本週第 "+r+" 名！"},empty:"還沒有紀錄，來當第一個吧",loadFail:"無法載入排行榜",sendFail:"送出失敗，再試一次",needName:"請輸入名字",note:"只會送出名字和紀錄"}
+ ja:{title:"ランキング",weekly:"今週",all:"歴代",namePh:"名前（12文字まで）",submit:"記録を送る",sending:"送信中…",sent:function(r){return "今週"+r+"位に登録！" },empty:"まだ記録がないよ。最初の一人になろう",loadFail:"ランキングを読み込めなかった",sendFail:"送れなかった。もう一度どうぞ",needName:"名前を入れてね",note:"名前と記録を送ります（1人1枠）"},
+ en:{title:"Ranking",weekly:"This week",all:"All time",namePh:"Name (max 12 chars)",submit:"Submit score",sending:"Sending…",sent:function(r){return "Ranked #"+r+" this week!"},empty:"No records yet. Be the first!",loadFail:"Could not load ranking",sendFail:"Could not send. Try again",needName:"Enter a name",note:"Name & score only (one slot per player)"},
+ ko:{title:"랭킹",weekly:"이번 주",all:"역대",namePh:"이름 (12자까지)",submit:"기록 보내기",sending:"전송 중…",sent:function(r){return "이번 주 "+r+"위 등록!"},empty:"아직 기록이 없어요. 첫 번째가 되어보세요",loadFail:"랭킹을 불러오지 못했어요",sendFail:"보내지 못했어요. 다시 시도해 주세요",needName:"이름을 입력해 주세요",note:"이름과 기록만 전송 (1인 1자리)"},
+ th:{title:"อันดับ",weekly:"สัปดาห์นี้",all:"ตลอดกาล",namePh:"ชื่อ (ไม่เกิน 12 ตัว)",submit:"ส่งคะแนน",sending:"กำลังส่ง…",sent:function(r){return "ติดอันดับ "+r+" ของสัปดาห์นี้!"},empty:"ยังไม่มีบันทึก เป็นคนแรกเลย",loadFail:"โหลดอันดับไม่ได้",sendFail:"ส่งไม่ได้ ลองอีกครั้ง",needName:"ใส่ชื่อก่อนนะ",note:"ส่งชื่อและคะแนน (คนละ 1 อันดับ)"},
+ "zh-TW":{title:"排行榜",weekly:"本週",all:"歷代",namePh:"名字（12字以內）",submit:"送出紀錄",sending:"傳送中…",sent:function(r){return "本週第 "+r+" 名！"},empty:"還沒有紀錄，來當第一個吧",loadFail:"無法載入排行榜",sendFail:"送出失敗，再試一次",needName:"請輸入名字",note:"只送出名字和紀錄（每人一格）"}
 };
 var cfg=null,state={period:"weekly",entries:null,eligible:false,score:null,submittedId:null,busy:false};
 function T(){return STR[cfg.lang]||STR.en}
@@ -1726,13 +1726,26 @@ function load(){
     .then(function(d){state.entries=d.entries||[];render();})
     .catch(function(){state.entries="error";render();});
 }
+function deviceId(){
+  // Random per-browser id so one player takes one ranking slot.
+  // Server stores only a hash of it. Regenerated if storage is cleared.
+  try{
+    var id=localStorage.getItem("tsukushi-device-id");
+    if(!id){
+      id=(window.crypto&&crypto.randomUUID)?crypto.randomUUID()
+        :"d"+Date.now().toString(36)+Math.random().toString(36).slice(2,14);
+      localStorage.setItem("tsukushi-device-id",id);
+    }
+    return id;
+  }catch(e){return null;}
+}
 function submit(name){
   name=(name||"").trim();
   if(!name){state.msg=T().needName;render();return;}
   if(state.busy)return;
   state.busy=true;state.msg=null;render();
   fetch(cfg.apiBase+"/api/ranking",{method:"POST",headers:{"Content-Type":"application/json"},
-    body:JSON.stringify({game:cfg.game,name:name,score:state.score})})
+    body:JSON.stringify({game:cfg.game,name:name,score:state.score,deviceId:deviceId()})})
     .then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error(d.error||r.status);return d})})
     .then(function(d){
       state.busy=false;state.submittedId=d.id;
