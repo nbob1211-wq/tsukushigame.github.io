@@ -96,6 +96,27 @@
   html[lang="th"] #comment{line-height:1.85}
   html[lang="th"] .sharebtn,html[lang="ko"] .sharebtn{font-size:14px}
   #langBtn{min-width:58px;justify-content:center}
+/* ranking box — shared by muchi / sausage result cards */
+#rankingBox{margin:10px 0 12px;padding:12px 14px;border-radius:16px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);text-align:left}
+.rankHead{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.rankTitle{font-size:13px;font-weight:800;letter-spacing:.08em}
+.rankTabs{display:flex;gap:6px}
+.rankTab{border:1px solid rgba(255,255,255,.25);background:transparent;color:inherit;border-radius:999px;padding:4px 12px;font-size:12px;font-weight:700;cursor:pointer}
+.rankTab.on{background:rgba(255,255,255,.9);color:#111}
+.rankList{list-style:none;margin:0;padding:0}
+.rankRow{display:flex;gap:10px;align-items:baseline;padding:3px 6px;border-radius:8px;font-size:14px}
+.rankRow.mine{background:rgba(250,204,21,.22);font-weight:800}
+.rankNo{width:1.6em;text-align:right;opacity:.75;font-weight:800}
+.rankName{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rankScore{font-variant-numeric:tabular-nums;font-weight:700}
+.rankEmpty{font-size:13px;opacity:.75;padding:4px 6px}
+.rankForm{display:flex;gap:8px;margin-top:10px}
+.rankInput{flex:1;min-width:0;border-radius:12px;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.35);color:#fff;padding:10px 12px;font-size:16px}
+.rankSubmit{border:none;border-radius:12px;padding:10px 16px;font-weight:800;font-size:14px;background:linear-gradient(180deg,#FCD34D,#F59E0B);color:#451A03;cursor:pointer}
+.rankSubmit:disabled{opacity:.6}
+.rankNote{font-size:11px;opacity:.65;margin-top:6px}
+.rankMsg{font-size:13px;font-weight:700;margin-top:8px}
+
 </style>
 </head>
 <body>
@@ -130,6 +151,7 @@
         </div>
         <div id="comment"></div>
         <div id="bestLine"></div>
+        <div id="rankingBox"></div>
         <div class="btnrow">
           <button id="videoBtn" class="sharebtn">🎬 動画をシェア</button>
           <button id="xBtn" class="sharebtn">Xでシェア</button>
@@ -1631,5 +1653,125 @@ requestAnimationFrame(frame);
 </script>
 <script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "5cd1abeb64fa4990a39903d5bd7a2610"}'></script>
 <!-- tsukushi-emblem --><img src="/assets/emblem/icon-sprout.webp" alt="" aria-hidden="true" style="position:fixed;right:calc(10px + env(safe-area-inset-right));bottom:calc(10px + env(safe-area-inset-bottom));width:36px;height:36px;object-fit:contain;opacity:.5;pointer-events:none;z-index:5" loading="lazy">
+
+<script>
+/* ranking (2026-12-29) — apiBase empty = hidden until backend is live */
+/* TsukushiRanking — result-screen ranking box (muchi / sausage)
+   Usage:
+     TsukushiRanking.init({game:"muchi", apiBase:RANKING_API, lang:LANG,
+       formatScore:function(s){return Math.round(s).toLocaleString()+" km/h"}});
+     TsukushiRanking.show({eligible:true, score:G.result.best});  // on result
+     TsukushiRanking.setLang(LANG);                               // on language switch
+   If apiBase is empty the box stays hidden and no request is made. */
+(function(){
+"use strict";
+var STR={
+ ja:{title:"ランキング",weekly:"今週",all:"歴代",namePh:"名前（12文字まで）",submit:"記録を送る",sending:"送信中…",sent:function(r){return "今週"+r+"位に登録！" },empty:"まだ記録がないよ。最初の一人になろう",loadFail:"ランキングを読み込めなかった",sendFail:"送れなかった。もう一度どうぞ",needName:"名前を入れてね",note:"名前と記録だけ送ります"},
+ en:{title:"Ranking",weekly:"This week",all:"All time",namePh:"Name (max 12 chars)",submit:"Submit score",sending:"Sending…",sent:function(r){return "Ranked #"+r+" this week!"},empty:"No records yet. Be the first!",loadFail:"Could not load ranking",sendFail:"Could not send. Try again",needName:"Enter a name",note:"Only your name and score are sent"},
+ ko:{title:"랭킹",weekly:"이번 주",all:"역대",namePh:"이름 (12자까지)",submit:"기록 보내기",sending:"전송 중…",sent:function(r){return "이번 주 "+r+"위 등록!"},empty:"아직 기록이 없어요. 첫 번째가 되어보세요",loadFail:"랭킹을 불러오지 못했어요",sendFail:"보내지 못했어요. 다시 시도해 주세요",needName:"이름을 입력해 주세요",note:"이름과 기록만 전송됩니다"},
+ th:{title:"อันดับ",weekly:"สัปดาห์นี้",all:"ตลอดกาล",namePh:"ชื่อ (ไม่เกิน 12 ตัว)",submit:"ส่งคะแนน",sending:"กำลังส่ง…",sent:function(r){return "ติดอันดับ "+r+" ของสัปดาห์นี้!"},empty:"ยังไม่มีบันทึก เป็นคนแรกเลย",loadFail:"โหลดอันดับไม่ได้",sendFail:"ส่งไม่ได้ ลองอีกครั้ง",needName:"ใส่ชื่อก่อนนะ",note:"ส่งเฉพาะชื่อและคะแนนเท่านั้น"},
+ "zh-TW":{title:"排行榜",weekly:"本週",all:"歷代",namePh:"名字（12字以內）",submit:"送出紀錄",sending:"傳送中…",sent:function(r){return "本週第 "+r+" 名！"},empty:"還沒有紀錄，來當第一個吧",loadFail:"無法載入排行榜",sendFail:"送出失敗，再試一次",needName:"請輸入名字",note:"只會送出名字和紀錄"}
+};
+var cfg=null,state={period:"weekly",entries:null,eligible:false,score:null,submittedId:null,busy:false};
+function T(){return STR[cfg.lang]||STR.en}
+function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+
+function render(){
+  if(!cfg||!cfg.apiBase)return;
+  var box=cfg.mount;box.innerHTML="";
+  var head=el("div","rankHead");
+  head.appendChild(el("span","rankTitle","🏆 "+T().title));
+  var tabs=el("span","rankTabs");
+  ["weekly","all"].forEach(function(p){
+    var b=el("button","rankTab"+(state.period===p?" on":""),T()[p]);
+    b.type="button";
+    b.addEventListener("click",function(){if(state.period!==p){state.period=p;load();}});
+    tabs.appendChild(b);
+  });
+  head.appendChild(tabs);box.appendChild(head);
+
+  var list=el("ol","rankList");
+  if(state.entries===null){list.appendChild(el("li","rankEmpty","…"));}
+  else if(state.entries==="error"){list.appendChild(el("li","rankEmpty",T().loadFail));}
+  else if(!state.entries.length){list.appendChild(el("li","rankEmpty",T().empty));}
+  else state.entries.forEach(function(en){
+    var li=el("li","rankRow"+(state.submittedId&&en.id===state.submittedId?" mine":""));
+    li.appendChild(el("span","rankNo",String(en.rank)));
+    li.appendChild(el("span","rankName",en.name));
+    li.appendChild(el("span","rankScore",cfg.formatScore(en.score)));
+    list.appendChild(li);
+  });
+  box.appendChild(list);
+
+  if(state.eligible&&!state.submittedId){
+    var row=el("div","rankForm");
+    var input=document.createElement("input");
+    input.type="text";input.maxLength=12;input.placeholder=T().namePh;
+    input.className="rankInput";input.autocomplete="nickname";
+    try{input.value=localStorage.getItem("tsukushi-rank-name")||""}catch(e){}
+    var btn=el("button","rankSubmit",state.busy?T().sending:T().submit);
+    btn.type="button";btn.disabled=state.busy;
+    btn.addEventListener("click",function(){submit(input.value);});
+    input.addEventListener("keydown",function(e){if(e.key==="Enter")submit(input.value);});
+    row.appendChild(input);row.appendChild(btn);box.appendChild(row);
+    box.appendChild(el("div","rankNote",T().note));
+  }
+  if(state.msg)box.appendChild(el("div","rankMsg",state.msg));
+}
+
+function load(){
+  state.entries=null;render();
+  fetch(cfg.apiBase+"/api/ranking?game="+encodeURIComponent(cfg.game)+"&period="+state.period)
+    .then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})
+    .then(function(d){state.entries=d.entries||[];render();})
+    .catch(function(){state.entries="error";render();});
+}
+function submit(name){
+  name=(name||"").trim();
+  if(!name){state.msg=T().needName;render();return;}
+  if(state.busy)return;
+  state.busy=true;state.msg=null;render();
+  fetch(cfg.apiBase+"/api/ranking",{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({game:cfg.game,name:name,score:state.score})})
+    .then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error(d.error||r.status);return d})})
+    .then(function(d){
+      state.busy=false;state.submittedId=d.id;
+      try{localStorage.setItem("tsukushi-rank-name",name)}catch(e){}
+      state.entries=(state.period==="weekly"?d.weekly:d.all)||[];
+      state.msg=T().sent(d.rank_weekly);
+      render();
+    })
+    .catch(function(){state.busy=false;state.msg=T().sendFail;render();});
+}
+
+window.TsukushiRanking={
+  init:function(c){cfg=c;cfg.mount=document.getElementById(c.mountId||"rankingBox");
+    if(!cfg.apiBase||!cfg.mount){if(cfg.mount)cfg.mount.style.display="none";return;}
+    cfg.mount.style.display="";},
+  show:function(o){if(!cfg||!cfg.apiBase||!cfg.mount)return;
+    state.eligible=!!o.eligible;state.score=o.score;state.submittedId=null;state.msg=null;state.busy=false;
+    load();},
+  setLang:function(lang){if(cfg){cfg.lang=lang;if(state.entries!==null)render();}}
+};
+})();
+
+(function(){
+  var RANKING_API='https://tsukushigame-ranking.tsukushigame.workers.dev';
+  TsukushiRanking.init({game:'sausage',apiBase:RANKING_API,lang:(typeof LANG!=="undefined"?LANG:"ja"),
+    formatScore:function(s){return fmtGap(s)+" mm"}});
+  var lastResult=null;
+  function maybeShow(){
+    var rs=document.getElementById("resultScreen");
+    if(!rs||rs.classList.contains("hidden"))return;
+    if(typeof G==="undefined"||!G.result||G.result===lastResult)return;
+    lastResult=G.result;var r=G.result;
+    TsukushiRanking.show({eligible:(!r.cut&&r.gap>0),score:(r.gap)});
+  }
+  var rs=document.getElementById("resultScreen");
+  if(rs)new MutationObserver(maybeShow).observe(rs,{attributes:true,attributeFilter:["class"]});
+  var lb=document.getElementById("langBtn");
+  if(lb)lb.addEventListener("click",function(){setTimeout(function(){TsukushiRanking.setLang(LANG);},0);});
+})();
+</script>
 </body>
 </html>
