@@ -204,7 +204,7 @@
   <h3>大きく、速くこするほど溜まる</h3>
   <p>コツは大きく、速くこすることです。画面下の速さメーターで緑の帯に入るくらい大きく上下左右に往復すると、電子がどんどん集まります。小刻みに震わせてもほとんど増えません。溜めすぎて逃げられることはないので、10秒いっぱい欲張ってこすり続けてください。</p>
   <h3>溜めたらドアノブへ</h3>
-  <p>下のボタンでもふもふがドアへ歩き、ドアノブに触れます。電圧が低いと「…ん？」で終わり、高いと毛が爆発して煤まみれ、馬鹿げて高いとドアごと吹き飛び、20万ボルト級まで溜めると雷が落ちて家ごと吹き飛び、日本全体が停電します。10秒たつと自動でドアへ向かいます。</p>
+  <p>下のボタンでもふもふがドアへ歩き、ドアノブに触れます。電圧が低いと「…ん？」で終わり、高いと毛が爆発して煤まみれ、15万ボルト級まで溜めるとドアごと吹き飛び、22万ボルト級では雷が落ちて家ごと吹き飛び、日本全体が停電します。10秒たつと自動でドアへ向かいます。</p>
   <h3>称号と上位%</h3>
   <p>結果には称号と上位%が出ます。3万ボルトで「静電気3万ボルト達成！」、最高称号「天下無双の静電気バカ」は24万ボルト到達が条件です。結果は動画やXでシェアできます。好きなだけシェアしてね。</p>
   <h3>開発メモ</h3>
@@ -244,8 +244,8 @@ var STR={
    spSlow:"おそい…溜まりにくい",spSweet:"大きく速いほど溜まる",spFast:"速い！その調子",
    discharge:"🚪 ドアノブへ行く",videoNote:"🎬 Safariなどブラウザで開くと動画シェアできるよ",
    remain:function(s){return "のこり "+s+" 秒"},
-   sub0:"こすって電子を集めよう",sub1:"電子が集まってきた…！",sub2:"3万ボルト到達！",
-   sub3:"6万ボルト超え！",sub4:"13万V級！ドアが危ない",sub5:"20万V級！日本が危ない",
+   sub0:"こすって電子を集めよう",sub1:"電子が集まってきた…！",sub2:"7万ボルト到達！",
+   sub3:"10万ボルト超え！",sub4:"15万V級！ドアが危ない",sub5:"22万V級！日本が危ない",
    countLabel:"まもなく開始",hintCount:"カウントダウン中は溜まらないよ。大きくこする準備をして",
    hintStart:"上下左右にこすって！",hintGood:"その調子！毛が逆立ってきた",
    hintSlow:"もっと速く、大きくこすって",hintFast:"いい速さ！そのまま大きく",
@@ -261,17 +261,17 @@ var STR={
    shareQ:"何ボルトまで溜められる？",
    shareBody:function(v,kind,title){
      var man=(Math.round(v/1000)/10).toFixed(1).replace(/\.0$/,"");
-     if(v>=200000) return "10秒で"+man+"万ボルト出して日本全体を停電させた【"+title+"】";
-     if(v>=130000) return "10秒で"+man+"万ボルト出してドアぶっ飛ばした【"+title+"】";
-     if(v>=55000) return "10秒で"+man+"万ボルト出して毛が爆発した【"+title+"】";
-     if(v>=30000) return "10秒で"+man+"万ボルト出してドアノブでバチッときた【"+title+"】";
+     if(v>=220000) return "10秒で"+man+"万ボルト出して日本全体を停電させた【"+title+"】";
+     if(v>=150000) return "10秒で"+man+"万ボルト出してドアぶっ飛ばした【"+title+"】";
+     if(v>=100000) return "10秒で"+man+"万ボルト出して毛が爆発した【"+title+"】";
+     if(v>=70000) return "10秒で"+man+"万ボルト出してドアノブでバチッときた【"+title+"】";
      return "10秒で"+fmtV(v)+"V溜めてドアノブに触れた【"+title+"】";}},
  en:{title:"30,000-Volt Static",voltLab:"VOLTS",
    spSlow:"too slow… barely charges",spSweet:"bigger & faster charges more",spFast:"fast! keep going",
    discharge:"🚪 Go to the doorknob",videoNote:"🎬 Open in Safari or a browser to share the video",
    remain:function(s){return s+"s left"},
-   sub0:"Rub to gather electrons",sub1:"Electrons are gathering…!",sub2:"30,000 volts!",
-   sub3:"Over 60,000 volts!",sub4:"130,000 volts! The door is in danger",sub5:"200kV! All of Japan in danger",
+   sub0:"Rub to gather electrons",sub1:"Electrons are gathering…!",sub2:"70,000 volts!",
+   sub3:"Over 100,000 volts!",sub4:"150,000 volts! The door is in danger",sub5:"220kV! All of Japan in danger",
    countLabel:"Get ready",hintCount:"No charging during the countdown. Get ready for big strokes",
    hintStart:"Rub up, down, left, right!",hintGood:"That's it! Fur is standing up",
    hintSlow:"Rub faster, with big strokes",hintFast:"Great speed! Keep the strokes big",
@@ -286,10 +286,10 @@ var STR={
    xShare:"Share on X",again:"Play again",toastPrep:"Preparing the video…",toastSaved:"Video saved",
    shareQ:"How many volts can you build up?",
    shareBody:function(v,kind,title){
-     if(v>=200000) return "Rubbed for 10 seconds, hit "+fmtV(v)+"V and blacked out all of Japan 【"+title+"】";
-     if(v>=130000) return "Rubbed for 10 seconds, hit "+fmtV(v)+"V and blew the door off 【"+title+"】";
-     if(v>=55000) return "Rubbed for 10 seconds, hit "+fmtV(v)+"V and my fur exploded 【"+title+"】";
-     if(v>=30000) return "Rubbed for 10 seconds, hit "+fmtV(v)+"V and took a zap from the doorknob 【"+title+"】";
+     if(v>=220000) return "Rubbed for 10 seconds, hit "+fmtV(v)+"V and blacked out all of Japan 【"+title+"】";
+     if(v>=150000) return "Rubbed for 10 seconds, hit "+fmtV(v)+"V and blew the door off 【"+title+"】";
+     if(v>=100000) return "Rubbed for 10 seconds, hit "+fmtV(v)+"V and my fur exploded 【"+title+"】";
+     if(v>=70000) return "Rubbed for 10 seconds, hit "+fmtV(v)+"V and took a zap from the doorknob 【"+title+"】";
      return "Rubbed for 10 seconds, built up "+fmtV(v)+"V and touched the doorknob 【"+title+"】";}}
 };
 function L(){return STR[LANG]}
@@ -328,9 +328,9 @@ function dispVolts(v){return v<=0?0:3.23e-7*Math.pow(v,2.727);}
 function fmtV(v){return Math.floor(v).toLocaleString(LANG==="ja"?"ja-JP":"en-US");}
 var TITLES=[
  [240000,"天下無双の静電気バカ","Peerless Static Maniac"],
- [200000,"帯電王","Static King"],
+ [220000,"帯電王","Static King"],
  [165000,"歩く雷雲","Walking Thundercloud"],
- [130000,"ドア吹き飛ばし級","Door-Blowing Class"],
+ [150000,"ドア吹き飛ばし級","Door-Blowing Class"],
  [100000,"雷神の弟子","Disciple of the Thunder God"],
  [75000,"冬の支配者","Ruler of Winter"],
  [55000,"バチバチの覇者","Crackling Champion"],
@@ -720,7 +720,7 @@ var sceneVideos=VIDEO_SET.map(function(v){ return document.getElementById(v.id);
 var sceneVideo=sceneVideos[2];
 var VIDEO_OK=false, VIDEO_PLAYING=false, VIDEO_PRIMED=false;
 var VIDEO_WALK_T=VIDEO_SET[2].walkT, VIDEO_ZAP_T=VIDEO_SET[2].zapT;
-function bandOf(dv){ return dv>=200000?4:(dv>=130000?3:(dv>=30000?2:(dv>=3000?1:0))); }
+function bandOf(dv){ return dv>=220000?4:(dv>=150000?3:(dv>=70000?2:(dv>=3000?1:0))); }
 sceneVideos.forEach(function(v){
   v.muted=true; v.playsInline=true;
   ["loadeddata","canplay","canplaythrough"].forEach(function(ev){
@@ -858,10 +858,10 @@ function drawScene(charge,t){
 }
 
 /* 毛の揺れ: 画面自体は動かさず、体の輪郭の毛だけがこすりに合わせて揺れる。
-   溜まるほど逆立ち、20万V級では全部逆立って固まる（揺れが止まり毛先が光る）。 */
+   溜まるほど逆立ち、22万V級では全部逆立って固まる（揺れが止まり毛先が光る）。 */
 function drawFur(charge,t){
   var dv=dispVolts(S.V);
-  var stand=clamp(dv/200000,0,1);              /* 逆立ち具合 */
+  var stand=clamp(dv/220000,0,1);              /* 逆立ち具合 */
   var frozen=clamp((dv-185000)/25000,0,1);     /* 固まり具合 */
   var swayAmp=(1-frozen)*(2+clamp(Math.abs(S.speed)/140,0,9));
   var lean=(1-frozen)*clamp(S.speed/900,0,1)*(S.dir||0)*10;
@@ -1047,7 +1047,7 @@ function frame(now){
   /* HUD */
   var dv=dispVolts(S.V);
   $("voltNum").innerHTML=fmtV(dv)+"<small>V</small>";
-  $("voltSub").textContent=dv>=200000?L().sub5:(dv>=130000?L().sub4:(dv>=60000?L().sub3:(dv>=30000?L().sub2:(dv>=3000?L().sub1:L().sub0))));
+  $("voltSub").textContent=dv>=220000?L().sub5:(dv>=150000?L().sub4:(dv>=100000?L().sub3:(dv>=70000?L().sub2:(dv>=3000?L().sub1:L().sub0))));
   var remain=clamp(TIME_LIMIT-S.t,0,TIME_LIMIT);
   $("timeBar").style.width=(remain/TIME_LIMIT*100)+"%";
   $("timeBar").style.background=remain<3?"#F87171":"#FCD34D";
