@@ -101,12 +101,14 @@ var I18N={
 ja:{hint:"下の細い方を両指で広げて割れ",hint2:"左右均等に、ゆっくり真横へ",clean:"綺麗さ",bal:"バランス",top:"上位",video:"動画でシェア",videoSave:"動画を保存",videoPrep:"動画を準備中…",videoFail:"動画を作れなかった",x:"𝕏 でシェア",retry:"もう一本",note:"Safariなどブラウザで開くと動画シェアできるよ",best:function(v){return "自己ベスト "+v+"点"},col:function(n){return "発見した割れ方 "+n+"/7"},pts:"点",
 titles:[[97,"天下無双の割り箸バカ"],[93,"断面神"],[88,"完璧な一刀両断"],[80,"左右対称の職人"],[70,"惜しい職人"],[58,"半割れの美学"],[45,"繊維破壊者"],[30,"左右非対称の男"],[15,"優しくしすぎた"],[0,"割り箸と和解した人"]],
 types:{perfect:["完璧に綺麗","真っ直ぐ割れた。断面が美しい。"],slight:["少しズレ","あと少しで完璧だった。"],half:["半割れ","途中で止まった。あと少しだったのに。"],jagged:["ギザギザ","繊維がグズグズに裂けた。"],toothpick:["片方だけ爪楊枝","片方だけ細くなってしまった。"],powder:["粉々","勢い余って破片が飛んだ。"],none:["ほとんど割れない","優しくしすぎたみたい。"]},
-coach:{leftFast:"左の指が少し速かった",rightFast:"右の指が少し速かった",angle:"引く角度が斜めにズレた",fast:"引くのが速すぎた",slow:"ゆっくりすぎて繊維が毛羽立った",good:"左右の力加減が見事だった",release:"離すのが早かった"},
+branchTitles:{perfect:[[97,"天下無双の割り箸バカ"],[93,"断面神"],[88,"完璧な一刀両断"],[0,"左右対称の職人"]],slight:[[85,"あと0.1mmで完璧だった"],[70,"惜しい職人"],[0,"左右対称の職人見習い"]],half:[[50,"半割れの美学"],[30,"あと少しの人"],[0,"途中で止まった職人"]],jagged:[[45,"繊維破壊者"],[30,"ギザギザ職人"],[0,"ささくれの達人"]],toothpick:[[35,"左右非対称の男"],[20,"爪楊枝メーカー"],[0,"片方だけ爪楊枝職人"]],powder:[[25,"粉砕の権化"],[12,"力の入れすぎた男"],[0,"破片を飛ばす男"]],none:[[12,"優しくしすぎた"],[5,"そっと触れただけの人"],[0,"割り箸と和解した人"]]},
+coach:{gentle:"もう少し力を入れてみて",leftFast:"左の指が少し速かった",rightFast:"右の指が少し速かった",angle:"引く角度が斜めにズレた",fast:"引くのが速すぎた",slow:"ゆっくりすぎて繊維が毛羽立った",good:"左右の力加減が見事だった",release:"離すのが早かった"},
 share:function(t,s,c){return "割り箸を割ったら綺麗さ"+c+"%で【"+t+"】"+s+"点だった。細い方から割くの、意外と難しい。あなたは綺麗に割れる？";}},
 en:{hint:"Grab thin tips below, spread",hint2:"Evenly, slowly, straight sideways",clean:"Cleanliness",bal:"Balance",top:"Top",video:"Share video",videoSave:"Save video",videoPrep:"Preparing video…",videoFail:"Could not make video",x:"Share on 𝕏",retry:"One more",note:"Open in Safari or a browser to share the video",best:function(v){return "Personal best "+v+" pts"},col:function(n){return "Split types found "+n+"/7"},pts:" pts",
 titles:[[97,"Peerless Chopstick Maniac"],[93,"God of the Cross-Section"],[88,"Perfect Clean Split"],[80,"Symmetry Craftsman"],[70,"So-Close Craftsman"],[58,"Aesthetics of the Half-Split"],[45,"Fiber Destroyer"],[30,"Asymmetric Hands"],[15,"Too Gentle"],[0,"Made Peace with Chopsticks"]],
 types:{perfect:["Perfectly clean","Split straight and true. Beautiful."],slight:["Slightly off","So close to perfect."],half:["Half-split","Stopped halfway. So close."],jagged:["Jagged","The fibers tore up rough."],toothpick:["One side a toothpick","One side ended up skinny."],powder:["Shattered","Too much force. Pieces flew."],none:["Barely split","Maybe you were too gentle."]},
-coach:{leftFast:"Your left finger was a bit faster",rightFast:"Your right finger was a bit faster",angle:"Your pull angle drifted diagonally",fast:"You pulled too fast",slow:"Too slow, the fibers fuzzed up",good:"Beautifully even hands",release:"You let go too early"},
+branchTitles:{perfect:[[97,"Peerless Chopstick Maniac"],[93,"God of the Cross-Section"],[88,"Perfect Clean Split"],[0,"Symmetry Craftsman"]],slight:[[85,"0.1mm from Perfect"],[70,"So-Close Craftsman"],[0,"Symmetry Apprentice"]],half:[[50,"Aesthetics of the Half-Split"],[30,"Almost There"],[0,"Stopped Halfway"]],jagged:[[45,"Fiber Destroyer"],[30,"Jagged Craftsman"],[0,"Master of Splinters"]],toothpick:[[35,"Asymmetric Hands"],[20,"Toothpick Maker"],[0,"One-Side Toothpick Craftsman"]],powder:[[25,"Avatar of Destruction"],[12,"Too Much Force"],[0,"Scatterer of Splinters"]],none:[[12,"Too Gentle"],[5,"Barely Touched Them"],[0,"Made Peace with Chopsticks"]]},
+coach:{gentle:"Try a bit more force",leftFast:"Your left finger was a bit faster",rightFast:"Your right finger was a bit faster",angle:"Your pull angle drifted diagonally",fast:"You pulled too fast",slow:"Too slow, the fibers fuzzed up",good:"Beautifully even hands",release:"You let go too early"},
 share:function(t,s,c){return "I split chopsticks with "+c+"% cleanliness — ["+t+"] "+s+" pts. Splitting from the thin end is harder than it looks. Can you do it cleanly?";}}
 };
 var lang=(new URLSearchParams(location.search).get("lang"))||localStorage.getItem("waribashi-lang")||((navigator.language||"ja").toLowerCase().indexOf("ja")===0?"ja":"en");
@@ -270,10 +272,13 @@ var total=clean*0.65+balPct*0.25+speedScore*0.10;
 if(type==="half")total=Math.min(total,64);if(type==="none")total=Math.min(total,22);if(type==="powder")total=Math.min(total,38);
 total=Math.round(Math.max(0,Math.min(100,total)));
 var coach="good";
-if(type==="none"||type==="half")coach="release";
+if(type==="none")coach="gentle";
+else if(type==="half")coach="release";
+else if(type==="powder")coach="fast";
 else if(spdAvg>330)coach="fast";else if(spdAvg<42&&damage>0.2)coach="slow";
 else if(grip&&grip.skew>52)coach="angle";
 else if(offset>0.13)coach="rightFast";else if(offset<-0.13)coach="leftFast";
+if((type==="jagged"||type==="toothpick")&&coach==="good")coach=type==="jagged"?"slow":"angle";
 result={type:type,clean:clean,bal:balPct,total:total,coach:coach,crack:crack};
 var col=collection();if(col.indexOf(type)<0){col.push(type);localStorage.setItem("waribashi-types",JSON.stringify(col));}
 var best=+localStorage.getItem("waribashi-best")||0;if(total>best){best=total;localStorage.setItem("waribashi-best",best);}
@@ -285,12 +290,12 @@ if(navigator.vibrate)navigator.vibrate(type==="perfect"?[18,30,28]:[30]);
 stopRecordingSoon();
 document.getElementById("hint").classList.add("hidden");
 }
-function titleFor(total){var ts=T().titles;for(var i=0;i<ts.length;i++)if(total>=ts[i][0])return ts[i][1];return ts[ts.length-1][1];}
+function titleFor(total,type){var ts=(type&&T().branchTitles[type])||T().titles;for(var i=0;i<ts.length;i++)if(total>=ts[i][0])return ts[i][1];return ts[ts.length-1][1];}
 function topPct(total){var pts=[[0,92],[20,78],[40,60],[58,42],[70,27],[80,15],[88,7],[93,3],[97,1],[100,0.4]];
 for(var i=1;i<pts.length;i++){if(total<=pts[i][0]){var a=pts[i-1],b=pts[i];return a[1]+(b[1]-a[1])*(total-a[0])/(b[0]-a[0]);}}return 0.4;}
 function showResult(fresh){
 if(!result)return;var t=T(),ty=t.types[result.type];
-document.getElementById("rTitle").textContent=titleFor(result.total);
+document.getElementById("rTitle").textContent=titleFor(result.total,result.type);
 document.getElementById("rFail").textContent=ty[0];
 document.getElementById("rScore").innerHTML=result.total+"<small>"+t.pts+"</small>";
 document.getElementById("vClean").textContent=result.clean.toFixed(1)+"%";
@@ -499,7 +504,7 @@ if(canShareVideo()){navigator.share({files:[f],text:shareText()}).catch(function
 else{var a=document.createElement("a");a.href=URL.createObjectURL(recBlob);a.download=f.name;document.body.appendChild(a);a.click();a.remove();}});
 var ANNOUNCE_URL="";
 function shareText(){if(!result)return "";var t=T();
-var s=t.share(titleFor(result.total),result.total,result.clean.toFixed(1));
+var s=t.share(titleFor(result.total,result.type),result.total,result.clean.toFixed(1));
 s+="\nhttps://tsukushigame.com/waribashi/\n#つくしゲーム #個人開発 #ゲーム開発";
 if(ANNOUNCE_URL)s+="\n"+ANNOUNCE_URL;return s;}
 document.getElementById("xBtn").addEventListener("click",function(){
