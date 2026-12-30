@@ -133,30 +133,33 @@ var bendL=0,bendR=0,bendPeakL=0,bendPeakR=0;
 function frontT(){return PRE+crack*(1-PRE);}
 var jag=[]; function newJag(){jag=[];for(var i=0;i<=40;i++)jag.push((rnd()-0.5)*2);} newJag();
 /* Irreversible crack path: once a segment has torn, its deviation, jaggedness
-   and roughness are carved in and never change. New segments take the balance
-   / roughness of the moment the crack front passes them. */
-var PATH_N=120, path=[], pathRoughMax=0, biasState=0;
-function resetPath(){path=[];for(var i=0;i<=PATH_N;i++)path.push(null);pathRoughMax=0;biasState=0;}
+   and roughness are carved in and never change, and drawing uses only those
+   baked values (no front-distance taper), so the torn part cannot morph. */
+var PATH_N=120, path=[], pathRoughMax=0, imbSmooth=0;
+function resetPath(){path=[];for(var i=0;i<=PATH_N;i++)path.push(null);pathRoughMax=0;imbSmooth=0;}
 resetPath();
-function recordPath(target){
+/* Deviation is the integral of imbalance over crack advance: a sustained
+   one-sided pull veers the crack gradually, evening the fingers stops the
+   veer where it is instead of swinging it back to center, and only a
+   sustained opposite pull brings it back. */
+function recordPath(){
 var fi=Math.min(PATH_N,Math.floor(crack*PATH_N));
-if(target===undefined){var last=0;for(var j=PATH_N;j>=0;j--){if(path[j]){last=path[j].dev;break;}}target=last;}
 var roughNow=Math.min(1,damage*2.2);
+var imb=Math.max(-1,Math.min(1,imbSmooth));
+var eff=(imb>0?1:-1)*Math.max(0,Math.abs(imb)-0.04);
+var step=eff*0.011;
 for(var i=0;i<=fi;i++){if(path[i])continue;
 var prev=i>0&&path[i-1]?path[i-1].dev:0;
-var dev=prev+Math.max(-0.05,Math.min(0.05,target-prev));
+var dev=Math.max(-0.82,Math.min(0.82,prev+step));
 path[i]={dev:dev,jag:jag[i%41]*0.75+jag[(i*7+13)%41]*0.45,rough:roughNow};
 if(roughNow>pathRoughMax)pathRoughMax=roughNow;}
 }
 function pathAt(t){
 if(t<PRE)return null;
-var x=(t-PRE)/(1-PRE)*PATH_N, i0=Math.max(0,Math.min(PATH_N,Math.floor(x))), i1=Math.min(PATH_N,i0+1);
-var a=path[i0], b=path[i1];
-if(!a){for(var i=i0;i>=0;i--){if(path[i]){a=path[i];break;}}}
-if(!a)return null;
-if(!b||b===a)return a;
-var f=x-i0;
-return{dev:a.dev+(b.dev-a.dev)*f,jag:a.jag+(b.jag-a.jag)*f,rough:a.rough+(b.rough-a.rough)*f};
+var x=(t-PRE)/(1-PRE)*PATH_N, i0=Math.max(0,Math.min(PATH_N,Math.floor(x)));
+if(path[i0])return path[i0];
+for(var i=i0;i>=0;i--){if(path[i])return path[i];}
+return null;
 }
 function reset(){state="play";started=false;crack=0;damage=0;offset=0;balSum=0;balN=0;speedSum=0;speedN=0;pointers={};grip=null;maxSpread=0;endAnim=0;result=null;particles=[];shake=0;bendL=0;bendR=0;bendPeakL=0;bendPeakR=0;seed=(Date.now()%2147483647)||1;newJag();resetPath();
 document.getElementById("result").classList.add("hidden");document.getElementById("hint").classList.remove("hidden");applyLang();startRecording();}
@@ -217,6 +220,7 @@ maxSpread=Math.max(maxSpread,spread);
 var vel=(spread-grip.prevSpread)/Math.max(dt,0.001); /* px/s normalized */
 var smoothVel=grip.prevVel*0.6+vel*0.4;
 var bal=spread>4?1-Math.abs(dxL-dxR)/spread:1;
+imbSmooth+=(((dxR-dxL)/Math.max(spread,1))-imbSmooth)*Math.min(1,dt*5);
 var skew=Math.abs(dyL-dyR);
 balSum+=bal;balN++;speedSum+=Math.abs(smoothVel);speedN++;
 offset+=(dxR-dxL)*dt*0.010;
@@ -231,7 +235,7 @@ if(spread>=need&&crack<1){
   if(skew>24)damage+=dt*(skew-24)*0.02;
   var jerk=Math.abs(smoothVel-grip.prevVel);
   if(jerk>260)damage+=dt*0.5;
-  crack=Math.min(1,crack+rate*dt*(0.6+0.4*tension)*(1+Math.min(1.1,Math.max(0,spread-need)/110)));biasState=Math.max(-0.82,Math.min(0.82,biasState+(dxR-dxL)/Math.max(spread,1)*dt*0.55));recordPath(biasState);
+  crack=Math.min(1,crack+rate*dt*(0.6+0.4*tension)*(1+Math.min(1.1,Math.max(0,spread-need)/110)));recordPath();
   creakTimer-=dt;if(creakTimer<=0){creak(Math.min(1,crack*0.7+tension*0.4));creakTimer=0.07+Math.random()*0.06;
     if(navigator.vibrate&&crack>0.15)navigator.vibrate(2);}
   spawnFibers(2);
@@ -326,21 +330,18 @@ if(state==="ending"||state==="result"){
 return side<0?bendL:bendR;
 }
 function fullySplit(){return result&&(result.type==="perfect"||result.type==="slight"||result.type==="jagged"||result.type==="toothpick");}
-/* How strongly the torn section shows: 0 outside the torn region (pre-split
-   lower half and un-split upper part stay untouched), 1 inside it. Tapers
-   near the crack front so the joined part above never deforms; the taper
-   shrinks away as the split completes. */
+/* How strongly the torn section shows. Depends only on t (fade-in where the
+   pre-split lower half ends), never on the crack-front position, so a torn
+   segment has the identical shape in every later frame. */
 function tornProfile(t){
-var vf=frontT();
-if(t<PRE||t>vf)return 0;
-var rise=Math.min(1,(t-PRE)/0.16);rise=rise*rise*(3-2*rise);
-var tw=0.035;
-var fall=Math.min(1,(vf-t)/tw);
-return rise*Math.pow(fall,0.7);
+if(t<PRE)return 0;
+var rise=Math.min(1,(t-PRE)/0.16);return rise*rise*(3-2*rise);
 }
 /* Crack-line deviation from center. Only the inner (torn) edge moves, so the
-   side the crack veers toward gets visibly thinner / peels away. */
+   side the crack veers toward gets visibly thinner / peels away. Above the
+   crack front the wood is still one piece, so deviation is 0 there. */
 function devAt(t){
+if(t<PRE||t>frontT())return 0;
 var q=pathAt(t);if(!q)return 0;
 return q.dev*halfWidthAt(t)*tornProfile(t);
 }
@@ -359,27 +360,30 @@ if(!fullySplit())fall=0;
 var bendPx=Math.min(5*scale,openPx*0.08)*(bend/0.35);
 ctx.save();
 ctx.translate(side*(fall*30*scale),fall*fall*26*scale);
-var rough=pathRoughMax;
-var N=72,pts=[];
-for(var i=0;i<=N;i++){var t=i/N,y=yAt(g,t),hw=halfWidthAt(t);
+var N=72,pts=[],ts=[];
+for(var i=0;i<=N;i++)ts.push(i/N);
+if(crack>0.001&&crack<0.999)ts.push(vf); /* exact crack-tip point */
+ts.sort(function(a,b){return a-b;});
+ts.forEach(function(t){var y=yAt(g,t),hw=halfWidthAt(t);
 /* u: 0 at crack front (joined), 1 at thin tip. Lower half is free but closed at rest. */
 var u=t<vf?Math.min(1,(vf-t)/Math.max(vf,0.001)):0;
 /* bow inward: gripped tips open outward while the free section stays convex
    toward the center (real waribashi flex), tip displaced most. */
 var shift=side*(openPx*u-bendPx*Math.sin(u*Math.PI));
-/* Deviation + jaggedness live only on the torn inner edge: the outer edge
-   and the un-split upper part stay straight and unchanged. */
-var prof=tornProfile(t);
+/* Deviation + jaggedness live only on the torn inner edge (PRE..vf) and come
+   from baked path values: outer edge and un-split upper part stay straight. */
+var torn=t>=PRE&&t<=vf;
+var prof=torn?tornProfile(t):0;
 var inner=g.cx+devAt(t)+shift;
-var pq=pathAt(t), pr=pq?pq.rough:0;
+var pq=torn?pathAt(t):null, pr=pq?pq.rough:0;
 if(prof>0&&pq)inner+=pq.jag*pr*9.5*scale*prof;
 var outer=g.cx+shift+side*hw;
 /* never let the torn edge cross the outer edge: a sliver always remains */
 if(side>0)inner=Math.min(inner,outer-2.5*scale);else inner=Math.max(inner,outer+2.5*scale);
-pts.push({t:t,y:y,inner:inner,outer:outer,hw:hw,u:u,rough:pr});}
+pts.push({t:t,y:y,inner:inner,outer:outer,hw:hw,u:u,rough:pr});});
 ctx.beginPath();
 pts.forEach(function(q,i){if(i===0)ctx.moveTo(q.inner,q.y);else ctx.lineTo(q.inner,q.y);});
-for(var i=N;i>=0;i--)ctx.lineTo(pts[i].outer,pts[i].y);
+for(var i=pts.length-1;i>=0;i--)ctx.lineTo(pts[i].outer,pts[i].y);
 ctx.closePath();
 ctx.fillStyle="#EFE0BE";ctx.fill();
 ctx.save();ctx.clip();
@@ -391,35 +395,44 @@ ctx.fillStyle=grad;ctx.fillRect(g.cx-halfWidthAt(1)-70,g.top,halfWidthAt(1)*2+14
 /* smooth inner face of the pre-split lower half: soft shade, no tearing */
 ctx.beginPath();
 pts.forEach(function(q,i){if(q.t<PRE){if(i===0)ctx.moveTo(q.inner,q.y);else ctx.lineTo(q.inner,q.y);}});
-for(var i=N;i>=0;i--){var q=pts[i];if(q.t<PRE)ctx.lineTo(q.inner+side*3.5*scale,q.y);}
+for(var i=pts.length-1;i>=0;i--){var q=pts[i];if(q.t<PRE)ctx.lineTo(q.inner+side*3.5*scale,q.y);}
 ctx.closePath();ctx.fillStyle="rgba(196,156,96,0.30)";ctx.fill();
 /* torn split face only where it actually tore (PRE..vf) */
 if(crack>0.01){ctx.beginPath();var started2=false;
 pts.forEach(function(q){if(q.t>=PRE&&q.t<=vf){if(!started2){ctx.moveTo(q.inner,q.y);started2=true;}else ctx.lineTo(q.inner,q.y);}});
-for(var i=N;i>=0;i--){var q=pts[i];if(q.t>=PRE&&q.t<=vf)ctx.lineTo(q.inner+side*(3.5+q.rough*9)*scale,q.y);}
+for(var i=pts.length-1;i>=0;i--){var q=pts[i];if(q.t>=PRE&&q.t<=vf)ctx.lineTo(q.inner+side*(3.5+q.rough*9)*scale,q.y);}
 ctx.closePath();ctx.fillStyle="rgba(214,178,122,0.62)";ctx.fill();
 /* dark torn line along the inner edge, stronger when jagged */
 for(var i2=1;i2<pts.length;i2++){var qa=pts[i2-1],qb=pts[i2];
 if(qa.t>=PRE&&qb.t<=vf){ctx.beginPath();ctx.moveTo(qa.inner,qa.y);ctx.lineTo(qb.inner,qb.y);
 ctx.strokeStyle="rgba(120,78,32,"+(0.35+qb.rough*0.5)+")";ctx.lineWidth=1+qb.rough*1.6;ctx.stroke();}}}
 ctx.restore();
-ctx.beginPath();pts.forEach(function(q,i){if(i===0)ctx.moveTo(q.inner,q.y);else ctx.lineTo(q.inner,q.y);});
-for(var i=N;i>=0;i--)ctx.lineTo(pts[i].outer,pts[i].y);ctx.closePath();
-ctx.strokeStyle="rgba(122,84,38,0.5)";ctx.lineWidth=1.2;ctx.stroke();
+/* outline: inner edge only up to the crack tip; above it the wood is one
+   piece and the center line is internal, so it must not be stroked */
+ctx.strokeStyle="rgba(122,84,38,0.5)";ctx.lineWidth=1.2;
+ctx.beginPath();var firstIn=true;
+pts.forEach(function(q){if(q.t<=vf+1e-9){if(firstIn){ctx.moveTo(q.inner,q.y);firstIn=false;}else ctx.lineTo(q.inner,q.y);}});
+ctx.stroke();
+ctx.beginPath();pts.forEach(function(q,i){if(i===0)ctx.moveTo(q.outer,q.y);else ctx.lineTo(q.outer,q.y);});
+ctx.lineTo(pts[pts.length-1].inner,pts[pts.length-1].y);ctx.stroke();
+ctx.beginPath();ctx.moveTo(pts[0].inner,pts[0].y);ctx.lineTo(pts[0].outer,pts[0].y);ctx.stroke();
 ctx.beginPath();pts.forEach(function(q,i){var x=q.outer-side*1.6*scale;if(i===0)ctx.moveTo(x,q.y);else ctx.lineTo(x,q.y);});
 ctx.strokeStyle="rgba(255,246,222,0.55)";ctx.lineWidth=1.4;ctx.stroke();
-/* splinters only from the torn section */
+/* splinters: fixed positions along the split, revealed as the front passes
+   them, sized by the roughness baked into that segment when it tore */
 if(crack>0.02){ctx.lineWidth=1;
-var nF=Math.round(8+rough*38+(result&&result.type==="half"?12:0));
-for(var i=0;i<nF;i++){var fr=((i*0.61803)%1);var t=PRE+(vf-PRE)*fr;var y=yAt(g,t);
+for(var i=0;i<46;i++){var fr=((i*0.61803)%1);var t=PRE+(1-PRE)*fr;if(t>vf)continue;
+var pq2=pathAt(t),rgh=pq2?pq2.rough:0;
+var s1=Math.abs(jag[(i*3+5)%41]),s2=Math.abs(jag[(i*5+11)%41]),s3=jag[(i*7+3)%41];
+if(rgh<0.04+s1*0.6)continue;
+var y=yAt(g,t);
 var u2=Math.min(1,(vf-t)/Math.max(vf,0.001));
 var shift2=side*(openPx*u2-bendPx*Math.sin(u2*Math.PI));
 var x0=g.cx+devAt(t)+shift2;
-var s1=Math.abs(jag[(i*3+5)%41]),s2=Math.abs(jag[(i*5+11)%41]),s3=jag[(i*7+3)%41];
 ctx.strokeStyle="rgba(246,230,196,"+(0.4+s1*0.55)+")";
 ctx.beginPath();ctx.moveTo(x0,y);
-ctx.quadraticCurveTo(x0-side*(4+s1*(7+rough*9))*scale,y+s3*10,
-  x0-side*(6+s2*(11+rough*16))*scale,y+(s3*0.5-0.3)*34);ctx.stroke();}}
+ctx.quadraticCurveTo(x0-side*(4+s1*(7+rgh*9))*scale,y+s3*10,
+  x0-side*(6+s2*(11+rgh*16))*scale,y+(s3*0.5-0.3)*34);ctx.stroke();}}
 ctx.restore();
 }
 /* fibers bridging near the crack front while tearing */
@@ -519,7 +532,7 @@ document.getElementById("xBtn").addEventListener("click",function(){
 window.open("https://x.com/intent/tweet?text="+encodeURIComponent(shareText()),"_blank");});
 document.getElementById("retryBtn").addEventListener("click",function(){audio();reset();});
 applyLang();startRecording();
-window.__waribashi={get state(){return state;},get crack(){return crack;},get result(){return result;},get started(){return started;},get bendL(){return bendL;},get bendR(){return bendR;},get frontT(){return frontT();},get offset(){return offset;},get damage(){return damage;},get path(){return path.map(function(q){return q?{dev:q.dev,jag:q.jag,rough:q.rough}:null;});},reset:reset};
+window.__waribashi={get state(){return state;},get crack(){return crack;},get result(){return result;},get started(){return started;},get bendL(){return bendL;},get bendR(){return bendR;},get frontT(){return frontT();},get offset(){return offset;},get imb(){return imbSmooth;},devAt:devAt,get damage(){return damage;},get path(){return path.map(function(q){return q?{dev:q.dev,jag:q.jag,rough:q.rough}:null;});},reset:reset};
 </script>
 <script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "5cd1abeb64fa4990a39903d5bd7a2610"}'></script>
 <!-- tsukushi-emblem --><img src="/assets/emblem/icon-sprout.webp" alt="" aria-hidden="true" style="position:fixed;right:calc(10px + env(safe-area-inset-right));bottom:calc(10px + env(safe-area-inset-bottom));width:36px;height:36px;object-fit:contain;opacity:.5;pointer-events:none;z-index:5" loading="lazy">
