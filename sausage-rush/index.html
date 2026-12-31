@@ -297,7 +297,7 @@ function startRec(){chunks=[];recBlob=null;
   recorder.onstop=function(){recBlob=new Blob(chunks,{type:recMime||'video/webm'})};
   recorder.start(250);}catch(e){recorder=null}}
 function stopRec(){if(recorder&&recorder.state!=='inactive'){try{recorder.stop()}catch(e){}}}
-var ANNOUNCE_URL="";
+var ANNOUNCE_URL="https://x.com/tsukushi_game_/status/2138533142667673927";
 function shareText(){
  var ti=TITLES.find(function(a){return cut>=a[0]});
  var s=LANG==='ja'
