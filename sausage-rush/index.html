@@ -218,10 +218,12 @@ function endSwipe(e){
  if(state!=='ready'){ptr=null;return;}
  var dist=ptr.maxY-ptr.y;
  var v=swipeVel(ptr.samples);
- // Normalize touch speed to a reference screen height (874 CSS px): a taller
- // CSS viewport (tablet, page zoom-out) must not multiply the same physical
- // swipe. Mouse speed is absolute px/s, so it is not normalized.
- if(ptr.type!=='mouse')v*=Math.max(0.25,Math.min(2.5,874/H));
+ // Zoom-out correction only: when the CSS viewport is taller than the
+ // device's long screen dimension, the same physical swipe covers more
+ // CSS px, so scale down. Never scale UP for a short viewport (landscape,
+ // split-screen, in-app browser): CSS px size is unchanged there, and
+ // scaling up multiplied counts by up to ~25x (2026-12-31 exploit).
+ if(ptr.type!=='mouse'){var longDim=Math.max(screen.width||0,screen.height||0);if(longDim&&H>longDim)v*=Math.max(0.25,longDim/H);else if(!longDim&&H>874)v*=874/H;}
  ptr=null;windY=0;
  if(dist<40||v<350){stopRec();shake=Math.max(shake,3);return;} // too weak: not an attempt, knife springs back
  launch(v);
@@ -590,7 +592,7 @@ window.TsukushiRanking={
 (function(){
   var RANKING_API='https://tsukushigame-ranking.tsukushigame.workers.dev';
   TsukushiRanking.init({game:'sausage-rush',apiBase:RANKING_API,lang:(typeof LANG!=="undefined"?LANG:"ja"),
-    formatScore:function(s){return Math.round(s).toLocaleString()+" 本"},collapsible:true,splitDevice:true,ver:2,getPlatform:function(){return window.__lastPointerType==="mouse"?"pc":window.__lastPointerType?"mobile":null}});
+    formatScore:function(s){return Math.round(s).toLocaleString()+" 本"},collapsible:true,splitDevice:true,ver:3,getPlatform:function(){return window.__lastPointerType==="mouse"?"pc":window.__lastPointerType?"mobile":null}});
   var lastResult=null;
   function maybeShow(){
     if('sausage-rush'==="sausage-rush"){
