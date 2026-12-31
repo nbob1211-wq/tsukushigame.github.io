@@ -101,7 +101,7 @@ function segHit(x1,y1,x2,y2,it){
  var d=Math.min(ptSeg(ax,ay),ptSeg(bx,by),ptSeg(it.x,it.y));
  // swipe direction vs sausage axis angle
  var sa=Math.atan2(y2-y1,x2-x1);var diff=Math.abs(Math.sin(sa-it.ang));
- return d<it.len*0.20&&diff>0.38;
+ return d<it.len*0.23&&diff>0.34;
 }
 var ptr=null;
 cv.addEventListener('pointerdown',function(e){audio();ptr={x:e.clientX,y:e.clientY,t:performance.now(),dx:0,dy:0};trail.push({x:e.clientX,y:e.clientY,t:performance.now()});
@@ -115,7 +115,8 @@ cv.addEventListener('pointermove',function(e){
    // reversal penalty: rubbing back and forth kills effective speed
    var dot=(x-ptr.x)*ptr.dx+(y-ptr.y)*ptr.dy;
    var eff=(dot<0)?speed*0.35:speed;
-   if(eff>620*scale){
+   var thr=(10-remain<2?470:620)*scale;
+   if(eff>thr){
      for(var i=items.length-1;i>=0;i--){var it=items[i];
        if(!it.cut&&segHit(ptr.x,ptr.y,x,y,it)){it.cut=true;items.splice(i,1);doCut(it,x-ptr.x,y-ptr.y);}}
    }
