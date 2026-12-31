@@ -283,11 +283,6 @@ function frame(){
    var hud=fmtN(cut)+(LANG==='ja'?' 本':'');
    ctx.font='1000 '+(hud.length<=5?58:hud.length<=7?46:36)+'px sans-serif';
    ctx.fillText(hud,W/2,92);
-   // depth gauge, left
-   var bw=10,bh=H*.5,bx=16,by=H*.25;
-   ctx.fillStyle='rgba(255,247,237,.18)';ctx.beginPath();ctx.roundRect(bx,by,bw,bh,5);ctx.fill();
-   ctx.fillStyle='#ffb020';var fh=bh*(target?Math.min(1,depth/target):0);
-   ctx.beginPath();ctx.roundRect(bx,by,bh,fh,5);ctx.fill();
  }
 }
 requestAnimationFrame(frame);
