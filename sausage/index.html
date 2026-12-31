@@ -1738,13 +1738,13 @@ requestAnimationFrame(frame);
 (function(){
 "use strict";
 var STR={
- ja:{title:"ランキング",weekly:"今週",all:"歴代",namePh:"名前（12文字まで）",submit:"記録を送る",sending:"送信中…",sent:function(r){return "今週"+r+"位に登録！" },recorded:"登録しました",empty:"まだ記録がないよ。最初の一人になろう",loadFail:"ランキングサーバーダウン中…少し待ってからもう一度どうぞ",sendFail:"サーバーダウン中…少し待ってからもう一度どうぞ",nameNg:"その名前は使えないみたい。変えてみて",duplicate:"すでに登録済みだよ",rateLimited:"送りすぎ…少し待ってね",rejected:"記録を受け付けられなかった",needName:"名前を入れてね",note:"名前と記録を送ります（1人1枠）",open:"ランキングを見る"},
- en:{title:"Ranking",weekly:"This week",all:"All time",namePh:"Name (max 12 chars)",submit:"Submit score",sending:"Sending…",sent:function(r){return "Ranked #"+r+" this week!"},recorded:"Recorded!",empty:"No records yet. Be the first!",loadFail:"Ranking server is down… please wait and try again",sendFail:"Server is down… please wait and try again",nameNg:"That name can't be used. Try another",duplicate:"Already registered",rateLimited:"Too many submissions… please wait a bit",rejected:"Score was not accepted",needName:"Enter a name",note:"Name & score only (one slot per player)",open:"View ranking"},
- ko:{title:"랭킹",weekly:"이번 주",all:"역대",namePh:"이름 (12자까지)",submit:"기록 보내기",sending:"전송 중…",sent:function(r){return "이번 주 "+r+"위 등록!"},recorded:"기록했어요",empty:"아직 기록이 없어요. 첫 번째가 되어보세요",loadFail:"랭킹 서버가 다운됐어요… 잠시 후 다시 시도해 주세요",sendFail:"서버가 다운됐어요… 잠시 후 다시 시도해 주세요",nameNg:"그 이름은 사용할 수 없어요. 바꿔보세요",duplicate:"이미 등록됐어요",rateLimited:"너무 많이 보냈어요… 잠시 기다려 주세요",rejected:"기록을 받지 못했어요",needName:"이름을 입력해 주세요",note:"이름과 기록만 전송 (1인 1자리)",open:"랭킹 보기"},
- th:{title:"อันดับ",weekly:"สัปดาห์นี้",all:"ตลอดกาล",namePh:"ชื่อ (ไม่เกิน 12 ตัว)",submit:"ส่งคะแนน",sending:"กำลังส่ง…",sent:function(r){return "ติดอันดับ "+r+" ของสัปดาห์นี้!"},recorded:"บันทึกแล้ว",empty:"ยังไม่มีบันทึก เป็นคนแรกเลย",loadFail:"เซิร์ฟเวอร์อันดับล่มอยู่… รอสักครู่แล้วลองอีกครั้ง",sendFail:"เซิร์ฟเวอร์ล่มอยู่… รอสักครู่แล้วลองอีกครั้ง",nameNg:"ชื่อนี้ใช้ไม่ได้ ลองเปลี่ยนดู",duplicate:"ลงทะเบียนแล้ว",rateLimited:"ส่งบ่อยเกินไป… รอสักครู่",rejected:"ไม่รับคะแนนนี้",needName:"ใส่ชื่อก่อนนะ",note:"ส่งชื่อและคะแนน (คนละ 1 อันดับ)",open:"ดูอันดับ"},
- "zh-TW":{title:"排行榜",weekly:"本週",all:"歷代",namePh:"名字（12字以內）",submit:"送出紀錄",sending:"傳送中…",sent:function(r){return "本週第 "+r+" 名！"},recorded:"已紀錄",empty:"還沒有紀錄，來當第一個吧",loadFail:"排行榜伺服器當機中…請稍後再試一次",sendFail:"伺服器當機中…請稍後再試一次",nameNg:"這個名字不能用，換一個吧",duplicate:"已經登錄過了",rateLimited:"送太多次了…請稍等一下",rejected:"紀錄未被接受",needName:"請輸入名字",note:"只送出名字和紀錄（每人一格）",open:"看排行榜"}
+ ja:{title:"ランキング",weekly:"今週",all:"歴代",namePh:"名前（12文字まで）",submit:"記録を送る",sending:"送信中…",sent:function(r){return "今週"+r+"位に登録！" },recorded:"登録しました",empty:"まだ記録がないよ。最初の一人になろう",loadFail:"ランキングサーバーダウン中…少し待ってからもう一度どうぞ",sendFail:"サーバーダウン中…少し待ってからもう一度どうぞ",nameNg:"その名前は使えないみたい。変えてみて",duplicate:"すでに登録済みだよ",rateLimited:"送りすぎ…少し待ってね",rejected:"記録を受け付けられなかった",needName:"名前を入れてね",note:"名前と記録を送ります（1人1枠）",open:"ランキングを見る",mobile:"スマホ",pc:"PC"},
+ en:{title:"Ranking",weekly:"This week",all:"All time",namePh:"Name (max 12 chars)",submit:"Submit score",sending:"Sending…",sent:function(r){return "Ranked #"+r+" this week!"},recorded:"Recorded!",empty:"No records yet. Be the first!",loadFail:"Ranking server is down… please wait and try again",sendFail:"Server is down… please wait and try again",nameNg:"That name can't be used. Try another",duplicate:"Already registered",rateLimited:"Too many submissions… please wait a bit",rejected:"Score was not accepted",needName:"Enter a name",note:"Name & score only (one slot per player)",open:"View ranking",mobile:"Mobile",pc:"PC"},
+ ko:{title:"랭킹",weekly:"이번 주",all:"역대",namePh:"이름 (12자까지)",submit:"기록 보내기",sending:"전송 중…",sent:function(r){return "이번 주 "+r+"위 등록!"},recorded:"기록했어요",empty:"아직 기록이 없어요. 첫 번째가 되어보세요",loadFail:"랭킹 서버가 다운됐어요… 잠시 후 다시 시도해 주세요",sendFail:"서버가 다운됐어요… 잠시 후 다시 시도해 주세요",nameNg:"그 이름은 사용할 수 없어요. 바꿔보세요",duplicate:"이미 등록됐어요",rateLimited:"너무 많이 보냈어요… 잠시 기다려 주세요",rejected:"기록을 받지 못했어요",needName:"이름을 입력해 주세요",note:"이름과 기록만 전송 (1인 1자리)",open:"랭킹 보기",mobile:"모바일",pc:"PC"},
+ th:{title:"อันดับ",weekly:"สัปดาห์นี้",all:"ตลอดกาล",namePh:"ชื่อ (ไม่เกิน 12 ตัว)",submit:"ส่งคะแนน",sending:"กำลังส่ง…",sent:function(r){return "ติดอันดับ "+r+" ของสัปดาห์นี้!"},recorded:"บันทึกแล้ว",empty:"ยังไม่มีบันทึก เป็นคนแรกเลย",loadFail:"เซิร์ฟเวอร์อันดับล่มอยู่… รอสักครู่แล้วลองอีกครั้ง",sendFail:"เซิร์ฟเวอร์ล่มอยู่… รอสักครู่แล้วลองอีกครั้ง",nameNg:"ชื่อนี้ใช้ไม่ได้ ลองเปลี่ยนดู",duplicate:"ลงทะเบียนแล้ว",rateLimited:"ส่งบ่อยเกินไป… รอสักครู่",rejected:"ไม่รับคะแนนนี้",needName:"ใส่ชื่อก่อนนะ",note:"ส่งชื่อและคะแนน (คนละ 1 อันดับ)",open:"ดูอันดับ",mobile:"มือถือ",pc:"PC"},
+ "zh-TW":{title:"排行榜",weekly:"本週",all:"歷代",namePh:"名字（12字以內）",submit:"送出紀錄",sending:"傳送中…",sent:function(r){return "本週第 "+r+" 名！"},recorded:"已紀錄",empty:"還沒有紀錄，來當第一個吧",loadFail:"排行榜伺服器當機中…請稍後再試一次",sendFail:"伺服器當機中…請稍後再試一次",nameNg:"這個名字不能用，換一個吧",duplicate:"已經登錄過了",rateLimited:"送太多次了…請稍等一下",rejected:"紀錄未被接受",needName:"請輸入名字",note:"只送出名字和紀錄（每人一格）",open:"看排行榜",mobile:"手機",pc:"PC"}
 };
-var cfg=null,state={period:"weekly",entries:null,eligible:false,score:null,submittedId:null,busy:false,open:false};
+var cfg=null,state={period:"weekly",platform:"mobile",entries:null,eligible:false,score:null,submittedId:null,busy:false,open:false};
 /* Request diet (2026-12-31): Workers Free caps at 100k requests/day and
    2026-12-30 reached ~92.6k, almost all result-screen GETs. So: one GET
    fetches both periods, the lists are reused for 3 minutes across result
@@ -1753,9 +1753,20 @@ var cfg=null,state={period:"weekly",entries:null,eligible:false,score:null,submi
    CORS preflight (a second request). Freshness cost: other players' new
    records can take up to ~3 min to appear; your own submission is shown
    immediately from the POST response. */
-var cache={weekly:null,all:null},cacheAt=0,gen=0,lastFailAt=0,observer=null;
+var caches={},gen=0,lastFailAt=0,observer=null;
 var CACHE_TTL=180000,FAIL_BACKOFF=60000;
-function cacheFresh(){return cache.weekly&&Date.now()-cacheAt<CACHE_TTL}
+function cacheKey(){return cfg&&cfg.splitDevice?state.platform:"all"}
+function cache(){return caches[cacheKey()]||{weekly:null,all:null,at:0}}
+function setCache(weekly,all){caches[cacheKey()]={weekly:weekly,all:all,at:Date.now()}}
+function cacheFresh(){var c=cache();return c.weekly&&Date.now()-c.at<CACHE_TTL}
+function ownPlatform(){
+  if(cfg.getPlatform){var p=cfg.getPlatform();if(p==="mobile"||p==="pc")return p;}
+  try{
+    if(window.matchMedia&&matchMedia("(pointer:coarse)").matches)return "mobile";
+    if(navigator.maxTouchPoints>0&&Math.min(screen.width,screen.height)<820)return "mobile";
+  }catch(e){}
+  return "pc";
+}
 function T(){return STR[cfg.lang]||STR.en}
 function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
 
@@ -1779,6 +1790,16 @@ function render(){
     box.appendChild(ob);
   }else{
   head.appendChild(tabs);box.appendChild(head);
+  if(cfg.splitDevice){
+    var ptabs=el("div","rankTabs");ptabs.style.margin="0 0 8px";
+    ["mobile","pc"].forEach(function(p){
+      var b=el("button","rankTab"+(state.platform===p?" on":""),T()[p]);
+      b.type="button";
+      b.addEventListener("click",function(){if(state.platform!==p){state.platform=p;state.entries=cache()[state.period];load();}});
+      ptabs.appendChild(b);
+    });
+    box.appendChild(ptabs);
+  }
 
   var list=el("ol","rankList");
   if(state.entries===null){list.appendChild(el("li","rankEmpty","…"));}
@@ -1811,22 +1832,22 @@ function render(){
 }
 
 function load(){
-  if(cacheFresh()){state.entries=cache[state.period];render();return;}
-  if(cache.weekly)state.entries=cache[state.period]; // stale copy while refreshing
+  if(cacheFresh()){state.entries=cache()[state.period];render();return;}
+  if(cache().weekly)state.entries=cache()[state.period]; // stale copy while refreshing
   render();
-  if(Date.now()-lastFailAt<FAIL_BACKOFF&&!cache.weekly)return;
-  var myGen=gen;
-  fetch(cfg.apiBase+"/api/ranking?game="+encodeURIComponent(cfg.game)+"&period=both")
+  if(Date.now()-lastFailAt<FAIL_BACKOFF&&!cache().weekly)return;
+  var myGen=gen,myKey=cacheKey();
+  fetch(cfg.apiBase+"/api/ranking?game="+encodeURIComponent(cfg.game)+"&period=both"+(cfg.splitDevice?"&platform="+state.platform:""))
     .then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})
     .then(function(d){
-      cache={weekly:d.weekly||[],all:d.all||[]};cacheAt=Date.now();
+      caches[myKey]={weekly:d.weekly||[],all:d.all||[],at:Date.now()};
       if(myGen!==gen)return; // a submission landed meanwhile; its lists are newer
-      state.entries=cache[state.period];render();
+      if(myKey===cacheKey()){state.entries=cache()[state.period];render();}
     })
     .catch(function(){
       lastFailAt=Date.now();
       if(myGen!==gen)return;
-      state.entries=cache.weekly?cache[state.period]:"error";render();
+      state.entries=cache().weekly?cache()[state.period]:"error";render();
     });
 }
 function loadWhenVisible(){
@@ -1862,7 +1883,7 @@ function submit(name){
   // text/plain keeps this a CORS "simple request": no preflight, so one
   // submission = one Worker request. The server parses the JSON body as-is.
   fetch(cfg.apiBase+"/api/ranking",{method:"POST",headers:{"Content-Type":"text/plain;charset=UTF-8"},
-    body:JSON.stringify({game:cfg.game,name:name,score:state.score,deviceId:deviceId()})})
+    body:JSON.stringify({game:cfg.game,name:name,score:state.score,deviceId:deviceId(),platform:cfg.splitDevice?ownPlatform():undefined})})
     .then(function(r){return r.json().catch(function(){return{}}).then(function(d){
       if(!r.ok){var e=new Error(d.error||r.status);e.status=r.status;e.code=d.error;throw e;}
       return d;})})
@@ -1870,8 +1891,9 @@ function submit(name){
       state.busy=false;state.submittedId=d.id||-1;
       try{localStorage.setItem("tsukushi-rank-name",name)}catch(e){}
       gen++; // invalidate any in-flight GET so it cannot overwrite these lists
-      cache={weekly:d.weekly||[],all:d.all||[]};cacheAt=Date.now();
-      state.entries=cache[state.period];
+      if(cfg.splitDevice)state.platform=ownPlatform();
+      setCache(d.weekly||[],d.all||[]);
+      state.entries=cache()[state.period];
       // Show the rank only inside the weekly top 10 (kon 2026-12-30);
       // 11th or lower — saved or not — just says registered.
       state.msg=(d.saved!==false&&d.rank_weekly>=1&&d.rank_weekly<=10)?T().sent(d.rank_weekly):T().recorded;
@@ -1897,13 +1919,14 @@ window.TsukushiRanking={
     cfg.mount.style.display="";},
   show:function(o){if(!cfg||!cfg.apiBase||!cfg.mount)return;
     state.eligible=!!o.eligible;state.score=o.score;state.submittedId=null;state.msg=null;state.busy=false;
-    if(cfg.collapsible&&!state.open){render();return;} // fetch only when opened (request diet)
-    if(cacheFresh()){state.entries=cache[state.period];render();}
+    if(cfg.splitDevice)state.platform=ownPlatform();
+    if(cfg.collapsible){state.open=false;render();return;} // list hidden until button; fetch only when opened
+    if(cacheFresh()){state.entries=cache()[state.period];render();}
     else{
-      state.entries=cache.weekly?cache[state.period]:null;render();
+      state.entries=cache().weekly?cache()[state.period]:null;render();
       loadWhenVisible();
     }},
-  setLang:function(lang){if(cfg){cfg.lang=lang;if(state.entries!==null)render();}}
+  setLang:function(lang){if(cfg){cfg.lang=lang;if(cfg.mount&&cfg.mount.innerHTML)render();}}
 };
 })();
 
