@@ -130,6 +130,8 @@
   #promoClose:active{transform:scale(.97)}
   #rushBtn{display:flex;align-items:center;justify-content:center;border-radius:999px;padding:13px 6px;margin-top:10px;font-weight:1000;font-size:15px;text-decoration:none;background:rgba(255,247,237,.1);color:#fff7ed;border:1px solid rgba(255,190,120,.45)}
   #rushBtn.hidden{display:none}
+  #rushCorner{position:absolute;left:12px;bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 82px);z-index:12;display:flex;align-items:center;min-height:40px;padding:8px 14px;border-radius:999px;background:rgba(20,11,7,.55);border:1px solid rgba(251,146,60,.55);color:#FED7AA;font-size:13px;font-weight:900;letter-spacing:.06em;text-decoration:none;text-shadow:0 1px 8px rgba(0,0,0,.9)}
+  #rushCorner:active{transform:scale(.95)}
 </style>
 </head>
 <body>
@@ -144,6 +146,7 @@
   <div id="toast" role="status"></div>
 
   <div id="tapHint">タップで止めろ！</div>
+  <a id="rushCorner" href="https://tsukushigame.com/sausage-rush/">新作！ →</a>
 
   <section id="resultScreen" class="overlay hidden">
     <div id="resultCard">
@@ -834,11 +837,11 @@ function cutThrough(){
 /* ===== 別バージョン紹介ポップアップ（初回のみ） ===== */
 var promoTimer=null,promoShown=false;
 var PROMO={
- ja:{kicker:"",title:"ソーセージの新作！",desc:"",play:"遊ぶ",close:"閉じる",btn:"新作：ソーセージ、何本切れる？"},
- en:{kicker:"",title:"A new sausage game!",desc:"",play:"Play",close:"Close",btn:"New: How Many Sausages Can You Cut?"},
- ko:{kicker:"",title:"소시지 신작!",desc:"",play:"플레이",close:"닫기",btn:"신작: 소시지 몇 개 자를 수 있어?"},
- th:{kicker:"",title:"ไส้กรอกเกมใหม่!",desc:"",play:"เล่นเลย",close:"ปิด",btn:"เกมใหม่: ตัดไส้กรอกได้กี่อัน?"},
- "zh-TW":{kicker:"",title:"香腸新作！",desc:"",play:"來玩",close:"關閉",btn:"新作：香腸能切幾根？"}
+ ja:{kicker:"",title:"ソーセージの新作！",desc:"",play:"遊ぶ",close:"閉じる",btn:"新作：ソーセージ、何本切れる？",corner:"新作！ →"},
+ en:{kicker:"",title:"A new sausage game!",desc:"",play:"Play",close:"Close",btn:"New: How Many Sausages Can You Cut?",corner:"New! →"},
+ ko:{kicker:"",title:"소시지 신작!",desc:"",play:"플레이",close:"닫기",btn:"신작: 소시지 몇 개 자를 수 있어?",corner:"신작! →"},
+ th:{kicker:"",title:"ไส้กรอกเกมใหม่!",desc:"",play:"เล่นเลย",close:"ปิด",btn:"เกมใหม่: ตัดไส้กรอกได้กี่อัน?",corner:"เกมใหม่! →"},
+ "zh-TW":{kicker:"",title:"香腸新作！",desc:"",play:"來玩",close:"關閉",btn:"新作：香腸能切幾根？",corner:"新作！ →"}
 };
 function fillPromo(){
   var p=PROMO[LANG]||PROMO.en;
@@ -850,6 +853,8 @@ function fillPromo(){
   $("promoPlay").href="https://tsukushigame.com/sausage-rush/"+(LANG==="ja"?"":"?lang=en");
   $("rushBtn").textContent=p.btn;
   $("rushBtn").href=$("promoPlay").href;
+  $("rushCorner").textContent=p.corner;
+  $("rushCorner").href=$("promoPlay").href;
 }
 function hidePromo(fromClose){$("promoPop").classList.add("hidden");if(fromClose){fillPromo();$("rushBtn").classList.remove("hidden");}}
 function maybeShowPromo(){
@@ -927,7 +932,7 @@ function fillResult(){
   updateVideoBtn();
 }
 app.addEventListener("pointerdown",function(e){
-  if(e.target.closest("button"))return;
+  if(e.target.closest("button,a"))return;
   if(phase==="play"){e.preventDefault();stopKnife();}
   else if(phase==="reveal"&&G.cut){e.preventDefault();skipCutIn();}
 });
