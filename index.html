@@ -75,7 +75,7 @@
         border-radius:10px; white-space:nowrap;
       }
       .topnav nav a:hover { background:var(--chip-bg); }
-      @media (max-width:560px) { .topnav nav a:last-child { display:none; } }
+      @media (max-width:560px) { .topnav nav a:last-child { display:none; } .logo{font-size:17px} .topnav nav a{padding:8px 6px;font-size:13px} }
       .wrap { max-width:1120px; margin:0 auto; padding:22px 16px 30px; }
       .hero { text-align:center; padding:6px 0 14px; }
       .hero-badge {
@@ -249,8 +249,8 @@
           <a class="btn btn-ghost" href="#new">新作を見る</a>
         </div>
         <ul class="hero-stats">
-          <li><b>32</b> 本公開中</li>
-          <li>1本 <b>60</b> 秒前後</li>
+          <li><b>33</b> 本公開中</li>
+          <li>1本 <b>10〜60</b> 秒</li>
           <li>結果は <b>動画・スコア</b> でシェア</li>
         </ul>
       </header>
@@ -308,7 +308,7 @@
       <section class="section reveal" id="categories" aria-labelledby="h-cat">
         <div class="sec-head"><h2 class="sec-title" id="h-cat">カテゴリから探す</h2><span class="sec-count">ぜんぶで33本、ぜんぶ無料</span></div>
         <p class="sec-sub">遊び方で分けました。気分に合うところからどうぞ。</p>
-        <nav class="cat-nav" aria-label="カテゴリ一覧"><a class="cat-chip" href="#cat-break">物理・破壊<span class="cat-n">8</span></a><a class="cat-chip" href="#cat-chain">連鎖・フィーバー<span class="cat-n">5</span></a><a class="cat-chip" href="#cat-timing">タイミング・アクション<span class="cat-n">6</span></a><a class="cat-chip" href="#cat-oneshot">一本勝負<span class="cat-n">9</span></a><a class="cat-chip" href="#cat-craft">創作・まったり<span class="cat-n">3</span></a></nav>
+        <nav class="cat-nav" aria-label="カテゴリ一覧"><a class="cat-chip" href="#cat-break">物理・破壊<span class="cat-n">8</span></a><a class="cat-chip" href="#cat-chain">連鎖・フィーバー<span class="cat-n">5</span></a><a class="cat-chip" href="#cat-timing">タイミング・アクション<span class="cat-n">6</span></a><a class="cat-chip" href="#cat-oneshot">一本勝負<span class="cat-n">11</span></a><a class="cat-chip" href="#cat-craft">創作・まったり<span class="cat-n">3</span></a></nav>
       </section>
 
       <a class="diary-card reveal" href="diary/">
@@ -338,7 +338,7 @@
         <p class="sec-sub">壊して、崩して、吹っ飛ばす爽快系</p>
         <div class="games">
         <a class="card" data-game="jishaku" href="jishaku/">
-          <span class="thumb"><span class="badge">NEW</span><img src="assets/thumbs/jishaku.webp" alt="巨大磁石！鉄くず射出のサムネイル" width="480" height="252" loading="lazy" decoding="async"></span>
+          <span class="thumb"><img src="assets/thumbs/jishaku.webp" alt="巨大磁石！鉄くず射出のサムネイル" width="480" height="252" loading="lazy" decoding="async"></span>
           <span class="body">
             <span class="title">巨大磁石！鉄くず射出</span>
             <span class="desc">磁石に鉄くずを引き付けて溜め、離した瞬間に反転して弾き飛ばす。冷蔵庫は何m飛ぶ？</span>
@@ -387,7 +387,7 @@
             <span class="play"><span class="tri" aria-hidden="true">▶</span>あそぶ</span>
           </span>
         </a><a class="card" data-game="kaitai" href="kaitai/">
-          <span class="thumb"><span class="badge">NEW</span><img src="assets/thumbs/kaitai.webp" alt="ビル解体クレーンのサムネイル" width="480" height="252" loading="lazy" decoding="async"></span>
+          <span class="thumb"><img src="assets/thumbs/kaitai.webp" alt="ビル解体クレーンのサムネイル" width="480" height="252" loading="lazy" decoding="async"></span>
           <span class="body">
             <span class="title">ビル解体クレーン</span>
             <span class="desc">鉄球の振り子でビルをぶっ壊す。ガラス階を狙って崩落連鎖、跡地に何が建つ？</span>
@@ -434,7 +434,7 @@
             <span class="play"><span class="tri" aria-hidden="true">▶</span>あそぶ</span>
           </span>
         </a><a class="card" data-game="ballpunisher" href="ballpunisher/">
-          <span class="thumb"><span class="badge">NEW</span><img src="assets/thumbs/ballpunisher.webp" alt="超速！ボールパニッシャーのサムネイル" width="480" height="252" loading="lazy" decoding="async"></span>
+          <span class="thumb"><img src="assets/thumbs/ballpunisher.webp" alt="超速！ボールパニッシャーのサムネイル" width="480" height="252" loading="lazy" decoding="async"></span>
           <span class="body">
             <span class="title">超速！ボールパニッシャー</span>
             <span class="desc">鉄球をぶち込んでターゲットを貫通連鎖。分岐コアで増殖、フィーバーは小球16個一斉射出。</span>
@@ -442,7 +442,7 @@
             <span class="play"><span class="tri" aria-hidden="true">▶</span>あそぶ</span>
           </span>
         </a><a class="card" data-game="thunder" href="thunder/">
-          <span class="thumb"><span class="badge">NEW</span><img src="assets/thumbs/thunder.webp" alt="雷撃連鎖！サンダーチェーンのサムネイル" width="480" height="252" loading="lazy" decoding="async"></span>
+          <span class="thumb"><img src="assets/thumbs/thunder.webp" alt="雷撃連鎖！サンダーチェーンのサムネイル" width="480" height="252" loading="lazy" decoding="async"></span>
           <span class="body">
             <span class="title">雷撃連鎖！サンダーチェーン</span>
             <span class="desc">雷雲から放電して敵を感電連鎖。黄色ゾーンで完璧放電、フィーバーで雷の嵐が止まらない。</span>
@@ -457,7 +457,7 @@
         <p class="sec-sub">反射神経と一瞬の判断で決まる</p>
         <div class="games">
         <a class="card" data-game="tetsukyu" href="tetsukyu/">
-          <span class="thumb"><span class="badge">NEW</span><img src="assets/thumbs/tetsukyu.webp" alt="鉄球スーパーバウンドのサムネイル" width="480" height="252" loading="lazy" decoding="async"></span>
+          <span class="thumb"><img src="assets/thumbs/tetsukyu.webp" alt="鉄球スーパーバウンドのサムネイル" width="480" height="252" loading="lazy" decoding="async"></span>
           <span class="body">
             <span class="title">鉄球スーパーバウンド</span>
             <span class="desc">落ちてくる鉄球を着地の瞬間にタップして増幅。10回跳ねて雲も飛行機も越えていく。</span>
@@ -509,7 +509,7 @@
         </div>
       </section>
       <section class="section" id="cat-oneshot" aria-labelledby="h-oneshot">
-        <div class="sec-head"><h2 class="sec-title" id="h-oneshot">一本勝負</h2><span class="sec-count">10本</span></div>
+        <div class="sec-head"><h2 class="sec-title" id="h-oneshot">一本勝負</h2><span class="sec-count">11本</span></div>
         <p class="sec-sub">静かに集中して、誤差0.0%や影の橋、特大の虹色、記憶の色、ツヤツヤの餅を狙う</p>
         <div class="games">
         <a class="card" data-game="waribashi" href="waribashi/">
@@ -558,7 +558,7 @@
           </span>
         </a>
         <a class="card" data-game="hachibunme" href="hachibunme/">
-          <span class="thumb"><span class="badge">NEW</span><img src="assets/thumbs/hachibunme.webp" alt="八分目のサムネイル" width="480" height="252" loading="lazy" decoding="async"></span>
+          <span class="thumb"><img src="assets/thumbs/hachibunme.webp" alt="八分目のサムネイル" width="480" height="252" loading="lazy" decoding="async"></span>
           <span class="body">
             <span class="title">八分目</span>
             <span class="desc">線を覚えて注ぐと線は消える。一杯だけの一本勝負。誤差0.0%を狙う静かな八分目。</span>
@@ -566,7 +566,7 @@
             <span class="play"><span class="tri" aria-hidden="true">▶</span>あそぶ</span>
           </span>
         </a><a class="card" data-game="awahachibunme" href="awahachibunme/">
-          <span class="thumb"><span class="badge">NEW</span><img src="assets/thumbs/awahachibunme.webp" alt="生一つでのサムネイル" width="480" height="252" loading="lazy" decoding="async"></span>
+          <span class="thumb"><img src="assets/thumbs/awahachibunme.webp" alt="生一つでのサムネイル" width="480" height="252" loading="lazy" decoding="async"></span>
           <span class="body">
             <span class="title">生一つで</span>
             <span class="desc">止めた後も泡は増える。縁の上にこんもり盛る、ビール注ぎの一本勝負。黄金比7:3を狙え。</span>
@@ -574,7 +574,7 @@
             <span class="play"><span class="tri" aria-hidden="true">▶</span>あそぶ</span>
           </span>
         </a><a class="card" data-game="tsukikage" href="tsukikage/">
-          <span class="thumb"><span class="badge">NEW</span><img src="assets/thumbs/tsukikage.webp" alt="月影の橋のサムネイル" width="480" height="252" loading="lazy" decoding="async"></span>
+          <span class="thumb"><img src="assets/thumbs/tsukikage.webp" alt="月影の橋のサムネイル" width="480" height="252" loading="lazy" decoding="async"></span>
           <span class="body">
             <span class="title">月影の橋</span>
             <span class="desc">提灯で影の橋を架け、止まらない旅人を渡らせる。落ちたら終わりの静かな旅路。</span>
@@ -582,7 +582,7 @@
             <span class="play"><span class="tri" aria-hidden="true">▶</span>あそぶ</span>
           </span>
         </a><a class="card" data-game="shabondama" href="shabondama/">
-          <span class="thumb"><span class="badge">NEW</span><img src="assets/thumbs/shabondama.webp" alt="特大シャボン玉のサムネイル" width="480" height="252" loading="lazy" decoding="async"></span>
+          <span class="thumb"><img src="assets/thumbs/shabondama.webp" alt="特大シャボン玉のサムネイル" width="480" height="252" loading="lazy" decoding="async"></span>
           <span class="body">
             <span class="title">特大シャボン玉</span>
             <span class="desc">息で育てて、一回だけ風に乗せる。強すぎると顔の前で弾ける一本勝負。</span>
@@ -591,7 +591,7 @@
           </span>
         </a>
 <a class="card" data-game="iro" href="iro/">
-          <span class="thumb"><span class="badge">NEW</span><img src="assets/thumbs/iro.webp" alt="この色、作れる？のサムネイル" width="480" height="252" loading="lazy" decoding="async"></span>
+          <span class="thumb"><img src="assets/thumbs/iro.webp" alt="この色、作れる？のサムネイル" width="480" height="252" loading="lazy" decoding="async"></span>
           <span class="body">
             <span class="title">この色、作れる？</span>
             <span class="desc">お題の色を5秒覚えて、水に絵の具を垂らして再現する。戻せない一本勝負。</span>
@@ -600,7 +600,7 @@
           </span>
         </a>
 <a class="card" data-game="mochi" href="mochi/">
-          <span class="thumb"><span class="badge">NEW</span><img src="assets/thumbs/mochi.webp" alt="餅つきのサムネイル" width="480" height="252" loading="lazy" decoding="async"></span>
+          <span class="thumb"><img src="assets/thumbs/mochi.webp" alt="餅つきのサムネイル" width="480" height="252" loading="lazy" decoding="async"></span>
           <span class="body">
             <span class="title">餅つき</span>
             <span class="desc">10秒、臼の餅をタップでつくだけ。まんべんなくリズムよくつくほどツヤツヤで太く伸びる。</span>
@@ -631,7 +631,7 @@
             <span class="play"><span class="tri" aria-hidden="true">▶</span>あそぶ</span>
           </span>
         </a><a class="card" data-game="kamihikouki" href="kamihikouki/">
-          <span class="thumb"><span class="badge">NEW</span><img src="assets/thumbs/kamihikouki.webp" alt="紙ヒコーキ飛距離勝負のサムネイル" width="480" height="252" loading="lazy" decoding="async"></span>
+          <span class="thumb"><img src="assets/thumbs/kamihikouki.webp" alt="紙ヒコーキ飛距離勝負のサムネイル" width="480" height="252" loading="lazy" decoding="async"></span>
           <span class="body">
             <span class="title">紙ヒコーキ飛距離勝負</span>
             <span class="desc">指で描いた形がそのまま飛ぶ。折りの精度で飛距離が変わる紙ヒコーキ勝負。</span>
@@ -649,7 +649,7 @@
 <h2>つくしゲームについて</h2>
 <p>つくしゲームは、ブラウザでそのまま遊べる無料のミニゲーム集です。インストール不要で、スマホでもPCでも遊べます。合体させて育てるマージゲーム、机の上に積み上げる物理ゲーム、ペンギンのレースなど、短時間で遊べるゲームを少しずつ増やしています。</p>
 <p>各ゲームの結果はXやLINEでシェアできます。ゲームの紹介や遊び方は、各ゲームのページの下部にも書いてあります。サイトの運営については<a href="/about/">このサイトについて</a>、個人情報の取り扱いは<a href="/privacy/">プライバシーポリシー</a>をご覧ください。</p>
-<p data-portal="20261220">ゲームは「物理・破壊」「連鎖」「タイミング」「一本勝負」「創作・職人」など、遊び方の違うものを少しずつ増やしています。派手に壊して連鎖させる爽快系から、八分目や生一つでのような静かな一本勝負、指で描いた形がそのまま飛ぶ紙ヒコーキ、影の橋を架けて旅人を渡らせる月影の橋、息で育てて風に乗せる特大シャボン玉、お題の色を覚えて水に絵の具を垂らす色作り、10秒ついて伸びる餅を作る餅つき、ムチの先端で音速を破る音速ムチ、着地タップで跳ねを増幅する鉄球スーパーバウンド、磁石で鉄くずを弾き飛ばす巨大磁石！鉄くず射出、包丁をギリギリで止めるヒュンッ！ソーセージ、黄身をつまんで持ち上げる黄身つまみまで、短い時間で何度も遊べるものを目指しています。各ゲームには自己ベストと称号があり、結果や見せ場の動画をシェアできます。制作の経緯や更新内容は<a href="/diary/">開発日記</a>に記録しています。</p>
+<p data-portal="20261220">ゲームは「物理・破壊」「連鎖」「タイミング」「一本勝負」「創作・職人」など、遊び方の違うものを少しずつ増やしています。派手に壊して連鎖させる爽快系から、八分目や生一つでのような静かな一本勝負、指で描いた形がそのまま飛ぶ紙ヒコーキ、影の橋を架けて旅人を渡らせる月影の橋、息で育てて風に乗せる特大シャボン玉、お題の色を覚えて水に絵の具を垂らす色作り、10秒ついて伸びる餅を作る餅つき、ムチの先端で音速を破る音速ムチ、着地タップで跳ねを増幅する鉄球スーパーバウンド、磁石で鉄くずを弾き飛ばす巨大磁石！鉄くず射出、包丁をギリギリで止めるヒュンッ！ソーセージ、黄身をつまんで持ち上げる黄身つまみ、こすって溜めてドアノブで放電する静電気3万ボルト、両指で広げて割く割り箸、割れる？まで、短い時間で何度も遊べるものを目指しています。各ゲームには自己ベストと称号があり、結果や見せ場の動画をシェアできます。制作の経緯や更新内容は<a href="/diary/">開発日記</a>に記録しています。</p>
 </section>
 <footer class="site-footer">
         <img class="f-emblem" src="assets/emblem/emblem.webp" alt="" width="720" height="794" loading="lazy">
