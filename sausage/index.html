@@ -830,17 +830,17 @@ function cutThrough(){
 /* ===== 別バージョン紹介ポップアップ（初回のみ） ===== */
 var promoTimer=null,promoShown=false;
 var PROMO={
- ja:{kicker:"別バージョンが出たよ",title:"ソーセージ、何本切れる？",desc:"下スワイプ一回。速さのみで決まる、上限なしの一本勝負。",play:"遊ぶ",close:"閉じる"},
- en:{kicker:"A NEW VERSION IS HERE",title:"How Many Sausages Can You Cut?",desc:"One downward swipe. Speed only, no limit.",play:"Play",close:"Close"},
- ko:{kicker:"다른 버전이 나왔어요",title:"소시지, 몇 개까지 자를 수 있어?",desc:"아래로 한 번 스와이프. 속도만으로 결정, 상한 없음.",play:"플레이",close:"닫기"},
- th:{kicker:"มีเวอร์ชันใหม่แล้ว",title:"ไส้กรอก ตัดได้กี่ชิ้น?",desc:"ปัดลงครั้งเดียว ตัดสินด้วยความเร็วล้วน ๆ ไม่มีเพดาน",play:"เล่นเลย",close:"ปิด"},
- "zh-TW":{kicker:"推出別的版本了",title:"香腸能切幾根？",desc:"向下揮一次，只看速度、沒有上限。",play:"來玩",close:"關閉"}
+ ja:{kicker:"",title:"ソーセージの新作！",desc:"",play:"遊ぶ",close:"閉じる"},
+ en:{kicker:"",title:"A new sausage game!",desc:"",play:"Play",close:"Close"},
+ ko:{kicker:"",title:"소시지 신작!",desc:"",play:"플레이",close:"닫기"},
+ th:{kicker:"",title:"ไส้กรอกเกมใหม่!",desc:"",play:"เล่นเลย",close:"ปิด"},
+ "zh-TW":{kicker:"",title:"香腸新作！",desc:"",play:"來玩",close:"關閉"}
 };
 function fillPromo(){
   var p=PROMO[LANG]||PROMO.en;
   $("promoKicker").textContent=p.kicker;
   $("promoTitle").textContent=p.title;
-  $("promoDesc").textContent=p.desc;
+  $("promoDesc").textContent=p.desc;$("promoDesc").style.display=p.desc?"":"none";$("promoKicker").style.display=p.kicker?"":"none";
   $("promoPlay").textContent=p.play;
   $("promoClose").textContent=p.close;
   $("promoPlay").href="https://tsukushigame.com/sausage-rush/"+(LANG==="ja"?"":"?lang=en");
