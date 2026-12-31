@@ -543,20 +543,20 @@ window.TsukushiRanking={
     cfg.mount.style.display="";},
   show:function(o){if(!cfg||!cfg.apiBase||!cfg.mount)return;
     state.eligible=!!o.eligible;state.score=o.score;state.submittedId=null;state.msg=null;state.busy=false;
-    if(cfg.collapsible&&!state.open){render();return;} // fetch only when opened (request diet)
+    if(cfg.collapsible){state.open=false;render();return;} // list hidden until button; fetch only when opened
     if(cacheFresh()){state.entries=cache[state.period];render();}
     else{
       state.entries=cache.weekly?cache[state.period]:null;render();
       loadWhenVisible();
     }},
-  setLang:function(lang){if(cfg){cfg.lang=lang;if(state.entries!==null)render();}}
+  setLang:function(lang){if(cfg){cfg.lang=lang;if(cfg.mount&&cfg.mount.innerHTML)render();}}
 };
 })();
 
 (function(){
   var RANKING_API='https://tsukushigame-ranking.tsukushigame.workers.dev';
   TsukushiRanking.init({game:'sausage-rush',apiBase:RANKING_API,lang:(typeof LANG!=="undefined"?LANG:"ja"),
-    formatScore:function(s){return Math.round(s).toLocaleString()+" 本"}});
+    formatScore:function(s){return Math.round(s).toLocaleString()+" 本"},collapsible:true});
   var lastResult=null;
   function maybeShow(){
     if('sausage-rush'==="sausage-rush"){
