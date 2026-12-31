@@ -35,7 +35,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1c0f08;font-family:"H
 <div class="row"><button id="vshare"></button><button id="xshare"></button></div>
 <div class="note" id="rNote"></div>
 </div></div>
-<div class="seo"><h1>ソーセージ、何本切れる？</h1><p>積み重なったソーセージに、包丁を下へスワイプ一回だけ振り下ろす一本勝負の無料ブラウザゲームです。スワイプの速さだけで包丁が沈み、勢いが尽きるまでに切れた本数が記録になります。ソーセージの山は無限に続きます。連打や往復擦りでは伸びません。決めるのはスワイプの速さだけです。本数に上限はなく、めちゃくちゃ速ければ10,000本級まで行きます。称号も10,000本級まであります。『ヒュンッ！ソーセージ』の別バージョンです。</p></div>
+<div class="seo"><h1>ソーセージ、何本切れる？</h1><p>積み重なったソーセージに、包丁を下へスワイプ一回だけ振り下ろす一本勝負の無料ブラウザゲームです。スワイプの速さだけで包丁が沈み、勢いが尽きるまでに切れた本数が記録になります。ソーセージの山は無限に続きます。連打や往復擦りでは伸びません。決めるのはスワイプの速さだけです。本数に上限はなく、めちゃくちゃ速ければ100,000本級まで行きます。称号も100,000本級まであります。『ヒュンッ！ソーセージ』の別バージョンです。</p></div>
 <script>
 "use strict";
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
@@ -44,25 +44,28 @@ function resize(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight
 addEventListener('resize',resize);resize();
 var LANG=(new URLSearchParams(location.search).get('lang')==='en')?'en':'ja';
 var T={
- ja:{hint:'下にスワイプ！',sub:'速さだけで決まる。上限なし！',retry:'もう一回',video:'動画でシェア',x:'Xでシェア',note:'Safariなどブラウザで開くと動画シェアできるよ',best:'自己ベスト',top:'上位',result:'一本勝負の結果',next:'次の称号まであと',unit:'本'},
- en:{hint:'Swipe down!',sub:'Speed only. No limit!',retry:'Retry',video:'Share video',x:'Share on X',note:'Open in Safari or a browser to share video',best:'Best',top:'Top',result:'One-swipe result',next:'Next title in ',unit:''}
+ ja:{hint:'下にスワイプ！',sub:'速さだけで決まる。上限なし！',retry:'もう一回',video:'動画でシェア',x:'Xでシェア',note:'Safariなどブラウザで開くと動画シェアできるよ',best:'自己ベスト',result:'一本勝負の結果',next:'次の称号まであと',unit:'本'},
+ en:{hint:'Swipe down!',sub:'Speed only. No limit!',retry:'Retry',video:'Share video',x:'Share on X',note:'Open in Safari or a browser to share video',best:'Best',result:'One-swipe result',next:'Next title in ',unit:''}
 };
 var TITLES=[
- [10000,'一万本斬りの神','God of Ten Thousand Cuts',0.01],
- [5000,'天下無双を超えたソーセージ斬り','Beyond Supreme Sausage Slayer',0.05],
- [2000,'天下無双のソーセージ斬り','Sausage Slayer Supreme',0.1],
- [1000,'千本斬りの達人','Master of a Thousand Cuts',0.3],
- [500,'ソーセージの山を消した人','Mountain Eraser',0.8],
- [200,'音速の包丁','Sonic Knife',2],
- [100,'百本斬り','Hundred Cutter',4],
- [50,'ソーセージ職人','Sausage Craftsman',8],
- [30,'まな板の達人','Cutting Board Master',12],
- [18,'高速スワイパー','Speed Swiper',20],
- [10,'なかなかの腕前','Pretty Sharp',32],
- [7,'包丁と友達','Friends With Knives',55],
- [4,'ソーセージに負けた人','Beaten by Sausages',78],
- [1,'まな板を叩いただけの人','Just Hit the Board',92],
- [0,'まだ未練がある人','Still Not Over It',98]
+ [100000,'十万本斬りの神','God of a Hundred Thousand Cuts'],
+ [50000,'五万本斬りの神','God of Fifty Thousand Cuts'],
+ [30000,'三万本斬りの神','God of Thirty Thousand Cuts'],
+ [10000,'一万本斬りの神','God of Ten Thousand Cuts'],
+ [5000,'天下無双を超えたソーセージ斬り','Beyond Supreme Sausage Slayer'],
+ [2000,'天下無双のソーセージ斬り','Sausage Slayer Supreme'],
+ [1000,'千本斬りの達人','Master of a Thousand Cuts'],
+ [500,'ソーセージの山を消した人','Mountain Eraser'],
+ [200,'音速の包丁','Sonic Knife'],
+ [100,'百本斬り','Hundred Cutter'],
+ [50,'ソーセージ職人','Sausage Craftsman'],
+ [30,'まな板の達人','Cutting Board Master'],
+ [18,'高速スワイパー','Speed Swiper'],
+ [10,'なかなかの腕前','Pretty Sharp'],
+ [7,'包丁と友達','Friends With Knives'],
+ [4,'ソーセージに負けた人','Beaten by Sausages'],
+ [1,'まな板を叩いただけの人','Just Hit the Board'],
+ [0,'まだ未練がある人','Still Not Over It']
 ];
 function fmtN(n){return n.toLocaleString('en-US');}
 var FAILS={ja:['最後の一本が、切れなかった。','勢い、ここまで。','断面の山ができた。','あと少しで届いたのに。'],en:['That last one would not cut.','The momentum ran out here.','A mountain of cross-sections.','So close to one more.']};
@@ -74,10 +77,40 @@ var cutTimes={};
 function rowProp(i){return{dx:(i%2?1:-1)*(4+((i*37)%9)),ang:((i*53)%7-3)*0.006};}
 var best=0;try{best=+localStorage.getItem('sausage-rush-best2')||0}catch(e){}
 var AC=null,muted=false;
-function audio(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();}
-function tone(f,d,type,g,slide){if(!AC||muted)return;var o=AC.createOscillator(),v=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,AC.currentTime);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,slide),AC.currentTime+d);v.gain.setValueAtTime(g,AC.currentTime);v.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+d);o.connect(v).connect(AC.destination);o.start();o.stop(AC.currentTime+d);}
-function noise(d,g,fc,slideTo){if(!AC||muted)return;var n=Math.floor(AC.sampleRate*d),b=AC.createBuffer(1,n,AC.sampleRate),ch=b.getChannelData(0);for(var i=0;i<n;i++)ch[i]=(Math.random()*2-1)*(1-i/n);var s=AC.createBufferSource();s.buffer=b;var f=AC.createBiquadFilter();f.type='bandpass';f.Q.value=1.1;f.frequency.setValueAtTime(fc,AC.currentTime);if(slideTo)f.frequency.exponentialRampToValueAtTime(slideTo,AC.currentTime+d);var v=AC.createGain();v.gain.value=g;s.connect(f).connect(v).connect(AC.destination);s.start();}
-function cutSound(frac){var base=500*Math.pow(1.059,Math.min(30,frac*30));noise(.08,.42,2400+base*2);tone(base,.15,'triangle',.2,base*1.8);tone(base*2,.2,'sine',.11,base*2.6);tone(105,.11,'sine',.24,52);}
+var MASTER=null;
+function audio(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();MASTER=AC.createDynamicsCompressor();MASTER.threshold.value=-14;MASTER.ratio.value=8;MASTER.connect(AC.destination);}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();}
+function tone(f,d,type,g,slide){if(!AC||muted)return;var o=AC.createOscillator(),v=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,AC.currentTime);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,slide),AC.currentTime+d);v.gain.setValueAtTime(g,AC.currentTime);v.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+d);o.connect(v).connect(MASTER||AC.destination);o.start();o.stop(AC.currentTime+d);}
+function noise(d,g,fc,slideTo){if(!AC||muted)return;var n=Math.floor(AC.sampleRate*d),b=AC.createBuffer(1,n,AC.sampleRate),ch=b.getChannelData(0);for(var i=0;i<n;i++)ch[i]=(Math.random()*2-1)*(1-i/n);var s=AC.createBufferSource();s.buffer=b;var f=AC.createBiquadFilter();f.type='bandpass';f.Q.value=1.1;f.frequency.setValueAtTime(fc,AC.currentTime);if(slideTo)f.frequency.exponentialRampToValueAtTime(slideTo,AC.currentTime+d);var v=AC.createGain();v.gain.value=g;s.connect(f).connect(v).connect(MASTER||AC.destination);s.start();}
+function cutSound(count,bend){
+ var steps=Math.min(42,Math.log10(count+1)*11);
+ var base=440*Math.pow(1.059,steps)*(bend||1);
+ noise(.07,.4,2600+base*2.2,5200+base*2);
+ tone(base,.16,'triangle',.2,base*1.7);
+ tone(Math.min(12500,base*3.01),.22,'sine',.1,Math.min(14000,base*4.2));
+ tone(Math.min(9000,base*2.02),.12,'square',.035,base*2.5);
+ tone(98,.13,'sine',.26,46);
+}
+function milestoneSound(k){ // k = digits crossed (2=100,3=1000,...)
+ var root=660*Math.pow(1.335,k-2);
+ [1,1.25,1.5,2].forEach(function(m,i){setTimeout(function(){tone(root*m,.35,'sine',.14,root*m*1.5);tone(root*m*2,.3,'triangle',.06)},i*55);});
+ noise(.25,.18,6000,11000);
+}
+function stuckSound(){
+ tone(150,.5,'sine',.3,52);                 // deep thud
+ noise(.32,.3,650,180);                      // crunch into the stack
+ tone(392,.55,'sawtooth',.05,131);           // creak
+ setTimeout(function(){tone(196,.4,'sine',.12,98)},90);   // knife wobble
+ setTimeout(function(){tone(147,.45,'sine',.09,74)},210);
+}
+function fanfare(count){
+ var tier=Math.min(6,Math.floor(Math.log10(count+1)));
+ var scale=[523,587,659,784,880,1047,1319,1568];
+ for(var i=0;i<=tier+1;i++)(function(i){setTimeout(function(){
+   tone(scale[i],.4,'triangle',.16,scale[i]*1.01);
+   tone(scale[i]*2,.35,'sine',.07);
+   if(i===tier+1){tone(scale[i]/2,.7,'sine',.2);noise(.4,.12,7000,12000);}
+ },i*95)})(i);
+}
 function reset(){state='ready';cut=0;knifeY=-34;vel=0;parts=[];squash=-1;wob=0;depth=0;target=0;cutTimes={};document.getElementById('result').style.display='none';}
 function launch(v0){
  // speed only: count grows with the cube of swipe speed, no cap
@@ -85,11 +118,11 @@ function launch(v0){
  target=Math.max(1,Math.round(2*Math.pow(v0/1000,3.5)));
  depth=0;cut=0;launchT=performance.now()/1000;
  plungeDur=Math.min(3.2,0.75+0.55*Math.log10(target+1));
- state='plunge';noise(.35,.5,900,3200);tone(300,.3,'sine',.12,900);
+ state='plunge';var wd=Math.min(1.1,.3+.22*Math.log10(target+1));noise(wd,.5,700,4200);setTimeout(function(){noise(wd*.7,.28,4200,900)},wd*450);tone(220,.35,'sine',.14,660);tone(74,.3,'sine',.3,40);
 }
 function finish(){
  state='done';stopRec();
- if(cut>best){best=cut;try{localStorage.setItem('sausage-rush-best2',best)}catch(e){}}
+ var isNewBest=cut>best;if(isNewBest){best=cut;try{localStorage.setItem('sausage-rush-best2',best)}catch(e){}}
  var ti=TITLES.find(function(a){return cut>=a[0]});
  var fail=FAILS[LANG][cut%FAILS[LANG].length];
  document.getElementById('rTitle').textContent=T[LANG].result;
@@ -99,13 +132,13 @@ function finish(){
  document.getElementById('rName').textContent=LANG==='ja'?ti[1]:ti[2];
  var nxt=TITLES.slice().reverse().find(function(a){return a[0]>cut});
  var kmh=(swipeSpeed*0.000655).toFixed(1);
- document.getElementById('rSub').innerHTML=(nxt?(T[LANG].next+fmtN(nxt[0]-cut)+T[LANG].unit+'<br>'):'')+fail+'<br>'+(LANG==='ja'?'スワイプ速度 約'+kmh+'km/h<br>':'Swipe speed ~'+kmh+' km/h<br>')+T[LANG].top+' '+ti[3]+'% ／ '+T[LANG].best+' '+fmtN(best)+T[LANG].unit;
+ document.getElementById('rSub').innerHTML=(nxt?(T[LANG].next+fmtN(nxt[0]-cut)+T[LANG].unit+'<br>'):'')+fail+'<br>'+(LANG==='ja'?'スワイプ速度 約'+kmh+'km/h<br>':'Swipe speed ~'+kmh+' km/h<br>')+T[LANG].best+' '+fmtN(best)+T[LANG].unit;
  document.getElementById('retry').textContent=T[LANG].retry;
  document.getElementById('vshare').textContent=T[LANG].video;
  document.getElementById('xshare').textContent=T[LANG].x;
  document.getElementById('rNote').textContent=T[LANG].note;
  setTimeout(function(){document.getElementById('result').style.display='flex'},500);
- tone(880,.3,'triangle',.2,1320);setTimeout(function(){tone(1320,.4,'sine',.18,1760)},140);
+ fanfare(cut);if(isNewBest&&cut>=100)setTimeout(function(){milestoneSound(Math.min(5,Math.floor(Math.log10(cut+1))+1))},420);
 }
 // ---- swipe input: one downward swipe, momentum only ----
 var ptr=null,windY=0;
@@ -149,11 +182,11 @@ function registerCuts(from,to,now){
  var stampFrom=Math.max(from,to-60);
  for(var i=stampFrom;i<to;i++)cutTimes[i]=now;
  if(now-lastSoundT>0.07||to-from<=2){
-   lastSoundT=now;cutSound(target?to/target:0);
+   lastSoundT=now;cutSound(to,(state==='plunge'&&(now-launchT)/plungeDur>0.72)?0.82:1);
    shake=Math.min(8,2.5+Math.log10(to+1)*2);flash=.3;
    if(navigator.vibrate&&to%5<Math.max(1,to-from))navigator.vibrate(10);
    var cy=(to-1)*P+P/2;
-   for(var k=0;k<12;k++)parts.push({x:W/2+(Math.random()-.5)*W*.4,y:cy,vx:(Math.random()-.5)*380,vy:(Math.random()-.5)*300,r:2+Math.random()*4,life:1,c:Math.random()<.5?'#ffb3a0':'#ffe3c2'});
+   var pn=12+Math.floor(Math.log10(to+1)*6),pv=380+Math.log10(to+1)*160;for(var k=0;k<pn;k++)parts.push({x:W/2+(Math.random()-.5)*W*.4,y:cy,vx:(Math.random()-.5)*pv,vy:(Math.random()-.5)*300,r:2+Math.random()*4,life:1,c:Math.random()<.5?'#ffb3a0':'#ffe3c2'});
  }
 }
 function drawSausage(cx,cy,len,half,side,ang,sq){
@@ -185,9 +218,9 @@ function frame(){
    vel=(depth-prevDepth)/Math.max(dt,0.001)*P;
    knifeY=depth*P;
    var newCut=Math.min(target,Math.floor(depth));
-   if(newCut>cut){registerCuts(cut,newCut,now);cut=newCut;}
+   if(newCut>cut){var d0=Math.floor(Math.log10(cut+1)),d1=Math.floor(Math.log10(newCut+1));registerCuts(cut,newCut,now);cut=newCut;if(d1>d0&&newCut>=100){milestoneSound(d1);flash=.55;}}
    if(t>=1){depth=target;knifeY=target*P;cut=target;vel=0;state='stuck';stuckT=now;squash=target;wob=1;
-     tone(420,.5,'sawtooth',.08,140);noise(.3,.25,700,240);
+     stuckSound();shake=Math.max(shake,11);
      if(navigator.vibrate)navigator.vibrate(60);}
  }
  if(state==='stuck'&&now-stuckT>0.95)finish();
