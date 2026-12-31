@@ -98,6 +98,10 @@ function milestoneSound(k){ // k = digits crossed (2=100,3=1000,...)
 function stuckSound(){
  tone(150,.5,'sine',.3,52);                 // deep thud
  noise(.32,.3,650,180);                      // crunch into the stack
+ noise(.5,.55,1600,260);                     // busha: juice bursting out
+ setTimeout(function(){noise(.38,.4,950,190)},70);
+ setTimeout(function(){noise(.3,.28,620,150)},160);
+ [0,60,130,220].forEach(function(ms,i){setTimeout(function(){tone(620-i*110,.14,'sine',.16,150-i*20)},ms)}); // droplet plops
  tone(392,.55,'sawtooth',.05,131);           // creak
  setTimeout(function(){tone(196,.4,'sine',.12,98)},90);   // knife wobble
  setTimeout(function(){tone(147,.45,'sine',.09,74)},210);
