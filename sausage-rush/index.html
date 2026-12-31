@@ -187,7 +187,7 @@ function swipeVel(samples){
  // max smoothed downward velocity: displacement over trailing windows
  var bestV=0;
  for(var i=0;i<samples.length;i++)for(var j=i+1;j<samples.length;j++){
-   var dt=(samples[j].t-samples[i].t)/1000;if(dt<0.02||dt>0.12)continue;
+   var dt=(samples[j].t-samples[i].t)/1000;if(dt<0.03||dt>0.12)continue;
    var v=(samples[j].y-samples[i].y)/dt;if(v>bestV)bestV=v;
  }
  return bestV;
@@ -218,12 +218,19 @@ function endSwipe(e){
  if(state!=='ready'){ptr=null;return;}
  var dist=ptr.maxY-ptr.y;
  var v=swipeVel(ptr.samples);
- // Zoom-out correction only: when the CSS viewport is taller than the
- // device's long screen dimension, the same physical swipe covers more
- // CSS px, so scale down. Never scale UP for a short viewport (landscape,
- // split-screen, in-app browser): CSS px size is unchanged there, and
- // scaling up multiplied counts by up to ~25x (2026-12-31 exploit).
- if(ptr.type!=='mouse'){var longDim=Math.max(screen.width||0,screen.height||0);if(longDim&&H>longDim)v*=Math.max(0.25,longDim/H);else if(!longDim&&H>874)v*=874/H;}
+ // Zoom-out correction (2026-12-31, ver:4): zooming the browser out /
+ // desktop-site mode makes one physical swipe cover more CSS px, so raw
+ // CSS-px velocity inflates (count x2^3.5 per halving). The old
+ // H>screen-long-edge check missed browsers where screen.* scales with
+ // zoom too. Strongest discount signal wins, never scale up:
+ // visualViewport.scale<1 (zoom-out/desktop-site), outer/inner<1
+ // (desktop page zoom-out), viewport long edge>1000 (touch/pen only).
+ // Normal portrait phone: all factors 1, feel unchanged.
+ var zf=1;
+ if(window.visualViewport&&visualViewport.scale>0)zf=Math.min(zf,visualViewport.scale);
+ if(window.outerWidth>0&&window.innerWidth>0)zf=Math.min(zf,window.outerWidth/window.innerWidth);
+ if(ptr.type!=='mouse')zf=Math.min(zf,1000/Math.max(W,H));
+ v*=Math.max(0.2,Math.min(1,zf));
  ptr=null;windY=0;
  if(dist<40||v<350){stopRec();shake=Math.max(shake,3);return;} // too weak: not an attempt, knife springs back
  launch(v);
@@ -592,7 +599,7 @@ window.TsukushiRanking={
 (function(){
   var RANKING_API='https://tsukushigame-ranking.tsukushigame.workers.dev';
   TsukushiRanking.init({game:'sausage-rush',apiBase:RANKING_API,lang:(typeof LANG!=="undefined"?LANG:"ja"),
-    formatScore:function(s){return Math.round(s).toLocaleString()+" 本"},collapsible:true,splitDevice:true,ver:3,getPlatform:function(){return window.__lastPointerType==="mouse"?"pc":window.__lastPointerType?"mobile":null}});
+    formatScore:function(s){return Math.round(s).toLocaleString()+" 本"},collapsible:true,splitDevice:true,ver:4,getPlatform:function(){return window.__lastPointerType==="mouse"?"pc":window.__lastPointerType?"mobile":null}});
   var lastResult=null;
   function maybeShow(){
     if('sausage-rush'==="sausage-rush"){
