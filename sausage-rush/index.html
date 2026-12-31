@@ -65,7 +65,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1c0f08;font-family:"H
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var W=0,H=0,DPR=1,S=1,P=42;
 function resize(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;S=H/844;P=Math.max(34,Math.min(46,H*0.05));cv.width=W*DPR;cv.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0)}
-addEventListener('resize',resize);resize();
+addEventListener('resize',function(){resize();if(typeof ptr!=='undefined'&&ptr)ptr.samples=[];});resize();
+if(window.visualViewport)visualViewport.addEventListener('resize',function(){if(typeof ptr!=='undefined'&&ptr)ptr.samples=[];});
 var LANGS=['ja','en','ko','th','zh-TW'],LANG='ja';
 function normLang(v){if(!v)return null;v=String(v).toLowerCase();if(v==='zh-tw'||v==='zh-hk'||v==='zh-mo'||v.indexOf('zh-hant')===0)return 'zh-TW';var b=v.split('-')[0];return LANGS.indexOf(b)>=0?b:null;}
 (function(){var q=new URLSearchParams(location.search).get('lang');var saved=null;try{saved=localStorage.getItem('sausage-rush-lang')}catch(e){}
@@ -191,17 +192,20 @@ function swipeVel(samples){
  }
  return bestV;
 }
+function sampleY(e){return Math.max(0,Math.min(H,e.clientY));} // clamp: finger exiting the edge must not inflate dy
+function sampleT(e){return (e.timeStamp>0)?e.timeStamp:performance.now();} // event time, not handler time: queued/burst delivery must not compress dt
 cv.addEventListener('pointerdown',function(e){
  audio();
  if(state!=='ready'||ptr)return; // track one finger only; extra fingers must not hijack the swipe
  window.__lastPointerType=e.pointerType;
- ptr={id:e.pointerId,x:e.clientX,y:e.clientY,maxY:e.clientY,t:performance.now(),samples:[{y:e.clientY,t:performance.now()}]};
+ ptr={id:e.pointerId,type:e.pointerType,x:e.clientX,y:e.clientY,maxY:e.clientY,t:sampleT(e),samples:[{y:sampleY(e),t:sampleT(e)}]};
  startRec();
 });
 cv.addEventListener('pointermove',function(e){
  if(!ptr||e.pointerId!==ptr.id||state!=='ready')return;
- var now=performance.now();
- ptr.samples.push({y:e.clientY,t:now});
+ var y=sampleY(e),now=sampleT(e),last=ptr.samples[ptr.samples.length-1];
+ if(last&&Math.abs(y-last.y)>H*0.7)ptr.samples=[]; // coordinate jump (zoom/rotate/chrome collapse): start a fresh segment
+ ptr.samples.push({y:y,t:now});
  if(ptr.samples.length>40)ptr.samples.shift();
  ptr.maxY=Math.max(ptr.maxY,e.clientY);
  var dist=ptr.maxY-ptr.y;
@@ -214,6 +218,10 @@ function endSwipe(e){
  if(state!=='ready'){ptr=null;return;}
  var dist=ptr.maxY-ptr.y;
  var v=swipeVel(ptr.samples);
+ // Normalize touch speed to a reference screen height (874 CSS px): a taller
+ // CSS viewport (tablet, page zoom-out) must not multiply the same physical
+ // swipe. Mouse speed is absolute px/s, so it is not normalized.
+ if(ptr.type!=='mouse')v*=Math.max(0.25,Math.min(2.5,874/H));
  ptr=null;windY=0;
  if(dist<40||v<350){stopRec();shake=Math.max(shake,3);return;} // too weak: not an attempt, knife springs back
  launch(v);
