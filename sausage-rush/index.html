@@ -540,7 +540,7 @@ function submit(name){
   // text/plain keeps this a CORS "simple request": no preflight, so one
   // submission = one Worker request. The server parses the JSON body as-is.
   fetch(cfg.apiBase+"/api/ranking",{method:"POST",headers:{"Content-Type":"text/plain;charset=UTF-8"},
-    body:JSON.stringify({game:cfg.game,name:name,score:state.score,deviceId:deviceId(),platform:cfg.splitDevice?ownPlatform():undefined})})
+    body:JSON.stringify({game:cfg.game,name:name,score:state.score,deviceId:deviceId(),platform:cfg.splitDevice?ownPlatform():undefined,ver:cfg.ver})})
     .then(function(r){return r.json().catch(function(){return{}}).then(function(d){
       if(!r.ok){var e=new Error(d.error||r.status);e.status=r.status;e.code=d.error;throw e;}
       return d;})})
@@ -590,7 +590,7 @@ window.TsukushiRanking={
 (function(){
   var RANKING_API='https://tsukushigame-ranking.tsukushigame.workers.dev';
   TsukushiRanking.init({game:'sausage-rush',apiBase:RANKING_API,lang:(typeof LANG!=="undefined"?LANG:"ja"),
-    formatScore:function(s){return Math.round(s).toLocaleString()+" 本"},collapsible:true,splitDevice:true,getPlatform:function(){return window.__lastPointerType==="mouse"?"pc":window.__lastPointerType?"mobile":null}});
+    formatScore:function(s){return Math.round(s).toLocaleString()+" 本"},collapsible:true,splitDevice:true,ver:2,getPlatform:function(){return window.__lastPointerType==="mouse"?"pc":window.__lastPointerType?"mobile":null}});
   var lastResult=null;
   function maybeShow(){
     if('sausage-rush'==="sausage-rush"){
