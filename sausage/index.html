@@ -117,6 +117,17 @@
 .rankNote{font-size:11px;opacity:.65;margin-top:6px}
 .rankMsg{font-size:13px;font-weight:700;margin-top:8px}
 
+  #promoPop{position:absolute;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(10,4,2,.62);backdrop-filter:blur(3px)}
+  #promoCard{width:100%;max-width:380px;background:linear-gradient(180deg,#3A1D0E,#241109);border:1px solid rgba(251,146,60,.45);border-radius:26px;padding:26px 24px 22px;text-align:center;box-shadow:0 28px 70px rgba(0,0,0,.7);animation:promoIn .38s cubic-bezier(.2,1.4,.4,1)}
+  @keyframes promoIn{from{opacity:0;transform:translateY(18px) scale(.94)}to{opacity:1;transform:none}}
+  @media (prefers-reduced-motion:reduce){#promoCard{animation:none}}
+  #promoKicker{font-size:12.5px;font-weight:900;letter-spacing:.22em;color:#FDBA74}
+  #promoTitle{font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;font-size:27px;font-weight:700;line-height:1.35;margin:8px 0 10px}
+  #promoDesc{margin:0 0 20px;font-size:15px;font-weight:600;line-height:1.75;color:#FFEDD5}
+  #promoPlay{display:flex;align-items:center;justify-content:center;min-height:58px;border-radius:999px;font-size:19px;font-weight:900;letter-spacing:.1em;text-decoration:none;background:linear-gradient(180deg,#FB923C,#C2410C);color:#fff;box-shadow:0 14px 34px rgba(194,65,12,.45),inset 0 1px 0 rgba(255,255,255,.45)}
+  #promoPlay:active{transform:scale(.97)}
+  #promoClose{margin-top:10px;min-height:48px;width:100%;border-radius:999px;font-size:15px;font-weight:800;background:rgba(255,247,237,.08);color:#FFF7ED;border:1px solid rgba(255,247,237,.3)}
+  #promoClose:active{transform:scale(.97)}
 </style>
 </head>
 <body>
@@ -157,11 +168,19 @@
           <button id="againBtn" class="sharebtn">もう一本</button>
         </div>
         <div class="videonote" id="videoNote2">🎬 Safariなどブラウザで開くと動画シェアできるよ</div>
-        <div class="videonote"><a href="/sausage-rush/" style="color:#FDBA74">別バージョン：何本切れる？ →</a></div>
         <div id="rankingBox"></div>
       </div>
     </div>
   </section>
+  <div id="promoPop" class="hidden" role="dialog" aria-modal="true" aria-labelledby="promoTitle">
+    <div id="promoCard">
+      <div id="promoKicker"></div>
+      <div id="promoTitle"></div>
+      <p id="promoDesc"></p>
+      <a id="promoPlay" href="https://tsukushigame.com/sausage-rush/"></a>
+      <button id="promoClose" type="button"></button>
+    </div>
+  </div>
 </div>
 
 <section class="seo-desc">
@@ -774,6 +793,7 @@ function startGame(fromGesture){
   clearStages();
   $("tapHint").textContent=T().tapStop;
   $("tapHint").classList.remove("hidden");
+  clearTimeout(promoTimer);hidePromo();
   $("resultScreen").classList.add("hidden");
   $("hud").classList.remove("hidden");
   startRecording();
@@ -807,6 +827,40 @@ function cutThrough(){
   burst(W/2,sausageTopY()+30,60,"#E8A87C");
   finishResult();
 }
+/* ===== 別バージョン紹介ポップアップ（初回のみ） ===== */
+var promoTimer=null,promoShown=false;
+var PROMO={
+ ja:{kicker:"別バージョンが出たよ",title:"ソーセージ、何本切れる？",desc:"下スワイプ一回。速さのみで決まる、上限なしの一本勝負。",play:"遊ぶ",close:"閉じる"},
+ en:{kicker:"A NEW VERSION IS HERE",title:"How Many Sausages Can You Cut?",desc:"One downward swipe. Speed only, no limit.",play:"Play",close:"Close"},
+ ko:{kicker:"다른 버전이 나왔어요",title:"소시지, 몇 개까지 자를 수 있어?",desc:"아래로 한 번 스와이프. 속도만으로 결정, 상한 없음.",play:"플레이",close:"닫기"},
+ th:{kicker:"มีเวอร์ชันใหม่แล้ว",title:"ไส้กรอก ตัดได้กี่ชิ้น?",desc:"ปัดลงครั้งเดียว ตัดสินด้วยความเร็วล้วน ๆ ไม่มีเพดาน",play:"เล่นเลย",close:"ปิด"},
+ "zh-TW":{kicker:"推出別的版本了",title:"香腸能切幾根？",desc:"向下揮一次，只看速度、沒有上限。",play:"來玩",close:"關閉"}
+};
+function fillPromo(){
+  var p=PROMO[LANG]||PROMO.en;
+  $("promoKicker").textContent=p.kicker;
+  $("promoTitle").textContent=p.title;
+  $("promoDesc").textContent=p.desc;
+  $("promoPlay").textContent=p.play;
+  $("promoClose").textContent=p.close;
+  $("promoPlay").href="https://tsukushigame.com/sausage-rush/"+(LANG==="ja"?"":"?lang=en");
+}
+function hidePromo(){$("promoPop").classList.add("hidden");}
+function maybeShowPromo(){
+  if(promoShown)return;
+  var seen=false;try{seen=!!localStorage.getItem("sausage-rush-promo-seen")}catch(e){}
+  if(seen){promoShown=true;return;}
+  clearTimeout(promoTimer);
+  promoTimer=setTimeout(function(){
+    if(phase!=="result"||promoShown)return;
+    promoShown=true;
+    try{localStorage.setItem("sausage-rush-promo-seen","1")}catch(e){}
+    fillPromo();
+    $("promoPop").classList.remove("hidden");
+  },1600);
+}
+$("promoClose").addEventListener("click",function(e){e.stopPropagation();hidePromo();});
+$("promoPop").addEventListener("click",function(e){if(e.target===$("promoPop"))hidePromo();});
 var resultTimer=null;
 function showResult(){
   if(phase!=="reveal")return;
@@ -818,6 +872,7 @@ function showResult(){
   sndJingle(!r.cut&&r.gap<=2.2);
   stageTimers.push(setTimeout(function(){$("stage1").classList.add("on")},60));
   stageTimers.push(setTimeout(function(){$("stage2").classList.add("on")},520));
+  maybeShowPromo();
 }
 function finishResult(){
   var r=G.result;
