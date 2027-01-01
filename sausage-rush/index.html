@@ -25,7 +25,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1c0f08;font-family:"H
 .row button{flex:1;border:0;border-radius:999px;padding:14px 6px;font-weight:1000;font-size:15px;cursor:pointer}
 #retry{background:#ffb020;color:#2a1503}#vshare{background:#ff6b3d;color:#fff}#xshare{background:#111;color:#fff;border:1px solid #555!important}
 .note{font-size:12px;color:#e8c39a;margin-top:12px}
-#origBtn{flex:1;display:flex;align-items:center;justify-content:center;border-radius:999px;padding:13px 6px;font-weight:1000;font-size:15px;text-decoration:none;background:rgba(255,247,237,.1);color:#fff7ed;border:1px solid rgba(255,190,120,.45)}
+#origBtn,#newBtn{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;text-align:center;border-radius:999px;padding:11px 6px;font-weight:1000;font-size:13px;line-height:1.4;overflow-wrap:anywhere;text-decoration:none;background:rgba(255,247,237,.1);color:#fff7ed;border:1px solid rgba(255,190,120,.45)}
 .seo{position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden}
 /* ranking box — shared by muchi / sausage result cards */
 #rankingBox{margin:10px 0 12px;padding:12px 14px;border-radius:16px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);text-align:left}
@@ -55,7 +55,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1c0f08;font-family:"H
 <div id="rTitle"></div><div id="rCount"></div><div id="rName"></div><div id="rSub"></div>
 <div class="row"><button id="retry"></button></div>
 <div class="row"><button id="vshare"></button><button id="xshare"></button></div>
-<div class="row"><a id="origBtn" href="https://tsukushigame.com/sausage/"></a></div>
+<div class="row"><a id="origBtn" href="https://tsukushigame.com/sausage/"></a><a id="newBtn" href="https://tsukushigame.com/owan/"></a></div>
 <div class="note" id="rNote"></div>
         <div id="rankingBox"></div>
 </div></div>
@@ -74,11 +74,11 @@ var picked=normLang(q)||normLang(saved);if(picked){LANG=picked;return;}
 var navs=navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||'ja'];
 for(var i=0;i<navs.length;i++){var n=normLang(navs[i]);if(n){LANG=n;return;}}LANG='en';})();
 var T={
- ja:{hint:'下にスワイプ！',sub:'速さだけで決まる。上限なし！',retry:'もう一回',video:'動画でシェア',x:'Xでシェア',note:'Safariなどブラウザで開くと動画シェアできるよ',orig:'本家：ヒュンッ！ソーセージ',best:'自己ベスト',result:'一本勝負の結果',next:'次の称号まであと',unit:'本',speed:'スワイプ速度 約',noVideo:'動画なし…Xでシェア',saved:'動画を保存したよ'},
- en:{hint:'Swipe down!',sub:'Speed only. No limit!',retry:'Retry',video:'Share video',x:'Share on X',note:'Open in Safari or a browser to share video',orig:'Original: Sausage Flinch',best:'Best',result:'One-swipe result',next:'Next title in ',unit:'',speed:'Swipe speed ~',noVideo:'No video…share on X',saved:'Video saved'},
- ko:{hint:'아래로 스와이프!',sub:'속도만으로 결정. 상한 없음!',retry:'한 번 더',video:'동영상 공유',x:'X에 공유',note:'Safari 등 브라우저에서 열면 동영상 공유 가능',orig:'본가: 소시지 멈춰!',best:'최고 기록',result:'한 번 승부 결과',next:'다음 칭호까지 ',unit:'개',speed:'스와이프 속도 약 ',noVideo:'동영상 없음…X에 공유',saved:'동영상을 저장했어'},
- th:{hint:'ปัดลงเลย!',sub:'ตัดสินด้วยความเร็วเท่านั้น ไม่มีเพดาน!',retry:'อีกครั้ง',video:'แชร์วิดีโอ',x:'แชร์บน X',note:'เปิดใน Safari หรือเบราว์เซอร์เพื่อแชร์วิดีโอ',orig:'ต้นฉบับ: หยุดไส้กรอก!',best:'สถิติสูงสุด',result:'ผลการปัดครั้งเดียว',next:'อีก ',unit:' อันถึงฉายาถัดไป',speed:'ความเร็วปัด ~',noVideo:'ไม่มีวิดีโอ…แชร์บน X',saved:'บันทึกวิดีโอแล้ว'},
- 'zh-TW':{hint:'向下滑！',sub:'只看速度。沒有上限！',retry:'再來一次',video:'分享影片',x:'分享到 X',note:'用 Safari 等瀏覽器開啟就能分享影片',orig:'本家：香腸停刀！',best:'最佳紀錄',result:'一擊決勝結果',next:'距離下一個稱號還差 ',unit:' 根',speed:'滑動速度 約 ',noVideo:'沒有影片…分享到 X',saved:'影片已儲存'}
+ ja:{hint:'下にスワイプ！',sub:'速さだけで決まる。上限なし！',retry:'もう一回',video:'動画でシェア',x:'Xでシェア',note:'Safariなどブラウザで開くと動画シェアできるよ',orig:'本家：ヒュンッ！ソーセージ',newGame:'新作：玉を落とすだけ',best:'自己ベスト',result:'一本勝負の結果',next:'次の称号まであと',unit:'本',speed:'スワイプ速度 約',noVideo:'動画なし…Xでシェア',saved:'動画を保存したよ'},
+ en:{hint:'Swipe down!',sub:'Speed only. No limit!',retry:'Retry',video:'Share video',x:'Share on X',note:'Open in Safari or a browser to share video',orig:'Original: Sausage Flinch',newGame:'New: Just Drop Balls',best:'Best',result:'One-swipe result',next:'Next title in ',unit:'',speed:'Swipe speed ~',noVideo:'No video…share on X',saved:'Video saved'},
+ ko:{hint:'아래로 스와이프!',sub:'속도만으로 결정. 상한 없음!',retry:'한 번 더',video:'동영상 공유',x:'X에 공유',note:'Safari 등 브라우저에서 열면 동영상 공유 가능',orig:'본가: 소시지 멈춰!',newGame:'신작: 공 떨어뜨리기만',best:'최고 기록',result:'한 번 승부 결과',next:'다음 칭호까지 ',unit:'개',speed:'스와이프 속도 약 ',noVideo:'동영상 없음…X에 공유',saved:'동영상을 저장했어'},
+ th:{hint:'ปัดลงเลย!',sub:'ตัดสินด้วยความเร็วเท่านั้น ไม่มีเพดาน!',retry:'อีกครั้ง',video:'แชร์วิดีโอ',x:'แชร์บน X',note:'เปิดใน Safari หรือเบราว์เซอร์เพื่อแชร์วิดีโอ',orig:'ต้นฉบับ: หยุดไส้กรอก!',newGame:'ใหม่: แค่หย่อนลูกบอล',best:'สถิติสูงสุด',result:'ผลการปัดครั้งเดียว',next:'อีก ',unit:' อันถึงฉายาถัดไป',speed:'ความเร็วปัด ~',noVideo:'ไม่มีวิดีโอ…แชร์บน X',saved:'บันทึกวิดีโอแล้ว'},
+ 'zh-TW':{hint:'向下滑！',sub:'只看速度。沒有上限！',retry:'再來一次',video:'分享影片',x:'分享到 X',note:'用 Safari 等瀏覽器開啟就能分享影片',orig:'本家：香腸停刀！',newGame:'新作：掉球而已',best:'最佳紀錄',result:'一擊決勝結果',next:'距離下一個稱號還差 ',unit:' 根',speed:'滑動速度 約 ',noVideo:'沒有影片…分享到 X',saved:'影片已儲存'}
 };
 var TITLES=[
  [100000,'十万本斬りの神','God of a Hundred Thousand Cuts','십만 개 베기의 신','เทพตัดแสนอัน','十萬根斬之神'],
@@ -178,6 +178,7 @@ function finish(){
  document.getElementById('xshare').textContent=T[LANG].x;
  document.getElementById('rNote').textContent=T[LANG].note;
  var ob=document.getElementById('origBtn');ob.textContent=T[LANG].orig;ob.href='https://tsukushigame.com/sausage/?lang='+LANG;
+ document.getElementById('newBtn').textContent=T[LANG].newGame;
  setTimeout(function(){document.getElementById('result').style.display='flex'},500);
  fanfare(cut);if(isNewBest&&cut>=100)setTimeout(function(){milestoneSound(Math.min(5,Math.floor(Math.log10(cut+1))+1))},420);
 }
