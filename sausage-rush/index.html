@@ -10,9 +10,9 @@
 <meta name="twitter:image" content="https://tsukushigame.com/sausage-rush/image.jpeg?v=3">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;overflow:hidden;background:#1c0f08;font-family:"Hiragino Sans","Noto Sans JP",system-ui,sans-serif;color:#fff7ed;touch-action:none;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
-#cv{position:fixed;inset:0;width:100%;height:100%;display:block}
-.btn{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);z-index:12;height:48px;border-radius:999px;background:rgba(20,11,7,.55);border:1px solid rgba(255,247,237,.25);color:#fff7ed;font-weight:900;padding:0 16px}
+html,body{margin:0;overflow-x:hidden;background:#1c0f08;font-family:"Hiragino Sans","Noto Sans JP",system-ui,sans-serif;color:#fff7ed;touch-action:none;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+#cv{position:absolute;top:0;left:0;width:100%;height:100dvh;display:block}
+.btn{position:absolute;top:calc(env(safe-area-inset-top,0px) + 10px);z-index:12;height:48px;border-radius:999px;background:rgba(20,11,7,.55);border:1px solid rgba(255,247,237,.25);color:#fff7ed;font-weight:900;padding:0 16px}
 #langBtn{right:68px}#muteBtn{right:10px;width:48px;padding:0}
 #result{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;background:rgba(16,7,3,.45);padding:18px}
 .card{background:rgba(38,20,11,.92);border:1px solid rgba(255,190,120,.35);border-radius:24px;padding:22px;width:min(92vw,420px);text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.5);max-height:92dvh;overflow:auto}
@@ -26,7 +26,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1c0f08;font-family:"H
 #retry{background:#ffb020;color:#2a1503}#vshare{background:#ff6b3d;color:#fff}#xshare{background:#111;color:#fff;border:1px solid #555!important}
 .note{font-size:12px;color:#e8c39a;margin-top:12px}
 #origBtn,#newBtn{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;text-align:center;border-radius:999px;padding:11px 6px;font-weight:1000;font-size:13px;line-height:1.4;overflow-wrap:anywhere;text-decoration:none;background:rgba(255,247,237,.1);color:#fff7ed;border:1px solid rgba(255,190,120,.45)}
-.seo{position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden}
+.seo-desc{position:relative;z-index:2;margin-top:100dvh;max-width:720px;margin-left:auto;margin-right:auto;padding:28px 18px 48px;color:#fed7aa;line-height:1.85;font-size:14px;background:#140b07;touch-action:pan-y;user-select:text;-webkit-user-select:text}.seo-desc h1,.seo-desc h2{color:#fff7ed;font-size:20px}.seo-desc h3{color:#ffedd5;font-size:16px;margin-top:1.6em}.seo-desc a{color:#ffb26b}
 /* ranking box — shared by muchi / sausage result cards */
 #rankingBox{margin:10px 0 12px;padding:12px 14px;border-radius:16px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);text-align:left}
 .rankHead{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
@@ -59,7 +59,27 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1c0f08;font-family:"H
 <div class="note" id="rNote"></div>
         <div id="rankingBox"></div>
 </div></div>
-<div class="seo"><h1>ソーセージ、何本切れる？</h1><p>積み重なったソーセージに、包丁を下へスワイプ一回だけ振り下ろす一本勝負の無料ブラウザゲームです。スワイプの速さだけで包丁が沈み、勢いが尽きるまでに切れた本数が記録になります。ソーセージの山は無限に続きます。連打や往復擦りでは伸びません。決めるのはスワイプの速さだけです。本数に上限はなく、めちゃくちゃ速ければ100,000本級まで行きます。称号も100,000本級まであります。『ヒュンッ！ソーセージ』の別バージョンです。</p></div>
+<section class="seo-desc">
+<h1>ソーセージ、何本切れる？</h1>
+<p>積み重なったソーセージに、包丁を下へスワイプ一回だけ振り下ろす一本勝負の無料ブラウザゲームです。スワイプの速さだけで包丁が沈み、勢いが尽きるまでに切れた本数が記録になります。ソーセージの山は無限に続きます。連打や往復擦りでは伸びません。決めるのはスワイプの速さだけです。本数に上限はなく、めちゃくちゃ速ければ100,000本級まで行きます。称号も100,000本級まであります。『ヒュンッ！ソーセージ』の別バージョンです。</p>
+<h3>もっとシンプルに、から生まれた一回勝負</h3>
+<p>このゲームは最初、10秒の間に何回切れるかを競う形で作られました。公開した直後に「もっとシンプルに、包丁を下にスワイプした時の勢いだけでどれだけ切れるか」という方向へ作り替えました。制限時間も連打もなくなり、残ったのは下向きの一振りだけです。指を離した瞬間の速さがそのまま結果になります。途中で止めることも、やり直して上乗せすることもできません。一回振ったら、包丁が沈んでいくのを見届けるだけです。その単純さがこのゲームの核になっています。</p>
+<h3>遊び方</h3>
+<p>開いた瞬間から遊べます。画面の上の方から指を置いて、勢いよく下へスワイプしてください。包丁は指の速さを引き継いでソーセージの山へ沈んでいきます。一本切るごとに勢いが少しずつ削られ、深く進むほど抵抗も増えていきます。勢いが尽きたところで包丁は最後の一本にめり込んで止まります。ゆっくり押すだけでは発射しませんし、途中で指を止めたり往復させたりしても記録は伸びません。決めるのは下向きの速さだけです。結果画面では切れた本数、称号、自己ベストが出ます。もう一回振ることも、動画や文章で結果をシェアすることもできます。</p>
+<h3>速さだけで本数が決まる計算</h3>
+<p>切れる本数はスワイプの速さから計算されます。速さが少し上がるだけでも本数は大きく増える指数の計算になっているので、普通に振って数百本、速い人で数千本、めちゃくちゃ速ければ100,000本級まで届きます。本数に上限は置いていません。実際に公開後は、スマホのランキングで26万本級、PCでは900万本級の記録まで届きました。速さの測り方には工夫があって、二本指で触ったときの混線や、画面を縮小表示して指の移動距離を水増しするような抜け道は塞いであるので、記録は指の速さそのものを比べたものになっています。称号は本数に応じて段階があり、0本のときは「まだ未練がある人」という称号が出ます。</p>
+<h3>速く振るコツ</h3>
+<p>コツは、短く速く振り抜くことです。指を画面のなるべく上から置いて、ためらわずに下へ一気に振ります。途中で速度が落ちると、その分だけ記録も落ちます。指の腹全体でこするより、指先で軽く弾くように振る方が速さが出やすいです。画面の下端まで振り切る必要はありません。速さが最大になる区間を作ることが大事です。何回か振ってみて、自分の振り方が安定して速い形を探すのも楽しみ方の一つです。自己ベストは端末に残るので、昨日の自分と比べられます。</p>
+<h3>ランキングはスマホとPCで分離</h3>
+<p>結果画面のボタンからランキングを開けます。今週と歴代の上位10位が表示され、スマホとPCで枠が分かれています。スワイプの速さは端末や入力方法で条件が変わるため、同じ土俵で比べられるよう分けました。名前を入れて登録できますが、一人一枠で、自分の最高記録だけが残ります。上位に入らない記録は保存されず、その場合も登録した旨だけが表示されます。通信できないときはサーバーダウン中の表示が出ますが、ゲーム自体はそのまま遊べます。</p>
+<h3>音と演出</h3>
+<p>振り下ろすときの風切り音は本数で変わります。切れる本数が多いほど音程が駆け上がり、金属的な響きが重なっていきます。100本、1,000本、10,000本といった節目では小さなファンファーレが鳴ります。勢いが落ちてくるにつれて音程も下がり、最後に包丁が刺さる音と、肉汁が弾けるような音で締まります。自己ベストを更新したときは専用の音が鳴ります。音を消したいときは画面右上のボタンで止められます。結果の本数は桁が大きいほどアニメーションで駆け上がって表示されます。</p>
+<h3>本家との違い</h3>
+<p>本家の『ヒュンッ！ソーセージ』は、降りてくる包丁をタップで止めて、ソーセージの残りを0.01mm級まで薄くする精密さの勝負です。こちらは反対に、速さだけで何本も切り進む勢いの勝負です。同じソーセージと包丁でも、求められるものが正反対になっています。結果画面から本家へも移動できるので、精密さと勢いの両方を試せます。日本語・英語・韓国語・タイ語・繁体字中国語の5言語に対応しています。</p>
+<h3>よくある質問</h3>
+<p>Q. 連打や往復擦りで伸ばせますか。A. 伸びません。記録は下向きスワイプ一回の速さだけで決まります。Q. 本数の上限はありますか。A. ありません。速ければ速いほど本数は増え続けます。Q. ランキングに登録しなくても遊べますか。A. 遊べます。登録は任意で、名前を入れなければ記録は端末の自己ベストだけに残ります。</p>
+<p>あわせて遊ぶなら、本家の<a href="/sausage/">ヒュンッ！ソーセージ</a>、勝ち負けなしで眺める<a href="/owan/">玉を落とすだけ</a>、10秒で音速を目指す<a href="/muchi/">音速ムチ</a>もおすすめです。ほかのゲームは<a href="/">つくしゲームのトップ</a>、制作の記録は<a href="/diary/">開発日記</a>と<a href="/articles/">読みもの</a>、サイトについては<a href="/about/">このサイトについて</a>をご覧ください。</p>
+</section>
 <script>
 "use strict";
 /* ==== 新作導線（差し替えはここだけ）====
