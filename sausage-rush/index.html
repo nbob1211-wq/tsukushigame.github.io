@@ -55,13 +55,23 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1c0f08;font-family:"H
 <div id="rTitle"></div><div id="rCount"></div><div id="rName"></div><div id="rSub"></div>
 <div class="row"><button id="retry"></button></div>
 <div class="row"><button id="vshare"></button><button id="xshare"></button></div>
-<div class="row"><a id="origBtn" href="https://tsukushigame.com/sausage/"></a><a id="newBtn" href="https://tsukushigame.com/owan/"></a></div>
+<div class="row"><a id="origBtn" href="https://tsukushigame.com/sausage/"></a><a id="newBtn" href="#"></a></div>
 <div class="note" id="rNote"></div>
         <div id="rankingBox"></div>
 </div></div>
 <div class="seo"><h1>ソーセージ、何本切れる？</h1><p>積み重なったソーセージに、包丁を下へスワイプ一回だけ振り下ろす一本勝負の無料ブラウザゲームです。スワイプの速さだけで包丁が沈み、勢いが尽きるまでに切れた本数が記録になります。ソーセージの山は無限に続きます。連打や往復擦りでは伸びません。決めるのはスワイプの速さだけです。本数に上限はなく、めちゃくちゃ速ければ100,000本級まで行きます。称号も100,000本級まであります。『ヒュンッ！ソーセージ』の別バージョンです。</p></div>
 <script>
 "use strict";
+/* ==== 新作導線（差し替えはここだけ）====
+   新作が出たら NEW_GAME の url と name（5言語）を書き換えるだけで、
+   結果画面の「新作：〜」ボタンが切り替わる。
+   「新作：」等の接頭辞は言語側（下の T[].newPrefix）が付けるので、
+   name にはゲーム名だけを入れる。HTML側の href は finish() が
+   NEW_GAME.url で上書きするので触らなくてよい。 */
+const NEW_GAME={
+ url:'https://tsukushigame.com/owan/',
+ name:{ja:'玉を落とすだけ',en:'Just Drop Balls',ko:'공 떨어뜨리기만',th:'แค่หย่อนลูกบอล','zh-TW':'掉球而已'}
+};
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 var W=0,H=0,DPR=1,S=1,P=42;
 function resize(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;S=H/844;P=Math.max(34,Math.min(46,H*0.05));cv.width=W*DPR;cv.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0)}
@@ -74,11 +84,11 @@ var picked=normLang(q)||normLang(saved);if(picked){LANG=picked;return;}
 var navs=navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||'ja'];
 for(var i=0;i<navs.length;i++){var n=normLang(navs[i]);if(n){LANG=n;return;}}LANG='en';})();
 var T={
- ja:{hint:'下にスワイプ！',sub:'速さだけで決まる。上限なし！',retry:'もう一回',video:'動画でシェア',x:'Xでシェア',note:'Safariなどブラウザで開くと動画シェアできるよ',orig:'本家：ヒュンッ！ソーセージ',newGame:'新作：玉を落とすだけ',best:'自己ベスト',result:'一本勝負の結果',next:'次の称号まであと',unit:'本',speed:'スワイプ速度 約',noVideo:'動画なし…Xでシェア',saved:'動画を保存したよ'},
- en:{hint:'Swipe down!',sub:'Speed only. No limit!',retry:'Retry',video:'Share video',x:'Share on X',note:'Open in Safari or a browser to share video',orig:'Original: Sausage Flinch',newGame:'New: Just Drop Balls',best:'Best',result:'One-swipe result',next:'Next title in ',unit:'',speed:'Swipe speed ~',noVideo:'No video…share on X',saved:'Video saved'},
- ko:{hint:'아래로 스와이프!',sub:'속도만으로 결정. 상한 없음!',retry:'한 번 더',video:'동영상 공유',x:'X에 공유',note:'Safari 등 브라우저에서 열면 동영상 공유 가능',orig:'본가: 소시지 멈춰!',newGame:'신작: 공 떨어뜨리기만',best:'최고 기록',result:'한 번 승부 결과',next:'다음 칭호까지 ',unit:'개',speed:'스와이프 속도 약 ',noVideo:'동영상 없음…X에 공유',saved:'동영상을 저장했어'},
- th:{hint:'ปัดลงเลย!',sub:'ตัดสินด้วยความเร็วเท่านั้น ไม่มีเพดาน!',retry:'อีกครั้ง',video:'แชร์วิดีโอ',x:'แชร์บน X',note:'เปิดใน Safari หรือเบราว์เซอร์เพื่อแชร์วิดีโอ',orig:'ต้นฉบับ: หยุดไส้กรอก!',newGame:'ใหม่: แค่หย่อนลูกบอล',best:'สถิติสูงสุด',result:'ผลการปัดครั้งเดียว',next:'อีก ',unit:' อันถึงฉายาถัดไป',speed:'ความเร็วปัด ~',noVideo:'ไม่มีวิดีโอ…แชร์บน X',saved:'บันทึกวิดีโอแล้ว'},
- 'zh-TW':{hint:'向下滑！',sub:'只看速度。沒有上限！',retry:'再來一次',video:'分享影片',x:'分享到 X',note:'用 Safari 等瀏覽器開啟就能分享影片',orig:'本家：香腸停刀！',newGame:'新作：掉球而已',best:'最佳紀錄',result:'一擊決勝結果',next:'距離下一個稱號還差 ',unit:' 根',speed:'滑動速度 約 ',noVideo:'沒有影片…分享到 X',saved:'影片已儲存'}
+ ja:{hint:'下にスワイプ！',sub:'速さだけで決まる。上限なし！',retry:'もう一回',video:'動画でシェア',x:'Xでシェア',note:'Safariなどブラウザで開くと動画シェアできるよ',orig:'本家：ヒュンッ！ソーセージ',newPrefix:'新作：',best:'自己ベスト',result:'一本勝負の結果',next:'次の称号まであと',unit:'本',speed:'スワイプ速度 約',noVideo:'動画なし…Xでシェア',saved:'動画を保存したよ'},
+ en:{hint:'Swipe down!',sub:'Speed only. No limit!',retry:'Retry',video:'Share video',x:'Share on X',note:'Open in Safari or a browser to share video',orig:'Original: Sausage Flinch',newPrefix:'New: ',best:'Best',result:'One-swipe result',next:'Next title in ',unit:'',speed:'Swipe speed ~',noVideo:'No video…share on X',saved:'Video saved'},
+ ko:{hint:'아래로 스와이프!',sub:'속도만으로 결정. 상한 없음!',retry:'한 번 더',video:'동영상 공유',x:'X에 공유',note:'Safari 등 브라우저에서 열면 동영상 공유 가능',orig:'본가: 소시지 멈춰!',newPrefix:'신작: ',best:'최고 기록',result:'한 번 승부 결과',next:'다음 칭호까지 ',unit:'개',speed:'스와이프 속도 약 ',noVideo:'동영상 없음…X에 공유',saved:'동영상을 저장했어'},
+ th:{hint:'ปัดลงเลย!',sub:'ตัดสินด้วยความเร็วเท่านั้น ไม่มีเพดาน!',retry:'อีกครั้ง',video:'แชร์วิดีโอ',x:'แชร์บน X',note:'เปิดใน Safari หรือเบราว์เซอร์เพื่อแชร์วิดีโอ',orig:'ต้นฉบับ: หยุดไส้กรอก!',newPrefix:'ใหม่: ',best:'สถิติสูงสุด',result:'ผลการปัดครั้งเดียว',next:'อีก ',unit:' อันถึงฉายาถัดไป',speed:'ความเร็วปัด ~',noVideo:'ไม่มีวิดีโอ…แชร์บน X',saved:'บันทึกวิดีโอแล้ว'},
+ 'zh-TW':{hint:'向下滑！',sub:'只看速度。沒有上限！',retry:'再來一次',video:'分享影片',x:'分享到 X',note:'用 Safari 等瀏覽器開啟就能分享影片',orig:'本家：香腸停刀！',newPrefix:'新作：',best:'最佳紀錄',result:'一擊決勝結果',next:'距離下一個稱號還差 ',unit:' 根',speed:'滑動速度 約 ',noVideo:'沒有影片…分享到 X',saved:'影片已儲存'}
 };
 var TITLES=[
  [100000,'十万本斬りの神','God of a Hundred Thousand Cuts','십만 개 베기의 신','เทพตัดแสนอัน','十萬根斬之神'],
@@ -178,7 +188,7 @@ function finish(){
  document.getElementById('xshare').textContent=T[LANG].x;
  document.getElementById('rNote').textContent=T[LANG].note;
  var ob=document.getElementById('origBtn');ob.textContent=T[LANG].orig;ob.href='https://tsukushigame.com/sausage/?lang='+LANG;
- document.getElementById('newBtn').textContent=T[LANG].newGame;
+ var nb=document.getElementById('newBtn');nb.textContent=T[LANG].newPrefix+(NEW_GAME.name[LANG]||NEW_GAME.name.ja);nb.href=NEW_GAME.url;
  setTimeout(function(){document.getElementById('result').style.display='flex'},500);
  fanfare(cut);if(isNewBest&&cut>=100)setTimeout(function(){milestoneSound(Math.min(5,Math.floor(Math.log10(cut+1))+1))},420);
 }
