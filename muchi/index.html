@@ -858,7 +858,7 @@ function shareText(){
     else if(LANG==="th")body="เหวี่ยงแส้ไม่จำกัดเวลา ปลายแส้เร็วถึง "+fmtKmh(r.best)+"km/h";
     else if(LANG==="zh-TW")body="無限時間揮鞭，鞭梢達到"+fmtKmh(r.best)+"km/h";
     else body="Kept whipping with no time limit and the tip hit "+fmtKmh(r.best)+"km/h";
-    t=body+"【"+title2+"】"+(fn2?"。命名『"+fn2+"』":"")+"。音速1225km/h、破れる？ #つくしゲーム #個人開発 #ゲーム開発\n"+url2;
+    t=body+"【"+title2+"】"+(fn2?"。命名『"+fn2+"』":"")+"。音速1225km/h、破れる？ #つくしゲーム\n"+url2;
     if(ANNOUNCE_URL)t+="\n"+ANNOUNCE_URL;
     return t;
   }
@@ -871,35 +871,35 @@ function shareText(){
     else if(r.best>=1225)body="10秒勝負でムチをしならせたら先端"+fmtKmh(r.best)+"km/hで音速を破った。ピキーんって鳴った";
     else if(r.best>=880)body="10秒でムチの先端"+fmtKmh(r.best)+"km/hまでいった。音速まであと少し";
     else body="10秒でムチを"+r.swings.length+"振りして先端"+fmtKmh(r.best)+"km/hだった";
-    t=body+(r?"【"+title+"】":"")+(fn?"。命名『"+fn+"』":"")+"。音速1225km/h、破れる？ #つくしゲーム #個人開発 #ゲーム開発\n"+url;
+    t=body+(r?"【"+title+"】":"")+(fn?"。命名『"+fn+"』":"")+"。音速1225km/h、破れる？ #つくしゲーム\n"+url;
   }else if(LANG==="ko"){
     if(!r)body="음속 채찍을 해봤다";
     else if(r.best>=1700)body="10초 승부에서 채찍 끝이 "+fmtKmh(r.best)+"km/h. 음속의 저편까지 갔다";
     else if(r.best>=1225)body="10초 승부에서 채찍 끝 "+fmtKmh(r.best)+"km/h로 음속을 깼다. 쩍 하고 울렸다";
     else if(r.best>=880)body="10초 만에 채찍 끝 "+fmtKmh(r.best)+"km/h까지 갔다. 음속까지 조금 남았다";
     else body="10초 동안 "+r.swings.length+"번 휘둘러 채찍 끝 "+fmtKmh(r.best)+"km/h였다";
-    t=body+(r?" ["+title+"]":"")+(fn?". \""+fn+"\"":"")+". 음속 1225km/h, 깰 수 있어? #つくしゲーム #個人開発 #ゲーム開発\n"+url;
+    t=body+(r?" ["+title+"]":"")+(fn?". \""+fn+"\"":"")+". 음속 1225km/h, 깰 수 있어? #つくしゲーム\n"+url;
   }else if(LANG==="th"){
     if(!r)body="เล่นแส้เหนือเสียงมา";
     else if(r.best>=1700)body="เหวี่ยงแส้ 10 วินาที ปลายแส้เร็ว "+fmtKmh(r.best)+"km/h ไปถึงอีกฟากของเสียงแล้ว";
     else if(r.best>=1225)body="เหวี่ยงแส้ 10 วินาที ปลายแส้ "+fmtKmh(r.best)+"km/h ทะลุกำแพงเสียง ดังเปรี๊ยะเลย";
     else if(r.best>=880)body="10 วินาที ปลายแส้เร็วถึง "+fmtKmh(r.best)+"km/h อีกนิดเดียวถึงความเร็วเสียง";
     else body="เหวี่ยงแส้ "+r.swings.length+" ครั้งใน 10 วินาที ปลายแส้ "+fmtKmh(r.best)+"km/h";
-    t=body+(r?" ["+title+"]":"")+(fn?". \""+fn+"\"":"")+". ความเร็วเสียง 1225km/h ทะลุได้ไหม? #つくしゲーム #個人開発 #ゲーム開発\n"+url;
+    t=body+(r?" ["+title+"]":"")+(fn?". \""+fn+"\"":"")+". ความเร็วเสียง 1225km/h ทะลุได้ไหม? #つくしゲーム\n"+url;
   }else if(LANG==="zh-TW"){
     if(!r)body="玩了音速鞭";
     else if(r.best>=1700)body="10秒勝負甩鞭，鞭梢達到"+fmtKmh(r.best)+"km/h，到了聲音的彼端";
     else if(r.best>=1225)body="10秒勝負甩鞭，鞭梢"+fmtKmh(r.best)+"km/h突破音速，啪地一聲";
     else if(r.best>=880)body="10秒把鞭梢甩到"+fmtKmh(r.best)+"km/h，離音速只差一點";
     else body="10秒揮了"+r.swings.length+"鞭，鞭梢"+fmtKmh(r.best)+"km/h";
-    t=body+(r?"【"+title+"】":"")+(fn?"。命名『"+fn+"』":"")+"。音速1225km/h，你能突破嗎？ #つくしゲーム #個人開発 #ゲーム開発\n"+url;
+    t=body+(r?"【"+title+"】":"")+(fn?"。命名『"+fn+"』":"")+"。音速1225km/h，你能突破嗎？ #つくしゲーム\n"+url;
   }else{
     if(!r)body="I played Sonic Whip";
     else if(r.best>=1700)body="10 seconds of whipping and the tip hit "+fmtKmh(r.best)+"km/h. Beyond sound itself";
     else if(r.best>=1225)body="10 seconds of whipping and the tip hit "+fmtKmh(r.best)+"km/h, breaking the sound barrier with a crack";
     else if(r.best>=880)body="Got the whip tip to "+fmtKmh(r.best)+"km/h in 10 seconds. So close to sonic";
     else body="Swung the whip "+r.swings.length+" times in 10 seconds, tip at "+fmtKmh(r.best)+"km/h";
-    t=body+(r?" ["+title+"]":"")+(fn?". \""+fn+"\"":"")+". Can you break 1,225km/h? #つくしゲーム #個人開発 #ゲーム開発\n"+url;
+    t=body+(r?" ["+title+"]":"")+(fn?". \""+fn+"\"":"")+". Can you break 1,225km/h? #つくしゲーム\n"+url;
   }
   if(ANNOUNCE_URL)t+="\n"+ANNOUNCE_URL;
   return t;
