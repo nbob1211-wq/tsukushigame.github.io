@@ -145,6 +145,14 @@
   #videoBtn,#xBtn{background:rgba(248,250,252,.08);color:#F8FAFC;
     border:1px solid rgba(248,250,252,.28)}
   .sharebtn:active{transform:scale(.96)}
+  /* 新作導線：結果画面の小さなボタン（定数 NEW_GAME で差し替え） */
+  #newGameBtn{display:inline-flex;align-items:center;justify-content:center;max-width:100%;
+    margin-top:12px;min-height:40px;padding:9px 16px;border-radius:999px;
+    font-size:13px;font-weight:800;line-height:1.4;overflow-wrap:anywhere;text-decoration:none;
+    color:#BAE6FD;background:rgba(56,189,248,.10);border:1px solid rgba(125,211,252,.42)}
+  #newGameBtn:active{transform:scale(.96)}
+  #resultCard.freeResult #newGameBtn{color:#FDE68A;background:rgba(245,158,11,.10);
+    border-color:rgba(245,158,11,.45)}
   .sharebtn:disabled{opacity:.5}
   #toast{position:absolute;left:50%;top:19%;transform:translateX(-50%) translateY(-8px);z-index:20;
     background:rgba(4,8,20,.92);border:1px solid rgba(248,250,252,.2);color:#F8FAFC;
@@ -241,6 +249,7 @@
           <button id="freeBtn" class="sharebtn">時間無制限で振る</button>
         </div>
         <div class="videonote" id="videoNote">🎬 Safariなどブラウザで開くと動画シェアできるよ</div>
+        <a id="newGameBtn" href="https://tsukushigame.com/owan/"></a>
         <div id="rankingBox"></div>
       </div>
     </div>
@@ -263,6 +272,17 @@ function clamp(v,a,b){return v<a?a:(v>b?b:v)}
 function lerp(a,b,t){return a+(b-a)*t}
 function rand(a,b){return a+Math.random()*(b-a)}
 var $=function(id){return document.getElementById(id)};
+
+/* ==== 新作導線（差し替えはここだけ）====
+   新作が出たら NEW_GAME の url と names（5言語）を書き換えるだけで、
+   結果画面（10秒・時間無制限の両方）の「新作：〜」ボタンが切り替わる。
+   「新作：」等の接頭辞は言語側（下の STR[].newPrefix）が付けるので、
+   names にはゲーム名だけを入れる。HTML側の href は applyLang() が
+   NEW_GAME.url で上書きするので触らなくてよい。 */
+const NEW_GAME = {
+  url: 'https://tsukushigame.com/owan/',
+  names: { ja:'玉を落とすだけ', en:'Just Drop Balls', ko:'공 떨어뜨리기만', th:'แค่หย่อนลูกบอล', 'zh-TW':'掉球而已' }
+};
 
 /* ===== i18n ===== */
 var LANGS=["ja","en","ko","th","zh-TW"];
@@ -289,6 +309,7 @@ var STR={
   videoShare:"🎬 動画をシェア",videoSave:"🎬 動画を保存",videoPrep:"🎬 動画を準備中",videoMake:"🎬 動画を作る",videoMaking:"🎬 動画を作ってるよ",
   videoFail:"動画を作れなかった。もう一回押してみて",saved:"動画を保存したよ",prep:"動画を準備してるよ",
   videoNote:"🎬 Safariなどブラウザで開くと動画シェアできるよ",
+  newPrefix:"新作：",
   swings:function(n){return n+"振り"},times:function(n){return n+"回"},
   topPct:function(p){return "上位"+p+"%"},mach:"マッハ",
   nextTitle:function(name,need){return "次の称号『"+name+"』まであと"+need+"km/h"},topTitle:"最高称号に到達したよ",
@@ -301,6 +322,7 @@ var STR={
   videoShare:"🎬 Share video",videoSave:"🎬 Save video",videoPrep:"🎬 Preparing video",videoMake:"🎬 Make video",videoMaking:"🎬 Making video",
   videoFail:"Could not make the video. Tap again",saved:"Video saved",prep:"Preparing the video",
   videoNote:"🎬 Open in Safari or a browser to share video",
+  newPrefix:"New: ",
   swings:function(n){return n+(n===1?" swing":" swings")},times:function(n){return ""+n},
   topPct:function(p){return "Top "+p+"%"},mach:"Mach ",
   nextTitle:function(name,need){return need+"km/h to \""+name+"\""},topTitle:"You reached the top title!",
@@ -314,6 +336,7 @@ var STR={
   videoShare:"🎬 영상 공유",videoSave:"🎬 영상 저장",videoPrep:"🎬 영상 준비 중",videoMake:"🎬 영상 만들기",videoMaking:"🎬 영상 만드는 중",
   videoFail:"영상을 만들지 못했어. 다시 눌러봐",saved:"영상을 저장했어",prep:"영상을 준비하고 있어",
   videoNote:"🎬 Safari 등 브라우저에서 열면 영상 공유 가능",
+  newPrefix:"신작: ",
   swings:function(n){return n+"회 휘두름"},times:function(n){return n+"회"},
   topPct:function(p){return "상위 "+p+"%"},mach:"마하 ",
   nextTitle:function(name,need){return "다음 칭호 「"+name+"」까지 "+need+"km/h"},topTitle:"최고 칭호에 도달했어!",
@@ -327,6 +350,7 @@ var STR={
   videoShare:"🎬 แชร์วิดีโอ",videoSave:"🎬 บันทึกวิดีโอ",videoPrep:"🎬 กำลังเตรียมวิดีโอ",videoMake:"🎬 สร้างวิดีโอ",videoMaking:"🎬 กำลังสร้างวิดีโอ",
   videoFail:"สร้างวิดีโอไม่สำเร็จ ลองแตะอีกครั้ง",saved:"บันทึกวิดีโอแล้ว",prep:"กำลังเตรียมวิดีโอ",
   videoNote:"🎬 เปิดใน Safari หรือเบราว์เซอร์เพื่อแชร์วิดีโอ",
+  newPrefix:"ใหม่: ",
   swings:function(n){return "เหวี่ยง "+n+" ครั้ง"},times:function(n){return n+" ครั้ง"},
   topPct:function(p){return "ท็อป "+p+"%"},mach:"มัค ",
   nextTitle:function(name,need){return "อีก "+need+"km/h ถึง \""+name+"\""},topTitle:"ถึงฉายาสูงสุดแล้ว!",
@@ -340,6 +364,7 @@ var STR={
   videoShare:"🎬 分享影片",videoSave:"🎬 儲存影片",videoPrep:"🎬 影片準備中",videoMake:"🎬 製作影片",videoMaking:"🎬 影片製作中",
   videoFail:"影片製作失敗，再點一次試試",saved:"影片已儲存",prep:"正在準備影片",
   videoNote:"🎬 用 Safari 等瀏覽器開啟就能分享影片",
+  newPrefix:"新作：",
   swings:function(n){return n+"鞭"},times:function(n){return n+"次"},
   topPct:function(p){return "前 "+p+"%"},mach:"馬赫 ",
   nextTitle:function(name,need){return "距離下一個稱號『"+name+"』還差 "+need+"km/h"},topTitle:"已達最高稱號！",
@@ -1385,6 +1410,8 @@ function applyLang(){
   updateModeBtns();
   $("xBtn").textContent=s.xshare;
   $("videoNote").textContent=s.videoNote;
+  var nb=$("newGameBtn");
+  if(nb){nb.textContent=s.newPrefix+(NEW_GAME.names[LANG]||NEW_GAME.names.ja);nb.href=NEW_GAME.url;}
   var hints=LANGS.map(function(l){return STR[l].hint}).concat(LANGS.map(function(l){return STR[l].freeHint}));
   if(hints.indexOf($("phaseLabel").textContent)>=0)$("phaseLabel").textContent=(G.mode==="free"&&phase==="play")?s.freeHint:s.hint;
   var seo=$("seoDesc");
