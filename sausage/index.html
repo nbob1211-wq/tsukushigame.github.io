@@ -128,7 +128,8 @@
   #promoPlay:active{transform:scale(.97)}
   #promoClose{margin-top:10px;min-height:48px;width:100%;border-radius:999px;font-size:15px;font-weight:800;background:rgba(255,247,237,.08);color:#FFF7ED;border:1px solid rgba(255,247,237,.3)}
   #promoClose:active{transform:scale(.97)}
-  #rushBtn{display:flex;align-items:center;justify-content:center;border-radius:999px;padding:13px 6px;margin-top:10px;font-weight:1000;font-size:15px;text-decoration:none;background:rgba(255,247,237,.1);color:#fff7ed;border:1px solid rgba(255,190,120,.45)}
+  .promoRow{display:flex;gap:8px;margin-top:10px}
+  #rushBtn,#newBtn{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;text-align:center;border-radius:999px;padding:11px 6px;font-weight:1000;font-size:13.5px;line-height:1.4;overflow-wrap:anywhere;text-decoration:none;background:rgba(255,247,237,.1);color:#fff7ed;border:1px solid rgba(255,190,120,.45)}
   #rushBtn.hidden{display:none}
   #rushCorner{position:absolute;left:12px;bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 82px);z-index:12;display:flex;align-items:center;min-height:40px;padding:8px 14px;border-radius:999px;background:rgba(20,11,7,.55);border:1px solid rgba(251,146,60,.55);color:#FED7AA;font-size:13px;font-weight:900;letter-spacing:.06em;text-decoration:none;text-shadow:0 1px 8px rgba(0,0,0,.9)}
   #rushCorner:active{transform:scale(.95)}
@@ -172,7 +173,10 @@
           <button id="xBtn" class="sharebtn">Xでシェア</button>
           <button id="againBtn" class="sharebtn">もう一本</button>
         </div>
-        <a id="rushBtn" class="hidden" href="https://tsukushigame.com/sausage-rush/"></a>
+        <div class="promoRow">
+          <a id="rushBtn" class="hidden" href="https://tsukushigame.com/sausage-rush/"></a>
+          <a id="newBtn" href="https://tsukushigame.com/owan/">新作：玉を落とすだけ</a>
+        </div>
         <div class="videonote" id="videoNote2">🎬 Safariなどブラウザで開くと動画シェアできるよ</div>
         <div id="rankingBox"></div>
       </div>
@@ -836,12 +840,22 @@ function cutThrough(){
 }
 /* ===== 別バージョン紹介ポップアップ（初回のみ） ===== */
 var promoTimer=null,promoShown=false;
+/* ==== 新作導線（差し替えはここだけ）====
+   新作が出たら NEW_GAME の url と names（5言語）を書き換えるだけで、
+   結果画面の「新作：〜」ボタン（#newBtn）が切り替わる。
+   「新作：」等の接頭辞は言語側（下の PROMO[].newPrefix）が付けるので、
+   names にはゲーム名だけを入れる。HTML側の href は fillPromo() が
+   NEW_GAME.url で上書きするので触らなくてよい。 */
+const NEW_GAME={
+ url:'https://tsukushigame.com/owan/',
+ names:{ja:'玉を落とすだけ',en:'Just Drop Balls',ko:'공 떨어뜨리기만',th:'แค่หย่อนลูกบอล','zh-TW':'掉球而已'}
+};
 var PROMO={
- ja:{kicker:"",title:"ソーセージの新作！",desc:"",play:"遊ぶ",close:"閉じる",btn:"新作：ソーセージ、何本切れる？",corner:"新作！ →"},
- en:{kicker:"",title:"A new sausage game!",desc:"",play:"Play",close:"Close",btn:"New: How Many Sausages Can You Cut?",corner:"New! →"},
- ko:{kicker:"",title:"소시지 신작!",desc:"",play:"플레이",close:"닫기",btn:"신작: 소시지 몇 개 자를 수 있어?",corner:"신작! →"},
- th:{kicker:"",title:"ไส้กรอกเกมใหม่!",desc:"",play:"เล่นเลย",close:"ปิด",btn:"เกมใหม่: ตัดไส้กรอกได้กี่อัน?",corner:"เกมใหม่! →"},
- "zh-TW":{kicker:"",title:"香腸新作！",desc:"",play:"來玩",close:"關閉",btn:"新作：香腸能切幾根？",corner:"新作！ →"}
+ ja:{kicker:"",title:"ソーセージの新作！",desc:"",play:"遊ぶ",close:"閉じる",btn:"新作：ソーセージ、何本切れる？",corner:"新作！ →",newPrefix:"新作："},
+ en:{kicker:"",title:"A new sausage game!",desc:"",play:"Play",close:"Close",btn:"New: How Many Sausages Can You Cut?",corner:"New! →",newPrefix:"New: "},
+ ko:{kicker:"",title:"소시지 신작!",desc:"",play:"플레이",close:"닫기",btn:"신작: 소시지 몇 개 자를 수 있어?",corner:"신작! →",newPrefix:"신작: "},
+ th:{kicker:"",title:"ไส้กรอกเกมใหม่!",desc:"",play:"เล่นเลย",close:"ปิด",btn:"เกมใหม่: ตัดไส้กรอกได้กี่อัน?",corner:"เกมใหม่! →",newPrefix:"เกมใหม่: "},
+ "zh-TW":{kicker:"",title:"香腸新作！",desc:"",play:"來玩",close:"關閉",btn:"新作：香腸能切幾根？",corner:"新作！ →",newPrefix:"新作："}
 };
 function fillPromo(){
   var p=PROMO[LANG]||PROMO.en;
@@ -853,6 +867,8 @@ function fillPromo(){
   $("promoPlay").href="https://tsukushigame.com/sausage-rush/"+(LANG==="ja"?"":"?lang=en");
   $("rushBtn").textContent=p.btn;
   $("rushBtn").href=$("promoPlay").href;
+  $("newBtn").textContent=p.newPrefix+(NEW_GAME.names[LANG]||NEW_GAME.names.ja);
+  $("newBtn").href=NEW_GAME.url;
   $("rushCorner").textContent=p.corner;
   $("rushCorner").href=$("promoPlay").href;
 }
