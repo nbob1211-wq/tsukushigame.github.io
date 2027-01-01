@@ -1,0 +1,2554 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>玉を落とすだけ｜つくしゲーム</title>
+<meta name="description" content="カラフルな玉を落として、跳ね返るのを眺めるだけ。お椀の形はランダム生成、自分で描くこともできる。勝ち負けなしのまったりミニゲーム。">
+<link rel="canonical" href="https://tsukushigame.com/owan/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="玉を落とすだけ">
+<meta property="og:description" content="適当に落としてるだけで時間溶ける。">
+<meta property="og:url" content="https://tsukushigame.com/owan/">
+<meta property="og:image" content="https://tsukushigame.com/owan/image.jpeg?v=1">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="玉を落とすだけ">
+<meta name="twitter:image" content="https://tsukushigame.com/owan/image.jpeg?v=1">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; }
+  body {
+    background: radial-gradient(120% 90% at 50% 30%, #14204a 0%, #0a1230 45%, #05081c 100%);
+    font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif;
+    color: #dfe7ff;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+  #stage { position: fixed; inset: 0; }
+  canvas { display: block; width: 100%; height: 100%; }
+
+  #hint {
+    position: fixed; left: 0; right: 0;
+    top: max(env(safe-area-inset-top, 0px), 14px);
+    padding: 0 96px;
+    text-align: center; pointer-events: none;
+    font-size: 13px; letter-spacing: .14em; color: rgba(210,222,255,.62);
+    transition: opacity 1.2s ease;
+  }
+  #hint.gone { opacity: 0; }
+
+  #shapeName {
+    position: fixed; left: 0; right: 0; top: 12%;
+    text-align: center; pointer-events: none;
+    padding: 0 18px;
+    font-size: 15px; letter-spacing: .22em; color: rgba(225,233,255,.85);
+    opacity: 0; transition: opacity .45s ease;
+    text-shadow: 0 0 18px rgba(120,160,255,.8);
+  }
+  #shapeName.show { opacity: 1; }
+
+  #controls {
+    position: fixed; left: 0; right: 0;
+    bottom: calc(max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) + 10px);
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    pointer-events: none;
+  }
+  #bar {
+    display: flex; justify-content: center; gap: 6px;
+    flex-wrap: wrap; padding: 0 8px;
+    pointer-events: none;
+  }
+  /* simulator sliders live in one compact panel so three rows
+     don't eat the bowl's height */
+  #panel {
+    pointer-events: auto;
+    width: min(330px, calc(100vw - 28px));
+    padding: 5px 14px;
+    background: rgba(16,24,58,.34);
+    border: 1px solid rgba(160,185,255,.22);
+    border-radius: 20px;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    touch-action: none;
+  }
+  .sliderRow {
+    display: flex; align-items: center; gap: 10px;
+    min-height: 31px;
+  }
+  .sliderRow label {
+    min-width: 4em;
+    font-size: 11.5px; letter-spacing: .06em;
+    color: rgba(222,232,255,.82); white-space: nowrap;
+  }
+  .sliderRow input[type="range"] {
+    flex: 1; min-width: 0; height: 24px; margin: 0;
+    accent-color: #7ea6ff; cursor: pointer; touch-action: none;
+  }
+  .sliderVal {
+    min-width: 44px; text-align: right;
+    font-size: 11.5px; font-variant-numeric: tabular-nums; color: #fff;
+    cursor: pointer;
+  }
+  #bar button {
+    pointer-events: auto;
+    min-height: 38px; min-width: 56px;
+    padding: 4px 9px;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    background: rgba(16,24,58,.34);
+    border: 1px solid rgba(160,185,255,.22);
+    border-radius: 999px;
+    color: rgba(222,232,255,.82);
+    font: inherit; font-size: 11.5px; letter-spacing: .06em;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    cursor: pointer; touch-action: none;
+    transition: background .2s ease, border-color .2s ease, color .2s ease, box-shadow .2s ease;
+  }
+  #bar button:active { background: rgba(50,70,140,.55); }
+  #bar button[aria-pressed="true"] {
+    background: rgba(70,100,200,.5);
+    border-color: rgba(170,200,255,.75);
+    color: #fff;
+    box-shadow: 0 0 16px rgba(110,150,255,.45);
+  }
+  #bar svg { width: 15px; height: 15px; flex: none; }
+  @media (max-width: 480px) {
+    #bar { gap: 5px; }
+    #bar button { padding: 4px 6px; font-size: 10.5px; gap: 4px; }
+    #bar svg { width: 13px; height: 13px; }
+  }
+  @media (max-width: 380px) {
+    #bar button { min-width: 52px; padding: 4px 7px; font-size: 11px; }
+  }
+
+  /* share: top-right pill, same glass as the bottom bar */
+  #btnShare {
+    position: fixed; z-index: 5;
+    top: max(env(safe-area-inset-top, 0px), 10px);
+    right: max(env(safe-area-inset-right, 0px), 12px);
+    min-height: 38px; padding: 4px 13px;
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(16,24,58,.34);
+    border: 1px solid rgba(160,185,255,.22);
+    border-radius: 999px;
+    color: rgba(222,232,255,.9);
+    font: inherit; font-size: 12px; letter-spacing: .06em;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    cursor: pointer; touch-action: none;
+    transition: background .2s ease, border-color .2s ease;
+  }
+  #btnShare:active { background: rgba(50,70,140,.55); }
+  #btnShare svg { width: 15px; height: 15px; flex: none; }
+
+  /* paused share sheet: image or last-seconds video */
+  #shareOverlay {
+    position: fixed; inset: 0; z-index: 10;
+    display: flex; align-items: center; justify-content: center;
+    padding: 18px;
+    background: rgba(3,5,18,.62);
+    backdrop-filter: blur(3px);
+    -webkit-backdrop-filter: blur(3px);
+  }
+  #shareOverlay[hidden] { display: none; }
+  #shareCard {
+    position: relative;
+    width: min(340px, 100%);
+    max-height: calc(100dvh - 36px);
+    overflow-y: auto;
+    padding: 20px 18px 16px;
+    background: rgba(14,21,52,.88);
+    border: 1px solid rgba(160,185,255,.3);
+    border-radius: 24px;
+    box-shadow: 0 18px 50px rgba(0,0,10,.55);
+    text-align: center;
+  }
+  #shareClose {
+    position: absolute; top: 8px; right: 8px;
+    width: 36px; height: 36px;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: transparent; border: none; border-radius: 999px;
+    color: rgba(222,232,255,.75); cursor: pointer;
+  }
+  #shareClose svg { width: 17px; height: 17px; }
+  #shareTitle { font-size: 15px; letter-spacing: .14em; color: #eef2ff; margin-bottom: 12px; }
+  #sharePreview {
+    display: block; margin: 0 auto 14px;
+    max-width: 100%; max-height: 36dvh;
+    border-radius: 14px;
+    border: 1px solid rgba(160,185,255,.25);
+  }
+  #shareChoices { display: flex; gap: 8px; }
+  #shareChoices button {
+    flex: 1; min-height: 52px; padding: 8px 6px;
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    background: rgba(70,100,200,.42);
+    border: 1px solid rgba(170,200,255,.6);
+    border-radius: 16px;
+    color: #fff; font: inherit; font-size: 13px; letter-spacing: .04em;
+    cursor: pointer; touch-action: manipulation;
+  }
+  #shareChoices button:active { background: rgba(90,125,230,.6); }
+  #shareChoices button:disabled { opacity: .45; cursor: default; }
+  #shareChoices svg { width: 17px; height: 17px; flex: none; }
+  #shareNote, #shareGuide {
+    margin-top: 11px; font-size: 12px; line-height: 1.65;
+    color: rgba(210,222,255,.78);
+  }
+  #shareGuide a { color: #a9c4ff; font-weight: 700; }
+  #shareXBtn {
+    margin-top: 10px; padding: 6px 14px;
+    background: transparent;
+    border: 1px solid rgba(160,185,255,.35);
+    border-radius: 999px;
+    color: rgba(222,232,255,.85);
+    font: inherit; font-size: 12px; letter-spacing: .05em;
+    cursor: pointer; touch-action: manipulation;
+  }
+  #shareNotSaved {
+    margin-top: 12px; font-size: 11px; letter-spacing: .05em;
+    color: rgba(190,205,245,.55);
+  }
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="cv"></canvas></div>
+<div id="hint"></div>
+<div id="shapeName"></div>
+<button id="btnShare" type="button">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 15V4"/>
+    <path d="M7.5 8L12 3.5L16.5 8"/>
+    <path d="M5 13v6a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19v-6"/>
+  </svg><span id="lblShare"></span>
+</button>
+
+<div id="shareOverlay" hidden>
+  <div id="shareCard" role="dialog" aria-modal="true">
+    <button id="shareClose" type="button" aria-label="Close">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <path d="M6 6l12 12M18 6L6 18"/>
+      </svg>
+    </button>
+    <div id="shareTitle"></div>
+    <img id="sharePreview" alt="" hidden />
+    <div id="shareChoices">
+      <button id="shareImageBtn" type="button" disabled>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="5" width="18" height="14" rx="2"/>
+          <circle cx="9" cy="10" r="1.6"/>
+          <path d="M3 17l5-4 4 3 4-4 5 5"/>
+        </svg><span id="lblShareImage"></span>
+      </button>
+      <button id="shareVideoBtn" type="button" disabled>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="5" width="18" height="14" rx="2"/>
+          <path d="M10.5 9.5l5 2.5-5 2.5z" fill="currentColor" stroke="none"/>
+        </svg><span id="lblShareVideo"></span>
+      </button>
+    </div>
+    <div id="shareNote"></div>
+    <div id="shareGuide" hidden><span id="shareGuideText"></span><br /><a id="shareOpenLink" target="_blank" rel="noopener"></a></div>
+    <button id="shareXBtn" type="button"></button>
+    <div id="shareNotSaved"></div>
+  </div>
+</div>
+
+<div id="controls">
+  <div id="panel">
+    <div class="sliderRow">
+      <label id="lblSpeed" for="speedRange"></label>
+      <input id="speedRange" type="range" min="0.25" max="2.5" step="0.05" value="0.3" />
+      <span class="sliderVal" id="speedVal">0.30×</span>
+    </div>
+    <div class="sliderRow">
+      <label id="lblBounce" for="bounceRange"></label>
+      <input id="bounceRange" type="range" min="0" max="2" step="0.05" value="1" />
+      <span class="sliderVal" id="bounceVal">1.00×</span>
+    </div>
+    <div class="sliderRow">
+      <label id="lblTrail" for="trailRange"></label>
+      <input id="trailRange" type="range" min="0" max="30" step="0.05" value="1" />
+      <span class="sliderVal" id="trailVal">1.00×</span>
+    </div>
+  </div>
+<div id="bar">
+  <button id="btnShape" type="button">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+      <path d="M3 6c1.5 7 5 12 9 12s7.5-5 9-12"/>
+    </svg><span id="lblShape"></span>
+  </button>
+  <button id="btnDraw" type="button" aria-pressed="false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19l-4 1z"/>
+      <path d="M14.5 6.5l3 3"/>
+    </svg><span id="lblDraw"></span>
+  </button>
+  <button id="btnStream" type="button" aria-pressed="true">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+      <circle cx="12" cy="4.5" r="1.6" fill="currentColor" stroke="none"/>
+      <circle cx="12" cy="11" r="1.6" fill="currentColor" stroke="none" opacity=".65"/>
+      <circle cx="12" cy="17.5" r="1.6" fill="currentColor" stroke="none" opacity=".35"/>
+    </svg><span id="lblStream"></span>
+  </button>
+  <button id="btnColor" type="button" aria-pressed="false">
+    <svg viewBox="0 0 24 24">
+      <circle cx="5" cy="12" r="3" fill="#ff5a5a"/>
+      <circle cx="12" cy="12" r="3" fill="#ffd23e"/>
+      <circle cx="19" cy="12" r="3" fill="#4da3ff"/>
+    </svg><span id="lblColor"></span>
+  </button>
+  <button id="btnClear" type="button">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4 7h16"/>
+      <path d="M6.5 7l1 13h9l1-13"/>
+      <path d="M9.5 7V4.5h5V7"/>
+      <path d="M10 11v5.5M14 11v5.5"/>
+    </svg><span id="lblClear"></span>
+  </button>
+</div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ---------------- i18n ---------------- */
+  var I18N = {
+    ja: { shape: "形", stream: "連続", single: "単発", seq: "順番", rand: "ランダム", speed: "落下速度", bounce: "跳ね返り", trail: "軌跡",
+          clear: "クリア", hold: "長押しで連続投下", tap: "タップで1個",
+          hint: "タップで玉を落とす", hintStream: "長押しで連続、タップで1個", deep: "深い", shallow: "浅い",
+          shapes: { parabola: "放物線", v: "V字", w: "W字", asym: "非対称", wave: "波型" } },
+    en: { shape: "Bowl", stream: "Stream", single: "Single", seq: "In order", rand: "Random", speed: "Fall speed", bounce: "Bounce", trail: "Trail",
+          clear: "Clear", hold: "Hold to stream", tap: "Tap for one ball",
+          hint: "Tap to drop a ball", hintStream: "Hold to stream, tap for one", deep: "Deep", shallow: "Shallow",
+          shapes: { parabola: "Parabola", v: "V-shape", w: "W-shape", asym: "Asymmetric", wave: "Wave" } },
+    ko: { shape: "모양", stream: "연속", single: "단발", seq: "순서", rand: "무작위", speed: "낙하 속도", bounce: "튕김", trail: "잔상",
+          clear: "비우기", hold: "길게 눌러 연속 투하", tap: "탭하면 1개",
+          hint: "탭해서 공 떨어뜨리기", hintStream: "길게 누르면 연속, 탭하면 1개", deep: "깊은", shallow: "얕은",
+          shapes: { parabola: "포물선", v: "V자", w: "W자", asym: "비대칭", wave: "물결" } },
+    th: { shape: "รูปทรง", stream: "ต่อเนื่อง", single: "ทีละลูก", seq: "ตามลำดับ", rand: "สุ่ม", speed: "ความเร็วตก", bounce: "ความเด้ง", trail: "หางแสง",
+          clear: "ล้าง", hold: "กดค้างเพื่อปล่อยต่อเนื่อง", tap: "แตะเพื่อปล่อย 1 ลูก",
+          hint: "แตะเพื่อปล่อยลูกบอล", hintStream: "กดค้างเพื่อปล่อยต่อเนื่อง แตะเพื่อปล่อย 1 ลูก", deep: "ลึก", shallow: "ตื้น",
+          shapes: { parabola: "พาราโบลา", v: "รูปตัว V", w: "รูปตัว W", asym: "ไม่สมมาตร", wave: "คลื่น" } },
+    "zh-TW": { shape: "形狀", stream: "連續", single: "單發", seq: "順序", rand: "隨機", speed: "落下速度", bounce: "彈力", trail: "軌跡",
+          clear: "清除", hold: "長按連續放下", tap: "點按放下 1 顆",
+          hint: "點按放下小球", hintStream: "長按連續放下，點按放下 1 顆", deep: "深", shallow: "淺",
+          shapes: { parabola: "拋物線", v: "V字形", w: "W字形", asym: "不對稱", wave: "波浪形" } }
+  };
+  function pickLang() {
+    var l = (navigator.language || "ja").toLowerCase();
+    if (l.indexOf("ja") === 0) return "ja";
+    if (l.indexOf("ko") === 0) return "ko";
+    if (l.indexOf("th") === 0) return "th";
+    if (l.indexOf("zh") === 0) return "zh-TW";
+    return "en";
+  }
+  var lang = pickLang();
+  var T = I18N[lang];
+  var DRAW_T = {
+    ja: { draw: "描く", hint: "指で好きな形を描いて", drawn: "手描きの形", small: "もう少し大きく描いて" },
+    en: { draw: "Draw", hint: "Draw any shape with your finger", drawn: "Hand-drawn shape", small: "Draw it a bit bigger" },
+    ko: { draw: "그리기", hint: "손가락으로 원하는 모양을 그려보세요", drawn: "손으로 그린 모양", small: "조금 더 크게 그려보세요" },
+    th: { draw: "วาด", hint: "วาดรูปทรงอะไรก็ได้ด้วยนิ้ว", drawn: "รูปทรงที่วาดเอง", small: "วาดให้ใหญ่กว่านี้หน่อย" },
+    "zh-TW": { draw: "畫", hint: "用手指畫出任意形狀", drawn: "手繪形狀", small: "再畫大一點" }
+  };
+  var DT = DRAW_T[lang];
+  /* Site URL is not published yet; swap this one constant at launch
+     and the share text, caption band and guide link all follow. */
+  var GAME_URL = "https://tsukushigame.com/owan/";
+  var ANNOUNCE_URL = "";
+  /* Share lines are picked at random (never the same one twice in a
+     row) so repeat shares do not all read alike. */
+  var SHARE_T = {
+    ja: { share: "シェア", title: "この瞬間をシェア", image: "画像でシェア", video: "直前の動画（最大5秒）",
+          saveImage: "画像を保存", saveVideo: "動画を保存", preparing: "準備中…", xShare: "Xでシェア",
+          savedNote: "保存したよ",
+          notSaved: "シェアしてもデバイスには保存されません",
+          guide: "この画面では画像や動画を直接シェアできないみたい。保存してから投稿するか、ブラウザで開くとそのままシェアできるよ。文章だけなら下の「Xでシェア」から投稿できるよ",
+          openBrowser: "ブラウザで開く",
+          videoShort: "動画はまだ短いみたい。閉じてもう少し遊んでから試してね",
+          videoUnsupported: "このブラウザは動画録画に対応してないみたい。画像はシェアできるよ",
+          texts: ["適当に落としてるだけで時間溶ける",
+                  "見てるだけで面白い",
+                  "玉が跳ねて音が鳴って気づいたら眺めてる",
+                  "お椀の中でカラフルな玉が跳ね回ってる",
+                  "落とすたびに違う跳ね方をするから目が離せない",
+                  "ぼーっと玉の跳ね返りを見てたら時間が過ぎてた"] },
+    en: { share: "Share", title: "Share this moment", image: "Share image", video: "Recent video (up to 5s)",
+          saveImage: "Save image", saveVideo: "Save video", preparing: "Preparing…", xShare: "Share on X",
+          savedNote: "Saved",
+          notSaved: "Sharing does not save anything to your device",
+          guide: "Images and video cannot be shared directly in this view. Save the file and post it, or open the game in a browser to share directly. For text only, use \u201cShare on X\u201d below",
+          openBrowser: "Open in browser",
+          videoShort: "The clip is still too short. Close this, play a little more, then try again",
+          videoUnsupported: "This browser cannot record video. The image can still be shared",
+          texts: ["I keep dropping balls at random and time just melts away",
+                  "It's fun just to watch",
+                  "Balls bounce, notes ring out, and suddenly I'm just staring",
+                  "Colorful balls are bouncing all around inside the bowl",
+                  "Every drop bounces a different way, so I can't look away",
+                  "I zoned out watching the balls bounce and time flew by"] },
+    ko: { share: "공유", title: "이 순간 공유하기", image: "이미지 공유", video: "최근 동영상 (최대 5초)",
+          saveImage: "이미지 저장", saveVideo: "동영상 저장", preparing: "준비 중…", xShare: "X에 공유",
+          savedNote: "저장했어요",
+          notSaved: "공유해도 기기에 저장되지 않습니다",
+          guide: "이 화면에서는 이미지나 동영상을 바로 공유할 수 없어요. 저장해서 게시하거나, 브라우저에서 열면 바로 공유할 수 있어요. 글만 공유하려면 아래 \u201cX에 공유\u201d를 눌러 주세요",
+          openBrowser: "브라우저에서 열기",
+          videoShort: "동영상이 아직 짧아요. 닫고 조금 더 놀다가 다시 시도해 주세요",
+          videoUnsupported: "이 브라우저는 동영상 녹화를 지원하지 않아요. 이미지는 공유할 수 있어요",
+          texts: ["대충 떨어뜨리기만 했는데 시간이 녹아버린다",
+                  "보고만 있어도 재미있다",
+                  "공이 튀고 소리가 울리고 정신 차려보니 멍하니 보고 있다",
+                  "그릇 안에서 알록달록한 공들이 튀어 다니고 있다",
+                  "떨어뜨릴 때마다 다르게 튀어서 눈을 뗄 수 없다",
+                  "공 튀는 걸 멍하니 보고 있었더니 시간이 훌쩍 지나갔다"] },
+    th: { share: "แชร์", title: "แชร์ช่วงเวลานี้", image: "แชร์รูปภาพ", video: "วิดีโอล่าสุด (สูงสุด 5 วิ)",
+          saveImage: "บันทึกรูปภาพ", saveVideo: "บันทึกวิดีโอ", preparing: "กำลังเตรียม…", xShare: "แชร์บน X",
+          savedNote: "บันทึกแล้ว",
+          notSaved: "การแชร์จะไม่บันทึกอะไรลงอุปกรณ์ของคุณ",
+          guide: "หน้าจอนี้แชร์รูปภาพหรือวิดีโอโดยตรงไม่ได้ บันทึกไฟล์แล้วโพสต์ หรือเปิดเกมในเบราว์เซอร์เพื่อแชร์ได้ทันที ถ้าแชร์แค่ข้อความ กด \u201cแชร์บน X\u201d ด้านล่างได้เลย",
+          openBrowser: "เปิดในเบราว์เซอร์",
+          videoShort: "วิดีโอยังสั้นเกินไป ปิดหน้านี้แล้วเล่นต่ออีกหน่อยค่อยลองใหม่",
+          videoUnsupported: "เบราว์เซอร์นี้บันทึกวิดีโอไม่ได้ แต่แชร์รูปภาพได้",
+          texts: ["แค่หย่อนลูกบอลไปเรื่อย ๆ เวลาก็ละลายหายไปเลย",
+                  "แค่นั่งดูก็สนุกแล้ว",
+                  "ลูกบอลเด้ง เสียงดังขึ้น แล้วก็เผลอนั่งมองเฉย ๆ",
+                  "ลูกบอลสีสดใสกำลังเด้งไปทั่วชาม",
+                  "หย่อนแต่ละครั้งเด้งไม่เหมือนกันเลย ละสายตาไม่ได้",
+                  "นั่งมองลูกบอลเด้งเพลิน ๆ รู้ตัวอีกทีเวลาก็ผ่านไปเยอะแล้ว"] },
+    "zh-TW": { share: "分享", title: "分享這一刻", image: "分享圖片", video: "最近影片（最長5秒）",
+          saveImage: "儲存圖片", saveVideo: "儲存影片", preparing: "準備中…", xShare: "分享到 X",
+          savedNote: "已儲存",
+          notSaved: "分享不會將任何內容儲存到你的裝置",
+          guide: "這個畫面無法直接分享圖片或影片。請先儲存再發文，或用瀏覽器開啟遊戲即可直接分享。只分享文字的話，點下方「分享到 X」就可以",
+          openBrowser: "用瀏覽器開啟",
+          videoShort: "影片還太短。關閉後再玩一會兒再試試",
+          videoUnsupported: "這個瀏覽器不支援錄影，但可以分享圖片",
+          texts: ["隨便把球丟下去，時間就這樣融化了",
+                  "光是看著就很有趣",
+                  "球彈來彈去，聲音響起，回過神來已經盯著看了好久",
+                  "彩色小球在碗裡彈來彈去",
+                  "每次丟下去彈法都不一樣，眼睛完全移不開",
+                  "呆呆看著球彈跳，時間一下子就過去了"] }
+  };
+  var ST = SHARE_T[lang];
+  document.documentElement.lang = lang;
+
+  var hintEl = document.getElementById("hint");
+  var shapeNameEl = document.getElementById("shapeName");
+  var lblShape = document.getElementById("lblShape");
+  var lblDraw = document.getElementById("lblDraw");
+  var lblStream = document.getElementById("lblStream");
+  var lblColor = document.getElementById("lblColor");
+  var lblClear = document.getElementById("lblClear");
+  var btnShape = document.getElementById("btnShape");
+  var btnDraw = document.getElementById("btnDraw");
+  var btnStream = document.getElementById("btnStream");
+  var btnColor = document.getElementById("btnColor");
+  var btnClear = document.getElementById("btnClear");
+  var lblSpeed = document.getElementById("lblSpeed");
+  var speedRange = document.getElementById("speedRange");
+  var speedVal = document.getElementById("speedVal");
+  var lblBounce = document.getElementById("lblBounce");
+  var bounceRange = document.getElementById("bounceRange");
+  var bounceVal = document.getElementById("bounceVal");
+  var lblTrail = document.getElementById("lblTrail");
+  var trailRange = document.getElementById("trailRange");
+  var trailVal = document.getElementById("trailVal");
+  hintEl.textContent = T.hintStream;   // stream mode is on by default
+  lblShape.textContent = T.shape;
+  lblDraw.textContent = DT.draw;
+  lblStream.textContent = T.stream;
+  lblClear.textContent = T.clear;
+  lblSpeed.textContent = T.speed;
+  lblBounce.textContent = T.bounce;
+  lblTrail.textContent = T.trail;
+  document.getElementById("lblShare").textContent = ST.share;
+  document.getElementById("shareTitle").textContent = ST.title;
+  document.getElementById("shareXBtn").textContent = ST.xShare;
+  document.getElementById("shareNotSaved").textContent = ST.notSaved;
+  document.getElementById("shareGuideText").textContent = ST.guide;
+  var shareOpenLink = document.getElementById("shareOpenLink");
+  shareOpenLink.textContent = ST.openBrowser;
+  shareOpenLink.href = GAME_URL;
+
+  /* ---------------- palette & scale ----------------
+     10 colors = 10 notes (C major pentatonic, 2 octaves).
+     Sequential mode walks the rainbow and the scale together,
+     so a stream always harmonizes. */
+  var NOTES = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21]; // semitones
+  var BASE_FREQ = 1046.5; // C6, glockenspiel territory
+  var NCOLOR = 10;
+  function hueOf(i) { return i * 36; }
+  function colorOf(i, sat, light, alpha) {
+    return "hsla(" + hueOf(i) + "," + sat + "%," + light + "%," + alpha + ")";
+  }
+
+  /* ---------------- canvas ---------------- */
+  var canvas = document.getElementById("cv");
+  var ctx = canvas.getContext("2d");
+  var W = 0, H = 0, DPR = 1;
+  var bgCanvas = document.createElement("canvas");
+
+  /* geometry of the bowl */
+  var cx = 0, halfW = 0, rimY = 0, bottomY = 0, depth = 0, spawnY = 0, ballR = 5;
+  var SEG = 120;
+  var bowlPts = [];      // current (possibly morphing) points {x,y}
+  var bowlFrom = null, bowlTo = null, morphT = 1;
+
+  var shapeType = "parabola";   // dominant trait, for the name flash only
+  var shapeDepthKey = "";       // "deep" | "shallow" | ""
+  var shapeParams = null;
+  var bowlSource = "random";    // "random" | "custom" (hand-drawn)
+  var customNorm = null;        // hand-drawn polyline {u,v}, normalized to bowl scale;
+                                // free-form: x need not increase (walls, folds, loops)
+  var bowlFill = 1;             // under-curve fill alpha: 1 random bowl, 0 free-form line
+
+  function rand(a, b) { return a + Math.random() * (b - a); }
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+
+  /* The bowl is generated, not picked from fixed types: depth, width
+     (each side separately), bottom shift, wall steepness (each side),
+     rim heights, a W-shaped double well and a wave undulation are all
+     drawn at random and combined. Trait strengths use a mixture draw
+     (often faint, sometimes strong) so shapes stay varied instead of
+     averaging out into the same mushy bowl every time. The ranges are
+     deliberately wide — deep buckets, shallow saucers that barely
+     hold a pile, lopsided rims, strong ripples — since this is as
+     much a simulator as a game. Only the hard constraints remain:
+     the rim stays the high point, wall slope is capped so balls
+     can't tunnel or wedge, and no draw produces NaN geometry. */
+  function traitStrength() {
+    var r = Math.random();
+    if (r < 0.35) return rand(0, 0.15);
+    if (r < 0.72) return rand(0.15, 0.55);
+    return rand(0.55, 1.0);
+  }
+
+  function makeShapeParams() {
+    /* The drop guide starts at the centre, so reject draws whose centre
+       is a near-cliff: balls dropped there would launch straight out
+       over the rim. A clear ramp is fine now — rolling down it into
+       an off-centre bottom is part of the fun. */
+    for (var attempt = 0; attempt < 8; attempt++) {
+      var p = makeShapeParamsOnce();
+      var centreSlope = Math.abs(shapeG(p, 0.03) - shapeG(p, -0.03)) / 0.06;
+      if (centreSlope <= 0.85) return p;
+      if (attempt === 7) { p.shift *= 0.4; p.waveAmp *= 0.4; return p; }
+    }
+    return p;
+  }
+
+  function makeShapeParamsOnce() {
+    var p = {};
+    /* wall steepness: <1 is a pointy cusp with flaring rims, ~2 a
+       parabola, >3 a flat floor with near-vertical bucket walls */
+    var basePower = 0.78 + Math.pow(Math.random(), 0.85) * 2.6; // 0.78 .. 3.38
+    p.powerL = clamp(basePower * rand(0.68, 1.42), 0.72, 4.0);
+    p.powerR = clamp(basePower * rand(0.68, 1.42), 0.72, 4.0);
+    var s = rand(-1, 1);
+    p.shift = Math.sign(s) * Math.pow(Math.abs(s), 1.3) * 0.58; // bottom offset, can hug one side
+    var baseRim = rand(0.66, 1.1);
+    p.rimL = clamp(baseRim * rand(0.7, 1.2), 0.4, 1.3);  // one rim can be a low spillway
+    p.rimR = clamp(baseRim * rand(0.7, 1.2), 0.4, 1.3);  // while the other towers
+    /* per-side width, biased wide but sometimes a narrow funnel;
+       both sides narrow at once still leaves a playable small bowl */
+    p.widthL = 0.52 + 0.48 * Math.pow(Math.random(), 0.65);
+    p.widthR = 0.52 + 0.48 * Math.pow(Math.random(), 0.65);
+    if (p.widthL + p.widthR < 1.15) {
+      if (p.widthL > p.widthR) p.widthL = rand(0.78, 0.95); else p.widthR = rand(0.78, 0.95);
+    }
+    /* depth mixture: shallow saucers and deep buckets both show up */
+    var dr = Math.random();
+    p.depthScale = dr < 0.25 ? rand(0.32, 0.62)
+      : (dr < 0.75 ? rand(0.62, 1.05) : rand(1.05, 1.35));
+    /* the shallower rim may barely hold a pile, but not be flat;
+       the taller rim must not crowd the spawn point */
+    p.depthScale = Math.max(p.depthScale, 0.24 / Math.min(p.rimL, p.rimR));
+    p.depthScale = Math.min(p.depthScale, 1.32 / Math.max(p.rimL, p.rimR));
+    p.wStrength = traitStrength();
+    p.well = 0.26 + 0.4 * Math.sqrt(Math.random()); // double-well spacing
+    p.bump = rand(0, 0.1);
+    p.bumpH = rand(0.03, 0.22);                   // centre ridge height when W is strong
+    var wr = Math.random();
+    p.waveAmp = wr < 0.3 ? rand(0, 0.02) : (wr < 0.7 ? rand(0.02, 0.06) : rand(0.06, 0.12));
+    p.waveAmp *= 1 - p.wStrength * 0.55;           // W + strong wave gets lumpy
+    p.waveK = rand(1.6, 4.6);
+    p.wavePhase = rand(0, Math.PI * 2);
+    p.round = Math.min(p.powerL, p.powerR) < 1.45 ? rand(0.02, 0.1) : rand(0, 0.03);
+    /* cap wall slope at the rim (dg/dt) so steep+narrow+shifted draws
+       don't turn into walls balls tunnel through or wedge against;
+       the cap is looser than before so bucket walls can be steep */
+    p.powerL = Math.max(0.72, Math.min(p.powerL, 4.6 * (1 + p.shift) / p.rimL));
+    p.powerR = Math.max(0.72, Math.min(p.powerR, 4.6 * (1 - p.shift) / p.rimR));
+    return p;
+  }
+
+  /* The startup bowl: a clean, symmetric parabola every time, so the
+     first thing seen is balls gathering at the focus. Random shapes
+     are still one tap away on the shape button (newBowl). */
+  function makeCleanBowlParams() {
+    return {
+      powerL: 2, powerR: 2,          // pure parabola on both sides
+      shift: 0,                      // bottom dead centre
+      rimL: 1, rimR: 1,              // rims level
+      widthL: 1, widthR: 1,          // full width
+      depthScale: 1,
+      wStrength: 0, well: 0.46, bump: 0, bumpH: 0,
+      waveAmp: 0, waveK: 0, wavePhase: 0,
+      round: 0
+    };
+  }
+
+  /* How different two draws look; used to reject near-repeats so every
+     shape change is visibly a new bowl. */
+  function shapeDistance(a, b) {
+    if (!a || !b) return 9;
+    return Math.abs(a.depthScale - b.depthScale) * 1.6
+      + Math.abs(a.widthL - b.widthL) + Math.abs(a.widthR - b.widthR)
+      + Math.abs(a.shift - b.shift) * 1.4
+      + (Math.abs(a.powerL - b.powerL) + Math.abs(a.powerR - b.powerR)) * 0.35
+      + Math.abs(a.wStrength - b.wStrength) * 1.2
+      + Math.abs(a.waveAmp - b.waveAmp) * 6
+      + Math.abs(a.rimL - b.rimL) + Math.abs(a.rimR - b.rimR);
+  }
+
+  function describeShape(p) {
+    var asym = Math.abs(p.shift) * 2
+      + Math.abs(p.powerL - p.powerR) * 0.35
+      + Math.abs(p.widthL - p.widthR) * 1.2
+      + Math.abs(p.rimL - p.rimR) * 1.2;
+    var key;
+    if (p.wStrength > 0.5) key = "w";
+    else if (p.waveAmp > 0.06) key = "wave";
+    else if (asym > 0.75) key = "asym";
+    else if ((p.powerL + p.powerR) / 2 < 1.25) key = "v";
+    else key = "parabola";
+    return {
+      key: key,
+      depthKey: p.depthScale > 1.02 ? "deep" : (p.depthScale < 0.6 ? "shallow" : "")
+    };
+  }
+
+  /* g(t): 0 at the lowest point, ~rimL/rimR at the rims. t in [-1,1]. */
+  function shapeG(p, t) {
+    var s = t - p.shift, base, n;
+    if (s < 0) {
+      n = Math.min(1, -s / (1 + p.shift));
+      base = Math.pow(n, p.powerL) * p.rimL;
+    } else {
+      n = Math.min(1, s / (1 - p.shift));
+      base = Math.pow(n, p.powerR) * p.rimR;
+    }
+    if (p.round > 0) {
+      /* soften a V cusp so balls settle instead of jittering on the point */
+      base = (Math.sqrt(base * base + p.round * p.round) - p.round)
+        / (Math.sqrt(1 + p.round * p.round) - p.round);
+    }
+    var g = base;
+    if (p.wStrength > 0.01) {
+      var u = t * t - p.well * p.well;
+      var raw = 2.2 * u * u + p.bump * t * t;
+      var rawRim = 2.2 * Math.pow(1 - p.well * p.well, 2) + p.bump;
+      var wNorm = Math.max(0, raw / rawRim);
+      g = (1 - p.wStrength) * base
+        + p.wStrength * wNorm * ((p.rimL + p.rimR) / 2)
+        + p.wStrength * p.bumpH * Math.exp(-Math.pow(t / 0.28, 2));
+    }
+    if (p.waveAmp > 0.001) {
+      g += p.waveAmp * Math.sin(t * Math.PI * p.waveK + p.wavePhase) * (1 - t * t);
+    }
+    /* soft floor instead of a hard clamp, so a wave trough near the
+       bottom rounds off rather than flattening into a straight shelf */
+    if (g < 0.015) g = 0.015 * Math.exp((g - 0.015) / 0.015);
+    return g;
+  }
+
+  function computeBowlPoints(p) {
+    var pts = [];
+    for (var i = 0; i <= SEG; i++) {
+      var t = -1 + (2 * i) / SEG;
+      var wSide = t < 0 ? p.widthL : p.widthR;
+      pts.push({
+        x: cx + t * halfW * wSide,
+        y: bottomY - depth * p.depthScale * shapeG(p, t)
+      });
+    }
+    return pts;
+  }
+
+  /* Hand-drawn shape: stored normalized (u across halfW from centre,
+     v from the bowl bottom in units of depth) so it survives resizes
+     the same way a generated shape does. The point count is whatever
+     the stroke needs; nothing here assumes x increases along it. */
+  function computeCustomPoints() {
+    var pts = [];
+    for (var i = 0; i < customNorm.length; i++) {
+      pts.push({
+        x: cx + customNorm[i].u * halfW,
+        y: bottomY + customNorm[i].v * depth
+      });
+    }
+    return pts;
+  }
+
+  function computeCurrentBowlPoints() {
+    return (bowlSource === "custom" && customNorm)
+      ? computeCustomPoints()
+      : computeBowlPoints(shapeParams);
+  }
+
+  /* Evenly resample a polyline to `count` points by arc length,
+     endpoints preserved. Used to smooth a finger stroke and to give
+     morphing shapes a common point count even when one side is a
+     generated bowl and the other a free-form drawn line. */
+  function resamplePolyline(pts, count) {
+    var out = [], i;
+    if (!pts.length || count < 2) {
+      for (i = 0; i < count; i++) out.push({ x: pts.length ? pts[0].x : 0, y: pts.length ? pts[0].y : 0 });
+      return out;
+    }
+    var cum = [0];
+    for (i = 1; i < pts.length; i++) {
+      cum.push(cum[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y));
+    }
+    var total = cum[cum.length - 1];
+    if (total < 1e-6) {
+      for (i = 0; i < count; i++) out.push({ x: pts[0].x, y: pts[0].y });
+      return out;
+    }
+    var seg = 1;
+    for (i = 0; i < count; i++) {
+      var target = total * i / (count - 1);
+      while (seg < pts.length - 1 && cum[seg] < target) seg++;
+      var segLen = cum[seg] - cum[seg - 1];
+      var u = segLen > 0 ? (target - cum[seg - 1]) / segLen : 0;
+      out.push({
+        x: pts[seg - 1].x + (pts[seg].x - pts[seg - 1].x) * u,
+        y: pts[seg - 1].y + (pts[seg].y - pts[seg - 1].y) * u
+      });
+    }
+    out[count - 1] = { x: pts[pts.length - 1].x, y: pts[pts.length - 1].y };
+    return out;
+  }
+
+  function layout() {
+    var oldCx = cx, oldHalf = halfW, oldBottom = bottomY, oldSpawn = spawnY;
+    W = window.innerWidth; H = window.innerHeight;
+    DPR = Math.min(2, window.devicePixelRatio || 1);
+    canvas.width = Math.round(W * DPR);
+    canvas.height = Math.round(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+
+    cx = W / 2;
+    halfW = Math.min(W * 0.465, 540);
+    /* bowl bottom sits above the button bar, whatever the host chrome adds */
+    var controlsEl = document.getElementById("controls");
+    var barTop = controlsEl ? controlsEl.getBoundingClientRect().top : H - 60;
+    bottomY = Math.min(H - 84, barTop - 30);
+    bottomY = Math.max(H * 0.55, bottomY);
+    rimY = Math.max(H * 0.4, bottomY - Math.min(H * 0.46, halfW * 1.15));
+    depth = bottomY - rimY;
+    spawnY = Math.max(34, H * 0.07);
+    ballR = Math.max(4.5, Math.min(6.5, Math.min(W, H) * 0.012));
+    /* Half-size balls take a quarter of the pile area, so the cap can
+       roughly double; scale it with bowl area and keep a ceiling so a
+       long stream never gets heavy. */
+    CAP = Math.round(clamp((halfW * depth) / (ballR * ballR) * 0.17, 240, 360));
+
+    bowlPts = computeCurrentBowlPoints();
+    bowlFrom = null; bowlTo = null; morphT = 1;   // a resize cancels any morph
+    rebuildSegGrid();
+    drawing = false; drawPointerId = null; drawPts = [];
+
+    /* keep balls in place across resizes */
+    if (oldHalf > 0 && balls.length) {
+      var sx = halfW / oldHalf;
+      var sy = (bottomY - spawnY) / Math.max(1, oldBottom - oldSpawn);
+      for (var i = 0; i < balls.length; i++) {
+        var b = balls[i];
+        b.x = cx + (b.x - oldCx) * sx;
+        b.y = spawnY + (b.y - oldSpawn) * sy;
+        b.px = b.x; b.py = b.y;
+        b.r = ballR * b.rScale;
+        b.sleeping = false; b.restTime = 0;
+      }
+    }
+    paintBackground();
+    shareLayout();             // recording canvas follows the stage size
+  }
+
+  function paintBackground() {
+    bgCanvas.width = Math.round(W * DPR);
+    bgCanvas.height = Math.round(H * DPR);
+    var g = bgCanvas.getContext("2d");
+    g.setTransform(DPR, 0, 0, DPR, 0, 0);
+    var grad = g.createRadialGradient(cx, H * 0.34, 10, cx, H * 0.4, Math.max(W, H) * 0.85);
+    grad.addColorStop(0, "#16225a");
+    grad.addColorStop(0.45, "#0b1436");
+    grad.addColorStop(1, "#04071a");
+    g.fillStyle = grad;
+    g.fillRect(0, 0, W, H);
+    /* faint dust */
+    var seed = 1234567;
+    function rnd() { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; }
+    for (var i = 0; i < 110; i++) {
+      var x = rnd() * W, y = rnd() * H, r = rnd() * 1.3 + 0.3, a = rnd() * 0.35 + 0.05;
+      g.beginPath();
+      g.arc(x, y, r, 0, Math.PI * 2);
+      g.fillStyle = "rgba(190,210,255," + a.toFixed(3) + ")";
+      g.fill();
+    }
+  }
+
+  /* ---------------- sprites ---------------- */
+  var SPR = 96;
+  var ballSprites = [], ballSpritesDim = [], glowSprites = [], highlightSprite = null;
+  function makeBallSprite(ci, sat, light) {
+    var c = document.createElement("canvas");
+    c.width = c.height = SPR;
+    var g = c.getContext("2d");
+    var r = SPR / 2 - 2, ctr = SPR / 2;
+    var grad = g.createRadialGradient(ctr - r * 0.38, ctr - r * 0.42, r * 0.1, ctr, ctr, r);
+    grad.addColorStop(0, colorOf(ci, sat, Math.min(92, light + 34), 1));
+    grad.addColorStop(0.35, colorOf(ci, sat, light + 10, 1));
+    grad.addColorStop(0.78, colorOf(ci, sat, light, 1));
+    grad.addColorStop(1, colorOf(ci, Math.max(20, sat - 12), Math.max(16, light - 18), 1));
+    g.beginPath(); g.arc(ctr, ctr, r, 0, Math.PI * 2);
+    g.fillStyle = grad; g.fill();
+    /* marble swirl */
+    g.save();
+    g.beginPath(); g.arc(ctr, ctr, r, 0, Math.PI * 2); g.clip();
+    g.strokeStyle = colorOf(ci, Math.min(100, sat + 10), Math.min(88, light + 26), 0.55);
+    g.lineWidth = r * 0.34;
+    g.lineCap = "round";
+    g.beginPath();
+    g.arc(ctr + r * 0.15, ctr + r * 0.1, r * 0.52, Math.PI * 0.15, Math.PI * 1.05);
+    g.stroke();
+    g.strokeStyle = colorOf(ci, sat, Math.max(14, light - 14), 0.5);
+    g.lineWidth = r * 0.22;
+    g.beginPath();
+    g.arc(ctr - r * 0.1, ctr - r * 0.05, r * 0.72, Math.PI * 1.1, Math.PI * 1.75);
+    g.stroke();
+    g.restore();
+    return c;
+  }
+  function makeGlowSprite(ci) {
+    var c = document.createElement("canvas");
+    c.width = c.height = 96;
+    var g = c.getContext("2d");
+    var grad = g.createRadialGradient(48, 48, 0, 48, 48, 48);
+    grad.addColorStop(0, colorOf(ci, 100, 88, 0.95));
+    grad.addColorStop(0.35, colorOf(ci, 100, 68, 0.45));
+    grad.addColorStop(1, colorOf(ci, 100, 60, 0));
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 96, 96);
+    return c;
+  }
+  function buildSprites() {
+    for (var i = 0; i < NCOLOR; i++) {
+      ballSprites.push(makeBallSprite(i, 92, 56));
+      ballSpritesDim.push(makeBallSprite(i, 50, 50));
+      glowSprites.push(makeGlowSprite(i));
+    }
+    var c = document.createElement("canvas");
+    c.width = c.height = 64;
+    var g = c.getContext("2d");
+    var grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    grad.addColorStop(0, "rgba(255,255,255,0.95)");
+    grad.addColorStop(0.4, "rgba(255,255,255,0.35)");
+    grad.addColorStop(1, "rgba(255,255,255,0)");
+    g.fillStyle = grad; g.fillRect(0, 0, 64, 64);
+    highlightSprite = c;
+  }
+  buildSprites();
+
+  /* ---------------- audio: glockenspiel ---------------- */
+  var audioCtx = null, masterGain = null, lastNoteAt = 0, activeVoices = 0;
+  function ensureAudio() {
+    if (audioCtx) {
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      return;
+    }
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    audioCtx = new AC();
+    var comp = audioCtx.createDynamicsCompressor();
+    comp.threshold.value = -18;
+    comp.ratio.value = 8;
+    comp.connect(audioCtx.destination);
+    masterGain = audioCtx.createGain();
+    masterGain.gain.value = 0.55;
+    masterGain.connect(comp);
+    onAudioReady();            // restart share recorders with an audio track
+  }
+  function playNote(ci, velocity) {
+    if (!audioCtx || audioCtx.state !== "running") return;
+    var now = audioCtx.currentTime;
+    if (now - lastNoteAt < 0.022) return;         // global throttle
+    if (activeVoices > 22) return;
+    lastNoteAt = now;
+    var v = Math.max(0, Math.min(1, velocity));
+    var amp = 0.02 + Math.pow(v, 1.4) * 0.3;
+    var freq = BASE_FREQ * Math.pow(2, NOTES[ci] / 12);
+
+    /* metallic partials */
+    var partials = [
+      { m: 1, a: 1, d: 1.15 },
+      { m: 2.76, a: 0.32, d: 0.5 },
+      { m: 5.4, a: 0.12, d: 0.22 },
+      { m: 8.9, a: 0.045, d: 0.1 }
+    ];
+    activeVoices++;
+    var voiceGain = audioCtx.createGain();
+    voiceGain.gain.value = amp;
+    voiceGain.connect(masterGain);
+    var longest = 0;
+    for (var i = 0; i < partials.length; i++) {
+      var p = partials[i];
+      if (freq * p.m > 16000) continue;
+      var osc = audioCtx.createOscillator();
+      osc.type = "sine";
+      osc.frequency.value = freq * p.m;
+      var og = audioCtx.createGain();
+      var dec = p.d * (0.55 + v * 0.6);
+      og.gain.setValueAtTime(p.a, now);
+      og.gain.exponentialRampToValueAtTime(0.0001, now + dec);
+      osc.connect(og); og.connect(voiceGain);
+      osc.start(now); osc.stop(now + dec + 0.05);
+      if (dec > longest) longest = dec;
+    }
+    /* soft body thock under the ping */
+    if (v > 0.25) {
+      var th = audioCtx.createOscillator();
+      th.type = "sine";
+      th.frequency.setValueAtTime(320 + v * 160, now);
+      th.frequency.exponentialRampToValueAtTime(120, now + 0.07);
+      var tg = audioCtx.createGain();
+      tg.gain.setValueAtTime(amp * 0.5, now);
+      tg.gain.exponentialRampToValueAtTime(0.0001, now + 0.09);
+      th.connect(tg); tg.connect(masterGain);
+      th.start(now); th.stop(now + 0.12);
+    }
+    setTimeout(function () { activeVoices = Math.max(0, activeVoices - 1); }, longest * 1000 + 80);
+  }
+
+  /* ---------------- balls ---------------- */
+  var CAP = 300; // refined in layout() from bowl area / ball area
+  var balls = [];
+  var flashes = [];
+  var seqIndex = 0;
+  var colorMode = "seq";       // "seq" | "rand"
+  var streamMode = true;       // on by default: hold the screen to stream;
+                               // the button switches to single-ball taps
+  var paused = false;          // share sheet open: physics and rendering freeze
+  var drawMode = false;        // finger draws the bowl instead of dropping
+  var drawing = false;
+  var drawPointerId = null;
+  var drawPts = [];
+  var dropX = 0;               // current drop position (px)
+  var pointerActive = false;   // primary pointer held on the stage
+  var stagePointerId = null;
+  var interacted = false;
+  var speedScale = 0.3;        // fall-speed multiplier (test slider, default 0.3x)
+  var bounceScale = 1;         // restitution multiplier (test slider, default 1x = current feel)
+  var trailScale = 1;          // light-trail length/persistence (test slider, 0 = none, max 30x, default 1x)
+
+  function nextColorIndex() {
+    if (colorMode === "seq") {
+      var i = seqIndex % NCOLOR;
+      seqIndex++;
+      return i;
+    }
+    var r = Math.floor(Math.random() * NCOLOR);
+    if (balls.length && balls[balls.length - 1].ci === r) r = (r + 1 + Math.floor(Math.random() * (NCOLOR - 1))) % NCOLOR;
+    return r;
+  }
+  function peekColorIndex() {
+    if (colorMode === "seq") return seqIndex % NCOLOR;
+    return -1; // random: preview shows a neutral shimmer
+  }
+
+  function spawnBall(x) {
+    var ci = nextColorIndex();
+    var rScale = rand(0.92, 1.08);
+    var b = {
+      x: x + rand(-1.5, 1.5), y: spawnY,
+      px: x, py: spawnY,        // position at substep start, for line-crossing tests
+      vx: rand(-8, 8), vy: 40,
+      r: ballR * rScale, rScale: rScale,
+      ci: ci,
+      angle: rand(0, Math.PI * 2), spin: 0,
+      sleeping: false, restTime: 0, supported: false, sleepSupport: false, out: false,
+      dim: 0,               // 0 vivid .. 1 desaturated (settled)
+      fade: -1,             // -1 alive, else 0..1 fading out
+      trail: [], trailAcc: 0,
+      lastSound: 0,
+      born: performance.now()
+    };
+    balls.push(b);
+    enforceCap();
+    return b;
+  }
+
+  function enforceCap() {
+    var alive = 0, i;
+    for (i = 0; i < balls.length; i++) if (balls[i].fade < 0) alive++;
+    for (i = 0; i < balls.length && alive > CAP; i++) {
+      var b = balls[i];
+      if (b.fade < 0) {
+        b.fade = 0;
+        b.sleeping = false;
+        alive--;
+        /* wake the pile above so it sinks into the gap */
+        for (var j = 0; j < balls.length; j++) {
+          var o = balls[j];
+          if (o !== b && o.sleeping) {
+            var dx = o.x - b.x, dy = o.y - b.y;
+            if (dy < 0 && dx * dx + dy * dy < Math.pow(ballR * 3.4, 2)) {
+              o.sleeping = false; o.restTime = 0;
+            }
+          }
+        }
+      }
+    }
+  }
+
+  function addFlash(x, y, ci, strength) {
+    if (flashes.length > 42) flashes.shift();
+    flashes.push({ x: x, y: y, ci: ci, t: 0, s: strength });
+  }
+
+  /* ---------------- physics ---------------- */
+  function gravity() {
+    return 1850 * Math.max(0.8, Math.min(1.18, H / 800)) * speedScale;
+  }
+
+  /* Segment broadphase for the surface polyline. The line may be a
+     generated bowl or a free-form drawn shape (vertical walls,
+     foldbacks, loops), so segments are bucketed by where they are on
+     screen, not by x order. Rebuilt whenever the points change:
+     layout, shape change, and each frame of a morph. */
+  var segCell = 40, segCols = 0, segRows = 0, segBuckets = [];
+  var segStamp = new Int32Array(0), segQuery = 0;
+  function segCellX(x) { return clamp(Math.floor(x / segCell) + 1, 0, segCols - 1); }
+  function segCellY(y) { return clamp(Math.floor(y / segCell) + 1, 0, segRows - 1); }
+  function rebuildSegGrid() {
+    segCols = Math.max(1, Math.ceil(W / segCell) + 2);
+    segRows = Math.max(1, Math.ceil(H / segCell) + 2);
+    segBuckets = new Array(segCols * segRows);
+    var pad = ballR * 1.2 + 3;
+    for (var i = 0; i + 1 < bowlPts.length; i++) {
+      var p1 = bowlPts[i], p2 = bowlPts[i + 1];
+      var x0 = segCellX(Math.min(p1.x, p2.x) - pad), x1 = segCellX(Math.max(p1.x, p2.x) + pad);
+      var y0 = segCellY(Math.min(p1.y, p2.y) - pad), y1 = segCellY(Math.max(p1.y, p2.y) + pad);
+      for (var gy = y0; gy <= y1; gy++) {
+        for (var gx = x0; gx <= x1; gx++) {
+          var key = gy * segCols + gx;
+          var bucket = segBuckets[key];
+          if (!bucket) bucket = segBuckets[key] = [];
+          bucket.push(i);
+        }
+      }
+    }
+    if (segStamp.length < bowlPts.length) segStamp = new Int32Array(bowlPts.length);
+  }
+
+  /* Ball vs surface polyline, two-sided: each segment is a capsule and
+     the ball is pushed out on whichever side it came from, so a drawn
+     line works from above, below and both sides — balls rest on top
+     of a loop, bounce off its underside, slide down a vertical wall
+     and pile in any pocket that faces up. Which side is "came from"
+     is decided by the position at the start of the substep; if the
+     ball's path actually crossed the segment this substep (fast fall,
+     pile pressure) it is rewound to the crossing point instead of
+     tunnelling through. Going around a line end is not a crossing,
+     so balls still slip past tips and fall where there is no floor.
+     resolveOnly is the post-pile-pressure pass: positional fix and
+     normal-velocity removal only, no restitution or friction. */
+  function collideBowl(b, resolveOnly, dt) {
+    if (!resolveOnly) { b.supported = false; b.sleepSupport = false; }
+    /* Generated bowl only: past the rim there is no wall, the ball
+       leaves and falls, and once outside below the rim tip it is out
+       for good so it cannot pop back in through the underside. A
+       drawn shape has no inside/outside, so nothing is ever "out":
+       a ball that falls off one part can land on another part below.
+       During a morph the line is treated as free-form either way. */
+    if (bowlSource === "random" && morphT >= 1) {
+      var first = bowlPts[0], last = bowlPts[bowlPts.length - 1];
+      if (b.x < first.x || b.x > last.x) {
+        var rimTipY = b.x < cx ? first.y : last.y;
+        if (b.y > rimTipY) b.out = true;
+        return;
+      }
+      if (b.out) return;
+    }
+    var rEff = b.r * (b.fade >= 0 ? 1 - b.fade : 1);
+    if (rEff <= 0) return;
+    var px = (b.px === undefined ? b.x : b.px);
+    var py = (b.py === undefined ? b.y : b.py);
+    var gx0 = segCellX(Math.min(px, b.x) - rEff - 1), gx1 = segCellX(Math.max(px, b.x) + rEff + 1);
+    var gy0 = segCellY(Math.min(py, b.y) - rEff - 1), gy1 = segCellY(Math.max(py, b.y) + rEff + 1);
+    segQuery++;
+    if (segQuery > 1000000000) { segStamp.fill(0); segQuery = 1; }
+    /* Pick the single deepest contact and resolve only that one.
+       Segments are shorter than the ball, so resolving every nearby
+       segment in turn lets a neighbour's endpoint cap kick the ball
+       sideways off a flat surface; the deepest contact is the real
+       surface under the ball. Corners and pockets still settle
+       through the second pass and the following substeps. */
+    var best = null;
+    for (var gy = gy0; gy <= gy1; gy++) {
+      for (var gx = gx0; gx <= gx1; gx++) {
+        var bucket = segBuckets[gy * segCols + gx];
+        if (!bucket) continue;
+        for (var k = 0; k < bucket.length; k++) {
+          var i = bucket[k];
+          if (segStamp[i] === segQuery) continue;
+          segStamp[i] = segQuery;
+          var p1 = bowlPts[i], p2 = bowlPts[i + 1];
+          var ex = p2.x - p1.x, ey = p2.y - p1.y;
+          var len2 = ex * ex + ey * ey;
+          if (len2 < 1e-8) continue;
+          var len = Math.sqrt(len2);
+          var lnx = -ey / len, lny = ex / len;   // one of the two line normals
+          var prevSigned = (px - p1.x) * lnx + (py - p1.y) * lny;
+          var curSigned = (b.x - p1.x) * lnx + (b.y - p1.y) * lny;
+          var uRaw = ((b.x - p1.x) * ex + (b.y - p1.y) * ey) / len2;
+          var nx, ny, pen, crossX = null, crossY = null;
+
+          /* did the path cross this segment (not just its extension)? */
+          if (prevSigned * curSigned < 0) {
+            var t = prevSigned / (prevSigned - curSigned);
+            var ix = px + (b.x - px) * t, iy = py + (b.y - py) * t;
+            var iu = ((ix - p1.x) * ex + (iy - p1.y) * ey) / len2;
+            if (iu >= 0 && iu <= 1) { crossX = ix; crossY = iy; }
+          }
+
+          if (crossX !== null) {
+            var side = prevSigned > 0 ? 1 : -1;
+            nx = lnx * side; ny = lny * side;
+            pen = rEff - curSigned * side;
+          } else if (uRaw > 0 && uRaw < 1 && prevSigned * curSigned >= 0) {
+            /* alongside the segment interior: push out on the side
+               the ball started the substep on */
+            var side2 = prevSigned > 0.02 ? 1 : (prevSigned < -0.02 ? -1 : (curSigned >= 0 ? 1 : -1));
+            var signed = curSigned * side2;
+            if (signed >= rEff || signed < -rEff * 2.2) continue;
+            nx = lnx * side2; ny = lny * side2;
+            pen = rEff - signed;
+          } else {
+            /* near an endpoint (or slipped around one): round cap */
+            var u = clamp(uRaw, 0, 1);
+            var qx = p1.x + ex * u, qy = p1.y + ey * u;
+            var dx = b.x - qx, dy = b.y - qy;
+            var d2 = dx * dx + dy * dy;
+            if (d2 >= rEff * rEff) continue;
+            var d = Math.sqrt(d2);
+            if (d < 1e-6) {
+              var side3 = prevSigned >= 0 ? 1 : -1;
+              nx = lnx * side3; ny = lny * side3;
+              pen = rEff;
+            } else {
+              nx = dx / d; ny = dy / d;
+              pen = rEff - d;
+            }
+          }
+          if (!best || pen > best.pen) {
+            best = { pen: pen, nx: nx, ny: ny, crossX: crossX, crossY: crossY };
+          }
+        }
+      }
+    }
+    if (!best) return;
+    if (best.crossX !== null) {
+      b.x = best.crossX + best.nx * rEff;
+      b.y = best.crossY + best.ny * rEff;
+    } else {
+      b.x += best.nx * best.pen;
+      b.y += best.ny * best.pen;
+    }
+    var nx2 = best.nx, ny2 = best.ny;
+    var vn = b.vx * nx2 + b.vy * ny2;
+    if (vn < 0) {
+      var impact = -vn;
+      if (resolveOnly) {
+        b.vx -= vn * nx2;
+        b.vy -= vn * ny2;
+      } else {
+        /* slightly softer than ball-to-ball: the surface keeps
+           a bit less energy so piles form. The bounce slider
+           scales restitution, capped at perfectly elastic
+           (e = 1) so a maxed-out slider can't pump energy
+           into the pile. Above 1x the near-rest dead zone
+           widens with the slider, so even a maxed-out pile
+           can still settle and sleep. */
+        var bk = Math.max(1, bounceScale);
+        var e = Math.min(1, (impact > 130 * bk ? 0.66 : (impact > 55 * bk ? 0.38 : 0.0)) * bounceScale);
+        b.vx -= (1 + e) * vn * nx2;
+        b.vy -= (1 + e) * vn * ny2;
+        /* tangential friction, scaled by substep length so the
+           fall-speed slider speeds up sliding too (the base
+           factors are per 1/180s contact, as before) */
+        var tx = -ny2, ty = nx2;
+        var vt = b.vx * tx + b.vy * ty;
+        var fric = Math.pow(impact > 130 ? 0.985 : 0.94, (dt || 1 / 180) * 180);
+        b.vx -= vt * (1 - fric) * tx;
+        b.vy -= vt * (1 - fric) * ty;
+        b.spin = vt / Math.max(1, b.r);
+        if (impact > 95) {
+          addFlash(b.x - nx2 * rEff, b.y - ny2 * rEff, b.ci, Math.min(1, impact / 900));
+          var now = performance.now();
+          if (now - b.lastSound > 75) {
+            b.lastSound = now;
+            playNote(b.ci, Math.min(1, impact / 950));
+          }
+        }
+      }
+    }
+    /* supported only when the surface is underneath the ball:
+       a vertical wall or a ceiling never holds a pile up. Sleep
+       needs a stronger, flatter support so a ball on a steep drawn
+       ramp keeps sliding instead of freezing mid-slope. */
+    if (ny2 < -0.35) b.supported = true;
+    if (ny2 < -0.8) b.sleepSupport = true;
+  }
+
+  /* Reused spatial grid (no per-substep allocation or string keys).
+     Only awake balls initiate pair checks: a settled pile of a few
+     hundred small balls then costs almost nothing, and a moving ball
+     still collides with sleeping neighbours (and can wake them). */
+  var gridBuckets = [], gridUsed = [], gridCols = 0, gridRows = 0;
+  function collideBalls() {
+    var cell = ballR * 2.3;
+    var cols = Math.ceil(W / cell) + 3;
+    var rows = Math.ceil(H / cell) + 3;
+    if (cols !== gridCols || rows !== gridRows) {
+      gridCols = cols; gridRows = rows;
+      gridBuckets = new Array(cols * rows);
+      gridUsed = [];
+    }
+    var i, b, key, bucket;
+    for (i = 0; i < gridUsed.length; i++) gridBuckets[gridUsed[i]].length = 0;
+    gridUsed.length = 0;
+    for (i = 0; i < balls.length; i++) {
+      b = balls[i];
+      b.gx = clamp(Math.floor(b.x / cell) + 1, 0, cols - 1);
+      b.gy = clamp(Math.floor(b.y / cell) + 1, 0, rows - 1);
+      key = b.gy * cols + b.gx;
+      bucket = gridBuckets[key];
+      if (!bucket) bucket = gridBuckets[key] = [];
+      if (bucket.length === 0) gridUsed.push(key);
+      bucket.push(i);
+    }
+    for (i = 0; i < balls.length; i++) {
+      var a = balls[i];
+      if (a.sleeping) continue;
+      for (var oy = -1; oy <= 1; oy++) {
+        var gy = a.gy + oy;
+        if (gy < 0 || gy >= rows) continue;
+        for (var ox = -1; ox <= 1; ox++) {
+          var gx = a.gx + ox;
+          if (gx < 0 || gx >= cols) continue;
+          bucket = gridBuckets[gy * cols + gx];
+          if (!bucket) continue;
+          for (var k = 0; k < bucket.length; k++) {
+            var j = bucket[k];
+            if (j === i) continue;
+            b = balls[j];
+            /* moving/moving pairs once only; sleeping partners always */
+            if (!b.sleeping && j < i) continue;
+            resolvePair(a, b);
+          }
+        }
+      }
+    }
+  }
+
+  function effR(b) { return b.r * (b.fade >= 0 ? Math.max(0.05, 1 - b.fade) : 1); }
+
+  function resolvePair(a, b) {
+    if (a.sleeping && b.sleeping) return;
+    /* "out" only exists for the generated bowl; across a drawn line
+       two balls on opposite sides just touch like any other pair */
+    if (bowlSource === "random" && !!a.out !== !!b.out) return;
+    var dx = b.x - a.x, dy = b.y - a.y;
+    var ra = effR(a), rb = effR(b);
+    var minD = ra + rb;
+    var d2 = dx * dx + dy * dy;
+    if (d2 >= minD * minD || d2 === 0) return;
+    var d = Math.sqrt(d2);
+    var nx = dx / d, ny = dy / d;
+    var overlap = minD - d;
+
+    var aStatic = a.sleeping || a.fade >= 0;
+    var bStatic = b.sleeping || b.fade >= 0;
+
+    var rvx = b.vx - a.vx, rvy = b.vy - a.vy;
+    var vn = rvx * nx + rvy * ny;
+
+    /* a solid hit wakes a sleeping ball so the pile bounces apart */
+    if (vn < -90) {
+      if (a.sleeping) { a.sleeping = false; a.restTime = 0; a.px = a.x; a.py = a.y; aStatic = a.fade >= 0; }
+      if (b.sleeping) { b.sleeping = false; b.restTime = 0; b.px = b.x; b.py = b.y; bStatic = b.fade >= 0; }
+    }
+    if (aStatic && bStatic) return;
+
+    /* positional correction */
+    if (aStatic) {
+      b.x += nx * overlap; b.y += ny * overlap;
+    } else if (bStatic) {
+      a.x -= nx * overlap; a.y -= ny * overlap;
+    } else {
+      a.x -= nx * overlap * 0.5; a.y -= ny * overlap * 0.5;
+      b.x += nx * overlap * 0.5; b.y += ny * overlap * 0.5;
+    }
+
+    if (vn < 0) {
+      var impact = -vn;
+      /* lively ball-to-ball bounce, about 1.5x the old mid-tier
+         restitution and near-elastic on solid hits, kicking in at
+         lower speeds than before; only near-rest contacts stay dead
+         so a settled pile can still come to rest. The bounce slider
+         scales this too, capped at e = 1, with the dead zone
+         widening above 1x (see collideBowl). */
+      var bk = Math.max(1, bounceScale);
+      var e = Math.min(1, (impact > 80 * bk ? 0.95 : (impact > 30 * bk ? 0.75 : 0.0)) * bounceScale);
+      var jimp = -(1 + e) * vn;
+      if (aStatic) {
+        b.vx += jimp * nx; b.vy += jimp * ny;
+      } else if (bStatic) {
+        a.vx -= jimp * nx; a.vy -= jimp * ny;
+      } else {
+        a.vx -= jimp * 0.5 * nx; a.vy -= jimp * 0.5 * ny;
+        b.vx += jimp * 0.5 * nx; b.vy += jimp * 0.5 * ny;
+      }
+      /* light tangential friction so piles settle instead of skating */
+      var tx = -ny, ty = nx;
+      var vt = rvx * tx + rvy * ty;
+      var f = vt * 0.02;
+      if (!aStatic) { a.vx += f * tx; a.vy += f * ty; }
+      if (!bStatic) { b.vx -= f * tx; b.vy -= f * ty; }
+
+      if (impact > 130) {
+        var mx = a.x + nx * ra, my = a.y + ny * ra;
+        var mover = Math.abs(a.vx) + Math.abs(a.vy) > Math.abs(b.vx) + Math.abs(b.vy) ? a : b;
+        addFlash(mx, my, mover.ci, Math.min(0.8, impact / 1100));
+        var now = performance.now();
+        if (now - mover.lastSound > 85) {
+          mover.lastSound = now;
+          playNote(mover.ci, Math.min(0.85, impact / 1150));
+        }
+      }
+    }
+    /* support: the lower ball holds the upper one; a near-directly-
+       below neighbour also counts as sleep support (see collideBowl) */
+    if (ny > 0.45 && !aStatic) { a.supported = true; if (ny > 0.55) a.sleepSupport = true; }
+    if (ny < -0.45 && !bStatic) { b.supported = true; if (ny < -0.55) b.sleepSupport = true; }
+  }
+
+  function stepPhysics(dt) {
+    var g = gravity();
+    var i, b;
+    for (i = 0; i < balls.length; i++) {
+      b = balls[i];
+      if (b.fade >= 0) continue;
+      if (b.sleeping) continue;
+      b.px = b.x; b.py = b.y;
+      b.vy += g * dt;
+      /* gentle air drag keeps bounces graceful */
+      b.vx *= (1 - 0.06 * dt);
+      b.x += b.vx * dt;
+      b.y += b.vy * dt;
+      b.angle += (b.vx / Math.max(1, b.r)) * dt * 0.85;
+    }
+    for (i = 0; i < balls.length; i++) {
+      b = balls[i];
+      if (b.fade >= 0 || b.sleeping) continue;
+      collideBowl(b, false, dt);
+    }
+    collideBalls();
+    /* second surface pass so pile pressure can't push balls through
+       the line; px/py still mark the substep start, so a ball squeezed
+       across is pushed back to the side it came from */
+    for (i = 0; i < balls.length; i++) {
+      b = balls[i];
+      if (b.fade >= 0 || b.sleeping) continue;
+      collideBowl(b, true, dt);
+    }
+  }
+
+  function updateBalls(dt) {
+    var now = performance.now();
+    for (var i = balls.length - 1; i >= 0; i--) {
+      var b = balls[i];
+      if (b.fade > -1) {
+        /* fade in (-1,0) is a short delay before shrinking starts */
+        b.fade += dt / 0.5;
+        if (b.fade >= 1) { balls.splice(i, 1); continue; }
+      }
+      var speed = Math.sqrt(b.vx * b.vx + b.vy * b.vy);
+      /* A slow ball that is resting on something is damped gently.
+         Without this, positional correction inside a deep pile keeps
+         feeding the surface balls enough energy to churn forever;
+         with it the pile settles and sleeps, while fast balls (the
+         bounce you see) are untouched. */
+      if (!b.sleeping && b.fade < 0 && !b.out && b.supported && speed < 90) {
+        /* stronger damping when the bounce slider is cranked, so a
+           lively pile still comes to rest instead of churning */
+        var dampK = Math.max(0, 1 - 4 * Math.max(1, bounceScale) * dt);
+        b.vx *= dampK; b.vy *= dampK; speed *= dampK;
+      }
+      /* sleep when resting on something */
+      if (!b.sleeping && b.fade < 0 && !b.out) {
+        if (speed < 28 && b.sleepSupport) {
+          b.restTime += dt;
+          if (b.restTime > 0.35) {
+            b.sleeping = true;
+            b.vx = 0; b.vy = 0;
+          }
+        } else {
+          b.restTime = 0;
+        }
+      }
+      /* settled balls lose saturation; moving balls are vivid */
+      var targetDim = (b.sleeping || (speed < 30 && b.supported)) ? 1 : 0;
+      b.dim += (targetDim - b.dim) * Math.min(1, dt * 2.2);
+      /* light trail while flying, capped by length not frames.
+         The trail slider (0..30) scales how long it stretches, how
+         slow a ball can be and still leave one, and how long it
+         lingers after the ball slows; 0 turns trails off entirely.
+         Points are sampled by distance, with the spacing growing
+         slower than the length, so a 30x trail is thirty times as
+         long for only ~90 points — still smooth around a bounce,
+         and cheap to draw (see drawTrails). */
+      if (trailScale > 0 && speed > 300 / Math.sqrt(trailScale) && b.fade < 0) {
+        b.trailAcc = 0;
+        var spacing = ballR * 0.42 * Math.pow(trailScale, 0.42);
+        var head = b.trail[0];
+        if (!head || Math.pow(b.x - head.x, 2) + Math.pow(b.y - head.y, 2) >= spacing * spacing) {
+          b.trail.unshift({ x: b.x, y: b.y });
+        }
+        var tlen = 0;
+        var maxLen = ballR * 5 * trailScale;
+        for (var ti = 1; ti < b.trail.length; ti++) {
+          var tdx = b.trail[ti].x - b.trail[ti - 1].x;
+          var tdy = b.trail[ti].y - b.trail[ti - 1].y;
+          tlen += Math.sqrt(tdx * tdx + tdy * tdy);
+          if (tlen > maxLen) { b.trail.length = ti + 1; break; }
+        }
+        var maxPts = Math.ceil(16 * Math.sqrt(trailScale)) + 4;
+        if (b.trail.length > maxPts) b.trail.length = maxPts;
+      } else if (b.trail.length) {
+        /* linger: points drain slower the longer the trail setting,
+           but the second term caps a 30x ghost at ~2s so a settled
+           pile doesn't keep glowing streaks */
+        b.trailAcc += dt * (90 / Math.sqrt(Math.max(0.05, trailScale)) + trailScale * 0.8);
+        while (b.trailAcc >= 1 && b.trail.length) {
+          b.trail.pop();
+          b.trailAcc -= 1;
+        }
+      }
+      /* safety: a ball that somehow escapes is removed */
+      if (b.y > H + 80 || b.x < -80 || b.x > W + 80) balls.splice(i, 1);
+    }
+    for (var f = flashes.length - 1; f >= 0; f--) {
+      flashes[f].t += dt / 0.32;
+      if (flashes[f].t >= 1) flashes.splice(f, 1);
+    }
+  }
+
+  /* ---------------- rendering ---------------- */
+  function drawBowl() {
+    /* faint fill under the curve, generated bowl only: a free-form
+       drawn line (loop, fold) has no "under", so the fill fades out
+       as the shape morphs to it and back in on return to random */
+    if (bowlFill > 0.01) {
+      var last = bowlPts[bowlPts.length - 1];
+      ctx.beginPath();
+      ctx.moveTo(bowlPts[0].x, bowlPts[0].y);
+      for (var i = 1; i < bowlPts.length; i++) ctx.lineTo(bowlPts[i].x, bowlPts[i].y);
+      ctx.lineTo(last.x, H);
+      ctx.lineTo(bowlPts[0].x, H);
+      ctx.closePath();
+      var fill = ctx.createLinearGradient(0, rimY, 0, H);
+      fill.addColorStop(0, "rgba(90,130,255," + (0.035 * bowlFill).toFixed(4) + ")");
+      fill.addColorStop(1, "rgba(40,60,160," + (0.02 * bowlFill).toFixed(4) + ")");
+      ctx.fillStyle = fill;
+      ctx.fill();
+    }
+
+    /* glowing line, like light on a mirror edge */
+    var passes = [
+      { w: 9, style: "rgba(130,170,255,0.10)" },
+      { w: 4.5, style: "rgba(180,205,255,0.28)" },
+      { w: 2.2, style: "rgba(240,246,255,0.95)" }
+    ];
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+    for (var p = 0; p < passes.length; p++) {
+      ctx.beginPath();
+      ctx.moveTo(bowlPts[0].x, bowlPts[0].y);
+      for (var j = 1; j < bowlPts.length; j++) ctx.lineTo(bowlPts[j].x, bowlPts[j].y);
+      ctx.strokeStyle = passes[p].style;
+      ctx.lineWidth = passes[p].w;
+      ctx.stroke();
+    }
+  }
+
+  /* Where a ball dropped at x first meets the surface: the topmost
+     intersection of the vertical line x with the polyline below the
+     spawn point (top of a loop, floor of a bucket). No intersection
+     means it falls clear past the shape. */
+  function guideYAt(x) {
+    var best = null;
+    for (var i = 0; i + 1 < bowlPts.length; i++) {
+      var p1 = bowlPts[i], p2 = bowlPts[i + 1];
+      if ((x < p1.x && x < p2.x) || (x > p1.x && x > p2.x)) continue;
+      if (Math.abs(p2.x - p1.x) < 1e-6) continue;   // vertical wall: no single y
+      var u = (x - p1.x) / (p2.x - p1.x);
+      var y = p1.y + (p2.y - p1.y) * u;
+      if (y > spawnY + ballR && (best === null || y < best)) best = y;
+    }
+    return best === null ? bottomY : best;
+  }
+
+  function drawDropGuide(time) {
+    var x = clampDropX(dropX);
+    /* dotted guide */
+    ctx.save();
+    ctx.strokeStyle = "rgba(190,210,255,0.16)";
+    ctx.lineWidth = 1.4;
+    ctx.setLineDash([2, 9]);
+    ctx.beginPath();
+    ctx.moveTo(x, spawnY + ballR + 6);
+    ctx.lineTo(x, Math.max(spawnY + ballR + 10, guideYAt(x) - ballR * 0.6));
+    ctx.stroke();
+    ctx.restore();
+    /* next-ball preview, gently bobbing */
+    var bob = Math.sin(time / 480) * 2.5;
+    var ci = peekColorIndex();
+    var r = ballR;
+    ctx.save();
+    ctx.globalAlpha = 0.92;
+    if (ci >= 0) {
+      ctx.drawImage(ballSprites[ci], x - r, spawnY + bob - r, r * 2, r * 2);
+    } else {
+      /* random mode: shimmering neutral orb */
+      var hue = (time / 14) % 360;
+      var grad = ctx.createRadialGradient(x - r * 0.35, spawnY + bob - r * 0.4, r * 0.1, x, spawnY + bob, r);
+      grad.addColorStop(0, "hsla(" + hue + ",95%,82%,1)");
+      grad.addColorStop(1, "hsla(" + ((hue + 70) % 360) + ",90%,52%,1)");
+      ctx.beginPath();
+      ctx.arc(x, spawnY + bob, r, 0, Math.PI * 2);
+      ctx.fillStyle = grad;
+      ctx.fill();
+    }
+    var hs = r * 0.85;
+    ctx.globalAlpha = 0.85;
+    ctx.drawImage(highlightSprite, x - r * 0.52 - hs / 2, spawnY + bob - r * 0.55 - hs / 2, hs, hs);
+    ctx.restore();
+  }
+
+  /* Gradient trails: each trail fades along its length — alpha,
+     width and (for the core) lightness all fall from a bright,
+     near-white head to a transparent tail, so it melts away
+     instead of ending in a dotted stump. The fade is quantised
+     into bands by arc-length fraction; segments are batched into
+     one Path2D per (pass, colour, band), so the stroke count is
+     capped at 2 x 10 x 18 however many balls are flying, and a
+     30x trail costs no more strokes than a 1x one. Butt caps keep
+     band boundaries from double-drawing into beads; round joins
+     keep the line itself smooth. */
+  var TRAIL_BANDS = 18;
+  var trailCum = new Float32Array(192);   // arc lengths, reused per ball
+  function drawTrails() {
+    if (trailScale <= 0) return;
+    /* longer settings read a little brighter, then ease back past
+       10x so overlapping 30x streams don't blow out to white */
+    var alphaK = Math.min(1.5, trailScale)
+      * (trailScale > 10 ? Math.pow(10 / trailScale, 0.25) : 1);
+    var groups = new Array(2 * NCOLOR * TRAIL_BANDS);
+    var any = false;
+    var i, b, k, p;
+    for (i = 0; i < balls.length; i++) {
+      b = balls[i];
+      var n = b.trail.length;
+      if (n < 1 || b.fade >= 0) continue;
+      trailCum[0] = 0;
+      var px = b.x, py = b.y, total = 0;
+      for (k = 0; k < n; k++) {
+        var dx = b.trail[k].x - px, dy = b.trail[k].y - py;
+        total += Math.sqrt(dx * dx + dy * dy);
+        trailCum[k + 1] = total;
+        px = b.trail[k].x; py = b.trail[k].y;
+      }
+      if (total < 3) continue;
+      any = true;
+      for (p = 0; p < 2; p++) {
+        var curBand = -1, sx = b.x, sy = b.y;
+        for (k = 0; k < n; k++) {
+          var tMid = (trailCum[k] + trailCum[k + 1]) * 0.5 / total;
+          var band = Math.min(TRAIL_BANDS - 1, (tMid * TRAIL_BANDS) | 0);
+          var gi = ((p * NCOLOR) + b.ci) * TRAIL_BANDS + band;
+          var path = groups[gi] || (groups[gi] = new Path2D());
+          if (band !== curBand) { path.moveTo(sx, sy); curBand = band; }
+          path.lineTo(b.trail[k].x, b.trail[k].y);
+          sx = b.trail[k].x; sy = b.trail[k].y;
+        }
+      }
+    }
+    if (!any) return;
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    ctx.lineCap = "butt";
+    ctx.lineJoin = "round";
+    for (p = 0; p < 2; p++) {
+      /* pass 0: wide faint halo; pass 1: narrower bright core */
+      var baseW = ballR * (p ? 0.72 : 1.55);
+      var baseA = alphaK * (p ? 0.22 : 0.075);
+      for (var ci = 0; ci < NCOLOR; ci++) {
+        for (var band2 = 0; band2 < TRAIL_BANDS; band2++) {
+          var path2 = groups[((p * NCOLOR) + ci) * TRAIL_BANDS + band2];
+          if (!path2) continue;
+          var tC = (band2 + 0.5) / TRAIL_BANDS;      // 0 head .. 1 tail
+          var fade = Math.pow(1 - tC, 1.25);
+          ctx.strokeStyle = colorOf(ci, 100, p ? 66 + 22 * (1 - tC) : 64, baseA * fade);
+          ctx.lineWidth = baseW * (0.18 + 0.82 * Math.pow(1 - tC, 0.6));
+          ctx.stroke(path2);
+        }
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawBalls() {
+    var i, b;
+    drawTrails();   // under the balls
+
+    for (i = 0; i < balls.length; i++) {
+      b = balls[i];
+      var scale = b.fade >= 0 ? Math.max(0.02, 1 - b.fade) : 1;
+      var r = b.r * scale;
+      if (r < 0.4) continue;
+      ctx.save();
+      if (b.fade >= 0) ctx.globalAlpha = 1 - b.fade * 0.85;
+      ctx.translate(b.x, b.y);
+      ctx.rotate(b.angle);
+      if (b.dim > 0.98) {
+        ctx.drawImage(ballSpritesDim[b.ci], -r, -r, r * 2, r * 2);
+      } else if (b.dim > 0.02) {
+        ctx.globalAlpha *= (1 - b.dim);
+        ctx.drawImage(ballSprites[b.ci], -r, -r, r * 2, r * 2);
+        ctx.globalAlpha = (b.fade >= 0 ? 1 - b.fade * 0.85 : 1) * b.dim;
+        ctx.drawImage(ballSpritesDim[b.ci], -r, -r, r * 2, r * 2);
+      } else {
+        ctx.drawImage(ballSprites[b.ci], -r, -r, r * 2, r * 2);
+      }
+      ctx.restore();
+      /* fixed highlight so the marble reads as glass */
+      var hs = r * 0.9;
+      ctx.save();
+      ctx.globalAlpha = (b.fade >= 0 ? 1 - b.fade : 1) * (1 - b.dim * 0.45);
+      ctx.drawImage(highlightSprite, b.x - r * 0.5 - hs / 2, b.y - r * 0.55 - hs / 2, hs, hs);
+      ctx.restore();
+    }
+
+    /* contact glows */
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    for (i = 0; i < flashes.length; i++) {
+      var f = flashes[i];
+      var fr = ballR * (1.7 + f.t * 3.6) * (0.6 + f.s * 0.7);
+      ctx.globalAlpha = (1 - f.t) * 0.85;
+      ctx.drawImage(glowSprites[f.ci], f.x - fr, f.y - fr, fr * 2, fr * 2);
+    }
+    ctx.restore();
+  }
+
+  /* the in-progress finger stroke, warm against the blue bowl so it
+     reads as "the new shape" before it is applied */
+  function drawStroke() {
+    if (!drawing || drawPts.length < 2) return;
+    ctx.save();
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+    var passes = [
+      { w: 10, style: "rgba(255,190,80,0.16)" },
+      { w: 5, style: "rgba(255,205,110,0.55)" },
+      { w: 2.4, style: "rgba(255,240,210,0.98)" }
+    ];
+    for (var p = 0; p < passes.length; p++) {
+      ctx.beginPath();
+      ctx.moveTo(drawPts[0].x, drawPts[0].y);
+      for (var i = 1; i < drawPts.length; i++) ctx.lineTo(drawPts[i].x, drawPts[i].y);
+      ctx.strokeStyle = passes[p].style;
+      ctx.lineWidth = passes[p].w;
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function render(time, clean) {
+    ctx.drawImage(bgCanvas, 0, 0, W, H);
+    drawBowl();
+    drawBalls();
+    if (clean) return;         // share snapshot: no guide, no stroke
+    if (drawMode) drawStroke();
+    else drawDropGuide(time);
+  }
+
+  /* ---------------- main loop ---------------- */
+  var lastTime = performance.now();
+  var streamAcc = 0;
+  function frame(now) {
+    requestAnimationFrame(frame);
+    var dt = Math.min(0.033, (now - lastTime) / 1000);
+    lastTime = now;
+    if (paused) return;        // share sheet: hold the last frame still
+    if (dt <= 0) return;
+
+    /* shape morph animation (both sides resampled to one count) */
+    if (morphT < 1 && bowlFrom && bowlTo) {
+      morphT = Math.min(1, morphT + dt / 0.65);
+      var e = 1 - Math.pow(1 - morphT, 3);
+      for (var i = 0; i < bowlPts.length; i++) {
+        bowlPts[i].x = bowlFrom[i].x + (bowlTo[i].x - bowlFrom[i].x) * e;
+        bowlPts[i].y = bowlFrom[i].y + (bowlTo[i].y - bowlFrom[i].y) * e;
+      }
+      if (morphT >= 1) {
+        bowlPts = bowlTo.map(function (p) { return { x: p.x, y: p.y }; });
+        bowlFrom = null; bowlTo = null;
+      }
+      rebuildSegGrid();
+    }
+    /* under-curve fill belongs to the generated bowl only */
+    var fillTarget = bowlSource === "custom" ? 0 : 1;
+    if (bowlFill !== fillTarget) {
+      var fillStep = dt / 0.5;
+      bowlFill += clamp(fillTarget - bowlFill, -fillStep, fillStep);
+    }
+
+    /* continuous stream: toggle on + screen held down */
+    if (streamMode && pointerActive) {
+      streamAcc += dt;
+      var interval = 0.115;
+      while (streamAcc >= interval) {
+        if (spawnBlocked()) { streamAcc = interval * 0.6; break; }
+        streamAcc -= interval;
+        spawnBall(clampDropX(dropX));
+      }
+    }
+
+    /* smaller balls tunnel more easily, so keep at least 3 substeps */
+    var sub = Math.min(7, Math.max(3, Math.ceil(3 * speedScale)));
+    var sdt = dt / sub;
+    for (var s = 0; s < sub; s++) stepPhysics(sdt);
+    updateBalls(dt);
+    render(now);
+    drawRecFrame(now);         // feed the share recorders (throttled inside)
+  }
+
+  function spawnBlocked() {
+    var x = clampDropX(dropX);
+    for (var i = balls.length - 1; i >= Math.max(0, balls.length - 6); i--) {
+      var b = balls[i];
+      var dx = b.x - x, dy = b.y - spawnY;
+      if (dx * dx + dy * dy < Math.pow(ballR * 1.7, 2)) return true;
+    }
+    return false;
+  }
+
+  function clampDropX(x) {
+    /* a drawn shape can sit anywhere, so drops are free across the
+       screen — onto it, beside it, or clear past it. The generated
+       bowl keeps drops between its rims (target rims while morphing). */
+    if (bowlSource === "custom") return clamp(x, ballR + 2, W - ballR - 2);
+    var pts = (morphT < 1 && bowlTo) ? bowlTo : bowlPts;
+    var lo = pts[0].x + ballR + 2;
+    var hi = pts[pts.length - 1].x - ballR - 2;
+    if (hi < lo) return cx;
+    return Math.max(lo, Math.min(hi, x));
+  }
+
+  /* ---------------- shape change ---------------- */
+  var shapeNameTimer = null;
+  function showFlash(text) {
+    shapeNameEl.textContent = text;
+    shapeNameEl.classList.add("show");
+    clearTimeout(shapeNameTimer);
+    shapeNameTimer = setTimeout(function () {
+      shapeNameEl.classList.remove("show");
+    }, 1400);
+  }
+  function showShapeName() {
+    var sep = (lang === "ja" || lang === "zh-TW") ? "" : " ";
+    showFlash((shapeDepthKey ? T[shapeDepthKey] + sep : "") + T.shapes[shapeType]);
+  }
+
+  function newBowl(announce) {
+    /* draw until the new bowl looks clearly different from the current
+       one (keep the most different draw if none clears the bar) */
+    var best = null, bestD = -1;
+    for (var i = 0; i < 12; i++) {
+      var cand = makeShapeParams();
+      var d = shapeDistance(cand, shapeParams);
+      if (d > bestD) { bestD = d; best = cand; }
+      if (d > 0.9) break;
+    }
+    shapeParams = best;
+    bowlSource = "random";           // back from a hand-drawn shape
+    customNorm = null;
+    var desc = describeShape(shapeParams);
+    shapeType = desc.key;
+    shapeDepthKey = desc.depthKey;
+    startMorph(computeBowlPoints(shapeParams));
+    if (announce) showShapeName();
+  }
+
+  /* Morph the current polyline into a target one. The two may have
+     different point counts (generated bowl vs drawn line), so both
+     are resampled by arc length to a common count first. */
+  function startMorph(targetPts) {
+    var count = clamp(Math.max(bowlPts.length, targetPts.length), 2, 300);
+    bowlFrom = resamplePolyline(bowlPts, count);
+    bowlTo = resamplePolyline(targetPts, count);
+    bowlPts = bowlFrom.map(function (p) { return { x: p.x, y: p.y }; });
+    morphT = 0;
+    rebuildSegGrid();
+  }
+
+  function resetBoard() {
+    /* stagger the fade slightly by age for a gentle clearing */
+    for (var j = 0; j < balls.length; j++) {
+      balls[j].sleeping = false;
+      balls[j].restTime = 0;
+      if (balls[j].fade < 0) balls[j].fade = -Math.min(0.35, j * 0.004) || -0.001;
+    }
+    flashes.length = 0;
+  }
+
+  /* ---------------- hand-drawn shape ----------------
+     A finger stroke becomes the surface exactly as drawn — no bowl
+     conversion, no y = f(x) resampling. The same x may appear many
+     times: vertical walls, foldbacks, overhangs and full loops all
+     stay in the polyline, and the two-sided capsule collision in
+     collideBowl handles every orientation. The only processing is
+     light smoothing (arc-length resample, two gentle Laplacian
+     passes, one Chaikin corner-cut, endpoints pinned) so finger
+     jitter doesn't become physics jitter, plus a uniform
+     shrink-to-fit if the stroke leaves the playable band — scaling
+     the whole shape rather than clamping points, so a loop drawn
+     too tall stays a loop instead of flattening. A stroke drawn
+     entirely inside the band is used as-is. */
+  function strokeToNorm(pts) {
+    var i, pathLen = 0;
+    for (i = 1; i < pts.length; i++) {
+      pathLen += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+    }
+    if (pathLen < 70) return null;   // a tap or a dot, not a shape
+
+    /* even spacing along the stroke, ~8px apart */
+    var count = clamp(Math.round(pathLen / 8), 20, 140);
+    var sampled = resamplePolyline(pts, count);
+
+    /* gentle Laplacian smoothing, endpoints pinned so line ends and
+       a loop's closing point stay where the finger put them */
+    for (var pass = 0; pass < 2; pass++) {
+      var prev = sampled;
+      sampled = [prev[0]];
+      for (i = 1; i < prev.length - 1; i++) {
+        sampled.push({
+          x: prev[i].x + 0.35 * ((prev[i - 1].x + prev[i + 1].x) / 2 - prev[i].x),
+          y: prev[i].y + 0.35 * ((prev[i - 1].y + prev[i + 1].y) / 2 - prev[i].y)
+        });
+      }
+      sampled.push(prev[prev.length - 1]);
+    }
+
+    /* one Chaikin corner-cut for a smooth drawn line */
+    var smooth = [sampled[0]];
+    for (i = 0; i + 1 < sampled.length; i++) {
+      var a = sampled[i], c = sampled[i + 1];
+      smooth.push({ x: a.x * 0.75 + c.x * 0.25, y: a.y * 0.75 + c.y * 0.25 });
+      smooth.push({ x: a.x * 0.25 + c.x * 0.75, y: a.y * 0.25 + c.y * 0.75 });
+    }
+    smooth.push(sampled[sampled.length - 1]);
+
+    /* fit the playable band (below the spawn point, above the
+       controls) by uniform scaling about the centre, then shifting
+       inside; shapes already inside are untouched */
+    var xmin = Infinity, xmax = -Infinity, ymin = Infinity, ymax = -Infinity;
+    for (i = 0; i < smooth.length; i++) {
+      xmin = Math.min(xmin, smooth[i].x); xmax = Math.max(xmax, smooth[i].x);
+      ymin = Math.min(ymin, smooth[i].y); ymax = Math.max(ymax, smooth[i].y);
+    }
+    var left = 6, right = W - 6;
+    var bottomLimit = bottomY + 8;
+    var topLimit = Math.max(24, Math.min(spawnY + 20, bottomLimit - 60));
+    var scale = Math.min(1,
+      (right - left) / Math.max(1, xmax - xmin),
+      (bottomLimit - topLimit) / Math.max(1, ymax - ymin));
+    var ccx = (xmin + xmax) / 2, ccy = (ymin + ymax) / 2;
+    var shiftX = 0, shiftY = 0;
+    var sx0 = ccx + (xmin - ccx) * scale, sx1 = ccx + (xmax - ccx) * scale;
+    var sy0 = ccy + (ymin - ccy) * scale, sy1 = ccy + (ymax - ccy) * scale;
+    if (sx0 < left) shiftX = left - sx0;
+    else if (sx1 > right) shiftX = right - sx1;
+    if (sy0 < topLimit) shiftY = topLimit - sy0;
+    else if (sy1 > bottomLimit) shiftY = bottomLimit - sy1;
+
+    var norm = [];
+    for (i = 0; i < smooth.length; i++) {
+      var px = ccx + (smooth[i].x - ccx) * scale + shiftX;
+      var py = ccy + (smooth[i].y - ccy) * scale + shiftY;
+      norm.push({ u: (px - cx) / halfW, v: (py - bottomY) / depth });
+    }
+    return norm;
+  }
+
+  function updateHint() {
+    if (drawMode) {
+      hintEl.textContent = DT.hint;
+      hintEl.classList.remove("gone");
+    } else {
+      hintEl.textContent = streamMode ? T.hintStream : T.hint;
+      if (interacted) hintEl.classList.add("gone");
+      else hintEl.classList.remove("gone");
+    }
+  }
+
+  function setDrawMode(on) {
+    drawMode = on;
+    drawing = false;
+    drawPointerId = null;
+    drawPts = [];
+    btnDraw.setAttribute("aria-pressed", on ? "true" : "false");
+    updateHint();
+  }
+
+  function applyDrawnBowl() {
+    var norm = strokeToNorm(drawPts);
+    drawPts = [];
+    drawing = false;
+    drawPointerId = null;
+    if (!norm) {                     // too small: stay in draw mode, retry
+      showFlash(DT.small);
+      return;
+    }
+    customNorm = norm;
+    bowlSource = "custom";
+    resetBoard();
+    startMorph(computeCustomPoints());
+    setDrawMode(false);              // straight back to dropping balls
+    showFlash(DT.drawn);
+  }
+
+  /* ---------------- interaction ---------------- */
+  function markInteracted() {
+    if (interacted) return;
+    interacted = true;
+    updateHint();
+  }
+
+  var stage = document.getElementById("stage");
+  /* Tap drops one ball. With the stream toggle on, holding the screen
+     keeps dropping; sliding the holding finger moves the drop point.
+     The first ball drops on touch either way, so a quick tap in stream
+     mode is still a single ball. */
+  stage.addEventListener("pointerdown", function (ev) {
+    ensureAudio();
+    if (drawMode) {
+      /* the finger draws the shape; a second finger is ignored */
+      if (drawing) return;
+      drawing = true;
+      drawPointerId = ev.pointerId;
+      drawPts = [{ x: clamp(ev.clientX, 2, W - 2), y: clamp(ev.clientY, 2, H - 2) }];
+      try { stage.setPointerCapture(ev.pointerId); } catch (e) {}
+      return;
+    }
+    markInteracted();
+    if (stagePointerId === null) {
+      stagePointerId = ev.pointerId;
+      pointerActive = true;
+      dropX = ev.clientX;
+      streamAcc = 0;
+      try { stage.setPointerCapture(ev.pointerId); } catch (e) {}
+    }
+    spawnBall(clampDropX(ev.clientX));
+  });
+  stage.addEventListener("pointermove", function (ev) {
+    if (drawing && ev.pointerId === drawPointerId) {
+      var p = { x: clamp(ev.clientX, 2, W - 2), y: clamp(ev.clientY, 2, H - 2) };
+      var last = drawPts[drawPts.length - 1];
+      if (Math.hypot(p.x - last.x, p.y - last.y) >= 3) drawPts.push(p);
+      return;
+    }
+    if (ev.pointerId === stagePointerId ||
+        (ev.pointerType === "mouse" && !pointerActive && !drawMode)) {
+      dropX = ev.clientX;
+    }
+  });
+  function endPointer(ev) {
+    if (drawing && ev.pointerId === drawPointerId) {
+      applyDrawnBowl();
+      return;
+    }
+    if (ev.pointerId !== stagePointerId) return;
+    stagePointerId = null;
+    pointerActive = false;
+  }
+  function cancelPointer(ev) {
+    if (drawing && ev.pointerId === drawPointerId) {
+      drawing = false;               // stroke discarded, still draw mode
+      drawPointerId = null;
+      drawPts = [];
+      return;
+    }
+    endPointer(ev);
+  }
+  stage.addEventListener("pointerup", endPointer);
+  stage.addEventListener("pointercancel", cancelPointer);
+  stage.addEventListener("contextmenu", function (ev) { ev.preventDefault(); });
+  window.addEventListener("blur", function () {
+    stagePointerId = null;
+    pointerActive = false;
+    drawing = false;
+    drawPointerId = null;
+    drawPts = [];
+  });
+
+  btnShape.addEventListener("click", function () {
+    ensureAudio();
+    markInteracted();
+    setDrawMode(false);
+    resetBoard();
+    newBowl(true);
+  });
+  /* Draw mode: one finger stroke becomes the surface as drawn (any
+     shape, not just a bowl), then the mode switches itself off so
+     balls can be dropped straight away. Pressing again cancels;
+     pressing 形 returns to a generated bowl. */
+  btnDraw.addEventListener("click", function () {
+    ensureAudio();
+    markInteracted();
+    setDrawMode(!drawMode);
+  });
+  /* The stream button only toggles the mode; the long-press itself
+     happens on the screen. Stream is the default, so the button
+     starts lit and labelled 連続; switching to single relabels it
+     単発 and dims it, so the current mode reads at a glance. */
+  function refreshStreamLabel() {
+    lblStream.textContent = streamMode ? T.stream : T.single;
+    btnStream.setAttribute("aria-pressed", streamMode ? "true" : "false");
+  }
+  refreshStreamLabel();
+  btnStream.addEventListener("click", function () {
+    ensureAudio();
+    markInteracted();
+    streamMode = !streamMode;
+    refreshStreamLabel();
+    updateHint();
+    showFlash(streamMode ? T.hold : T.tap);
+  });
+  /* Clear removes the balls but keeps the shape. */
+  btnClear.addEventListener("click", function () {
+    markInteracted();
+    resetBoard();
+  });
+
+  /* ---- fall-speed & bounce sliders (test) ----
+     Tap a value to reset it to the default. */
+  function refreshSpeed() {
+    speedScale = parseFloat(speedRange.value) || 0.3;
+    speedVal.textContent = speedScale.toFixed(2) + "×";
+  }
+  speedRange.addEventListener("input", refreshSpeed);
+  speedVal.addEventListener("click", function () {
+    speedRange.value = "0.3";
+    refreshSpeed();
+  });
+  refreshSpeed();
+  function refreshBounce() {
+    var v = parseFloat(bounceRange.value);
+    bounceScale = isNaN(v) ? 1 : v;
+    bounceVal.textContent = bounceScale.toFixed(2) + "×";
+  }
+  bounceRange.addEventListener("input", refreshBounce);
+  bounceVal.addEventListener("click", function () {
+    bounceRange.value = "1";
+    refreshBounce();
+  });
+  refreshBounce();
+  function refreshTrail() {
+    var v = parseFloat(trailRange.value);
+    trailScale = isNaN(v) ? 1 : v;
+    trailVal.textContent = trailScale.toFixed(2) + "×";
+    if (trailScale === 0) {
+      for (var i = 0; i < balls.length; i++) balls[i].trail.length = 0;
+    }
+  }
+  trailRange.addEventListener("input", refreshTrail);
+  trailVal.addEventListener("click", function () {
+    trailRange.value = "1";
+    refreshTrail();
+  });
+  refreshTrail();
+  function refreshColorLabel() {
+    lblColor.textContent = colorMode === "seq" ? T.seq : T.rand;
+    btnColor.setAttribute("aria-pressed", colorMode === "rand" ? "true" : "false");
+  }
+  btnColor.addEventListener("click", function () {
+    ensureAudio();
+    markInteracted();
+    colorMode = colorMode === "seq" ? "rand" : "seq";
+    refreshColorLabel();
+  });
+  refreshColorLabel();
+
+  window.addEventListener("resize", layout);
+  window.addEventListener("orientationchange", function () { setTimeout(layout, 60); });
+
+  /* ---------------- share: image or last-seconds video ----------------
+     Pressing share freezes the scene and offers two choices: a still
+     of this moment, or a clip of the last few seconds. The clip is
+     always recording in the background: two MediaRecorders run
+     staggered by half a cycle (2.5s apart, 5s each) on a scaled copy
+     of the stage, so whichever has been running longest at press
+     time holds a complete, playable 2.5–5s file ending right now.
+     (A single recorder's chunk ring can't be trimmed into a valid
+     file on Safari, and re-encoding buffered frames would cost far
+     more CPU/memory than two low-bitrate encoders.) The finished
+     file is prepared while the sheet is open, so the actual share
+     tap still carries user activation — the two-tap pattern the
+     other games use on Safari. In-app browsers (X etc.) can report
+     canShare true yet fail, so there the buttons become "save" plus
+     guidance and a link out to the browser, as in the other games.
+     Below them sits the usual text-only X share (no image, a random
+     line each tap), which works in-app too. */
+  var REC_CYCLE_MS = 5000, REC_STAGGER_MS = 2500, REC_MIN_MS = 800;
+  var recCanvas = document.createElement("canvas");
+  var recCtx = null;
+  try { recCtx = recCanvas.getContext("2d"); } catch (e) {}
+  var bandCanvas = document.createElement("canvas");
+  var recW = 0, recH = 0, lastRecDraw = 0;
+  var recCycling = false, recStaggerTimer = 0, recFailed = false;
+  var recSlots = [
+    { current: null, prevFile: null, prevEndedAt: 0 },
+    { current: null, prevFile: null, prevEndedAt: 0 }
+  ];
+  var shareImageFile = null, shareVideoFile = null;
+  var shareVideoState = "preparing";   // preparing | ready | short | unsupported
+  var shareNoteText = "";
+  var sharePreviewUrl = null;
+
+  var shareOverlay = document.getElementById("shareOverlay");
+  var sharePreview = document.getElementById("sharePreview");
+  var shareImageBtn = document.getElementById("shareImageBtn");
+  var shareVideoBtn = document.getElementById("shareVideoBtn");
+  var lblShareImage = document.getElementById("lblShareImage");
+  var lblShareVideo = document.getElementById("lblShareVideo");
+  var shareNote = document.getElementById("shareNote");
+  var shareGuide = document.getElementById("shareGuide");
+
+  function recSupported() {
+    return !!(window.MediaRecorder && recCtx && recCanvas.captureStream);
+  }
+  function inAppBrowser() {
+    try { return /Twitter|FBAN|FBAV|Instagram|Line\/|TikTok|musical_ly/i.test(navigator.userAgent || ""); }
+    catch (e) { return false; }
+  }
+  var lastShareTextIdx = -1;
+  function shareText() {
+    var texts = ST.texts;
+    var idx = Math.floor(Math.random() * texts.length);
+    if (texts.length > 1 && idx === lastShareTextIdx) {
+      idx = (idx + 1 + Math.floor(Math.random() * (texts.length - 1))) % texts.length;
+    }
+    lastShareTextIdx = idx;
+    return texts[idx] + "\n" + GAME_URL + "\n#つくしゲーム #個人開発 #ゲーム開発" + (ANNOUNCE_URL ? "\n" + ANNOUNCE_URL : "");
+  }
+
+  /* caption band along the bottom of captures: domain only,
+     so a shared image/clip says where it came from */
+  function drawBand(g, w, h) {
+    var bandH = Math.max(30, Math.round(h * 0.055));
+    g.fillStyle = "rgba(4,7,26,0.55)";
+    g.fillRect(0, h - bandH, w, bandH);
+    g.font = "600 " + Math.round(bandH * 0.4) + "px \"Hiragino Maru Gothic ProN\", \"Hiragino Sans\", \"Noto Sans JP\", system-ui, sans-serif";
+    g.textBaseline = "middle";
+    g.fillStyle = "rgba(190,205,245,0.8)";
+    g.textAlign = "center";
+    g.fillText("tsukushigame.com", Math.round(w / 2), h - bandH / 2);
+  }
+
+  function shareLayout() {
+    /* recording copy at CSS size, capped so encoding stays cheap */
+    var scale = Math.min(1, 720 / Math.max(1, W), 1280 / Math.max(1, H));
+    var w = Math.max(2, Math.round(W * scale / 2) * 2);
+    var h = Math.max(2, Math.round(H * scale / 2) * 2);
+    if (w === recW && h === recH) return;
+    recW = w; recH = h;
+    recCanvas.width = w; recCanvas.height = h;
+    bandCanvas.width = w; bandCanvas.height = h;
+    drawBand(bandCanvas.getContext("2d"), w, h);
+    if (recCycling && !paused) restartRecCycle();
+  }
+
+  function drawRecFrame(now, force) {
+    if (!recCtx || !recW) return;
+    if (!recSlots[0].current && !recSlots[1].current) return;
+    if (!force && now - lastRecDraw < 33) return;   // ~30fps is plenty
+    lastRecDraw = now;
+    recCtx.drawImage(canvas, 0, 0, recW, recH);
+    recCtx.drawImage(bandCanvas, 0, 0);
+  }
+
+  function pickRecMime() {
+    var cands = ["video/mp4", "video/webm"];
+    for (var i = 0; i < cands.length; i++) {
+      try { if (MediaRecorder.isTypeSupported(cands[i])) return cands[i]; } catch (e) {}
+    }
+    return "";
+  }
+
+  function startSlot(idx) {
+    var slot = recSlots[idx];
+    if (!recSupported() || paused || slot.current || !recW) return;
+    var mime = pickRecMime();
+    var attempts = (audioCtx && masterGain) ? [true, false] : [false];
+    for (var a = 0; a < attempts.length; a++) {
+      var stream = null, audioDest = null;
+      try {
+        recCtx.drawImage(canvas, 0, 0, recW, recH);   // first frame, not blank
+        recCtx.drawImage(bandCanvas, 0, 0);
+        lastRecDraw = performance.now();
+        stream = recCanvas.captureStream(30);
+        if (attempts[a]) {
+          audioDest = audioCtx.createMediaStreamDestination();
+          masterGain.connect(audioDest);
+          var tracks = audioDest.stream.getAudioTracks();
+          for (var t = 0; t < tracks.length; t++) stream.addTrack(tracks[t]);
+        }
+        var opts = { videoBitsPerSecond: 2500000 };
+        if (mime) opts.mimeType = mime;
+        var rec = new MediaRecorder(stream, opts);
+        var outMime = (rec.mimeType || mime || "video/webm").split(";")[0].trim() || "video/webm";
+        var recObj = {
+          rec: rec, chunks: [], startedAt: performance.now(),
+          hasAudio: !!attempts[a], action: "cycle", cb: null, timer: 0, done: false
+        };
+        (function (slot, recObj, stream, audioDest, outMime) {
+          function finalize() {
+            if (recObj.done) return;
+            recObj.done = true;
+            clearTimeout(recObj.timer);
+            if (audioDest) { try { masterGain.disconnect(audioDest); } catch (e) {} }
+            try {
+              var ts = stream.getTracks();
+              for (var i = 0; i < ts.length; i++) ts[i].stop();
+            } catch (e) {}
+            var file = null;
+            if (recObj.chunks.length) {
+              var blob = new Blob(recObj.chunks, { type: outMime });
+              if (blob.size > 0) {
+                var ext = outMime.indexOf("mp4") >= 0 ? "mp4" : "webm";
+                try { file = new File([blob], "tsukushigame." + ext, { type: outMime }); }
+                catch (e) { file = null; }
+              }
+            }
+            if (slot.current === recObj) slot.current = null;
+            if (recObj.action === "cycle") {
+              if (file) { slot.prevFile = file; slot.prevEndedAt = performance.now(); }
+              if (recCycling && !paused) startSlot(recSlots.indexOf(slot));
+            } else if (recObj.cb) {
+              recObj.cb(file);
+            }
+          }
+          recObj.finalize = finalize;
+          recObj.rec.ondataavailable = function (ev) {
+            if (ev.data && ev.data.size > 0) recObj.chunks.push(ev.data);
+          };
+          recObj.rec.onstop = finalize;
+          recObj.rec.onerror = finalize;
+        })(slot, recObj, stream, audioDest, outMime);
+        slot.current = recObj;
+        rec.start(250);
+        recObj.timer = setTimeout(function () { stopSlot(idx, "cycle", null); }, REC_CYCLE_MS);
+        return;
+      } catch (e) {
+        if (audioDest) { try { masterGain.disconnect(audioDest); } catch (e2) {} }
+        if (stream) {
+          try {
+            var ts2 = stream.getTracks();
+            for (var j = 0; j < ts2.length; j++) ts2[j].stop();
+          } catch (e3) {}
+        }
+        slot.current = null;
+      }
+    }
+    recFailed = true;   // neither attempt started on this browser
+  }
+
+  function stopSlot(idx, action, cb) {
+    var slot = recSlots[idx];
+    var recObj = slot.current;
+    if (!recObj) { if (cb) cb(null); return; }
+    recObj.action = action;
+    recObj.cb = cb;
+    clearTimeout(recObj.timer);
+    try {
+      if (recObj.rec.state !== "inactive") recObj.rec.stop();
+      else recObj.finalize();
+    } catch (e) {
+      recObj.finalize();
+    }
+  }
+
+  function startRecCycle() {
+    if (!recSupported() || paused || recCycling) return;
+    recCycling = true;
+    startSlot(0);
+    clearTimeout(recStaggerTimer);
+    recStaggerTimer = setTimeout(function () { startSlot(1); }, REC_STAGGER_MS);
+  }
+  function stopRecCycle() {
+    recCycling = false;
+    clearTimeout(recStaggerTimer);
+    stopSlot(0, "discard", null);
+    stopSlot(1, "discard", null);
+  }
+  function restartRecCycle() {
+    stopRecCycle();
+    startRecCycle();
+  }
+  /* first user tap creates the AudioContext; restart so clips carry
+     the glockenspiel too, not just the picture */
+  function onAudioReady() {
+    if (!recCycling || paused) return;
+    var silent = false;
+    for (var i = 0; i < recSlots.length; i++) {
+      var cur = recSlots[i].current;
+      if (cur && !cur.hasAudio) silent = true;
+    }
+    if (silent) restartRecCycle();
+  }
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) { if (recCycling) stopRecCycle(); }
+    else if (!paused) startRecCycle();
+  });
+
+  function canShareFile(file) {
+    if (!file || inAppBrowser()) return false;
+    if (!navigator.share || !navigator.canShare) return false;
+    try { return !!navigator.canShare({ files: [file] }); } catch (e) { return false; }
+  }
+
+  function updateShareUI() {
+    if (shareImageFile) {
+      shareImageBtn.disabled = false;
+      lblShareImage.textContent = canShareFile(shareImageFile) ? ST.image : ST.saveImage;
+    } else {
+      shareImageBtn.disabled = true;
+      lblShareImage.textContent = ST.preparing;
+    }
+    if (shareVideoState === "ready" && shareVideoFile) {
+      shareVideoBtn.disabled = false;
+      lblShareVideo.textContent = canShareFile(shareVideoFile) ? ST.video : ST.saveVideo;
+    } else if (shareVideoState === "preparing") {
+      shareVideoBtn.disabled = true;
+      lblShareVideo.textContent = ST.preparing;
+    } else {
+      shareVideoBtn.disabled = true;
+      lblShareVideo.textContent = ST.video;
+    }
+    var note = shareNoteText;
+    if (!note && shareVideoState === "short") note = ST.videoShort;
+    if (!note && shareVideoState === "unsupported") note = ST.videoUnsupported;
+    shareNote.textContent = note;
+    shareGuide.hidden = !(inAppBrowser() && (shareImageFile || shareVideoFile));
+  }
+
+  function snapshotImage() {
+    render(performance.now(), true);   // clean frame, no drop guide
+    var scale = Math.min(1, 1080 / Math.max(1, canvas.width));
+    var w = Math.max(2, Math.round(canvas.width * scale));
+    var h = Math.max(2, Math.round(canvas.height * scale));
+    var c = document.createElement("canvas");
+    c.width = w; c.height = h;
+    var g = c.getContext("2d");
+    g.drawImage(canvas, 0, 0, w, h);
+    drawBand(g, w, h);
+    c.toBlob(function (blob) {
+      if (!blob || !paused) return;
+      try { shareImageFile = new File([blob], "tsukushigame.png", { type: "image/png" }); }
+      catch (e) { shareImageFile = null; }
+      if (shareImageFile) {
+        if (sharePreviewUrl) URL.revokeObjectURL(sharePreviewUrl);
+        sharePreviewUrl = URL.createObjectURL(blob);
+        sharePreview.src = sharePreviewUrl;
+        sharePreview.hidden = false;
+      }
+      updateShareUI();
+    }, "image/png");
+  }
+
+  function openShare() {
+    if (paused) return;
+    paused = true;
+    pointerActive = false;
+    stagePointerId = null;
+    shareImageFile = null;
+    shareVideoFile = null;
+    shareNoteText = "";
+    sharePreview.hidden = true;
+    shareOverlay.hidden = false;
+
+    /* pick the recorder that has been running longest: its clip
+       ends at this moment and runs back up to 5s */
+    recCycling = false;
+    clearTimeout(recStaggerTimer);
+    if (!recSupported() || recFailed) {
+      shareVideoState = "unsupported";
+      stopSlot(0, "discard", null);
+      stopSlot(1, "discard", null);
+    } else {
+      var now = performance.now();
+      var bestIdx = -1, bestElapsed = 0;
+      for (var i = 0; i < recSlots.length; i++) {
+        var cur = recSlots[i].current;
+        if (cur && now - cur.startedAt > bestElapsed) {
+          bestElapsed = now - cur.startedAt;
+          bestIdx = i;
+        }
+      }
+      if (bestIdx >= 0 && bestElapsed >= REC_MIN_MS) {
+        shareVideoState = "preparing";
+        stopSlot(1 - bestIdx, "discard", null);
+        stopSlot(bestIdx, "share", function (file) {
+          if (!paused) return;
+          if (file) { shareVideoFile = file; shareVideoState = "ready"; }
+          else shareVideoState = "short";
+          updateShareUI();
+        });
+      } else {
+        /* just opened/resumed: fall back to the last completed
+           cycle if there is one, else the clip is too short */
+        stopSlot(0, "discard", null);
+        stopSlot(1, "discard", null);
+        var prev = null, prevAt = 0;
+        for (var j = 0; j < recSlots.length; j++) {
+          if (recSlots[j].prevFile && recSlots[j].prevEndedAt > prevAt) {
+            prev = recSlots[j].prevFile;
+            prevAt = recSlots[j].prevEndedAt;
+          }
+        }
+        if (prev) { shareVideoFile = prev; shareVideoState = "ready"; }
+        else shareVideoState = "short";
+      }
+    }
+    snapshotImage();
+    updateShareUI();
+  }
+
+  function closeShare() {
+    if (!paused) return;
+    shareOverlay.hidden = true;
+    paused = false;
+    lastTime = performance.now();
+    shareImageFile = null;
+    shareVideoFile = null;
+    if (sharePreviewUrl) { URL.revokeObjectURL(sharePreviewUrl); sharePreviewUrl = null; }
+    sharePreview.removeAttribute("src");
+    startRecCycle();           // fresh stagger from the resume moment
+  }
+
+  function downloadFile(file) {
+    try {
+      var url = URL.createObjectURL(file);
+      var a = document.createElement("a");
+      a.href = url;
+      a.download = file.name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+    } catch (e) {}
+  }
+  function saveFallback(file) {
+    downloadFile(file);
+    shareNoteText = ST.savedNote;
+    updateShareUI();
+  }
+  function shareFile(file) {
+    if (!file) return;
+    if (!canShareFile(file)) { saveFallback(file); return; }
+    function filesOnly() {
+      try {
+        var p2 = navigator.share({ files: [file] });
+        if (p2 && p2.catch) p2.catch(function (e2) {
+          if (e2 && e2.name === "AbortError") return;
+          saveFallback(file);
+        });
+      } catch (e2) {
+        if (e2 && e2.name !== "AbortError") saveFallback(file);
+      }
+    }
+    try {
+      var p = navigator.share({ files: [file], text: shareText() });
+      if (p && p.catch) p.catch(function (e) {
+        if (e && e.name === "AbortError") return;
+        /* text+files rejected on some browsers: retry files only */
+        if (e && e.name === "TypeError") { filesOnly(); return; }
+        saveFallback(file);
+      });
+    } catch (e) {
+      if (e && e.name === "AbortError") return;
+      if (e && e.name === "TypeError") { filesOnly(); return; }
+      saveFallback(file);
+    }
+  }
+
+  document.getElementById("btnShare").addEventListener("click", function () {
+    markInteracted();
+    openShare();
+  });
+  document.getElementById("shareClose").addEventListener("click", closeShare);
+  shareOverlay.addEventListener("click", function (ev) {
+    if (ev.target === shareOverlay) closeShare();
+  });
+  window.addEventListener("keydown", function (ev) {
+    if (ev.key === "Escape") closeShare();
+  });
+  shareImageBtn.addEventListener("click", function () { shareFile(shareImageFile); });
+  shareVideoBtn.addEventListener("click", function () { shareFile(shareVideoFile); });
+  /* text-only share, same as the other games: X compose screen,
+     no image attached, line picked at random each tap */
+  document.getElementById("shareXBtn").addEventListener("click", function () {
+    window.open("https://x.com/intent/tweet?text=" + encodeURIComponent(shareText()), "_blank");
+  });
+
+  /* ---------------- start ---------------- */
+  /* Always open on the clean parabola; random shapes come from the
+     shape button, hand-drawn ones from draw mode. */
+  shapeParams = makeCleanBowlParams();
+  shapeType = "parabola";
+  shapeDepthKey = "";
+  layout();               // sets bowlPts and the segment grid
+  dropX = cx;
+  startRecCycle();        // background recorders for the share clip
+
+
+  requestAnimationFrame(frame);
+})();
+</script>
+<script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "5cd1abeb64fa4990a39903d5bd7a2610"}'></script>
+<!-- tsukushi-emblem --><img src="/assets/emblem/icon-sprout.webp" alt="" aria-hidden="true" style="position:fixed;right:calc(10px + env(safe-area-inset-right));bottom:calc(10px + env(safe-area-inset-bottom));width:36px;height:36px;object-fit:contain;opacity:.5;pointer-events:none;z-index:5" loading="lazy">
+<div style="position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden"><h1>玉を落とすだけ</h1><p>カラフルな玉を落として、お椀の中で跳ね返るのを眺めるだけのゲームです。勝ち負けはありません。タップで玉を落とし、長押しで連続投下。お椀の形はランダムに変わり、指で好きな形を描くこともできます。落下速度、跳ね返りの強さ、軌跡の残り具合はスライダーで変えられます。玉が跳ねるたびに鉄琴のような音が鳴り、色ごとに音程が変わります。気に入った瞬間は画像や直前の動画でシェアできます。日本語・英語・韓国語・タイ語・繁体字中国語に対応しています。</p><p><a href="/">つくしゲームのポータルへ戻る</a></p></div>
+</body>
+</html>
