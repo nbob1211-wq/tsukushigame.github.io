@@ -18,7 +18,7 @@
 <meta name="twitter:image" content="https://tsukushigame.com/owan/image.jpeg?v=1">
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; height: 100%; overflow: hidden; }
+  html, body { margin: 0; overflow-x: hidden; }
   body {
     background: radial-gradient(120% 90% at 50% 30%, #14204a 0%, #0a1230 45%, #05081c 100%);
     font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif;
@@ -28,11 +28,11 @@
     -webkit-user-select: none;
     -webkit-touch-callout: none;
   }
-  #stage { position: fixed; inset: 0; }
+  #stage { position: absolute; top: 0; left: 0; right: 0; height: 100dvh; }
   canvas { display: block; width: 100%; height: 100%; }
 
   #hint {
-    position: fixed; left: 0; right: 0;
+    position: absolute; left: 0; right: 0;
     top: max(env(safe-area-inset-top, 0px), 14px);
     padding: 0 96px;
     text-align: center; pointer-events: none;
@@ -42,7 +42,7 @@
   #hint.gone { opacity: 0; }
 
   #shapeName {
-    position: fixed; left: 0; right: 0; top: 12%;
+    position: absolute; left: 0; right: 0; top: 12%;
     text-align: center; pointer-events: none;
     padding: 0 18px;
     font-size: 15px; letter-spacing: .22em; color: rgba(225,233,255,.85);
@@ -52,8 +52,8 @@
   #shapeName.show { opacity: 1; }
 
   #controls {
-    position: fixed; left: 0; right: 0;
-    bottom: calc(max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) + 10px);
+    position: absolute; left: 0; right: 0;
+    top: calc(100dvh - max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) - 10px); transform: translateY(-100%);
     display: flex; flex-direction: column; align-items: center; gap: 8px;
     pointer-events: none;
   }
@@ -127,7 +127,7 @@
 
   /* share: top-right pill, same glass as the bottom bar */
   #btnShare {
-    position: fixed; z-index: 5;
+    position: absolute; z-index: 5;
     top: max(env(safe-area-inset-top, 0px), 10px);
     right: max(env(safe-area-inset-right, 0px), 12px);
     min-height: 38px; padding: 4px 13px;
@@ -234,6 +234,14 @@
     margin-top: 12px; font-size: 11px; letter-spacing: .05em;
     color: rgba(190,205,245,.55);
   }
+
+  .seo-desc { position: relative; z-index: 2; margin-top: 100dvh; max-width: 720px;
+    margin-left: auto; margin-right: auto; padding: 28px 18px 48px;
+    color: #c3cffb; line-height: 1.85; font-size: 14px; background: #05081c;
+    touch-action: pan-y; user-select: text; -webkit-user-select: text; }
+  .seo-desc h1, .seo-desc h2 { color: #eef2ff; font-size: 20px; }
+  .seo-desc h3 { color: #dfe7ff; font-size: 16px; margin-top: 1.6em; }
+  .seo-desc a { color: #9db8ff; }
 </style>
 </head>
 <body>
@@ -2631,6 +2639,26 @@
 </script>
 <script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "5cd1abeb64fa4990a39903d5bd7a2610"}'></script>
 <!-- tsukushi-emblem --><img src="/assets/emblem/icon-sprout.webp" alt="" aria-hidden="true" style="position:fixed;right:calc(10px + env(safe-area-inset-right));bottom:calc(10px + env(safe-area-inset-bottom));width:36px;height:36px;object-fit:contain;opacity:.5;pointer-events:none;z-index:5" loading="lazy">
-<div style="position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden"><h1>玉を落とすだけ</h1><p>カラフルな玉を落として、お椀の中で跳ね返るのを眺めるだけのゲームです。勝ち負けはありません。タップで玉を落とし、長押しで連続投下。お椀の形はランダムに変わり、指で好きな形を描くこともできます。落下速度、跳ね返りの強さ、軌跡の残り具合はスライダーで変えられます。玉が跳ねるたびに鉄琴のような音が鳴り、色ごとに音程が変わります。気に入った瞬間は画像や直前の動画でシェアできます。日本語・英語・韓国語・タイ語・繁体字中国語に対応しています。</p><p><a href="/">つくしゲームのポータルへ戻る</a></p></div>
+<section class="seo-desc">
+<h1>玉を落とすだけ</h1>
+<p>カラフルな玉を落として、お椀の中で跳ね返るのを眺めるだけのゲームです。勝ち負けはありません。タップで玉を落とし、長押しで連続投下。お椀の形はランダムに変わり、指で好きな形を描くこともできます。落下速度、跳ね返りの強さ、軌跡の残り具合はスライダーで変えられます。玉が跳ねるたびに鉄琴のような音が鳴り、色ごとに音程が変わります。気に入った瞬間は画像や直前の動画でシェアできます。日本語・英語・韓国語・タイ語・繁体字中国語に対応しています。</p>
+<h3>勝負にしない、という決め方</h3>
+<p>このゲームは企画の最初に「勝負にしなくていい、落とすだけ、跳ね返るだけ」と決めて作りました。つくしゲームのほかの作品は10秒勝負や一本勝負が多いのですが、ここではスコアも制限時間も失敗もありません。玉が跳ねて、音が鳴って、積もっていく。その様子を眺める時間そのものが遊びです。適当に落としているだけで時間が溶ける、という感覚を目指しました。うまくやる必要がないので、片手でぼんやり触るのにも向いています。</p>
+<h3>遊び方</h3>
+<p>開いた瞬間から遊べます。画面をタップした位置から玉が落ちます。初期設定は連続モードで、画面を長押ししている間は玉が続けて落ちてきます。指を横にずらせば落とす位置も一緒に動きます。単発モードに切り替えれば、タップ一回で玉が一個だけ落ちます。玉はお椀の壁で跳ね返り、玉同士でもぶつかって跳ねます。勢いが強すぎて縁を越えた玉は外へ落ちて消えます。溜まった玉はお椀の中に積もっていき、数が上限に近づくと古い玉から静かに消えていきます。空にしたくなったらクリアボタンで玉だけを消せます。お椀の形はそのまま残ります。</p>
+<h3>形はランダム生成と手描きの二通り</h3>
+<p>最初は綺麗な放物線のお椀から始まります。「形」ボタンを押すたびに、深さや左右の幅、縁の高さ、底のずれ、壁の傾き、波やW字の強さといった要素が組み合わさって、新しい形が生成されます。深いバケツのような形もあれば、浅い皿のような形、片側だけ縁が低い形もあります。形が変わるたびに玉の跳ね方も積もり方も変わるので、同じ落とし方でも毎回違う眺めになります。「描く」ボタンを押せば、指で引いた線がそのまま当たり判定になります。無理にお椀の形へ寄せることはしません。縦の壁も、折り返しも、輪っかも、描いたままの形で玉を受け止めます。床のない場所では玉はそのまま落ちていきます。自分で描いた形の中で玉がどう動くかを見るのも、このゲームの楽しみ方の一つです。</p>
+<h3>スライダーでシミュレーターになる</h3>
+<p>画面下のスライダーで三つの値を変えられます。落下速度は0.2倍から2.5倍まで。跳ね返りの強さは0倍から2倍までで、お椀の壁にも玉同士の衝突にも効きます。軌跡の残り具合は0倍から30倍まで伸ばせて、玉の後ろに光の尾が長く残ります。軌跡は頭が明るく、尾へ向かって透明度と太さと明るさがなめらかに落ちていくグラデーションになっています。数字の部分をタップすれば初期値に戻ります。落下を遅くして跳ね返りを強くすれば玉が長く舞い続けますし、軌跡を最大まで伸ばせば画面いっぱいに光の線が交差します。ゲームというより小さなシミュレーターとして、値をいじりながら眺める遊び方ができます。</p>
+<h3>音は色で音程が決まる</h3>
+<p>玉が跳ねるたびに鉄琴のような音が鳴ります。音程は玉の色で決まり、五音音階に並べてあるので、どの組み合わせで鳴っても不協和音にはなりにくい作りです。ぶつかる勢いが強いほど音は大きく、弱い接触では小さく鳴ります。連続投下で玉が増えるほど音も重なっていき、積もった玉の山が静かになるにつれて音もまばらになっていきます。音を消したいときはミュートで止められます。なお、ブラウザの仕様で、開いた直後の最初のタップまでは音が出ません。一回触ればそこから鳴り始めます。</p>
+<h3>気に入った瞬間をシェアする</h3>
+<p>画面右上のシェアボタンを押すと画面が止まり、その瞬間の画像か、直前の最大5秒の動画かを選んでシェアできます。止まっている間にゆっくり選べるので、跳ね返りの山場を逃しても直前の動画に残っています。シェアしてもデバイスには保存されません。保存したい場合は保存を選んだときだけ端末に残ります。Xアプリの中で開いている場合は画像や動画の保存がうまくいかないため、画面の表示を隠してスクリーンショットを撮れる方式に切り替わります。文章だけのシェアも用意してあり、文面は押すたびに何種類かの中からランダムに選ばれます。</p>
+<h3>開発メモ</h3>
+<p>出発点は、お椀形の鏡に光を落として反射を見る動画でした。カラフルな玉を落とすだけのゲームにできないか、という話から企画が始まりました。試作の段階では玉の大きさを半分にし、玉同士の跳ね返りを強くし、落下速度の初期値をゆっくりに寄せるなど、眺めていて気持ちいい速度感を探りました。玉の数は画面の大きさに応じて上限を変え、積もって止まった玉は計算を省いて軽くしています。形のランダム生成は、似た形が続かないよう引き直しの仕組みも入れました。手描きの形は、描いた線を少しだけ滑らかにして、そのまま両面の当たり判定にしています。</p>
+<h3>よくある質問</h3>
+<p>Q. スコアやランキングはありますか。A. ありません。記録を競う要素を入れないことがこのゲームの決めごとです。Q. 玉が増えすぎて重くなりませんか。A. 玉の数には上限があり、古い玉から静かに消えます。止まった玉は計算を省くので、積もった状態でも軽く動きます。Q. 描いた形を保存できますか。A. 保存機能はありませんが、シェアボタンでその瞬間の画像や動画を残せます。</p>
+<p>あわせて遊ぶなら、包丁をギリギリで止める<a href="/sausage/">ヒュンッ！ソーセージ</a>、下スワイプ一回で何本切れるか競う<a href="/sausage-rush/">ソーセージ、何本切れる？</a>、色を覚えて再現する<a href="/iro/">この色、作れる？</a>もおすすめです。ほかのゲームは<a href="/">つくしゲームのトップ</a>、制作の記録は<a href="/diary/">開発日記</a>と<a href="/articles/">読みもの</a>、サイトについては<a href="/about/">このサイトについて</a>をご覧ください。</p>
+</section>
 </body>
 </html>
