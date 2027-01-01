@@ -725,27 +725,27 @@ function shareText(){
     if(!r)body="ヒュンッ！ソーセージで遊んだ";
     else if(r.cut)body="ソーセージ、切れた。ブシュッといった";
     else body="包丁を残り"+fmtGap(r.gap)+"mmで止めた。手が震えた";
-    t=body+(r?"【"+r.title+"】":"")+(fn?"。命名『"+fn+"』":"")+streakPart+"。あと何mmまで近づける？ #つくしゲーム #個人開発 #ゲーム開発\n"+url;
+    t=body+(r?"【"+r.title+"】":"")+(fn?"。命名『"+fn+"』":"")+streakPart+"。あと何mmまで近づける？ #つくしゲーム\n"+url;
   }else if(LANG==="ko"){
     if(!r)body="흠칫! 소시지를 해봤다";
     else if(r.cut)body="소시지가 잘렸다. 싹둑 하고 말았다";
     else body="칼을 소시지 "+fmtGap(r.gap)+"mm 앞에서 멈췄다. 손이 떨렸다";
-    t=body+(r?" ["+r.title+"]":"")+(fn?". \""+fn+"\"":"")+streakPart+". 몇 mm까지 다가갈 수 있어? #つくしゲーム #個人開発 #ゲーム開発\n"+url;
+    t=body+(r?" ["+r.title+"]":"")+(fn?". \""+fn+"\"":"")+streakPart+". 몇 mm까지 다가갈 수 있어? #つくしゲーム\n"+url;
   }else if(LANG==="th"){
     if(!r)body="เล่นไส้กรอกสะดุ้งมา";
     else if(r.cut)body="ไส้กรอกขาดแล้ว ขาดฉับเลย";
     else body="หยุดมีดไว้ห่างจากไส้กรอก "+fmtGap(r.gap)+" มม. มือสั่นเลย";
-    t=body+(r?" ["+r.title+"]":"")+(fn?". \""+fn+"\"":"")+streakPart+". คุณเข้าใกล้ได้แค่ไหน? #つくしゲーム #個人開発 #ゲーム開発\n"+url;
+    t=body+(r?" ["+r.title+"]":"")+(fn?". \""+fn+"\"":"")+streakPart+". คุณเข้าใกล้ได้แค่ไหน? #つくしゲーム\n"+url;
   }else if(LANG==="zh-TW"){
     if(!r)body="玩了抖一下！香腸";
     else if(r.cut)body="香腸切斷了，唰地一聲";
     else body="把刀停在離香腸 "+fmtGap(r.gap)+"mm 的地方，手都在抖";
-    t=body+(r?"【"+r.title+"】":"")+(fn?"。命名『"+fn+"』":"")+streakPart+"。你能靠近到幾 mm？ #つくしゲーム #個人開発 #ゲーム開発\n"+url;
+    t=body+(r?"【"+r.title+"】":"")+(fn?"。命名『"+fn+"』":"")+streakPart+"。你能靠近到幾 mm？ #つくしゲーム\n"+url;
   }else{
     if(!r)body="I played Sausage Flinch";
     else if(r.cut)body="The sausage got cut. Clean through";
     else body="I stopped the knife "+fmtGap(r.gap)+"mm from the sausage. My hand was shaking";
-    t=body+(r?" ["+r.title+"]":"")+(fn?". \""+fn+"\"":"")+streakPart+". How close can you get? #つくしゲーム #個人開発 #ゲーム開発\n"+url;
+    t=body+(r?" ["+r.title+"]":"")+(fn?". \""+fn+"\"":"")+streakPart+". How close can you get? #つくしゲーム\n"+url;
   }
   if(ANNOUNCE_URL)t+="\n"+ANNOUNCE_URL;
   return t;
