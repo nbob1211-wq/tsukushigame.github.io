@@ -209,6 +209,27 @@
     font: inherit; font-size: 12px; letter-spacing: .05em;
     cursor: pointer; touch-action: manipulation;
   }
+  #shareShotText {
+    margin-bottom: 12px; font-size: 12.5px; line-height: 1.65;
+    color: rgba(210,222,255,.85);
+  }
+  #shareShotBtn {
+    width: 100%; min-height: 52px; padding: 8px 6px;
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    background: rgba(70,100,200,.42);
+    border: 1px solid rgba(170,200,255,.6);
+    border-radius: 16px;
+    color: #fff; font: inherit; font-size: 13px; letter-spacing: .04em;
+    cursor: pointer; touch-action: manipulation;
+  }
+  #shareShotBtn:active { background: rgba(90,125,230,.6); }
+  #shareShotBtn svg { width: 17px; height: 17px; flex: none; }
+  /* screenshot mode (in-app browsers): clean scene, tap to return */
+  #shotLayer { position: fixed; inset: 0; z-index: 9; }
+  #shotLayer[hidden] { display: none; }
+  body.shotMode #btnShare, body.shotMode #controls,
+  body.shotMode #hint, body.shotMode #shapeName,
+  body.shotMode img[src*="emblem"] { display: none !important; }
   #shareNotSaved {
     margin-top: 12px; font-size: 11px; letter-spacing: .05em;
     color: rgba(190,205,245,.55);
@@ -251,12 +272,22 @@
         </svg><span id="lblShareVideo"></span>
       </button>
     </div>
+    <div id="shareShot" hidden>
+      <div id="shareShotText"></div>
+      <button id="shareShotBtn" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 8h3l2-2.5h6L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/>
+          <circle cx="12" cy="13" r="3.2"/>
+        </svg><span id="lblShareShot"></span>
+      </button>
+    </div>
     <div id="shareNote"></div>
-    <div id="shareGuide" hidden><span id="shareGuideText"></span><br /><a id="shareOpenLink" target="_blank" rel="noopener"></a></div>
     <button id="shareXBtn" type="button"></button>
     <div id="shareNotSaved"></div>
   </div>
 </div>
+
+<div id="shotLayer" hidden></div>
 
 <div id="controls">
   <div id="panel">
@@ -371,6 +402,8 @@
           notSaved: "シェアしてもデバイスには保存されません",
           guide: "この画面では画像や動画を直接シェアできないみたい。保存してから投稿するか、ブラウザで開くとそのままシェアできるよ。文章だけなら下の「Xでシェア」から投稿できるよ",
           openBrowser: "ブラウザで開く",
+          shotGuide: "この画面では画像や動画を直接シェアできないみたい。下のボタンでUIを消すから、スクショを撮って投稿してね。画面をタップすると戻るよ",
+          shotBtn: "スクショ用に画面を隠す",
           videoShort: "動画はまだ短いみたい。閉じてもう少し遊んでから試してね",
           videoUnsupported: "このブラウザは動画録画に対応してないみたい。画像はシェアできるよ",
           texts: ["適当に落としてるだけで時間溶ける",
@@ -385,6 +418,8 @@
           notSaved: "Sharing does not save anything to your device",
           guide: "Images and video cannot be shared directly in this view. Save the file and post it, or open the game in a browser to share directly. For text only, use \u201cShare on X\u201d below",
           openBrowser: "Open in browser",
+          shotGuide: "Images and video can't be shared directly in this view. Hide the UI below, take a screenshot and post it. Tap the screen to come back",
+          shotBtn: "Hide UI for a screenshot",
           videoShort: "The clip is still too short. Close this, play a little more, then try again",
           videoUnsupported: "This browser cannot record video. The image can still be shared",
           texts: ["I keep dropping balls at random and time just melts away",
@@ -399,6 +434,8 @@
           notSaved: "공유해도 기기에 저장되지 않습니다",
           guide: "이 화면에서는 이미지나 동영상을 바로 공유할 수 없어요. 저장해서 게시하거나, 브라우저에서 열면 바로 공유할 수 있어요. 글만 공유하려면 아래 \u201cX에 공유\u201d를 눌러 주세요",
           openBrowser: "브라우저에서 열기",
+          shotGuide: "이 화면에서는 이미지나 동영상을 바로 공유할 수 없어요. 아래 버튼으로 UI를 숨기고 스크린샷을 찍어 게시해 주세요. 화면을 탭하면 돌아와요",
+          shotBtn: "스크린샷용으로 화면 숨기기",
           videoShort: "동영상이 아직 짧아요. 닫고 조금 더 놀다가 다시 시도해 주세요",
           videoUnsupported: "이 브라우저는 동영상 녹화를 지원하지 않아요. 이미지는 공유할 수 있어요",
           texts: ["대충 떨어뜨리기만 했는데 시간이 녹아버린다",
@@ -413,6 +450,8 @@
           notSaved: "การแชร์จะไม่บันทึกอะไรลงอุปกรณ์ของคุณ",
           guide: "หน้าจอนี้แชร์รูปภาพหรือวิดีโอโดยตรงไม่ได้ บันทึกไฟล์แล้วโพสต์ หรือเปิดเกมในเบราว์เซอร์เพื่อแชร์ได้ทันที ถ้าแชร์แค่ข้อความ กด \u201cแชร์บน X\u201d ด้านล่างได้เลย",
           openBrowser: "เปิดในเบราว์เซอร์",
+          shotGuide: "หน้าจอนี้แชร์รูปภาพหรือวิดีโอโดยตรงไม่ได้ กดปุ่มด้านล่างเพื่อซ่อน UI แล้วแคปหน้าจอไปโพสต์ได้เลย แตะหน้าจอเพื่อกลับมา",
+          shotBtn: "ซ่อน UI สำหรับแคปหน้าจอ",
           videoShort: "วิดีโอยังสั้นเกินไป ปิดหน้านี้แล้วเล่นต่ออีกหน่อยค่อยลองใหม่",
           videoUnsupported: "เบราว์เซอร์นี้บันทึกวิดีโอไม่ได้ แต่แชร์รูปภาพได้",
           texts: ["แค่หย่อนลูกบอลไปเรื่อย ๆ เวลาก็ละลายหายไปเลย",
@@ -427,6 +466,8 @@
           notSaved: "分享不會將任何內容儲存到你的裝置",
           guide: "這個畫面無法直接分享圖片或影片。請先儲存再發文，或用瀏覽器開啟遊戲即可直接分享。只分享文字的話，點下方「分享到 X」就可以",
           openBrowser: "用瀏覽器開啟",
+          shotGuide: "這個畫面無法直接分享圖片或影片。點下方按鈕隱藏 UI，截圖後再發文吧。點按畫面即可返回",
+          shotBtn: "隱藏 UI 以便截圖",
           videoShort: "影片還太短。關閉後再玩一會兒再試試",
           videoUnsupported: "這個瀏覽器不支援錄影，但可以分享圖片",
           texts: ["隨便把球丟下去，時間就這樣融化了",
@@ -472,10 +513,8 @@
   document.getElementById("shareTitle").textContent = ST.title;
   document.getElementById("shareXBtn").textContent = ST.xShare;
   document.getElementById("shareNotSaved").textContent = ST.notSaved;
-  document.getElementById("shareGuideText").textContent = ST.guide;
-  var shareOpenLink = document.getElementById("shareOpenLink");
-  shareOpenLink.textContent = ST.openBrowser;
-  shareOpenLink.href = GAME_URL;
+  document.getElementById("shareShotText").textContent = ST.shotGuide;
+  document.getElementById("lblShareShot").textContent = ST.shotBtn;
 
   /* ---------------- palette & scale ----------------
      10 colors = 10 notes (C major pentatonic, 2 octaves).
@@ -2154,7 +2193,11 @@
   var lblShareImage = document.getElementById("lblShareImage");
   var lblShareVideo = document.getElementById("lblShareVideo");
   var shareNote = document.getElementById("shareNote");
-  var shareGuide = document.getElementById("shareGuide");
+  var shareChoices = document.getElementById("shareChoices");
+  var shareShot = document.getElementById("shareShot");
+  var shareNotSaved = document.getElementById("shareNotSaved");
+  var shotLayer = document.getElementById("shotLayer");
+  var shotMode = false;
 
   function recSupported() {
     return !!(window.MediaRecorder && recCtx && recCanvas.captureStream);
@@ -2371,7 +2414,14 @@
     if (!note && shareVideoState === "short") note = ST.videoShort;
     if (!note && shareVideoState === "unsupported") note = ST.videoUnsupported;
     shareNote.textContent = note;
-    shareGuide.hidden = !(inAppBrowser() && (shareImageFile || shareVideoFile));
+    /* in-app browsers (X etc.) cannot share/save files reliably:
+       drop the save buttons and long guide, offer a clean
+       screenshot instead. Text-only X share stays. */
+    var inApp = inAppBrowser();
+    shareChoices.hidden = inApp;
+    shareShot.hidden = !inApp;
+    shareNotSaved.hidden = inApp;
+    if (inApp) { sharePreview.hidden = true; shareNote.textContent = ""; }
   }
 
   function snapshotImage() {
@@ -2413,6 +2463,15 @@
        ends at this moment and runs back up to 5s */
     recCycling = false;
     clearTimeout(recStaggerTimer);
+    if (inAppBrowser()) {
+      /* no image/video files here: screenshot guidance only */
+      shareVideoState = "unsupported";
+      stopSlot(0, "discard", null);
+      stopSlot(1, "discard", null);
+      render(performance.now(), true);   // clean frozen frame
+      updateShareUI();
+      return;
+    }
     if (!recSupported() || recFailed) {
       shareVideoState = "unsupported";
       stopSlot(0, "discard", null);
@@ -2458,6 +2517,9 @@
 
   function closeShare() {
     if (!paused) return;
+    shotMode = false;
+    document.body.classList.remove("shotMode");
+    shotLayer.hidden = true;
     shareOverlay.hidden = true;
     paused = false;
     lastTime = performance.now();
@@ -2523,8 +2585,28 @@
     if (ev.target === shareOverlay) closeShare();
   });
   window.addEventListener("keydown", function (ev) {
-    if (ev.key === "Escape") closeShare();
+    if (ev.key !== "Escape") return;
+    if (shotMode) exitShotMode(); else closeShare();
   });
+  /* screenshot mode: hide every UI element over the frozen scene
+     so an in-app screenshot comes out clean; tap to come back */
+  function enterShotMode() {
+    if (!paused || shotMode) return;
+    shotMode = true;
+    shareOverlay.hidden = true;
+    document.body.classList.add("shotMode");
+    shotLayer.hidden = false;
+    render(performance.now(), true);
+  }
+  function exitShotMode() {
+    if (!shotMode) return;
+    shotMode = false;
+    document.body.classList.remove("shotMode");
+    shotLayer.hidden = true;
+    shareOverlay.hidden = false;
+  }
+  document.getElementById("shareShotBtn").addEventListener("click", enterShotMode);
+  shotLayer.addEventListener("click", exitShotMode);
   shareImageBtn.addEventListener("click", function () { shareFile(shareImageFile); });
   shareVideoBtn.addEventListener("click", function () { shareFile(shareVideoFile); });
   /* text-only share, same as the other games: X compose screen,
