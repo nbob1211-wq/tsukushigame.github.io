@@ -5,19 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
 <meta name="color-scheme" content="dark" />
 <link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" href="/favicon-192.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<title>前には行かせない｜つくしゲーム</title>
-<meta name="description" content="高速道路で後ろから来る車を妨害して追い越させないミニゲーム。長押しで右車線へ出て塞ぎ、離すと左へ戻る。10秒で右に広がって3車線、追い越し車は100km/hから120km/hへ。1台でも前に出されたら終わり。">
+<title>渋滞制御運転｜つくしゲーム</title>
+<meta name="description" content="高速道路で後ろの車列を制御する運転ミニゲーム。長押しで右車線へ出て塞ぎ、離すと左へ戻る。10秒で右に広がって3車線、追い越し車は100km/hから120km/hへ。1台でも前に出されたら終わり。">
 <link rel="canonical" href="https://tsukushigame.com/no-pass/">
 <meta property="og:type" content="website">
-<meta property="og:title" content="前には行かせない">
-<meta property="og:description" content="後ろの車を、前に行かせない。長押しで右へ出て塞げ。">
+<meta property="og:title" content="渋滞制御運転">
+<meta property="og:description" content="高速道路の車列を制御する運転。長押しで右へ出て、後ろをせき止めろ。">
 <meta property="og:url" content="https://tsukushigame.com/no-pass/">
-<meta property="og:image" content="https://tsukushigame.com/no-pass/image.jpeg?v=1">
+<meta property="og:image" content="https://tsukushigame.com/no-pass/image.jpeg?v=2">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="前には行かせない">
-<meta name="twitter:image" content="https://tsukushigame.com/no-pass/image.jpeg?v=1">
+<meta name="twitter:title" content="渋滞制御運転">
+<meta name="twitter:image" content="https://tsukushigame.com/no-pass/image.jpeg?v=2">
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin:0; padding:0; overflow-x:hidden; background:#1c2b22; }
@@ -236,7 +236,7 @@
 <script>
 "use strict";
 /* ============================================================
-   前には行かせない
+   渋滞制御運転
    自車90km/h。長押しで右車線、離すと左へ戻る。
    左にトラックがいたら戻れない。後ろの車を1台も前に出すな。
    2車線で始まり、10秒で右に1車線広がって3車線になる。
@@ -252,31 +252,31 @@ var I18N = {
       retry:"もう一度塞ぐ",video:"動画シェア",xshare:"Xでシェア",
       top:function(p){return "上位 "+p+"% の塞ぎっぷり";},
       titles:["サンデードライバー","迷惑な先行車","動くシケイン","渋滞の創造神","ハイウェイの絶対壁"],
-      share:function(s,q,t){return s+"秒間、"+q+"台をイライラさせ続けた。\n称号「"+t+"」\n#つくしゲーム";}},
+      share:function(s,q,t){return "『渋滞制御運転』で"+s+"秒間、"+q+"台をイライラさせ続けた。\n称号「"+t+"」\n#つくしゲーム";}},
   en:{code:"EN",unit:"s",hint:"Hold: right · Release: left",hint3:"Hold: right · Slide ↑↓: speed",speedUnlock:"Slide ↑↓ for 90–100 km/h",cruise:"SET",gauge:"JAM",just:"JUST BLOCK!",
       fever:"TRAFFIC FEVER!",widen:"Now 3 lanes!",widenSoon:"3 lanes ahead",passed:"Overtaken…",blocks:"Blocks",queue:"Longest queue",combo:"Best combo",
       retry:"Block them again",video:"Share video",xshare:"Share on X",
       top:function(p){return "Top "+p+"% of blockers";},
       titles:["Sunday Driver","Rolling Roadblock","Moving Chicane","God of Traffic Jams","The Highway Wall"],
-      share:function(s,q,t){return "I kept "+q+" cars fuming behind me for "+s+" seconds.\nTitle: "+t+"\n#つくしゲーム";}},
+      share:function(s,q,t){return "Traffic Jam Control Driving: I kept "+q+" cars fuming behind me for "+s+" seconds.\nTitle: "+t+"\n#つくしゲーム";}},
   ko:{code:"한국어",unit:"초",hint:"길게 눌러 오른쪽 · 놓으면 왼쪽",hint3:"길게 눌러 오른쪽 · ↑↓ 속도",speedUnlock:"↑↓ 슬라이드로 90–100km/h",cruise:"설정",gauge:"정체",just:"저스트 블록!",
       fever:"정체 피버!",widen:"3차선으로 넓어졌다!",widenSoon:"곧 3차선",passed:"추월당했다…",blocks:"블록",queue:"최대 행렬",combo:"최대 콤보",
       retry:"다시 막기",video:"동영상 공유",xshare:"X에 공유",
       top:function(p){return "상위 "+p+"%의 막기 실력";},
       titles:["선데이 드라이버","민폐 선행차","움직이는 시케인","정체의 창조신","하이웨이의 절대벽"],
-      share:function(s,q,t){return s+"초 동안 "+q+"대를 뒤에서 짜증나게 했다.\n칭호 「"+t+"」\n#つくしゲーム";}},
+      share:function(s,q,t){return "『정체 제어 운전』에서 "+s+"초 동안 "+q+"대를 뒤에서 짜증나게 했다.\n칭호 「"+t+"」\n#つくしゲーム";}},
   th:{code:"ไทย",unit:"วิ",hint:"กดค้างไปขวา · ปล่อยกลับซ้าย",hint3:"กดค้างขวา · เลื่อน↑↓ความเร็ว",speedUnlock:"เลื่อน↑↓ ปรับ 90–100 km/h",cruise:"ตั้ง",gauge:"รถติด",just:"บล็อกเป๊ะ!",
       fever:"รถติดฟีเวอร์!",widen:"ขยายเป็น 3 เลน!",widenSoon:"ข้างหน้า 3 เลน",passed:"โดนแซงแล้ว…",blocks:"บล็อก",queue:"แถวยาวสุด",combo:"คอมโบสูงสุด",
       retry:"ขวางอีกครั้ง",video:"แชร์วิดีโอ",xshare:"แชร์บน X",
       top:function(p){return "ขวางเก่งระดับท็อป "+p+"%";},
       titles:["นักขับวันอาทิตย์","รถขวางทาง","ชิเคนเคลื่อนที่","เทพแห่งรถติด","กำแพงไฮเวย์"],
-      share:function(s,q,t){return "ขวางรถ "+q+" คันให้หงุดหงิดอยู่ข้างหลังนาน "+s+" วินาที\nฉายา: "+t+"\n#つくしゲーム";}},
+      share:function(s,q,t){return "การขับควบคุมรถติด: ขวางรถ "+q+" คันให้หงุดหงิดอยู่ข้างหลังนาน "+s+" วินาที\nฉายา: "+t+"\n#つくしゲーム";}},
   zh:{code:"繁",unit:"秒",hint:"按住向右 · 放開向左",hint3:"按住向右 · 上下滑動調速",speedUnlock:"上下滑動調 90–100 km/h",cruise:"設定",gauge:"塞車",just:"完美阻擋！",
       fever:"塞車狂熱！",widen:"變成3車道了！",widenSoon:"即將變成3車道",passed:"被超車了…",blocks:"阻擋",queue:"最長車龍",combo:"最高連擊",
       retry:"再擋一次",video:"分享影片",xshare:"分享到 X",
       top:function(p){return "阻擋實力前 "+p+"%";},
       titles:["星期天駕駛","擋路前車","移動減速彎","塞車創造神","高速公路絕對之牆"],
-      share:function(s,q,t){return "讓 "+q+" 台車在我後面煩躁了 "+s+" 秒。\n稱號「"+t+"」\n#つくしゲーム";}}
+      share:function(s,q,t){return "《塞車控制駕駛》讓 "+q+" 台車在我後面煩躁了 "+s+" 秒。\n稱號「"+t+"」\n#つくしゲーム";}}
 };
 var LANGS=["ja","en","ko","th","zh"];
 var lang=(function(){
@@ -1666,8 +1666,8 @@ window.__maeGame={
 </script>
 <!-- tsukushi-emblem --><img src="/assets/emblem/icon-sprout.webp" alt="" aria-hidden="true" style="position:fixed;right:calc(10px + env(safe-area-inset-right));bottom:calc(10px + env(safe-area-inset-bottom));width:36px;height:36px;object-fit:contain;opacity:.5;pointer-events:none;z-index:5" loading="lazy">
 <section class="seo-desc">
-<h1>前には行かせない</h1>
-<p>高速道路で、後ろから来る車を妨害して追い越させないミニゲームです。自車は90km/h。左車線を85km/hのトラックが走っていて、後ろからは100km/hの車が次々と迫ってきます。普段は左車線を走っていますが、画面を長押ししている間だけ右車線へ出て、追い越し車の前を塞ぐことができます。指を離せば左へ戻ります。ただし左にトラックがいる間は戻れません。今の車線に居続けるしかない、その間に後ろの車が左へ回り込んでくる。塞ぐか、戻るか、その判断を繰り返すゲームです。1台でも自車より前に出されたら、そこで終わりです。</p>
+<h1>渋滞制御運転</h1>
+<p>高速道路で、後ろの車列を制御する運転ミニゲームです。自車は90km/h。左車線を85km/hのトラックが走っていて、後ろからは100km/hの車が次々と迫ってきます。普段は左車線を走っていますが、画面を長押ししている間だけ右車線へ出て、追い越し車の前を塞ぐことができます。指を離せば左へ戻ります。ただし左にトラックがいる間は戻れません。今の車線に居続けるしかない、その間に後ろの車が左へ回り込んでくる。塞ぐか、戻るか、その判断を繰り返すゲームです。1台でも自車より前に出されたら、そこで終わりです。</p>
 <h3>遊び方</h3>
 <p>開いた瞬間から走行中です。操作は長押しだけ。押している間は右車線へ移動し、離すと左車線へ戻ります。パソコンではスペースキーや右矢印キーでも同じことができます。追い越し車は自車より速いので、放っておけば数秒で抜かれます。右へ出て前を塞ぐと、相手はブレーキを踏んで後ろに溜まっていきます。溜まった台数は画面左のゲージに表示されます。左にトラックが並んでいる間は左へ戻れないので、トラックの切れ目を見て戻るタイミングを決めてください。戻るのが早すぎれば右から抜かれ、遅すぎれば左から回り込まれます。</p>
 <h3>10秒で3車線になる</h3>
