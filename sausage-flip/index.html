@@ -1,0 +1,2541 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" href="/favicon-192.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<title>ソーセージフリップ｜つくしゲーム</title>
+<meta name="description" content="フライパンをドラッグで振って、ソーセージを空中で回して受け止める物理ミニゲーム。半回転で1フリップ、ローリングも数える。形はまっすぐ・三日月・極太・ほっそり長めのランダム。落としたら終わり。">
+<link rel="canonical" href="https://tsukushigame.com/sausage-flip/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="ソーセージフリップ">
+<meta property="og:description" content="フライパンで回して、受け止めろ。落としたら終わり。">
+<meta property="og:url" content="https://tsukushigame.com/sausage-flip/">
+<meta property="og:image" content="https://tsukushigame.com/sausage-flip/image.jpeg?v=1">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="ソーセージフリップ">
+<meta name="twitter:image" content="https://tsukushigame.com/sausage-flip/image.jpeg?v=1">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; overflow-x: hidden; background: #14100d; }
+  body {
+    font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif;
+    color: #fff4e0; user-select: none; -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+  #scene { position: absolute; top: 0; left: 0; right: 0; height: 100dvh; touch-action: none; cursor: grab; }
+  #scene:active { cursor: grabbing; }
+  canvas { display: block; }
+
+  .scrim-top {
+    position: absolute; left: 0; right: 0; top: 0; height: 120px; z-index: 4;
+    background: linear-gradient(to bottom, rgba(8,5,3,.55), rgba(8,5,3,0));
+    pointer-events: none;
+  }
+  .hud {
+    position: absolute; left: 0; right: 0; top: 0; z-index: 5;
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+    padding: calc(10px + env(safe-area-inset-top, 0px)) 16px 0;
+    pointer-events: none;
+  }
+  .count-box { text-shadow: 0 2px 10px rgba(0,0,0,.7); line-height: 1; }
+  .count-label { font-size: 13px; font-weight: 700; letter-spacing: .18em; color: #ffcf8a; }
+  .count-num { font-size: clamp(2.75rem, 2rem + 6vw, 4.25rem); font-weight: 900; font-variant-numeric: tabular-nums; display: inline-block; }
+  .count-unit { font-size: 20px; font-weight: 900; margin-left: 2px; }
+  .count-num.pop { animation: pop .28s ease-out; }
+  @keyframes pop { 0% { transform: scale(1.35); color: #ffd23e; } 100% { transform: scale(1); } }
+  .best { font-size: 13px; font-weight: 700; color: rgba(255,244,224,.85); margin-top: 4px; text-shadow: 0 1px 6px rgba(0,0,0,.8); }
+
+  .hud-right { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+  .shape-chip {
+    background: rgba(24,16,11,.58); border: 1px solid rgba(255,190,110,.35);
+    border-radius: 14px; padding: 8px 12px; text-align: right;
+    backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+    max-width: 52vw;
+  }
+  .shape-chip .s-label { font-size: 12px; font-weight: 700; letter-spacing: .14em; color: #ffcf8a; }
+  .shape-chip .s-name { font-size: 19px; font-weight: 900; line-height: 1.25; }
+  .shape-chip .s-trait { font-size: 12px; font-weight: 700; color: rgba(255,244,224,.88); line-height: 1.35; }
+  .hud-btns { display: flex; gap: 8px; }
+  #muteBtn, #langBtn {
+    pointer-events: auto; min-width: 44px; min-height: 44px;
+    border-radius: 12px; border: 1px solid rgba(255,190,110,.35);
+    background: rgba(24,16,11,.58); color: #fff4e0;
+    font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer;
+    touch-action: manipulation; padding: 0 12px;
+  }
+  #muteBtn:active, #langBtn:active { transform: scale(.96); }
+
+  #toast {
+    position: absolute; left: 50%; top: 20dvh; transform: translate(-50%, -50%) scale(.9);
+    z-index: 6; font-size: clamp(1.625rem, 1.25rem + 3vw, 2.625rem); font-weight: 900; text-align: center;
+    color: #ffd23e; text-shadow: 0 3px 0 rgba(120,45,0,.85), 0 6px 22px rgba(0,0,0,.6);
+    opacity: 0; pointer-events: none; white-space: nowrap;
+    transition: opacity .16s ease, transform .16s ease;
+  }
+  #toast.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+
+
+
+  .overlay {
+    position: fixed; inset: 0; z-index: 10;
+    display: flex; align-items: flex-end; justify-content: center;
+    padding: 16px 16px calc(20px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+    background: linear-gradient(to top, rgba(10,6,4,.72), rgba(10,6,4,0) 55%);
+  }
+  .overlay[hidden] { display: none; }
+  .card {
+    width: min(440px, 100%); text-align: center;
+    max-height: calc(100dvh - 36px); overflow-y: auto; touch-action: pan-y;
+    background: rgba(28,19,13,.85); border: 1px solid rgba(255,190,110,.4);
+    border-radius: 22px; padding: 16px 20px 18px;
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    box-shadow: 0 18px 50px rgba(0,0,0,.6);
+  }
+  .card h1 { margin: 0 0 6px; font-size: clamp(1.75rem, 1.4rem + 2.5vw, 2.375rem); font-weight: 900; letter-spacing: .02em; text-wrap: balance; }
+  .big-btn {
+    width: 100%; min-height: 54px; border: none; border-radius: 16px; cursor: pointer;
+    background: linear-gradient(180deg, #ffb03a, #e86a17);
+    color: #fff8ec; font-family: inherit; font-size: 20px; font-weight: 900;
+    box-shadow: 0 8px 24px rgba(232,106,23,.4), inset 0 -4px 10px rgba(120,40,0,.4);
+    touch-action: manipulation;
+  }
+  .big-btn:active { transform: scale(.98); }
+  .result-num { font-size: clamp(3.5rem, 2.75rem + 6vw, 5.25rem); font-weight: 900; line-height: 1.05; color: #ffd23e; font-variant-numeric: tabular-nums; }
+  .result-num small { font-size: 26px; color: #fff4e0; }
+  .result-meta { margin: 4px 0 10px; font-size: 15px; font-weight: 700; line-height: 1.7; color: rgba(255,244,224,.94); }
+  .result-meta .top-pct { color: #ffcf8a; font-size: 17px; }
+  .result-meta .shape-mark { display: inline-block; vertical-align: -3px; margin-right: 6px; }
+  #newRecord {
+    display: inline-block; margin: 2px 0 4px; padding: 4px 16px;
+    border-radius: 999px; background: linear-gradient(180deg, #ffd23e, #f59b16);
+    color: #5a2c00; font-size: 17px; font-weight: 900; letter-spacing: .14em;
+    box-shadow: 0 6px 22px rgba(245,155,22,.55);
+    animation: recordPop .5s cubic-bezier(.2,1.6,.4,1) both;
+  }
+  #newRecord[hidden] { display: none; }
+  @keyframes recordPop { 0% { transform: scale(.4) rotate(-6deg); opacity: 0; } 100% { transform: scale(1) rotate(-2deg); opacity: 1; } }
+  .card.new-best {
+    border-color: rgba(255,210,62,.85);
+    box-shadow: 0 18px 50px rgba(0,0,0,.6), 0 0 42px rgba(245,155,22,.45);
+  }
+  .result-badges { margin: 0 0 12px; font-size: 15px; font-weight: 900; color: #ffd23e; line-height: 1.6; }
+  .result-badges:empty { display: none; }
+  .result-stats {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 0 0 16px;
+  }
+  .result-stats .stat {
+    background: rgba(255,190,110,.10); border: 1px solid rgba(255,190,110,.22);
+    border-radius: 12px; padding: 8px 2px 7px;
+  }
+  .result-stats .stat b { display: block; font-size: 20px; font-weight: 900; line-height: 1.15; font-variant-numeric: tabular-nums; }
+  .result-stats .stat b small { font-size: 11px; font-weight: 700; color: rgba(255,244,224,.8); }
+  .result-stats .stat span { display: block; font-size: 11px; font-weight: 700; color: #ffcf8a; line-height: 1.3; }
+  .share-row { display: flex; gap: 8px; margin: 0 0 10px; }
+  .share-btn {
+    flex: 1; min-height: 52px; border-radius: 999px; cursor: pointer;
+    border: 1px solid rgba(255,190,110,.45); background: rgba(255,190,110,.14);
+    color: #fff4e0; font-family: inherit; font-size: 15.5px; font-weight: 900;
+    touch-action: manipulation; padding: 10px 8px;
+  }
+  .share-btn:active { transform: scale(.96); }
+  .share-btn:disabled { opacity: .5; }
+  .video-note { margin: 10px 0 0; font-size: 12px; font-weight: 700; color: #ffcf8a; }
+
+  #err {
+    position: fixed; left: 12px; right: 12px; top: 90px; z-index: 50; display: none;
+    background: rgba(120,10,10,.92); color: #fff; border-radius: 12px; padding: 12px 14px;
+    font-size: 13px; font-weight: 700; word-break: break-all;
+  }
+  .seo-desc { position: relative; z-index: 2; margin-top: 100dvh; max-width: 720px;
+    margin-left: auto; margin-right: auto; padding: 28px 18px 48px;
+    color: #f3ddba; line-height: 1.85; font-size: 14px; background: #14100d;
+    touch-action: pan-y; user-select: text; -webkit-user-select: text; }
+  .seo-desc h1, .seo-desc h2 { color: #fff4e0; font-size: 20px; }
+  .seo-desc h3 { color: #ffe9c9; font-size: 16px; margin-top: 1.6em; }
+  .seo-desc a { color: #ffb26b; }
+  @media (prefers-reduced-motion: reduce) {
+    .count-num.pop { animation: none; }
+    #toast { transition: opacity .16s ease; }
+  }
+</style>
+</head>
+<body>
+<div id="scene" aria-label="3Dフライパンとソーセージ。ドラッグで鍋を前後左右に動かして振り、物理で跳ねるソーセージを影に合わせて受け止める"></div>
+<div class="scrim-top"></div>
+
+<div class="hud">
+  <div class="count-box">
+    <div class="count-label" id="flipLabel">フリップ</div>
+    <span class="count-num" id="countNum">0</span><span class="count-unit" id="countUnit">回</span>
+    <div class="best" id="bestLine">自己ベスト 0回</div>
+  </div>
+  <div class="hud-right">
+    <div class="shape-chip">
+      <div class="s-label" id="chipLabel">今回のソーセージ</div>
+      <div class="s-name" id="chipName">—</div>
+      <div class="s-trait" id="chipTrait">—</div>
+    </div>
+    <div class="hud-btns">
+      <button id="langBtn" type="button" aria-label="Language">EN</button>
+      <button id="muteBtn" type="button" aria-label="音のオン・オフ">音 ON</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" role="status"></div>
+
+<div class="overlay" id="overOverlay" hidden>
+  <div class="card">
+    <h1 id="overTitle">落とした…</h1>
+    <div id="newRecord" hidden>NEW RECORD!</div>
+    <div class="result-num"><span id="resultNum">0</span><small id="resultUnit"> 回</small></div>
+    <p class="result-meta" id="resultMeta"></p>
+    <p class="result-badges" id="resultBadges"></p>
+    <div class="result-stats" id="resultStats"></div>
+    <div class="share-row">
+      <button class="share-btn" id="videoBtn" type="button">🎬 動画をシェア</button>
+      <button class="share-btn" id="xBtn" type="button">Xでシェア</button>
+    </div>
+    <button class="big-btn" id="retryBtn" type="button">もう一回フリップする</button>
+    <div class="video-note" id="videoNote">🎬 Safariなどブラウザで開くと動画シェアできるよ</div>
+  </div>
+</div>
+
+<div id="err"></div>
+
+<script>
+function initGame() {
+  "use strict";
+  // ---------- i18n (ja / en / ko / th / zh-TW) ----------
+  var LANGS = ["ja", "en", "ko", "th", "zh-TW"], LANG = "ja";
+  function normLang(v) {
+    if (!v) return null;
+    v = String(v).toLowerCase();
+    if (v === "zh-tw" || v === "zh-hk" || v === "zh-mo" || v.indexOf("zh-hant") === 0) return "zh-TW";
+    var b = v.split("-")[0];
+    return LANGS.indexOf(b) >= 0 ? b : null;
+  }
+  (function () {
+    var q = new URLSearchParams(location.search).get("lang"), saved = null;
+    try { saved = localStorage.getItem("sausage-flip-lang"); } catch (e) {}
+    var picked = normLang(q) || normLang(saved);
+    if (picked) { LANG = picked; return; }
+    var navs = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || "ja"];
+    for (var i = 0; i < navs.length; i++) { var n = normLang(navs[i]); if (n) { LANG = n; return; } }
+    LANG = "en";
+  })();
+  var ANNOUNCE_URL = "";
+  var T = {
+    ja: {
+      docTitle: "ソーセージフリップ｜つくしゲーム", flipLabel: "フリップ", unit: "回",
+      best: "自己ベスト", maxJump: "一跳び最大", thisSausage: "今回のソーセージ",
+      sound: "音", soundAria: "音のオン・オフ", dropped: "落とした…",
+      retry: "もう一回フリップする", video: "🎬 動画をシェア", x: "Xでシェア",
+      note: "🎬 Safariなどブラウザで開くと動画シェアできるよ",
+      videoSave: "🎬 動画を保存", videoMake: "🎬 動画を作る",
+      videoMaking: "🎬 動画を作ってるよ", videoPrep: "🎬 動画を準備中",
+      videoFail: "動画を作れなかった…", videoPrepToast: "動画を準備中…", videoSaved: "動画を保存したよ",
+      newBest: "自己ベスト更新！",
+      bigWheel: function (n) { return "大車輪！" + n + "フリップ！"; },
+      flipsToast: function (n) { return n + "フリップ！"; },
+      countToast: function (n) { return n + "回！"; },
+      shapeToast: function (s) { return "今回の形は「" + s + "」"; },
+      topPct: function (p) { return "上位 " + p + "% くらいの腕前（想定）"; },
+      nextShape: "次の一本は、きっと素直な形のはず",
+      resultShape: function (s, n) { return "「" + s + "」のソーセージで " + n + "回フリップ"; },
+      trickLabel: "裏技称号", rotations: "回転",
+      statMax: "一跳び最大", statStreak: "連続キャッチ", statCatch: "受け止め", statWall: "壁登り",
+      recTitle: "ソーセージフリップ", recCount: function (n) { return n + " フリップ"; },
+      errLib: "3Dライブラリを読み込めませんでした", errPrefix: "エラー: ", unknown: "不明",
+      sceneAria: "3Dフライパンとソーセージ。ドラッグで鍋を前後左右に動かして振り、物理で跳ねるソーセージを影に合わせて受け止める",
+      shapes: { straight: "まっすぐ", curved: "三日月", fat: "極太", thin: "ほっそり長め" },
+      traits: { straight: "素直に跳ねる・大きく振ろう", curved: "跳ね方が偏る・影で受けよう",
+        fat: "重くて安定・壁際で跳ばそう", thin: "よく回る・着地は広く構えて" },
+      titles: ["まだ生", "初焼き", "いい感じに焼けてきた", "フライパン職人", "回転ソーセージ", "伝説のフリップ", "空飛ぶ腸詰め", "ソーセージ神"],
+      tricks: { wheel: "大車輪", stratosphere: "成層圏", drill: "ドリル", skater: "スケーター", rim: "縁の魔術師" },
+      share0: "ソーセージ、フリップする前に落とした。フライパンむずい…何回までいける？",
+      share: function (s, n, title, trick) {
+        return "「" + s + "」のソーセージをフライパンで" + n + "回フリップした【" + title + "】。" +
+          (trick ? "裏技称号【" + trick + "】。" : "") + "最後は落としたけど…何回までいける？";
+      }
+    },
+    en: {
+      docTitle: "Sausage Flip | Tsukushi Game", flipLabel: "FLIPS", unit: "",
+      best: "Best", maxJump: "Best jump", thisSausage: "This sausage",
+      sound: "Sound", soundAria: "Toggle sound", dropped: "Dropped it…",
+      retry: "Flip again", video: "🎬 Share video", x: "Share on X",
+      note: "🎬 Open in Safari or a browser to share video",
+      videoSave: "🎬 Save video", videoMake: "🎬 Make video",
+      videoMaking: "🎬 Making video…", videoPrep: "🎬 Preparing video…",
+      videoFail: "Couldn't make the video…", videoPrepToast: "Preparing video…", videoSaved: "Video saved",
+      newBest: "New best!",
+      bigWheel: function (n) { return "Giant wheel! " + n + " flips!"; },
+      flipsToast: function (n) { return n + " flips!"; },
+      countToast: function (n) { return n + "!"; },
+      shapeToast: function (s) { return "This one is \"" + s + "\""; },
+      topPct: function (p) { return "About top " + p + "% (estimated)"; },
+      nextShape: "The next one will surely behave",
+      resultShape: function (s, n) { return n + " flips with a \"" + s + "\" sausage"; },
+      trickLabel: "Trick title", rotations: "rotations",
+      statMax: "Best jump", statStreak: "Catch streak", statCatch: "Catches", statWall: "Wall climbs",
+      recTitle: "Sausage Flip", recCount: function (n) { return n + " flips"; },
+      errLib: "Couldn't load the 3D library", errPrefix: "Error: ", unknown: "unknown",
+      sceneAria: "3D frying pan and sausage. Drag to move the pan front, back, left and right, and catch the bouncing sausage by its shadow",
+      shapes: { straight: "Straight", curved: "Crescent", fat: "Extra Thick", thin: "Slim & Long" },
+      traits: { straight: "Bounces true — shake big", curved: "Bounces crooked — catch by its shadow",
+        fat: "Heavy and steady — launch off the wall", thin: "Spins easily — give it room to land" },
+      titles: ["Still Raw", "First Sear", "Getting Golden", "Pan Master", "Spinning Sausage", "Legendary Flip", "Flying Sausage", "Sausage God"],
+      tricks: { wheel: "Giant Wheel", stratosphere: "Stratosphere", drill: "Drill", skater: "Skater", rim: "Rim Magician" },
+      share0: "Dropped the sausage before a single flip. This pan is hard… how many can you get?",
+      share: function (s, n, title, trick) {
+        return "I flipped a \"" + s + "\" sausage " + n + " times in the pan [" + title + "]. " +
+          (trick ? "Trick title [" + trick + "]. " : "") + "Dropped it at the end though… how many can you get?";
+      }
+    },
+    ko: {
+      docTitle: "소시지 플립｜츠쿠시 게임", flipLabel: "플립", unit: "번",
+      best: "최고 기록", maxJump: "한 번에 최대", thisSausage: "이번 소시지",
+      sound: "소리", soundAria: "소리 켜기/끄기", dropped: "떨어뜨렸어…",
+      retry: "한 번 더 플립하기", video: "🎬 동영상 공유", x: "X에 공유",
+      note: "🎬 Safari 등 브라우저에서 열면 동영상 공유 가능",
+      videoSave: "🎬 동영상 저장", videoMake: "🎬 동영상 만들기",
+      videoMaking: "🎬 동영상 만드는 중", videoPrep: "🎬 동영상 준비 중",
+      videoFail: "동영상을 만들지 못했어…", videoPrepToast: "동영상 준비 중…", videoSaved: "동영상을 저장했어",
+      newBest: "최고 기록 갱신!",
+      bigWheel: function (n) { return "대차륜! " + n + "플립!"; },
+      flipsToast: function (n) { return n + "플립!"; },
+      countToast: function (n) { return n + "번!"; },
+      shapeToast: function (s) { return "이번 모양은 「" + s + "」"; },
+      topPct: function (p) { return "상위 " + p + "% 정도의 실력 (추정)"; },
+      nextShape: "다음 한 개는 분명 순한 모양일 거야",
+      resultShape: function (s, n) { return "「" + s + "」 소시지로 " + n + "번 플립"; },
+      trickLabel: "숨은 칭호", rotations: "회전",
+      statMax: "한 번에 최대", statStreak: "연속 캐치", statCatch: "받아낸 횟수", statWall: "벽 타기",
+      recTitle: "소시지 플립", recCount: function (n) { return n + " 플립"; },
+      errLib: "3D 라이브러리를 불러오지 못했어", errPrefix: "오류: ", unknown: "알 수 없음",
+      sceneAria: "3D 프라이팬과 소시지. 드래그로 팬을 앞뒤좌우로 움직여 흔들고, 물리로 튀는 소시지를 그림자에 맞춰 받아내세요",
+      shapes: { straight: "일직선", curved: "초승달", fat: "굵직한", thin: "가늘고 긴" },
+      traits: { straight: "솔직하게 튀어・크게 흔들어", curved: "튀는 방향이 치우쳐・그림자로 받아",
+        fat: "무겁고 안정적・벽가에서 띄워", thin: "잘 돌아・넓게 받아" },
+      titles: ["아직 생", "첫 구이", "노릇해지는 중", "프라이팬 장인", "회전 소시지", "전설의 플립", "하늘을 나는 소시지", "소시지 신"],
+      tricks: { wheel: "대차륜", stratosphere: "성층권", drill: "드릴", skater: "스케이터", rim: "테두리 마술사" },
+      share0: "소시지, 플립하기도 전에 떨어뜨렸어. 프라이팬 어렵네… 몇 번까지 가능해?",
+      share: function (s, n, title, trick) {
+        return "「" + s + "」 소시지를 프라이팬에서 " + n + "번 플립했어【" + title + "】。" +
+          (trick ? "숨은 칭호【" + trick + "】。" : "") + "마지막엔 떨어뜨렸지만… 몇 번까지 가능해?";
+      }
+    },
+    th: {
+      docTitle: "พลิกไส้กรอก｜Tsukushi Game", flipLabel: "พลิก", unit: " ครั้ง",
+      best: "สถิติสูงสุด", maxJump: "สูงสุดต่อครั้ง", thisSausage: "ไส้กรอกชิ้นนี้",
+      sound: "เสียง", soundAria: "เปิด/ปิดเสียง", dropped: "หล่นแล้ว…",
+      retry: "พลิกอีกครั้ง", video: "🎬 แชร์วิดีโอ", x: "แชร์บน X",
+      note: "🎬 เปิดใน Safari หรือเบราว์เซอร์เพื่อแชร์วิดีโอ",
+      videoSave: "🎬 บันทึกวิดีโอ", videoMake: "🎬 สร้างวิดีโอ",
+      videoMaking: "🎬 กำลังสร้างวิดีโอ", videoPrep: "🎬 กำลังเตรียมวิดีโอ",
+      videoFail: "สร้างวิดีโอไม่ได้…", videoPrepToast: "กำลังเตรียมวิดีโอ…", videoSaved: "บันทึกวิดีโอแล้ว",
+      newBest: "สถิติใหม่!",
+      bigWheel: function (n) { return "วงล้อยักษ์! พลิก " + n + " ครั้ง!"; },
+      flipsToast: function (n) { return "พลิก " + n + " ครั้ง!"; },
+      countToast: function (n) { return n + " ครั้ง!"; },
+      shapeToast: function (s) { return "ชิ้นนี้เป็น「" + s + "」"; },
+      topPct: function (p) { return "ฝีมือราวท็อป " + p + "% (ประมาณ)"; },
+      nextShape: "ชิ้นต่อไปต้องเป็นทรงที่เชื่องแน่ๆ",
+      resultShape: function (s, n) { return "พลิกไส้กรอก「" + s + "」ได้ " + n + " ครั้ง"; },
+      trickLabel: "ฉายาลับ", rotations: "รอบ",
+      statMax: "สูงสุดต่อครั้ง", statStreak: "รับติดต่อกัน", statCatch: "รับได้", statWall: "ปีนขอบ",
+      recTitle: "พลิกไส้กรอก", recCount: function (n) { return "พลิก " + n + " ครั้ง"; },
+      errLib: "โหลดไลบรารี 3D ไม่ได้", errPrefix: "ข้อผิดพลาด: ", unknown: "ไม่ทราบ",
+      sceneAria: "กระทะและไส้กรอก 3D ลากเพื่อเลื่อนกระทะไปหน้าหลังซ้ายขวา แล้วรับไส้กรอกที่เด้งตามเงาของมัน",
+      shapes: { straight: "ตรง", curved: "เสี้ยวพระจันทร์", fat: "อ้วนสุด", thin: "ผอมยาว" },
+      traits: { straight: "เด้งตรงไปตรงมา เขย่าแรงๆ", curved: "เด้งเบี้ยว ใช้เงารับ",
+        fat: "หนักและนิ่ง ใช้ขอบกระทะส่ง", thin: "หมุนเก่ง เตรียมรับกว้างๆ" },
+      titles: ["ยังดิบ", "ย่างครั้งแรก", "กำลังเหลืองน่ากิน", "ช่างกระทะ", "ไส้กรอกหมุน", "พลิกในตำนาน", "ไส้กรอกบินได้", "เทพไส้กรอก"],
+      tricks: { wheel: "วงล้อยักษ์", stratosphere: "สตราโทสเฟียร์", drill: "สว่าน", skater: "สเกตเตอร์", rim: "นักมายากลขอบกระทะ" },
+      share0: "ทำไส้กรอกหล่นก่อนพลิกได้สักครั้ง กระทะนี่โหด…เธอได้กี่ครั้ง?",
+      share: function (s, n, title, trick) {
+        return "พลิกไส้กรอก「" + s + "」ในกระทะได้ " + n + " ครั้ง [" + title + "] " +
+          (trick ? "ฉายาลับ [" + trick + "] " : "") + "สุดท้ายทำหล่น…เธอได้กี่ครั้ง?";
+      }
+    },
+    "zh-TW": {
+      docTitle: "香腸翻面｜Tsukushi Game", flipLabel: "翻面", unit: " 次",
+      best: "最佳紀錄", maxJump: "單跳最高", thisSausage: "這次的香腸",
+      sound: "聲音", soundAria: "聲音開關", dropped: "掉下去了…",
+      retry: "再翻一次", video: "🎬 分享影片", x: "分享到 X",
+      note: "🎬 用 Safari 等瀏覽器開啟就能分享影片",
+      videoSave: "🎬 儲存影片", videoMake: "🎬 製作影片",
+      videoMaking: "🎬 影片製作中", videoPrep: "🎬 影片準備中",
+      videoFail: "影片做不出來…", videoPrepToast: "影片準備中…", videoSaved: "影片存好了",
+      newBest: "最佳紀錄更新！",
+      bigWheel: function (n) { return "大車輪！" + n + " 次翻面！"; },
+      flipsToast: function (n) { return n + " 次翻面！"; },
+      countToast: function (n) { return n + " 次！"; },
+      shapeToast: function (s) { return "這次的形狀是「" + s + "」"; },
+      topPct: function (p) { return "大約是前 " + p + "% 的實力（估計）"; },
+      nextShape: "下一根一定是聽話的形狀",
+      resultShape: function (s, n) { return "用「" + s + "」香腸翻了 " + n + " 次"; },
+      trickLabel: "隱藏稱號", rotations: "圈",
+      statMax: "單跳最高", statStreak: "連續接住", statCatch: "接住次數", statWall: "爬牆次數",
+      recTitle: "香腸翻面", recCount: function (n) { return n + " 次翻面"; },
+      errLib: "無法載入 3D 程式庫", errPrefix: "錯誤：", unknown: "不明",
+      sceneAria: "3D 平底鍋與香腸。拖曳讓鍋子前後左右移動，對著影子接住物理彈跳的香腸",
+      shapes: { straight: "筆直", curved: "新月", fat: "超粗", thin: "細長" },
+      traits: { straight: "跳得聽話・大力晃", curved: "跳得偏・看影子接",
+        fat: "重而穩・靠牆邊跳", thin: "很會轉・接的時候站開點" },
+      titles: ["還生的", "初烤", "烤得不錯了", "平底鍋職人", "旋轉香腸", "傳說的翻面", "飛天香腸", "香腸之神"],
+      tricks: { wheel: "大車輪", stratosphere: "平流層", drill: "鑽頭", skater: "滑冰手", rim: "鍋邊魔術師" },
+      share0: "香腸還沒翻就掉下去了。平底鍋好難…你能翻幾次？",
+      share: function (s, n, title, trick) {
+        return "用平底鍋把「" + s + "」香腸翻了 " + n + " 次【" + title + "】。" +
+          (trick ? "隱藏稱號【" + trick + "】。" : "") + "最後掉下去了…你能翻幾次？";
+      }
+    }
+  };
+  function tr() { return T[LANG] || T.en; }
+  function shapeName(kind) { return tr().shapes[kind] || kind; }
+  function shapeTrait(kind) { return tr().traits[kind] || ""; }
+
+  var errBox = document.getElementById("err");
+  function showErr(msg) { errBox.style.display = "block"; errBox.textContent = tr().errPrefix + msg; }
+  window.addEventListener("error", function (e) { showErr(e.message || tr().unknown); });
+  window.addEventListener("unhandledrejection", function (e) { showErr(String(e.reason)); });
+  if (typeof THREE === "undefined") { showErr(tr().errLib); return; }
+
+  var reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function rand(a, b) { return a + Math.random() * (b - a); }
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  function gauss() { return (Math.random() + Math.random() + Math.random() - 1.5) / 1.5; }
+
+  // ---------- audio ----------
+  var AC = null, master = null, sizzleGain = null, muted = false;
+  function initAudio() {
+    if (AC) { if (AC.state === "suspended") AC.resume(); return; }
+    try {
+      AC = new (window.AudioContext || window.webkitAudioContext)();
+      master = AC.createGain();
+      master.connect(AC.destination);
+      var len = AC.sampleRate * 2;
+      var buf = AC.createBuffer(1, len, AC.sampleRate);
+      var d = buf.getChannelData(0);
+      for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+      var src = AC.createBufferSource(); src.buffer = buf; src.loop = true;
+      var bp = AC.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 6500; bp.Q.value = 0.6;
+      sizzleGain = AC.createGain(); sizzleGain.gain.value = 0;
+      src.connect(bp); bp.connect(sizzleGain); sizzleGain.connect(master);
+      src.start();
+      AC._noiseBuf = buf;
+    } catch (e) { AC = null; }
+  }
+  function setSizzle(level) {
+    if (!AC || !sizzleGain) return;
+    sizzleGain.gain.setTargetAtTime(muted ? 0 : level, AC.currentTime, 0.1);
+  }
+  function noiseBurst(dur, filterType, freq, freqEnd, vol) {
+    if (!AC || muted) return;
+    var src = AC.createBufferSource(); src.buffer = AC._noiseBuf;
+    src.playbackRate.value = rand(0.85, 1.15);
+    var f = AC.createBiquadFilter(); f.type = filterType; f.frequency.value = freq;
+    if (freqEnd) f.frequency.exponentialRampToValueAtTime(Math.max(40, freqEnd), AC.currentTime + dur);
+    var g = AC.createGain();
+    g.gain.setValueAtTime(vol, AC.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001, AC.currentTime + dur);
+    src.connect(f); f.connect(g); g.connect(master);
+    src.start(); src.stop(AC.currentTime + dur + 0.05);
+  }
+  function tone(freq, freqEnd, dur, vol, type, delay) {
+    if (!AC || muted) return;
+    var t0 = AC.currentTime + (delay || 0);
+    var o = AC.createOscillator(); o.type = type || "sine"; o.frequency.setValueAtTime(freq, t0);
+    if (freqEnd) o.frequency.exponentialRampToValueAtTime(freqEnd, t0 + dur);
+    var g = AC.createGain();
+    g.gain.setValueAtTime(0, t0);
+    g.gain.linearRampToValueAtTime(vol, t0 + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g); g.connect(master);
+    o.start(t0); o.stop(t0 + dur + 0.05);
+  }
+  function sndToss(strength) { noiseBurst(0.3, "bandpass", 450, 2600, 0.1 + strength * 0.12); }
+  function vibrate(ms) {
+    try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {}
+  }
+  // Short high ping each half turn in the air, climbing with the turns
+  // already banked in this one jump — the "キュイン" for going big.
+  function sndFlipTick(turnsInJump) {
+    var f = 1568 * Math.pow(2, Math.min(turnsInJump, 7) / 7);
+    tone(f, f * 1.06, 0.16, 0.11, "sine");
+    tone(f * 2, f * 2.1, 0.1, 0.045, "sine");
+    noiseBurst(0.12, "bandpass", 900, 3400, 0.05);
+  }
+  // Catch pitch is set by this jump's flips, not the running total:
+  // a low half-turn stays modest, a multi-flip jump rings high.
+  function sndCatch(count, flips) {
+    noiseBurst(0.4, "bandpass", 7000, 5000, 0.22);
+    tone(140, 70, 0.16, 0.22, "sine");
+    var steps = [0, 0, 4, 7, 12, 16, 19];
+    var f = 1046 * Math.pow(2, steps[Math.min(flips, 6)] / 12);
+    tone(f, f * 1.01, 0.38, 0.17, "sine");
+    tone(f * 2, f * 2.02, 0.24, 0.08, "sine");
+    if (flips >= 2) tone(f * 1.25, null, 0.32, 0.13, "sine", 0.08);
+    if (flips >= 3) {
+      tone(f * 1.5, null, 0.44, 0.14, "sine", 0.16);
+      tone(f * 2, null, 0.5, 0.1, "sine", 0.24);
+    }
+    if (count > 0 && count % 5 === 0) {
+      tone(f * 1.25, null, 0.3, 0.11, "sine", 0.09);
+      tone(f * 1.5, null, 0.42, 0.11, "sine", 0.18);
+    }
+  }
+  function sndNewBest() {
+    [1046, 1318, 1568, 2093, 2637].forEach(function (f, i) {
+      tone(f, f * 1.01, 0.5, 0.15, "sine", i * 0.09);
+      tone(f * 2, null, 0.3, 0.05, "sine", i * 0.09);
+    });
+    noiseBurst(0.5, "bandpass", 6000, 9000, 0.1);
+  }
+  function sndRim() {
+    tone(2350, 2280, 0.28, 0.14, "square");
+    tone(3470, 3380, 0.18, 0.09, "square");
+    noiseBurst(0.08, "highpass", 4000, null, 0.1);
+  }
+  function sndThud(strength) {
+    noiseBurst(0.22, "lowpass", 700, 220, 0.1 + strength * 0.22);
+    tone(130, 65, 0.18, 0.1 + strength * 0.16, "sine");
+    noiseBurst(0.3, "bandpass", 7000, 5000, 0.05 + strength * 0.14);
+  }
+  function sndDrop() {
+    noiseBurst(0.3, "lowpass", 900, 200, 0.3);
+    tone(180, 55, 0.4, 0.26, "sine");
+    tone(392, 370, 0.5, 0.1, "triangle", 0.15);
+    tone(311, 294, 0.7, 0.1, "triangle", 0.38);
+  }
+
+  // ---------- renderer / scene ----------
+  var container = document.getElementById("scene");
+  var renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.6));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.18;
+  container.appendChild(renderer.domElement);
+
+  var scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x1a140f);
+  scene.fog = new THREE.Fog(0x1a140f, 18, 34);
+
+  var camera = new THREE.PerspectiveCamera(56, 1, 0.1, 70);
+  var camBase = new THREE.Vector3(0, 7.7, 7.5);
+  var camLook = new THREE.Vector3(0, 0.1, -0.7);
+
+  try {
+    var pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromScene(new THREE.RoomEnvironment(), 0.04).texture;
+  } catch (e) { /* env optional */ }
+
+  scene.add(new THREE.HemisphereLight(0xffe9c9, 0x33241a, 0.65));
+  var key = new THREE.DirectionalLight(0xffdfae, 2.05);
+  key.position.set(-6, 11, 6);
+  key.castShadow = true;
+  key.shadow.mapSize.set(1024, 1024);
+  key.shadow.camera.left = -8; key.shadow.camera.right = 8;
+  key.shadow.camera.top = 8; key.shadow.camera.bottom = -8;
+  key.shadow.camera.far = 32;
+  key.shadow.bias = -0.0004;
+  scene.add(key);
+  var rimLight = new THREE.PointLight(0xff9a3c, 26, 24, 1.8);
+  rimLight.position.set(6.5, 4.5, -3.5);
+  scene.add(rimLight);
+  var flameLight = new THREE.PointLight(0x6fa8ff, 5, 7, 2);
+  flameLight.position.set(0, 0.18, -0.4);
+  scene.add(flameLight);
+
+  // ---------- textures ----------
+  function canvasTex(w, h, draw) {
+    var c = document.createElement("canvas"); c.width = w; c.height = h;
+    draw(c.getContext("2d"), w, h);
+    var t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 4;
+    return t;
+  }
+  var steelTex = canvasTex(1024, 512, function (g, w, h) {
+    g.fillStyle = "#8b8f94"; g.fillRect(0, 0, w, h);
+    for (var i = 0; i < 2600; i++) {
+      var y = Math.random() * h;
+      g.strokeStyle = "rgba(" + (Math.random() < 0.5 ? "255,255,255" : "40,44,50") + "," + (Math.random() * 0.09) + ")";
+      g.lineWidth = 1;
+      g.beginPath(); g.moveTo(0, y); g.lineTo(w, y + rand(-2, 2)); g.stroke();
+    }
+  });
+  steelTex.wrapS = steelTex.wrapT = THREE.RepeatWrapping;
+  var counterTex = steelTex.clone();
+  counterTex.needsUpdate = true;
+  counterTex.repeat.set(3, 2);
+  var wallTex = canvasTex(1024, 512, function (g, w, h) {
+    var grad = g.createLinearGradient(0, 0, 0, h);
+    grad.addColorStop(0, "#4a3a2c"); grad.addColorStop(0.55, "#5d4836"); grad.addColorStop(1, "#3c2d21");
+    g.fillStyle = grad; g.fillRect(0, 0, w, h);
+    var tw = 170, th = 85;
+    for (var y = 0; y < h / th; y++) {
+      for (var x = -1; x < w / tw + 1; x++) {
+        var off = (y % 2) * tw / 2;
+        var l = 26 + Math.random() * 7;
+        g.fillStyle = "hsl(27, 30%, " + l + "%)";
+        g.fillRect(x * tw + off + 3, y * th + 3, tw - 6, th - 6);
+        g.fillStyle = "rgba(255,225,180,0.07)";
+        g.fillRect(x * tw + off + 3, y * th + 3, tw - 6, 10);
+      }
+    }
+  });
+  wallTex.wrapS = THREE.RepeatWrapping; wallTex.repeat.set(5, 2.4);
+  var nonstickTex = canvasTex(512, 512, function (g, w, h) {
+    g.fillStyle = "#333338"; g.fillRect(0, 0, w, h);
+    for (var i = 0; i < 7000; i++) {
+      g.fillStyle = Math.random() < 0.5 ? "rgba(255,255,255,0.10)" : "rgba(0,0,0,0.16)";
+      g.fillRect(Math.random() * w, Math.random() * h, 1.6, 1.6);
+    }
+  });
+  nonstickTex.wrapS = nonstickTex.wrapT = THREE.RepeatWrapping;
+  nonstickTex.repeat.set(2, 2);
+
+  // ---------- world ----------
+  var counter = new THREE.Mesh(
+    new THREE.PlaneGeometry(46, 30),
+    new THREE.MeshStandardMaterial({ map: counterTex, color: 0xb8bcc0, roughness: 0.38, metalness: 0.85, envMapIntensity: 0.7 })
+  );
+  counter.rotation.x = -Math.PI / 2;
+  counter.position.set(0, -0.34, 2);
+  counter.receiveShadow = true;
+  scene.add(counter);
+
+  var wall = new THREE.Mesh(
+    new THREE.PlaneGeometry(40, 17),
+    new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.55, metalness: 0.05, envMapIntensity: 0.35 })
+  );
+  wall.position.set(0, 6.4, -6.8);
+  wall.receiveShadow = true;
+  scene.add(wall);
+
+  // shelf with jars, back wall
+  var shelf = new THREE.Group();
+  var shelfBoard = new THREE.Mesh(
+    new THREE.BoxGeometry(11, 0.22, 1.5),
+    new THREE.MeshStandardMaterial({ color: 0x4c3826, roughness: 0.7 })
+  );
+  shelfBoard.castShadow = true;
+  shelf.add(shelfBoard);
+  var jarColors = [0xc96f2e, 0x7d9b4a, 0xb8433a, 0xd9b45c, 0x5d7d8c, 0xa35d8f];
+  for (var ji = 0; ji < 6; ji++) {
+    var jh = rand(0.8, 1.25), jr = rand(0.3, 0.42);
+    var jar = new THREE.Mesh(
+      new THREE.CylinderGeometry(jr, jr * 1.05, jh, 20),
+      new THREE.MeshStandardMaterial({ color: jarColors[ji], roughness: 0.35, envMapIntensity: 0.5 })
+    );
+    jar.position.set(-4.4 + ji * 1.75 + rand(-0.2, 0.2), 0.11 + jh / 2, rand(-0.2, 0.2));
+    jar.castShadow = true;
+    shelf.add(jar);
+    var lid = new THREE.Mesh(
+      new THREE.CylinderGeometry(jr * 1.04, jr * 1.04, 0.14, 20),
+      new THREE.MeshStandardMaterial({ color: 0x2c2c30, roughness: 0.4, metalness: 0.7 })
+    );
+    lid.position.set(jar.position.x, 0.11 + jh + 0.07, jar.position.z);
+    shelf.add(lid);
+  }
+  shelf.position.set(1.2, 3.15, -6.0);
+  scene.add(shelf);
+
+  // hanging ladle + spatula silhouettes, left wall
+  function hangingUtensil(x, kind) {
+    var grp = new THREE.Group();
+    var steel = new THREE.MeshStandardMaterial({ color: 0x9aa0a6, roughness: 0.3, metalness: 0.9, envMapIntensity: 0.8 });
+    var shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 2.3, 10), steel);
+    shaft.position.y = -1.15;
+    grp.add(shaft);
+    if (kind === "ladle") {
+      var bowl = new THREE.Mesh(new THREE.SphereGeometry(0.42, 24, 16, 0, Math.PI * 2, Math.PI * 0.45, Math.PI * 0.55), steel);
+      bowl.position.y = -2.45;
+      grp.add(bowl);
+    } else {
+      var head = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.95, 0.06), steel);
+      head.position.y = -2.7;
+      grp.add(head);
+    }
+    grp.position.set(x, 3.9, -6.55);
+    grp.traverse(function (o) { o.castShadow = true; });
+    scene.add(grp);
+  }
+  hangingUtensil(-4.15, "ladle");
+  hangingUtensil(-3.05, "spatula");
+
+  // stove top plate + burner + grate
+  var HOME = new THREE.Vector2(0, -0.4);
+  var stovePlate = new THREE.Mesh(
+    new THREE.BoxGeometry(9.5, 0.34, 7.4),
+    new THREE.MeshStandardMaterial({ map: steelTex, color: 0x9ea3a9, roughness: 0.32, metalness: 0.9, envMapIntensity: 0.8 })
+  );
+  stovePlate.position.set(0, -0.17, -0.4);
+  stovePlate.receiveShadow = true; stovePlate.castShadow = true;
+  scene.add(stovePlate);
+
+  var castIron = new THREE.MeshStandardMaterial({ color: 0x1d1d20, roughness: 0.65, metalness: 0.6 });
+  var burnerCap = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 1.0, 0.22, 36), castIron);
+  burnerCap.position.set(HOME.x, 0.11, HOME.y);
+  burnerCap.castShadow = true; burnerCap.receiveShadow = true;
+  scene.add(burnerCap);
+  var burnerRing = new THREE.Mesh(new THREE.TorusGeometry(1.45, 0.13, 12, 44), castIron);
+  burnerRing.rotation.x = Math.PI / 2;
+  burnerRing.position.set(HOME.x, 0.16, HOME.y);
+  burnerRing.castShadow = true;
+  scene.add(burnerRing);
+  for (var gi = 0; gi < 4; gi++) {
+    var bar = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.16, 0.34), castIron);
+    bar.position.set(HOME.x, 0.2, HOME.y);
+    bar.rotation.y = gi * Math.PI / 4;
+    bar.castShadow = true; bar.receiveShadow = true;
+    scene.add(bar);
+  }
+  // side burners (unlit) for kitchen read
+  [[-3.4, -2.2], [3.4, -2.2]].forEach(function (p) {
+    var cap = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.85, 0.18, 32), castIron);
+    cap.position.set(p[0], 0.09, p[1]);
+    cap.receiveShadow = true;
+    scene.add(cap);
+    var ring = new THREE.Mesh(new THREE.TorusGeometry(1.15, 0.11, 10, 36), castIron);
+    ring.rotation.x = Math.PI / 2;
+    ring.position.set(p[0], 0.13, p[1]);
+    scene.add(ring);
+  });
+
+  // gas flame: two additive point rings
+  var softTex = canvasTex(64, 64, function (g) {
+    var grad = g.createRadialGradient(32, 32, 2, 32, 32, 30);
+    grad.addColorStop(0, "rgba(255,255,255,1)");
+    grad.addColorStop(0.45, "rgba(255,255,255,0.55)");
+    grad.addColorStop(1, "rgba(255,255,255,0)");
+    g.fillStyle = grad; g.fillRect(0, 0, 64, 64);
+  });
+  function makeFlameRing(count, radius, size, color, opacity) {
+    var pos = new Float32Array(count * 3);
+    var seeds = [];
+    for (var i = 0; i < count; i++) {
+      var a = (i / count) * Math.PI * 2;
+      pos[i * 3] = HOME.x + Math.cos(a) * radius;
+      pos[i * 3 + 1] = 0.16;
+      pos[i * 3 + 2] = HOME.y + Math.sin(a) * radius;
+      seeds.push({ a: a, r: radius, ph: Math.random() * Math.PI * 2 });
+    }
+    var geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    var mat = new THREE.PointsMaterial({
+      map: softTex, size: size, color: color, transparent: true, opacity: opacity,
+      depthWrite: false, depthTest: true, alphaTest: 0.02,
+      blending: THREE.AdditiveBlending, sizeAttenuation: true
+    });
+    var pts = new THREE.Points(geo, mat);
+    pts.renderOrder = 1;
+    scene.add(pts);
+    return { pts: pts, pos: pos, seeds: seeds, baseY: 0.16, size: size };
+  }
+  var flameOuter = makeFlameRing(42, 1.64, 0.42, 0x3d7bff, 0.85);
+  var flameInner = makeFlameRing(30, 1.05, 0.3, 0x9fd0ff, 0.9);
+
+  // plate waiting at the side
+  var platePts = [[0, 0.03], [0.55, 0.03], [0.85, 0.09], [1.08, 0.26], [1.12, 0.3], [1.04, 0.26], [0.78, 0.13], [0, 0.1]]
+    .map(function (p) { return new THREE.Vector2(p[0], p[1]); });
+  var plate = new THREE.Mesh(
+    new THREE.LatheGeometry(platePts, 48),
+    new THREE.MeshStandardMaterial({ color: 0xf4ecdc, roughness: 0.28, envMapIntensity: 0.6, side: THREE.DoubleSide })
+  );
+  plate.position.set(4.0, 0, 2.3);
+  plate.scale.setScalar(0.8);
+  plate.castShadow = true; plate.receiveShadow = true;
+  scene.add(plate);
+
+  // ---------- pan ----------
+  var PAN_R = 2.3, PAN_FLOOR = 0.2, PAN_BASE_Y = 0.3;
+  // How far the hand can carry the pan across the stove (x / z from home).
+  var PAN_X_RANGE = 2.8, PAN_Z_RANGE = 1.7;
+  var panGroup = new THREE.Group();
+  scene.add(panGroup);
+  // Deeper pan: floor stays at PAN_FLOOR, the wall rises to a 1.07 rim
+  // so the sausage is held in while the tilt does the work.
+  var outerProfile = [
+    [0, 0.02], [1.5, 0.02], [1.92, 0.13], [2.18, 0.62], [2.27, 0.88], [2.3, 1.06]
+  ].map(function (p) { return new THREE.Vector2(p[0], p[1]); });
+  var panOuter = new THREE.Mesh(
+    new THREE.LatheGeometry(outerProfile, 72),
+    new THREE.MeshStandardMaterial({ color: 0x3a3d42, roughness: 0.34, metalness: 0.9, envMapIntensity: 0.9, side: THREE.DoubleSide })
+  );
+  panOuter.castShadow = true; panOuter.receiveShadow = true;
+  panGroup.add(panOuter);
+  var innerProfile = [
+    [0, PAN_FLOOR], [1.62, PAN_FLOOR], [1.95, 0.44], [2.14, 0.86], [2.22, 1.08]
+  ].map(function (p) { return new THREE.Vector2(p[0], p[1]); });
+  var panInner = new THREE.Mesh(
+    new THREE.LatheGeometry(innerProfile, 72),
+    new THREE.MeshStandardMaterial({ map: nonstickTex, color: 0x848b93, roughness: 0.42, metalness: 0.25, envMapIntensity: 0.55, side: THREE.DoubleSide })
+  );
+  panInner.receiveShadow = true;
+  panGroup.add(panInner);
+  var rimRing = new THREE.Mesh(
+    new THREE.TorusGeometry(2.27, 0.055, 12, 72),
+    new THREE.MeshStandardMaterial({ color: 0x8f959c, roughness: 0.25, metalness: 0.95, envMapIntensity: 1.0 })
+  );
+  rimRing.rotation.x = Math.PI / 2;
+  rimRing.position.y = 1.07;
+  rimRing.castShadow = true;
+  panGroup.add(rimRing);
+  // oiled sheen
+  var oilDisc = new THREE.Mesh(
+    new THREE.CircleGeometry(1.66, 48),
+    new THREE.MeshStandardMaterial({ color: 0x5a3c18, roughness: 0.08, metalness: 0.3, transparent: true, opacity: 0.26, envMapIntensity: 1.2 })
+  );
+  oilDisc.rotation.x = -Math.PI / 2;
+  oilDisc.position.y = PAN_FLOOR + 0.012;
+  oilDisc.receiveShadow = true;
+  panGroup.add(oilDisc);
+  // handle toward the player, slightly right — the grip you hold
+  var handleGroup = new THREE.Group();
+  var handleDir = new THREE.Vector2(0.34, 1).normalize();
+  handleGroup.position.set(handleDir.x * 2.1, 0.88, handleDir.y * 2.1);
+  handleGroup.rotation.y = Math.atan2(handleDir.x, handleDir.y);
+  var handle = new THREE.Mesh(
+    new THREE.CapsuleGeometry(0.17, 2.0, 6, 16),
+    new THREE.MeshStandardMaterial({ color: 0x242428, roughness: 0.45, metalness: 0.55, envMapIntensity: 0.6 })
+  );
+  handle.rotation.x = Math.PI / 2 - 0.16;
+  handle.scale.x = 1.3;
+  handle.position.set(0, 0.22, 1.15);
+  handle.castShadow = true;
+  handleGroup.add(handle);
+  var neck = new THREE.Mesh(
+    new THREE.BoxGeometry(0.52, 0.12, 0.8),
+    new THREE.MeshStandardMaterial({ color: 0x7d838a, roughness: 0.3, metalness: 0.95, envMapIntensity: 0.9 })
+  );
+  neck.position.set(0, 0.08, 0.25);
+  neck.rotation.x = -0.16;
+  handleGroup.add(neck);
+  panGroup.add(handleGroup);
+  // rivets inside the wall
+  [-0.32, 0.32].forEach(function (off) {
+    var rivet = new THREE.Mesh(
+      new THREE.SphereGeometry(0.09, 14, 10),
+      new THREE.MeshStandardMaterial({ color: 0xa8adb4, roughness: 0.25, metalness: 0.95, envMapIntensity: 1 })
+    );
+    var a = Math.atan2(handleDir.x, handleDir.y) + off;
+    rivet.position.set(Math.sin(a) * 2.1, 0.84, Math.cos(a) * 2.1);
+    panGroup.add(rivet);
+  });
+
+  // landing shadow + catch ring (the guide you line the pan up with)
+  var blobTex = canvasTex(128, 128, function (g) {
+    var grad = g.createRadialGradient(64, 64, 6, 64, 64, 62);
+    grad.addColorStop(0, "rgba(0,0,0,0.9)");
+    grad.addColorStop(0.7, "rgba(0,0,0,0.5)");
+    grad.addColorStop(1, "rgba(0,0,0,0)");
+    g.fillStyle = grad; g.fillRect(0, 0, 128, 128);
+  });
+  var blob = new THREE.Mesh(
+    new THREE.PlaneGeometry(1, 1),
+    new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, opacity: 0.5, depthWrite: false })
+  );
+  blob.rotation.x = -Math.PI / 2;
+  blob.renderOrder = 2;
+  scene.add(blob);
+  // Gold ring on the landing spot while airborne, brightening as the
+  // sausage falls — line the pan up with it to catch.
+  var catchRing = new THREE.Mesh(
+    new THREE.RingGeometry(0.86, 1, 48),
+    new THREE.MeshBasicMaterial({ color: 0xffc94d, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide })
+  );
+  catchRing.rotation.x = -Math.PI / 2;
+  catchRing.renderOrder = 3;
+  catchRing.visible = false;
+  scene.add(catchRing);
+
+  // ---------- sausage ----------
+  // Casing texture set (color / bump / roughness share the same features so
+  // sear patches, blisters and fat speckles line up across all three maps).
+  // u runs along the length, v around the casing; features wrap in v so the
+  // seam (placed underneath) never shows a cut line.
+  function makeSausageTextures() {
+    var W = 1024, H = 512;
+    function blank() {
+      var c = document.createElement("canvas"); c.width = W; c.height = H;
+      return c;
+    }
+    var colorC = blank(), bumpC = blank(), roughC = blank();
+    var g = colorC.getContext("2d"), gb = bumpC.getContext("2d"), gr = roughC.getContext("2d");
+
+    var grad = g.createLinearGradient(0, 0, W, 0);
+    grad.addColorStop(0, "#521c0a"); grad.addColorStop(0.14, "#6f2a10");
+    grad.addColorStop(0.5, "#74300f"); grad.addColorStop(0.86, "#6f2a10");
+    grad.addColorStop(1, "#521c0a");
+    g.fillStyle = grad; g.fillRect(0, 0, W, H);
+    gb.fillStyle = "#808080"; gb.fillRect(0, 0, W, H);
+    gr.fillStyle = "#9c9c9c"; gr.fillRect(0, 0, W, H);
+
+    function wrapped(ctx, y, draw) {
+      draw(y);
+      if (y < 90 || y > H - 90) {
+        ctx.save(); ctx.translate(0, y < 90 ? H : -H); draw(y); ctx.restore();
+      }
+    }
+    function blob(ctx, x, y, rx, ry, fill) {
+      wrapped(ctx, y, function (yy) {
+        ctx.save();
+        ctx.translate(x, yy); ctx.scale(rx, ry);
+        var rg = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+        rg.addColorStop(0, fill); rg.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = rg;
+        ctx.beginPath(); ctx.arc(0, 0, 1, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      });
+    }
+
+    // broad tonal mottling of the casing
+    var mottle = ["rgba(196,102,48,0.08)", "rgba(110,40,16,0.16)",
+      "rgba(214,128,66,0.06)", "rgba(92,32,13,0.16)", "rgba(170,74,34,0.08)"];
+    for (var i = 0; i < 80; i++) {
+      blob(g, Math.random() * W, Math.random() * H,
+        rand(50, 190), rand(24, 80), mottle[i % mottle.length]);
+    }
+    // caramelised sear patches: dark core, amber halo, rougher + pitted
+    for (var s = 0; s < 30; s++) {
+      var sx = rand(W * 0.06, W * 0.94), sy = Math.random() * H;
+      var srx = rand(36, 110), sry = rand(18, 52);
+      blob(g, sx, sy, srx * 1.5, sry * 1.5, "rgba(150,66,22,0.30)");
+      blob(g, sx, sy, srx, sry, "rgba(74,28,10,0.34)");
+      blob(g, sx, sy, srx * 0.55, sry * 0.55, "rgba(48,18,7,0.32)");
+      blob(gr, sx, sy, srx, sry, "rgba(225,225,225,0.55)");
+      blob(gb, sx, sy, srx, sry, "rgba(96,96,96,0.35)");
+    }
+    // glossy fat sheen streaks running along the length
+    for (var f = 0; f < 46; f++) {
+      var fy = Math.random() * H, fx = Math.random() * W, fl = rand(90, 340);
+      wrapped(g, fy, function (yy) {
+        g.strokeStyle = "rgba(255,196,140,0.07)"; g.lineWidth = rand(3, 9); g.lineCap = "round";
+        g.beginPath(); g.moveTo(fx, yy); g.lineTo(fx + fl, yy + rand(-7, 7)); g.stroke();
+      });
+      wrapped(gr, fy, function (yy) {
+        gr.strokeStyle = "rgba(70,70,70,0.5)"; gr.lineWidth = rand(3, 9); gr.lineCap = "round";
+        gr.beginPath(); gr.moveTo(fx, yy); gr.lineTo(fx + fl, yy); gr.stroke();
+      });
+    }
+    // blisters: little raised domes where the casing has puffed
+    for (var b = 0; b < 170; b++) {
+      var bx = rand(W * 0.05, W * 0.95), by = Math.random() * H, br = rand(2.5, 7.5);
+      wrapped(g, by, function (yy) {
+        g.fillStyle = "rgba(224,142,84,0.20)";
+        g.beginPath(); g.arc(bx, yy, br, 0, Math.PI * 2); g.fill();
+        g.fillStyle = "rgba(255,232,200,0.16)";
+        g.beginPath(); g.arc(bx - br * 0.3, yy - br * 0.3, br * 0.38, 0, Math.PI * 2); g.fill();
+      });
+      wrapped(gb, by, function (yy) {
+        gb.fillStyle = "rgba(185,185,185,0.55)";
+        gb.beginPath(); gb.arc(bx, yy, br, 0, Math.PI * 2); gb.fill();
+      });
+    }
+    // fine fat + spice speckle
+    for (var p = 0; p < 3800; p++) {
+      var px = Math.random() * W, py = Math.random() * H, pr = rand(0.6, 1.9);
+      var light = Math.random() < 0.35;
+      wrapped(g, py, function (yy) {
+        g.fillStyle = light ? "rgba(240,194,142,0.08)" : "rgba(66,24,9,0.30)";
+        g.beginPath(); g.arc(px, yy, pr, 0, Math.PI * 2); g.fill();
+      });
+      if (p % 2 === 0) wrapped(gb, py, function (yy) {
+        gb.fillStyle = light ? "rgba(190,190,190,0.6)" : "rgba(70,70,70,0.6)";
+        gb.beginPath(); gb.arc(px, yy, pr, 0, Math.PI * 2); gb.fill();
+      });
+    }
+    // casing wrinkles bunching toward both ends
+    [0, 1].forEach(function (end) {
+      for (var wI = 0; wI < 15; wI++) {
+        var wx = end === 0 ? 18 + wI * rand(7, 13) : W - 18 - wI * rand(7, 13);
+        var alpha = 0.34 * (1 - wI / 16);
+        g.strokeStyle = "rgba(52,19,7," + alpha + ")"; g.lineWidth = rand(2, 4.5);
+        g.beginPath();
+        for (var yy = 0; yy <= H; yy += 32) {
+          var xo = wx + Math.sin(yy * 0.045 + wI * 1.7) * 4;
+          if (yy === 0) g.moveTo(xo, yy); else g.lineTo(xo, yy);
+        }
+        g.stroke();
+        g.strokeStyle = "rgba(255,205,155," + alpha * 0.55 + ")"; g.lineWidth = 1.6;
+        g.beginPath();
+        for (var y2 = 0; y2 <= H; y2 += 32) {
+          var xo2 = wx + 4 + Math.sin(y2 * 0.045 + wI * 1.7) * 4;
+          if (y2 === 0) g.moveTo(xo2, y2); else g.lineTo(xo2, y2);
+        }
+        g.stroke();
+        gb.strokeStyle = "rgba(60,60,60," + alpha + ")"; gb.lineWidth = 3;
+        gb.beginPath(); gb.moveTo(wx, 0); gb.lineTo(wx, H); gb.stroke();
+      }
+    });
+
+    function toTex(canvas, srgb) {
+      var t = new THREE.CanvasTexture(canvas);
+      t.wrapS = t.wrapT = THREE.RepeatWrapping;
+      t.anisotropy = 8;
+      if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+      else if (THREE.NoColorSpace !== undefined) t.colorSpace = THREE.NoColorSpace;
+      return t;
+    }
+    return { map: toTex(colorC, true), bump: toTex(bumpC, false), rough: toTex(roughC, false) };
+  }
+  var sausageTex = makeSausageTextures();
+  var meatTex = canvasTex(256, 256, function (g, w, h) {
+    g.fillStyle = "#a8643c"; g.fillRect(0, 0, w, h);
+    for (var i = 0; i < 60; i++) {
+      g.fillStyle = i % 2 ? "rgba(160,84,52,0.4)" : "rgba(205,138,92,0.35)";
+      g.beginPath();
+      g.ellipse(Math.random() * w, Math.random() * h, rand(14, 46), rand(8, 26), Math.random() * 3, 0, Math.PI * 2);
+      g.fill();
+    }
+    for (var p = 0; p < 900; p++) {
+      g.fillStyle = Math.random() < 0.5 ? "rgba(238,204,164,0.45)" : "rgba(138,68,40,0.55)";
+      g.beginPath(); g.arc(Math.random() * w, Math.random() * h, rand(0.8, 3), 0, Math.PI * 2); g.fill();
+    }
+  });
+  meatTex.wrapS = meatTex.wrapT = THREE.RepeatWrapping;
+
+  function buildSausageMesh(shape) {
+    var L = shape.length, r = shape.radius, bend = shape.bend * shape.bendSign;
+    var phase1 = rand(0, Math.PI * 2), phase2 = rand(0, Math.PI * 2);
+    function spine(t) {
+      return new THREE.Vector3(bend * 4 * t * (1 - t), 0, (t - 0.5) * L);
+    }
+    function frameAt(t) {
+      var tangent = spine(Math.min(1, t + 0.01)).sub(spine(Math.max(0, t - 0.01))).normalize();
+      var side = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), tangent).normalize();
+      var upv = new THREE.Vector3().crossVectors(tangent, side).normalize();
+      return { c: spine(t), tangent: tangent, side: side, upv: upv };
+    }
+    // Plump capsule profile: full girth through the middle, hemispherical
+    // caps, gentle lumps, and casing wrinkles pinching in at the ends.
+    function radiusAt(t, a) {
+      var z = (t - 0.5) * L, half = L / 2, capStart = half - r;
+      var base;
+      if (Math.abs(z) <= capStart) base = r;
+      else {
+        var dz = Math.abs(z) - capStart;
+        base = Math.sqrt(Math.max(r * r - dz * dz, 0));
+      }
+      var s = Math.abs(t - 0.5) * 2;
+      var endF = clamp((s - 0.72) / 0.28, 0, 1);
+      endF = endF * endF * (3 - 2 * endF);
+      var lump = 1 + shape.bulge * Math.sin(Math.PI * t)
+        + 0.016 * Math.sin(t * 17 + phase1) + 0.011 * Math.sin(t * 29 + phase2)
+        + 0.013 * Math.sin(a * 3 + t * 11 + phase1)
+        + 0.009 * Math.sin(a * 5 - t * 7 + phase2);
+      var wrinkle = 1 - endF * 0.055 * (0.5 + 0.5 * Math.cos(a * 10 + (t < 0.5 ? 0 : 2.1)))
+        - endF * 0.03 * (0.5 + 0.5 * Math.sin(s * 46));
+      return Math.max(base * lump * wrinkle, r * 0.015);
+    }
+
+    var rings = 150, radial = 48;
+    var pos = [], uv = [], idx = [];
+    for (var i = 0; i <= rings; i++) {
+      var t = i / rings;
+      var fr = frameAt(t);
+      for (var j = 0; j <= radial; j++) {
+        // seam underneath (a = -PI/2 is the belly)
+        var a = -Math.PI / 2 + (j / radial) * Math.PI * 2;
+        var dir = new THREE.Vector3()
+          .addScaledVector(fr.side, Math.cos(a))
+          .addScaledVector(fr.upv, Math.sin(a));
+        var p = fr.c.clone().addScaledVector(dir, radiusAt(t, a));
+        pos.push(p.x, p.y, p.z);
+        uv.push(t, j / radial);
+      }
+    }
+    for (var i2 = 0; i2 < rings; i2++) {
+      for (var j2 = 0; j2 < radial; j2++) {
+        var a0 = i2 * (radial + 1) + j2, b0 = a0 + radial + 1;
+        // Winding must face outward: spine runs +z and angle a sweeps
+        // side->up, so (a0, a0+1, b0) gives an outward normal. The reverse
+        // order culls the near casing and the sausage looks see-through.
+        idx.push(a0, a0 + 1, b0, b0, a0 + 1, b0 + 1);
+      }
+    }
+    var geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+    geo.setIndex(idx);
+    geo.computeVertexNormals();
+    var casingMat = new THREE.MeshPhysicalMaterial({
+      map: sausageTex.map, bumpMap: sausageTex.bump, bumpScale: 0.25,
+      roughnessMap: sausageTex.rough, roughness: 0.88, metalness: 0, specularIntensity: 0.35,
+      clearcoat: 0.18, clearcoatRoughness: 0.55,
+      envMapIntensity: 0.18,
+      transparent: false, opacity: 1, depthWrite: true, side: THREE.FrontSide
+    });
+    var mesh = new THREE.Mesh(geo, casingMat);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    var group = new THREE.Group();
+    group.add(mesh);
+
+    // Score cuts that have opened on the grill: a dark slit rim with pale
+    // meat swelling out of it, modelled as narrow inset slit lenses.
+    var lensGeo = new THREE.SphereGeometry(1, 28, 18);
+    var rimMat = new THREE.MeshStandardMaterial({
+      color: 0x57230e, roughness: 0.42, envMapIntensity: 0.3
+    });
+    var meatMat = new THREE.MeshStandardMaterial({
+      color: 0xb9906c, map: meatTex, bumpMap: meatTex, bumpScale: 0.3,
+      roughness: 0.62, envMapIntensity: 0.15
+    });
+    var cutCount = shape.kind === "fat" ? 4 : 5;
+    [1].forEach(function (face) {
+      for (var ci = 0; ci < cutCount; ci++) {
+        var ct = 0.24 + (ci / Math.max(1, cutCount - 1)) * 0.52
+          + (face < 0 ? 0.035 : 0) + rand(-0.012, 0.012);
+        var fr2 = frameAt(ct);
+        var normal = fr2.upv.clone().multiplyScalar(face);
+        var ang = 0.95 + rand(-0.07, 0.07);
+        var diag = fr2.tangent.clone().multiplyScalar(Math.cos(ang))
+          .addScaledVector(fr2.side, Math.sin(ang) * face).normalize();
+        var zAxis = new THREE.Vector3().crossVectors(diag, normal).normalize();
+        var basis = new THREE.Matrix4().makeBasis(diag, normal, zAxis);
+        var rr = radiusAt(ct, face > 0 ? Math.PI / 2 : -Math.PI / 2);
+        // Sit the slit on the casing surface: centre sunk to 0.88rr with
+        // enough thickness to swell just proud of it (meat above rim).
+        // Buried deeper, the cuts vanish once the casing is opaque.
+        var cutLen = r * rand(1.12, 1.26);
+        var rim = new THREE.Mesh(lensGeo, rimMat);
+        rim.quaternion.setFromRotationMatrix(basis);
+        rim.scale.set(cutLen * 0.54, r * 0.16, r * 0.17);
+        rim.position.copy(fr2.c).addScaledVector(normal, rr * 0.88);
+        rim.receiveShadow = true;
+        group.add(rim);
+        var meat = new THREE.Mesh(lensGeo, meatMat);
+        meat.quaternion.setFromRotationMatrix(basis);
+        meat.scale.set(cutLen * 0.5, r * 0.19, r * 0.15);
+        meat.position.copy(fr2.c).addScaledVector(normal, rr * 0.88);
+        meat.receiveShadow = true;
+        group.add(meat);
+      }
+    });
+
+    // Twisted casing nubs at both ends.
+    var nubMat = new THREE.MeshStandardMaterial({
+      color: 0x5c200c, bumpMap: sausageTex.bump, bumpScale: 0.3,
+      roughness: 0.42, envMapIntensity: 0.3
+    });
+    [0, 1].forEach(function (end) {
+      var fr3 = frameAt(end);
+      var outward = fr3.tangent.clone().multiplyScalar(end === 0 ? -1 : 1);
+      var nubLen = r * 0.5, nRings = 16, nRadial = 20;
+      var nPos = [], nUv = [], nIdx = [];
+      for (var ni = 0; ni <= nRings; ni++) {
+        var ns = ni / nRings;
+        var nRad = r * (0.26 * (1 - ns) + 0.1)
+          * (1 - clamp((ns - 0.85) / 0.15, 0, 1) * 0.55);
+        for (var nj = 0; nj <= nRadial; nj++) {
+          var na = (nj / nRadial) * Math.PI * 2;
+          var twist = 1 + 0.08 * Math.sin(na * 3 + ns * 10 + end * 2.4);
+          nPos.push(Math.cos(na) * nRad * twist, ns * nubLen, Math.sin(na) * nRad * twist);
+          nUv.push(ns, nj / nRadial);
+        }
+      }
+      for (var ni2 = 0; ni2 < nRings; ni2++) {
+        for (var nj2 = 0; nj2 < nRadial; nj2++) {
+          var na0 = ni2 * (nRadial + 1) + nj2, nb0 = na0 + nRadial + 1;
+          nIdx.push(na0, nb0, na0 + 1, nb0, nb0 + 1, na0 + 1);
+        }
+      }
+      var nubGeo = new THREE.BufferGeometry();
+      nubGeo.setAttribute("position", new THREE.Float32BufferAttribute(nPos, 3));
+      nubGeo.setAttribute("uv", new THREE.Float32BufferAttribute(nUv, 2));
+      nubGeo.setIndex(nIdx);
+      nubGeo.computeVertexNormals();
+      var nub = new THREE.Mesh(nubGeo, nubMat);
+      nub.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), outward);
+      nub.position.copy(fr3.c).addScaledVector(outward, -r * 0.38);
+      nub.castShadow = true;
+      group.add(nub);
+
+    });
+
+    // Beads of rendered fat clinging to the casing.
+    var beadCount = 14;
+    var beads = new THREE.InstancedMesh(
+      new THREE.SphereGeometry(1, 12, 9),
+      new THREE.MeshStandardMaterial({
+        color: 0xffc37a, transparent: true, opacity: 0.34,
+        roughness: 0.08, envMapIntensity: 1.1
+      }),
+      beadCount
+    );
+    var dummy = new THREE.Object3D();
+    for (var bi = 0; bi < beadCount; bi++) {
+      var bt = rand(0.14, 0.86);
+      var ba = rand(0.1, 0.9) * Math.PI;
+      var fr5 = frameAt(bt);
+      var bDir = new THREE.Vector3()
+        .addScaledVector(fr5.side, Math.cos(ba))
+        .addScaledVector(fr5.upv, Math.sin(ba));
+      var bs = r * rand(0.04, 0.085);
+      dummy.position.copy(fr5.c).addScaledVector(bDir, radiusAt(bt, ba) * 0.995);
+      dummy.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), bDir);
+      dummy.scale.set(bs, bs * 0.45, bs);
+      dummy.updateMatrix();
+      beads.setMatrixAt(bi, dummy.matrix);
+    }
+    group.add(beads);
+    return group;
+  }
+
+  // ---------- steam + oil droplets ----------
+  var STEAM_N = 60;
+  var steamPos = new Float32Array(STEAM_N * 3);
+  var steamVel = [];
+  for (var si = 0; si < STEAM_N; si++) steamVel.push({ x: 0, y: 0, z: 0, life: Math.random() });
+  var steamGeo = new THREE.BufferGeometry();
+  steamGeo.setAttribute("position", new THREE.BufferAttribute(steamPos, 3));
+  var steam = new THREE.Points(steamGeo, new THREE.PointsMaterial({
+    map: softTex, size: 0.6, transparent: true, opacity: 0.26, depthWrite: false
+  }));
+  steam.renderOrder = 5;
+  scene.add(steam);
+  var steamBoost = 0;
+  function resetSteam(i, origin, spread) {
+    steamPos[i * 3] = origin.x + rand(-spread, spread);
+    steamPos[i * 3 + 1] = origin.y + rand(0, 0.15);
+    steamPos[i * 3 + 2] = origin.z + rand(-spread, spread);
+    steamVel[i].x = rand(-0.12, 0.12);
+    steamVel[i].y = rand(0.7, 1.3);
+    steamVel[i].z = rand(-0.12, 0.12);
+    steamVel[i].life = rand(0.7, 1.4);
+  }
+  var OIL_N = 90;
+  var oilPos = new Float32Array(OIL_N * 3);
+  var oilVel = [];
+  for (var oi = 0; oi < OIL_N; oi++) { oilVel.push({ x: 0, y: 0, z: 0, life: 0 }); oilPos[oi * 3 + 1] = -10; }
+  var oilGeo = new THREE.BufferGeometry();
+  oilGeo.setAttribute("position", new THREE.BufferAttribute(oilPos, 3));
+  var oil = new THREE.Points(oilGeo, new THREE.PointsMaterial({
+    map: softTex, size: 0.14, color: 0xffd9a0, transparent: true, opacity: 0.9,
+    depthWrite: false, blending: THREE.AdditiveBlending
+  }));
+  oil.renderOrder = 6;
+  scene.add(oil);
+  function burstOil(origin, n, power) {
+    var spawned = 0;
+    for (var i = 0; i < OIL_N && spawned < n; i++) {
+      if (oilVel[i].life > 0) continue;
+      var a = Math.random() * Math.PI * 2;
+      var sp = rand(0.6, 2.2) * power;
+      oilPos[i * 3] = origin.x + rand(-0.5, 0.5);
+      oilPos[i * 3 + 1] = origin.y;
+      oilPos[i * 3 + 2] = origin.z + rand(-0.5, 0.5);
+      oilVel[i].x = Math.cos(a) * sp;
+      oilVel[i].y = rand(1.6, 3.6) * power;
+      oilVel[i].z = Math.sin(a) * sp;
+      oilVel[i].life = rand(0.35, 0.7);
+      spawned++;
+    }
+  }
+  // Gold sparks for flip ticks, catches, rim saves and new records.
+  var SPARK_N = 180;
+  var sparkPos = new Float32Array(SPARK_N * 3);
+  var sparkCol = new Float32Array(SPARK_N * 3);
+  var sparkVel = [];
+  for (var spi = 0; spi < SPARK_N; spi++) { sparkVel.push({ x: 0, y: 0, z: 0, life: 0 }); sparkPos[spi * 3 + 1] = -10; }
+  var sparkGeo = new THREE.BufferGeometry();
+  sparkGeo.setAttribute("position", new THREE.BufferAttribute(sparkPos, 3));
+  sparkGeo.setAttribute("color", new THREE.BufferAttribute(sparkCol, 3));
+  var sparks = new THREE.Points(sparkGeo, new THREE.PointsMaterial({
+    map: softTex, size: 0.17, vertexColors: true, transparent: true, opacity: 0.95,
+    depthWrite: false, blending: THREE.AdditiveBlending
+  }));
+  sparks.renderOrder = 7;
+  scene.add(sparks);
+  var SPARK_COLORS = [[1, 0.82, 0.3], [1, 0.55, 0.16], [1, 0.95, 0.8], [1, 0.42, 0.3]];
+  function burstSparks(origin, n, power) {
+    if (reducedMotion) n = Math.min(n, 8);
+    var spawned = 0;
+    for (var i = 0; i < SPARK_N && spawned < n; i++) {
+      if (sparkVel[i].life > 0) continue;
+      var a = Math.random() * Math.PI * 2;
+      var sp = rand(0.8, 2.6) * power;
+      sparkPos[i * 3] = origin.x + rand(-0.35, 0.35);
+      sparkPos[i * 3 + 1] = origin.y + rand(-0.15, 0.3);
+      sparkPos[i * 3 + 2] = origin.z + rand(-0.35, 0.35);
+      sparkVel[i].x = Math.cos(a) * sp;
+      sparkVel[i].y = rand(1.2, 3.4) * power;
+      sparkVel[i].z = Math.sin(a) * sp;
+      sparkVel[i].life = rand(0.4, 0.85);
+      var c = SPARK_COLORS[(Math.random() * SPARK_COLORS.length) | 0];
+      sparkCol[i * 3] = c[0]; sparkCol[i * 3 + 1] = c[1]; sparkCol[i * 3 + 2] = c[2];
+      spawned++;
+    }
+    sparkGeo.attributes.color.needsUpdate = true;
+  }
+
+  // ---------- game state ----------
+  // The sausage is a rigid body and the pan is a kinematic collider in the
+  // player's hand. Nothing launches it except contact forces: shake the
+  // pan and the sausage slides, climbs the wall, and leaves on its own.
+  // How it flies and turns is decided by its shape and the shake.
+  var GRAV = 20;
+  var state = "play"; // play | over
+  var count = 0, best = 0, bestAtRunStart = 0;
+  // Best single jump, kept beside the total. Both persist on device.
+  var maxJumpBest = 0;
+  try {
+    best = +localStorage.getItem("sausage-flip-best") || 0;
+    maxJumpBest = +localStorage.getItem("sausage-flip-maxjump") || 0;
+  } catch (e) {}
+  function saveBest() {
+    try {
+      localStorage.setItem("sausage-flip-best", best);
+      localStorage.setItem("sausage-flip-maxjump", maxJumpBest);
+    } catch (e) {}
+  }
+  var lastKind = null, bestAnnounced = false, wallArmed = 0;
+  // What this run actually did, for the result breakdown and the
+  // trick titles (ドリル / スケーター / 成層圏 / 大車輪).
+  var runStats = null;
+  function freshStats() {
+    return {
+      catches: 0, maxJumpFlips: 0, maxJumpRot: 0, maxJumpTumbleRot: 0, streak: 0, maxStreak: 0,
+      wallClimbs: 0, rimSaves: 0, rollRot: 0, tumbleRot: 0,
+      slideDist: 0, maxHeight: 0
+    };
+  }
+  runStats = freshStats();
+  var shape = null, sausage = null;
+  var panPos = new THREE.Vector3(0, PAN_BASE_Y, HOME.y);
+  var panTarget = panPos.clone();
+  var panVel = new THREE.Vector3(), panAccel = new THREE.Vector3();
+  var panPitch = 0, panRoll = 0, panPitchVel = 0, panRollVel = 0;
+  var panQuat = new THREE.Quaternion();
+  var panOmega = new THREE.Vector3();
+  var sau = {
+    pos: new THREE.Vector3(0, 1, 0), vel: new THREE.Vector3(),
+    quat: new THREE.Quaternion(), omega: new THREE.Vector3(),
+    mass: 2.2, inertia: new THREE.Vector3(1, 1, 0.1),
+    samples: [], comLocal: new THREE.Vector3(),
+    squash: 0, contactPan: 0, contactFloor: 0, heat: 1
+  };
+  // One airborne episode: from leaving the pan until it settles back in it.
+  // Flips are banked from the rotation actually turned while airborne.
+  var episode = {
+    active: false, airTime: 0, airRot: 0, tumbleRot: 0, rollRot: 0, maxRelY: 0, settleT: 0, catchT: 0,
+    nextTick: Math.PI, ticks: 0, rimHit: false
+  };
+  var overTimer = -1, shake = 0, toastTimer = null, impactCooldown = 0;
+  var worldPerPx = 0.01, camLift = 0, camPull = 0;
+
+  var countNum = document.getElementById("countNum");
+  var bestLine = document.getElementById("bestLine");
+  var toastEl = document.getElementById("toast");
+
+  function toast(text, ms) {
+    toastEl.textContent = text;
+    toastEl.classList.add("show");
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove("show"); }, ms || 900);
+  }
+
+  function pickKind() {
+    var roll = Math.random();
+    if (roll < 0.25) return "straight";
+    if (roll < 0.55) return "curved";
+    if (roll < 0.75) return "fat";
+    return "thin";
+  }
+  function rollShape() {
+    // The same shape rarely comes twice in a row, so a bad-luck shape
+    // does not follow you into the next run.
+    var kind = pickKind();
+    for (var tries = 0; kind === lastKind && tries < 3; tries++) {
+      if (Math.random() < 0.82) kind = pickKind();
+      else break;
+    }
+    var s;
+    // Extremes are trimmed toward the middle: each shape keeps its
+    // character, but a top score stays reachable with any of them.
+    if (kind === "straight") s = { kind: kind, length: rand(2.3, 2.6), radius: rand(0.32, 0.37), bend: rand(0.02, 0.12) };
+    else if (kind === "curved") s = { kind: kind, length: rand(2.3, 2.65), radius: rand(0.31, 0.37), bend: rand(0.45, 0.72) };
+    else if (kind === "fat") s = { kind: kind, length: rand(1.95, 2.25), radius: rand(0.39, 0.45), bend: rand(0.05, 0.22) };
+    else s = { kind: kind, length: rand(2.6, 2.95), radius: rand(0.27, 0.31), bend: rand(0.15, 0.38) };
+    // 80% of the original size, proportions (and bend) kept.
+    s.length *= 0.8; s.radius *= 0.8; s.bend *= 0.8;
+    s.bendSign = Math.random() < 0.5 ? -1 : 1;
+    s.bulge = rand(-0.04, 0.1);
+    // Grip on the pan floor: the heavy one bites and climbs the wall,
+    // the long thin one slips and spins instead.
+    if (s.kind === "straight") { s.grip = 0.24; }
+    else if (s.kind === "curved") { s.grip = 0.255; }
+    else if (s.kind === "fat") { s.grip = 0.29; }
+    else { s.grip = 0.215; }
+    return s;
+  }
+
+  // Collision body matching the mesh: spheres along the (bent) spine,
+  // mass and inertia from the actual length and girth.
+  function buildBody(s) {
+    var L = s.length, r = s.radius, bend = s.bend * s.bendSign;
+    // Per-shape compensation so no shape is a dead draw: the fat one
+    // is a touch lighter and quicker to tumble than its girth suggests,
+    // the long thin one a touch steadier than its length suggests.
+    var massFactor = s.kind === "fat" ? 0.9 : s.kind === "thin" ? 1.05 : 1;
+    var inertiaFactor = s.kind === "fat" ? 0.88 : s.kind === "thin" ? 1.1 : s.kind === "curved" ? 0.96 : 1;
+    sau.mass = 2.2 * Math.pow(r / 0.272, 2) * (L / 1.96) * massFactor;
+    sau.inertia.set(
+      sau.mass * (3 * r * r + L * L) / 12 * inertiaFactor,
+      sau.mass * (3 * r * r + L * L) / 12 * inertiaFactor,
+      0.5 * sau.mass * r * r
+    );
+    sau.samples = [];
+    sau.comLocal.set(0, 0, 0);
+    var N = 11;
+    for (var i = 0; i < N; i++) {
+      var t = 0.04 + 0.92 * i / (N - 1);
+      var z = (t - 0.5) * L, capStart = L / 2 - r, sr = r;
+      if (Math.abs(z) > capStart) {
+        var dz = Math.abs(z) - capStart;
+        sr = Math.sqrt(Math.max(r * r - dz * dz, r * r * 0.04));
+      }
+      var p = new THREE.Vector3(bend * 4 * t * (1 - t), 0, z);
+      sau.samples.push({ p: p, sr: sr });
+      sau.comLocal.add(p);
+    }
+    sau.comLocal.multiplyScalar(1 / N);
+    sau.samples.forEach(function (sm) { sm.p.sub(sau.comLocal); });
+  }
+
+  function newRun() {
+    shape = rollShape();
+    lastKind = shape.kind;
+    runStats = freshStats();
+    bestAnnounced = false;
+    wallArmed = 0;
+    if (sausage) {
+      scene.remove(sausage);
+      sausage.traverse(function (o) { if (o.geometry) o.geometry.dispose(); });
+    }
+    sausage = buildSausageMesh(shape);
+    scene.add(sausage);
+    buildBody(shape);
+    count = 0;
+    bestAtRunStart = best;
+    updateCount(false);
+    panPos.set(0, PAN_BASE_Y, HOME.y);
+    panTarget.copy(panPos);
+    panVel.set(0, 0, 0); panAccel.set(0, 0, 0);
+    panPitch = 0; panRoll = 0; panPitchVel = 0; panRollVel = 0;
+    panQuat.identity(); panOmega.set(0, 0, 0);
+    sau.pos.set(rand(-0.25, 0.25), PAN_BASE_Y + PAN_FLOOR + shape.radius * 0.99,
+      HOME.y + 0.15 + rand(-0.2, 0.2));
+    sau.vel.set(0, 0, 0);
+    sau.omega.set(0, 0, 0);
+    sau.quat.setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI / 2 + rand(-0.38, 0.38));
+    sau.squash = 0; sau.contactPan = 0; sau.contactFloor = 0; sau.heat = 1;
+    episode.active = false; episode.airTime = 0; episode.airRot = 0;
+    episode.tumbleRot = 0; episode.rollRot = 0;
+    episode.maxRelY = 0; episode.settleT = 0; episode.catchT = 0;
+    episode.nextTick = Math.PI; episode.ticks = 0; episode.rimHit = false;
+    overTimer = -1;
+    applyShapeChip();
+    startRecording();
+  }
+
+  function updateCount(pop) {
+    countNum.textContent = count;
+    bestLine.textContent = tr().best + " " + best + tr().unit +
+      (maxJumpBest > 0 ? "｜" + tr().maxJump + " " + maxJumpBest + tr().unit : "");
+    if (pop) {
+      countNum.classList.remove("pop");
+      void countNum.offsetWidth;
+      countNum.classList.add("pop");
+    }
+  }
+
+  // The sausage settled back into the pan: bank the flips it actually
+  // turned in the air (a half turn is one flip, rounding generously).
+  function bankEpisode() {
+    var flips = 0;
+    if (episode.airTime > 0.28 && episode.airRot >= 1.55) {
+      flips = Math.min(6, Math.max(1, Math.round(episode.airRot / Math.PI)));
+    }
+    runStats.maxHeight = Math.max(runStats.maxHeight, episode.maxRelY);
+    // rollRot / tumbleRot were accumulated live while airborne (they
+    // decide the ドリル title); airRot, which now includes rolling,
+    // is only for the flip count itself.
+    runStats.maxJumpTumbleRot = Math.max(runStats.maxJumpTumbleRot,
+      episode.tumbleRot / (Math.PI * 2));
+    if (flips > 0) {
+      count += flips;
+      if (count > best) best = count;
+      runStats.catches++;
+      runStats.streak++;
+      runStats.maxStreak = Math.max(runStats.maxStreak, runStats.streak);
+      if (episode.rimHit) runStats.rimSaves++;
+      var jumpRot = episode.airRot / (Math.PI * 2);
+      if (flips > runStats.maxJumpFlips) {
+        runStats.maxJumpFlips = flips;
+        runStats.maxJumpRot = jumpRot;
+      }
+      if (flips > maxJumpBest) maxJumpBest = flips;
+      saveBest();
+      updateCount(true);
+      sndCatch(count, flips);
+      vibrate(flips >= 3 ? [18, 40, 28] : 14);
+      steamBoost = 1;
+      // The bigger the jump, the bigger the burst.
+      burstSparks(sau.pos, 10 + flips * 14, 0.8 + flips * 0.28);
+      burstOil(sau.pos.clone(), 8 + flips * 5, 0.7 + flips * 0.15);
+      if (!bestAnnounced && bestAtRunStart > 0 && count > bestAtRunStart) {
+        bestAnnounced = true;
+        sndNewBest();
+        burstSparks(sau.pos, 60, 1.7);
+        toast(tr().newBest, 1300);
+      } else if (episode.tumbleRot / (Math.PI * 2) >= 2.5) {
+        // 大車輪 stays the end-over-end feat; a rolling drill that
+        // piles up the same flips gets the plain multi-flip toast.
+        toast(tr().bigWheel(flips), 1300);
+      } else if (flips >= 2) {
+        toast(tr().flipsToast(flips), 1000);
+      } else if (count % 5 === 0) {
+        toast(tr().countToast(count), 1000);
+      }
+    } else if (episode.airTime > 0.35) {
+      // A real jump that came back without turning breaks the streak.
+      runStats.streak = 0;
+    }
+    episode.active = false;
+    episode.settleT = 0;
+    episode.catchT = 0;
+    episode.rimHit = false;
+  }
+
+  function dropSausage() {
+    state = "over";
+    overTimer = 0.8;
+    episode.active = false;
+    setSizzle(0);
+    sndDrop();
+    vibrate(45);
+    if (!reducedMotion) shake = 0.35;
+    toast(tr().dropped, 800);
+  }
+
+  function shapeMark(kind) {
+    var path, width;
+    if (kind === "curved") { path = "M3 3 Q17 14 31 3"; width = 6; }
+    else if (kind === "fat") { path = "M8 7 H26"; width = 11; }
+    else if (kind === "thin") { path = "M2 7 H32"; width = 4; }
+    else { path = "M3 7 H31"; width = 6; }
+    return "<span class=\"shape-mark\"><svg width=\"34\" height=\"14\" viewBox=\"0 0 34 14\" aria-hidden=\"true\">" +
+      "<path d=\"" + path + "\" fill=\"none\" stroke=\"#e8762a\" stroke-width=\"" + width +
+      "\" stroke-linecap=\"round\"/></svg></span>";
+  }
+
+  function resultTitle() {
+    var titles = tr().titles;
+    if (count === 0) return titles[0];
+    if (count < 3) return titles[1];
+    if (count < 5) return titles[2];
+    if (count < 10) return titles[3];
+    if (count < 15) return titles[4];
+    if (count < 20) return titles[5];
+    if (count < 30) return titles[6];
+    return titles[7];
+  }
+
+  // Trick titles for how the run was played, not just how far it got.
+  function trickTitles() {
+    var titles = [];
+    if (runStats.maxJumpTumbleRot >= 2.5) titles.push(tr().tricks.wheel);
+    if (runStats.maxHeight >= 4.0) titles.push(tr().tricks.stratosphere);
+    if (runStats.rollRot >= Math.PI * 4 && runStats.rollRot > runStats.tumbleRot) titles.push(tr().tricks.drill);
+    if (runStats.slideDist >= 20 && runStats.catches <= 3) titles.push(tr().tricks.skater);
+    if (runStats.rimSaves >= 2) titles.push(tr().tricks.rim);
+    return titles;
+  }
+
+  function renderResultText() {
+    document.getElementById("resultNum").textContent = count;
+    document.getElementById("overTitle").textContent = resultTitle();
+    var pct = Math.max(1, Math.round(100 / (1 + Math.pow(count / 6.5, 1.65))));
+    var meta = shapeMark(shape.kind) + tr().resultShape(shapeName(shape.kind), count);
+    if (count > 0) meta += "<br><span class=\"top-pct\">" + tr().topPct(pct) + "</span>";
+    else meta += "<br>" + tr().nextShape;
+    meta += "<br>" + tr().best + " " + best + tr().unit +
+      (maxJumpBest > 0 ? "｜" + tr().maxJump + " " + maxJumpBest + tr().unit : "");
+    document.getElementById("resultMeta").innerHTML = meta;
+    var tricks = trickTitles();
+    document.getElementById("resultBadges").textContent =
+      tricks.length ? tr().trickLabel + " " + tricks.map(function (x) { return "【" + x + "】"; }).join(" ") : "";
+    var jumpSub = runStats.maxJumpFlips > 0
+      ? "<small>(" + runStats.maxJumpRot.toFixed(1) + " " + tr().rotations + ")</small>" : "";
+    document.getElementById("resultStats").innerHTML =
+      "<div class=\"stat\"><b>" + runStats.maxJumpFlips + tr().unit + jumpSub + "</b><span>" + tr().statMax + "</span></div>" +
+      "<div class=\"stat\"><b>" + runStats.maxStreak + tr().unit + "</b><span>" + tr().statStreak + "</span></div>" +
+      "<div class=\"stat\"><b>" + runStats.catches + tr().unit + "</b><span>" + tr().statCatch + "</span></div>" +
+      "<div class=\"stat\"><b>" + runStats.wallClimbs + tr().unit + "</b><span>" + tr().statWall + "</span></div>";
+  }
+
+  function showResult() {
+    renderResultText();
+    var isNewBest = count > bestAtRunStart && count > 0;
+    var card = document.querySelector(".card");
+    card.classList.toggle("new-best", isNewBest);
+    document.getElementById("newRecord").hidden = !isNewBest;
+    document.getElementById("overOverlay").hidden = false;
+    stopRecording();
+    updateVideoBtn();
+    // If the recorder never answers, fall back to making the video
+    // from snapshots instead of leaving the button on 準備中.
+    var genAtResult = recGen;
+    setTimeout(function () {
+      if (genAtResult === recGen && recState === "recording") {
+        recState = "failed"; updateVideoBtn();
+      }
+    }, 4000);
+    if (isNewBest) {
+      sndNewBest();
+      vibrate([20, 50, 20, 50, 40]);
+      var burstAt = sau.pos.clone(); burstAt.y += 1.1;
+      burstSparks(burstAt, 90, 2.1);
+    }
+  }
+
+  // ---------- recording + share (いつも通り) ----------
+  // Same scheme as the other games: record the run on a 420x740 canvas
+  // with MediaRecorder (plain video/mp4 first; audio track only while
+  // the AudioContext is running, else Safari yields an empty file),
+  // and if that fails, rebuild the video from snapshots on the result
+  // screen (two taps: make, then share). Snapshots keep only the last
+  // ~11 seconds, so a long run still ends with the drop.
+  var recCanvas = document.createElement("canvas");
+  recCanvas.width = 420; recCanvas.height = 740;
+  var recCtx = recCanvas.getContext("2d");
+  var recorder = null, recBlob = null, recTimer = null, recGen = 0;
+  var recState = "idle"; // idle / recording / ready / failed / generating
+  var snapshots = [], lastSnapAt = 0;
+  function pickMime() {
+    var cands = ["video/mp4", "video/webm"];
+    if (typeof MediaRecorder === "undefined") return "";
+    for (var i = 0; i < cands.length; i++) {
+      try { if (MediaRecorder.isTypeSupported(cands[i])) return cands[i]; } catch (e) {}
+    }
+    return "";
+  }
+  function drawRecFrame() {
+    if (!recCtx) return;
+    var src = renderer.domElement;
+    recCtx.fillStyle = "#14100d"; recCtx.fillRect(0, 0, 420, 740);
+    var scale = Math.max(420 / src.width, 740 / src.height);
+    var dw = src.width * scale, dh = src.height * scale;
+    recCtx.drawImage(src, (420 - dw) / 2, (740 - dh) / 2, dw, dh);
+    recCtx.fillStyle = "rgba(12,6,3,0.55)"; recCtx.fillRect(0, 0, 420, 64);
+    recCtx.fillStyle = "#fff7ed"; recCtx.font = "900 25px sans-serif"; recCtx.textAlign = "center";
+    recCtx.fillText(tr().recTitle, 210, 40);
+    recCtx.font = "900 34px sans-serif";
+    recCtx.fillText(tr().recCount(count), 210, 112);
+  }
+  function takeSnapshot(now) {
+    if (now - lastSnapAt < 120) return;
+    lastSnapAt = now;
+    try {
+      var c = document.createElement("canvas"); c.width = 210; c.height = 370;
+      c.getContext("2d").drawImage(recCanvas, 0, 0, 210, 370);
+      snapshots.push(c);
+      if (snapshots.length > 90) snapshots.shift();
+    } catch (e) {}
+  }
+  function startRecording() {
+    recBlob = null; recState = "recording"; snapshots = []; lastSnapAt = 0;
+    var gen = ++recGen;
+    if (typeof MediaRecorder === "undefined" || !recCanvas.captureStream) {
+      recState = "failed"; updateVideoBtn(); return;
+    }
+    if (recorder) {
+      var old = recorder; recorder = null;
+      old.onstop = function () {}; old.ondataavailable = function () {}; old.onerror = function () {};
+      if (old.state !== "inactive") { try { old.stop(); } catch (e) {} }
+    }
+    var mime = pickMime();
+    var audioOK = !!(AC && master && AC.state === "running");
+    var attempts = audioOK
+      ? [{ mime: mime, audio: true }, { mime: "", audio: true }, { mime: mime, audio: false }, { mime: "", audio: false }]
+      : [{ mime: mime, audio: false }, { mime: "", audio: false }];
+    for (var a = 0; a < attempts.length; a++) {
+      var att = attempts[a];
+      if (a > 0 && att.mime === attempts[a - 1].mime && att.audio === attempts[a - 1].audio) continue;
+      var audioDest = null, stream = null;
+      try {
+        drawRecFrame();
+        stream = recCanvas.captureStream(30);
+        if (att.audio) {
+          audioDest = AC.createMediaStreamDestination(); master.connect(audioDest);
+          audioDest.stream.getAudioTracks().forEach(function (t) { stream.addTrack(t); });
+        }
+        var opts = { videoBitsPerSecond: 2500000 };
+        if (att.mime) opts.mimeType = att.mime;
+        var rec = new MediaRecorder(stream, opts);
+        var chunks = [], outMime = rec.mimeType || att.mime || "video/webm";
+        (function (rec, chunks, outMime, stream, audioDest, gen) {
+          function cleanup() {
+            if (audioDest && master) { try { master.disconnect(audioDest); } catch (e) {} }
+            try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
+          }
+          rec.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
+          rec.onstop = function () {
+            cleanup(); if (gen !== recGen) return;
+            if (recorder === rec) recorder = null;
+            var blob = chunks.length
+              ? new Blob(chunks, { type: outMime.split(";")[0].trim() || "video/webm" }) : null;
+            if (blob && blob.size > 1000) { recBlob = blob; recState = "ready"; }
+            else { recBlob = null; recState = "failed"; }
+            updateVideoBtn();
+          };
+          rec.onerror = function () {
+            cleanup(); if (gen !== recGen) return;
+            if (recorder === rec) recorder = null;
+            if (recState !== "ready") { recBlob = null; recState = "failed"; }
+            updateVideoBtn();
+          };
+        })(rec, chunks, outMime, stream, audioDest, gen);
+        recorder = rec; rec.start(250);
+        clearTimeout(recTimer);
+        recTimer = setTimeout(function () { if (gen === recGen) stopRecording(); }, 60000);
+        updateVideoBtn();
+        return;
+      } catch (e) {
+        if (audioDest && master) { try { master.disconnect(audioDest); } catch (e2) {} }
+        if (stream) { try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e3) {} }
+      }
+    }
+    recState = "failed"; updateVideoBtn();
+  }
+  function stopRecording() {
+    clearTimeout(recTimer);
+    if (recorder && recorder.state !== "inactive") { try { recorder.stop(); } catch (e) {} }
+  }
+  function generateReplay() {
+    if (recState === "generating" || !snapshots.length) { toast(tr().videoFail, 1600); return; }
+    if (typeof MediaRecorder === "undefined" || !recCanvas.captureStream) {
+      toast(tr().videoFail, 1600); return;
+    }
+    recState = "generating"; updateVideoBtn();
+    var gen = ++recGen;
+    var mime = pickMime(), stream, rec;
+    try {
+      stream = recCanvas.captureStream(30);
+      var opts = { videoBitsPerSecond: 2500000 };
+      if (mime) opts.mimeType = mime;
+      rec = new MediaRecorder(stream, opts);
+    } catch (e) { recState = "failed"; updateVideoBtn(); toast(tr().videoFail, 1600); return; }
+    var chunks = [], outMime = rec.mimeType || mime || "video/webm";
+    rec.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
+    rec.onstop = function () {
+      try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
+      if (gen !== recGen) return;
+      var blob = chunks.length
+        ? new Blob(chunks, { type: outMime.split(";")[0].trim() || "video/webm" }) : null;
+      if (blob && blob.size > 1000) { recBlob = blob; recState = "ready"; }
+      else { recBlob = null; recState = "failed"; toast(tr().videoFail, 1600); }
+      updateVideoBtn();
+    };
+    rec.onerror = function () {
+      if (gen !== recGen) return;
+      recState = "failed"; updateVideoBtn(); toast(tr().videoFail, 1600);
+    };
+    var frames = snapshots.slice(), idx = 0;
+    recCtx.drawImage(frames[0], 0, 0, 420, 740);
+    rec.start(250);
+    var iv = setInterval(function () {
+      if (gen !== recGen) { clearInterval(iv); try { rec.stop(); } catch (e) {} return; }
+      idx++;
+      if (idx >= frames.length) {
+        clearInterval(iv);
+        setTimeout(function () { try { rec.stop(); } catch (e) {} }, 350);
+        return;
+      }
+      recCtx.drawImage(frames[idx], 0, 0, 420, 740);
+    }, 110);
+  }
+  function isInAppBrowser() {
+    return /Twitter|FBAN|FBAV|Instagram|Line\/|MicroMessenger/i.test(navigator.userAgent || "");
+  }
+  function videoFile() {
+    if (!recBlob) return null;
+    var ext = recBlob.type.indexOf("mp4") >= 0 ? "mp4" : "webm";
+    try { return new File([recBlob], "sausage-flip." + ext, { type: recBlob.type }); }
+    catch (e) { return null; }
+  }
+  function canShareVideo() {
+    var f = videoFile();
+    return !!(f && navigator.canShare && navigator.canShare({ files: [f] }) && !isInAppBrowser());
+  }
+  function updateVideoBtn() {
+    var b = document.getElementById("videoBtn");
+    if (!b) return;
+    if (recState === "ready" && recBlob) {
+      b.disabled = false;
+      b.textContent = canShareVideo() ? tr().video : tr().videoSave;
+    } else if (recState === "failed") {
+      b.disabled = false;
+      b.textContent = tr().videoMake;
+    } else if (recState === "generating") {
+      b.disabled = true;
+      b.textContent = tr().videoMaking;
+    } else {
+      b.disabled = true;
+      b.textContent = tr().videoPrep;
+    }
+  }
+  function saveVideo() {
+    if (!recBlob) { toast(tr().videoPrepToast, 1400); return; }
+    var ext = recBlob.type.indexOf("mp4") >= 0 ? "mp4" : "webm";
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(recBlob);
+    a.download = "sausage-flip." + ext;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+    toast(tr().videoSaved, 1600);
+  }
+  function shareText() {
+    var tricks = trickTitles();
+    var s = count === 0 ? tr().share0
+      : tr().share(shapeName(shape.kind), count, resultTitle(), tricks.join("】【"));
+    s += "\nhttps://tsukushigame.com/sausage-flip/?lang=" + LANG + "\n#つくしゲーム";
+    if (ANNOUNCE_URL) s += "\n" + ANNOUNCE_URL;
+    return s;
+  }
+  document.getElementById("videoBtn").addEventListener("click", function (e) {
+    e.stopPropagation();
+    initAudio();
+    if (recState === "failed") { generateReplay(); return; }
+    if (!recBlob) { toast(tr().videoPrepToast, 1400); return; }
+    if (!canShareVideo()) { saveVideo(); return; }
+    navigator.share({ files: [videoFile()], text: shareText() }).catch(function (err) {
+      if (err && err.name === "AbortError") return;
+      saveVideo();
+      document.getElementById("videoBtn").textContent = tr().videoSave;
+    });
+  });
+  document.getElementById("xBtn").addEventListener("click", function (e) {
+    e.stopPropagation();
+    window.open("https://x.com/intent/tweet?text=" + encodeURIComponent(shareText()), "_blank");
+  });
+
+  // ---------- input: the pan is in your hand ----------
+  // Dragging slides the pan across the stove with the finger: sideways
+  // is sideways, and a vertical drag pushes/pulls it front-to-back
+  // (swipe up = push away, swipe down = pull toward you) instead of
+  // lifting it. There is no flip gesture; how you shake the pan is
+  // the whole game.
+  var activePointer = null, lastX = 0, lastY = 0;
+  var keys = {};
+
+  container.addEventListener("pointerdown", function (e) {
+    initAudio();
+    if (activePointer !== null) return;
+    activePointer = e.pointerId;
+    try { container.setPointerCapture(e.pointerId); } catch (err) {}
+    lastX = e.clientX; lastY = e.clientY;
+  });
+  container.addEventListener("pointermove", function (e) {
+    if (e.pointerId !== activePointer) return;
+    var dx = e.clientX - lastX;
+    var dy = e.clientY - lastY;
+    lastX = e.clientX; lastY = e.clientY;
+    if (state !== "play") return;
+    panTarget.x = clamp(panTarget.x + dx * worldPerPx, -PAN_X_RANGE, PAN_X_RANGE);
+    // Vertical drag = front-to-back: dy < 0 (swipe up) pushes the pan
+    // away (-z), dy > 0 pulls it toward the player (+z). The 1.25
+    // partly makes up for perspective foreshortening along the stove,
+    // so a thumb-sized push reaches the back of the range.
+    panTarget.z = clamp(panTarget.z + dy * worldPerPx * 1.25,
+      HOME.y - PAN_Z_RANGE, HOME.y + PAN_Z_RANGE);
+  });
+  function endPointer(e) {
+    if (e.pointerId === activePointer) activePointer = null;
+  }
+  container.addEventListener("pointerup", endPointer);
+  container.addEventListener("pointercancel", endPointer);
+
+  var muteBtn = document.getElementById("muteBtn");
+  muteBtn.addEventListener("click", function () {
+    initAudio();
+    muted = !muted;
+    muteBtn.textContent = tr().sound + (muted ? " OFF" : " ON");
+    if (muted) setSizzle(0);
+  });
+  window.addEventListener("keydown", function (e) {
+    keys[e.key.toLowerCase()] = true;
+    if (e.code === "Space") {
+      e.preventDefault();
+      initAudio();
+      if (state === "over" && overTimer < 0) retry();
+    }
+  });
+  window.addEventListener("keyup", function (e) { keys[e.key.toLowerCase()] = false; });
+
+  function retry() {
+    initAudio();
+    document.getElementById("overOverlay").hidden = true;
+    newRun();
+    state = "play";
+    toast(tr().shapeToast(shapeName(shape.kind)), 1100);
+  }
+  document.getElementById("retryBtn").addEventListener("click", function (e) {
+    e.stopPropagation();
+    retry();
+  });
+  // Once the result is up, a tap anywhere starts the next sausage.
+  document.getElementById("overOverlay").addEventListener("click", function () {
+    if (state === "over" && overTimer < 0) retry();
+  });
+
+
+  // ---------- language switching ----------
+  function applyShapeChip() {
+    if (!shape) return;
+    document.getElementById("chipName").textContent = shapeName(shape.kind);
+    document.getElementById("chipTrait").textContent = shapeTrait(shape.kind);
+  }
+  function langLabel() {
+    var nx = LANGS[(LANGS.indexOf(LANG) + 1) % LANGS.length];
+    return { ja: "JP", en: "EN", ko: "KO", th: "TH", "zh-TW": "繁" }[nx];
+  }
+  function applyLang() {
+    document.documentElement.lang = LANG;
+    document.title = tr().docTitle;
+    document.getElementById("scene").setAttribute("aria-label", tr().sceneAria);
+    document.getElementById("flipLabel").textContent = tr().flipLabel;
+    document.getElementById("countUnit").textContent = tr().unit;
+    document.getElementById("chipLabel").textContent = tr().thisSausage;
+    document.getElementById("resultUnit").textContent = tr().unit ? " " + tr().unit.trim() : "";
+    document.getElementById("xBtn").textContent = tr().x;
+    document.getElementById("retryBtn").textContent = tr().retry;
+    document.getElementById("videoNote").textContent = tr().note;
+    var mb = document.getElementById("muteBtn");
+    mb.textContent = tr().sound + (muted ? " OFF" : " ON");
+    mb.setAttribute("aria-label", tr().soundAria);
+    document.getElementById("langBtn").textContent = langLabel();
+    applyShapeChip();
+    updateCount(false);
+    updateVideoBtn();
+    if (!document.getElementById("overOverlay").hidden && shape) renderResultText();
+  }
+  document.getElementById("langBtn").addEventListener("click", function (e) {
+    e.stopPropagation();
+    LANG = LANGS[(LANGS.indexOf(LANG) + 1) % LANGS.length];
+    try { localStorage.setItem("sausage-flip-lang", LANG); } catch (err) {}
+    applyLang();
+  });
+
+  // ---------- simulation ----------
+  // Fixed-step rigid body with penalty contacts. The pan is kinematic:
+  // a stiff spring chases the finger target across the stove, and its
+  // pitch/roll follow the push like a wrist (trailing edge lifts).
+  // Contact forces at the sample spheres along the spine produce every
+  // slide, climb, launch, spin and catch. Parameters were tuned in an
+  // offline harness running this same model (rest stability, slow
+  // push/pull, flicks, shakes, stirs).
+  var _wp = new THREE.Vector3(), _lp = new THREE.Vector3(), _n = new THREE.Vector3();
+  var _r = new THREE.Vector3(), _vp = new THREE.Vector3(), _rel = new THREE.Vector3();
+  var _f = new THREE.Vector3(), _ft = new THREE.Vector3(), _tmp = new THREE.Vector3();
+  var _acc = new THREE.Vector3(), _torque = new THREE.Vector3();
+  var _panQuatInv = new THREE.Quaternion(), _qInv = new THREE.Quaternion();
+  var _dish = { h: 0, dh: 0 };
+  var impact = { worstVn: 0, type: null, point: new THREE.Vector3() };
+
+  // Inner dish profile (matches the lathe visual), smoothstep between
+  // profile points so the wall slope is continuous.
+  var DISH_PTS = [[0, 0.20], [1.62, 0.20], [1.95, 0.44], [2.14, 0.86], [2.22, 1.08]];
+  function dishProfile(rho) {
+    if (rho <= DISH_PTS[0][0]) { _dish.h = DISH_PTS[0][1]; _dish.dh = 0; return _dish; }
+    for (var i = 1; i < DISH_PTS.length; i++) {
+      if (rho <= DISH_PTS[i][0]) {
+        var x0 = DISH_PTS[i - 1][0], y0 = DISH_PTS[i - 1][1];
+        var x1 = DISH_PTS[i][0], y1 = DISH_PTS[i][1];
+        var t = (rho - x0) / (x1 - x0);
+        _dish.h = y0 + (y1 - y0) * t * t * (3 - 2 * t);
+        _dish.dh = (y1 - y0) * 6 * t * (1 - t) / (x1 - x0);
+        return _dish;
+      }
+    }
+    _dish.h = 1.08; _dish.dh = 2.4;
+    return _dish;
+  }
+
+  function panPointVel(worldPoint, out) {
+    out.copy(worldPoint).sub(panPos);
+    _tmp.crossVectors(panOmega, out);
+    return out.copy(panVel).add(_tmp);
+  }
+
+  // Penalty contact at a sample sphere: spring-damper along the normal,
+  // viscous friction capped by mu * Fn. Returns the normal force.
+  function applyContact(point, normal, pen, surfVel, k, c, mu, type) {
+    _r.copy(point).sub(sau.pos);
+    _vp.crossVectors(sau.omega, _r).add(sau.vel);
+    _rel.copy(_vp).sub(surfVel);
+    var vn = _rel.dot(normal);
+    var fn = clamp(k * pen - c * vn, 0, sau.mass * 320);
+    if (fn <= 0) return 0;
+    _f.copy(normal).multiplyScalar(fn);
+    _ft.copy(_rel).addScaledVector(normal, -vn).multiplyScalar(-95);
+    var maxF = mu * fn, fl = _ft.length();
+    if (fl > maxF) _ft.multiplyScalar(maxF / fl);
+    _f.add(_ft);
+    _acc.addScaledVector(_f, 1 / sau.mass);
+    _torque.add(_tmp.crossVectors(_r, _f));
+    if (vn < -2.6 && vn < impact.worstVn) {
+      impact.worstVn = vn;
+      impact.type = type;
+      impact.point.copy(point);
+    }
+    return fn;
+  }
+
+  var HANDLE_A = new THREE.Vector3(0.66, 0.9, 1.94);
+  var HANDLE_B = new THREE.Vector3(1.33, 1.23, 3.90);
+  var _seg = new THREE.Vector3(), _closest = new THREE.Vector3(), _surfVel = new THREE.Vector3();
+
+  function step(dt) {
+    if (state === "play") {
+      var kSpeed = 6.5 * dt;
+      if (keys["arrowleft"] || keys["a"]) panTarget.x = clamp(panTarget.x - kSpeed, -PAN_X_RANGE, PAN_X_RANGE);
+      if (keys["arrowright"] || keys["d"]) panTarget.x = clamp(panTarget.x + kSpeed, -PAN_X_RANGE, PAN_X_RANGE);
+      // up/W pushes the pan away, down/S pulls it toward the player
+      if (keys["arrowup"] || keys["w"]) panTarget.z = clamp(panTarget.z - kSpeed, HOME.y - PAN_Z_RANGE, HOME.y + PAN_Z_RANGE);
+      if (keys["arrowdown"] || keys["s"]) panTarget.z = clamp(panTarget.z + kSpeed, HOME.y - PAN_Z_RANGE, HOME.y + PAN_Z_RANGE);
+    }
+
+    // The pan stays at burner height: dragging never lifts it. The only
+    // rise is the small clearance the dipping edge needs so a hard tilt
+    // does not clip through the stove top.
+    var tiltMag = Math.hypot(panPitch, panRoll);
+    panTarget.y = PAN_BASE_Y + Math.max(0,
+      1.92 * Math.sin(tiltMag) - 0.13 * Math.cos(tiltMag) - PAN_BASE_Y + 0.03);
+    // pan in hand: spring toward the finger, with weight
+    panAccel.copy(panTarget).sub(panPos).multiplyScalar(170).addScaledVector(panVel, -22);
+    panVel.addScaledVector(panAccel, dt);
+    if (panVel.length() > 15) panVel.setLength(15);
+    panPos.addScaledVector(panVel, dt);
+    if (panPos.y < PAN_BASE_Y - 0.04) {
+      panPos.y = PAN_BASE_Y - 0.04;
+      if (panVel.y < 0) panVel.y = 0;
+    }
+    // Wrist tilt follows the push: the trailing edge lifts. Pushing
+    // away (swipe up, -z) lifts the near edge; pulling toward the
+    // player lifts the far edge; sideways, the edge opposite the
+    // travel lifts the same way. How far the pan sits from home holds
+    // the tilt, and velocity/acceleration add the flick while the hand
+    // is moving — that slope is what feeds the sausage into the wall
+    // and starts it turning. (pitch < 0 raises the near/+z rim;
+    // roll > 0 raises the right/+x rim.)
+    // Tilt reads a little larger than life so the wrist motion is
+    // legible at a glance: cause (the push) and effect (the slope
+    // the sausage slides on) stay visibly tied together.
+    var pitchT = clamp((panPos.z - HOME.y) * 0.233 + panVel.z * 0.0466 + panAccel.z * 0.0019, -0.72, 0.72);
+    var rollT = clamp(-(panPos.x - HOME.x) * 0.146 - panVel.x * 0.0379 - panAccel.x * 0.0016, -0.61, 0.61);
+    panPitchVel += ((pitchT - panPitch) * 140 - panPitchVel * 18) * dt;
+    panRollVel += ((rollT - panRoll) * 140 - panRollVel * 18) * dt;
+    panPitch += panPitchVel * dt;
+    panRoll += panRollVel * dt;
+    panQuat.setFromEuler(new THREE.Euler(panPitch, 0, panRoll));
+    panOmega.set(panPitchVel, 0, panRollVel).applyQuaternion(panQuat);
+    _panQuatInv.copy(panQuat).invert();
+
+    // sausage forces
+    _acc.set(0, -GRAV, 0);
+    _acc.addScaledVector(sau.vel, -0.012 * sau.vel.length() * (2.2 / sau.mass)); // air drag
+    _torque.set(0, 0, 0);
+    sau.contactPan = 0;
+    sau.contactFloor = 0;
+    impact.worstVn = 0;
+    impact.type = null;
+
+    for (var si = 0; si < sau.samples.length; si++) {
+      var sm = sau.samples[si];
+      _wp.copy(sm.p).applyQuaternion(sau.quat).add(sau.pos);
+      _lp.copy(_wp).sub(panPos).applyQuaternion(_panQuatInv);
+      var rho = Math.hypot(_lp.x, _lp.z);
+
+      // pan dish (floor and wall are one surface)
+      if (rho < 2.34) {
+        var dish = dishProfile(rho);
+        if (_lp.y > dish.h - 0.42) {
+          var inv = rho > 0.0001 ? 1 / rho : 0;
+          _n.set(-dish.dh * _lp.x * inv, 1, -dish.dh * _lp.z * inv).normalize();
+          var d = (_lp.y - dish.h) * _n.y; // center height above surface, along normal approx
+          var pen = sm.sr - d;
+          if (pen > 0) {
+            _n.applyQuaternion(panQuat);
+            panPointVel(_wp, _surfVel);
+            if (applyContact(_wp, _n, pen, _surfVel, 900, 32, shape.grip, "pan") > 0) sau.contactPan++;
+          }
+        } else if (_lp.y < 0 && _lp.y > -0.6) {
+          // underside of the pan
+          var penU = _lp.y + sm.sr;
+          if (penU > 0) {
+            _n.set(0, -1, 0).applyQuaternion(panQuat);
+            panPointVel(_wp, _surfVel);
+            if (applyContact(_wp, _n, penU, _surfVel, 900, 32, 0.3, "pan") > 0) sau.contactPan++;
+          }
+        }
+      }
+      // rim torus
+      {
+        var rimX = rho > 0.0001 ? _lp.x / rho * 2.27 : 2.27;
+        var rimZ = rho > 0.0001 ? _lp.z / rho * 2.27 : 0;
+        _tmp.set(_lp.x - rimX, _lp.y - 1.07, _lp.z - rimZ);
+        var rimDist = _tmp.length();
+        var penR = sm.sr + 0.06 - rimDist;
+        if (penR > 0 && rimDist > 0.0001) {
+          _n.copy(_tmp).multiplyScalar(1 / rimDist).applyQuaternion(panQuat);
+          panPointVel(_wp, _surfVel);
+          if (applyContact(_wp, _n, penR, _surfVel, 1170, 22, shape.grip + 0.02, "rim") > 0) sau.contactPan++;
+        }
+      }
+      // outer wall, so the pan side cannot pass through the sausage
+      if (rho > 2.05 && rho < 2.75 && _lp.y > -0.05 && _lp.y < 0.88) {
+        var rOut = 1.84 + 0.52 * clamp(_lp.y, 0, 0.88);
+        var penO = (rOut + sm.sr) - rho;
+        if (penO > 0 && rho > rOut - 0.05) {
+          _n.set(_lp.x / rho, 0.25, _lp.z / rho).normalize().applyQuaternion(panQuat);
+          panPointVel(_wp, _surfVel);
+          if (applyContact(_wp, _n, penO * 0.8, _surfVel, 900, 32, 0.3, "pan") > 0) sau.contactPan++;
+        }
+      }
+      // handle capsule
+      {
+        _seg.copy(HANDLE_B).sub(HANDLE_A);
+        var segT = clamp(_tmp.copy(_lp).sub(HANDLE_A).dot(_seg) / _seg.lengthSq(), 0, 1);
+        _closest.copy(HANDLE_A).addScaledVector(_seg, segT);
+        _tmp.copy(_lp).sub(_closest);
+        var hDist = _tmp.length();
+        var penH = sm.sr + 0.19 - hDist;
+        if (penH > 0 && hDist > 0.0001) {
+          _n.copy(_tmp).multiplyScalar(1 / hDist).applyQuaternion(panQuat);
+          panPointVel(_wp, _surfVel);
+          if (applyContact(_wp, _n, penH, _surfVel, 900, 32, 0.35, "pan") > 0) sau.contactPan++;
+        }
+      }
+      // stove top / counter
+      var overStove = Math.abs(_wp.x) < 4.75 && _wp.z > -4.1 && _wp.z < 3.3;
+      var floorY = overStove ? 0 : -0.34;
+      var penF = floorY + sm.sr - _wp.y;
+      if (penF > 0) {
+        _n.set(0, 1, 0);
+        _surfVel.set(0, 0, 0);
+        if (applyContact(_wp, _n, penF, _surfVel, 1440, 26, 0.55, "floor") > 0) sau.contactFloor++;
+      }
+      // kitchen bounds, just in case of a wild launch
+      if (_wp.x < -7.6 + sm.sr) { _n.set(1, 0, 0); _surfVel.set(0, 0, 0); applyContact(_wp, _n, -7.6 + sm.sr - _wp.x, _surfVel, 900, 32, 0.3, "wall"); }
+      if (_wp.x > 7.6 - sm.sr) { _n.set(-1, 0, 0); _surfVel.set(0, 0, 0); applyContact(_wp, _n, _wp.x - (7.6 - sm.sr), _surfVel, 900, 32, 0.3, "wall"); }
+      if (_wp.z < -5.9 + sm.sr) { _n.set(0, 0, 1); _surfVel.set(0, 0, 0); applyContact(_wp, _n, -5.9 + sm.sr - _wp.z, _surfVel, 900, 32, 0.3, "wall"); }
+      if (_wp.z > 6.2 - sm.sr) { _n.set(0, 0, -1); _surfVel.set(0, 0, 0); applyContact(_wp, _n, _wp.z - (6.2 - sm.sr), _surfVel, 900, 32, 0.3, "wall"); }
+    }
+
+    // integrate linear
+    sau.vel.addScaledVector(_acc, dt);
+    if (sau.vel.length() > 22) sau.vel.setLength(22);
+    sau.pos.addScaledVector(sau.vel, dt);
+    // angular: Euler equations in the body frame
+    _qInv.copy(sau.quat).invert();
+    var omL = _tmp.copy(sau.omega).applyQuaternion(_qInv);
+    var tauL = _rel.copy(_torque).applyQuaternion(_qInv);
+    var Iw = _f.set(sau.inertia.x * omL.x, sau.inertia.y * omL.y, sau.inertia.z * omL.z);
+    var gyro = _ft.crossVectors(omL, Iw);
+    omL.x += (tauL.x - gyro.x) / sau.inertia.x * dt;
+    omL.y += (tauL.y - gyro.y) / sau.inertia.y * dt;
+    omL.z += (tauL.z - gyro.z) / sau.inertia.z * dt;
+    omL.multiplyScalar(Math.exp(-0.06 * dt));
+    sau.omega.copy(omL).applyQuaternion(sau.quat);
+    if (sau.omega.length() > 40) sau.omega.setLength(40);
+    var dq = new THREE.Quaternion(sau.omega.x * dt / 2, sau.omega.y * dt / 2, sau.omega.z * dt / 2, 0)
+      .multiply(sau.quat);
+    sau.quat.set(sau.quat.x + dq.x, sau.quat.y + dq.y, sau.quat.z + dq.z, sau.quat.w + dq.w).normalize();
+
+    // impact feedback, scaled by how hard the hit was
+    if (impact.worstVn < -2.6 && impactCooldown <= 0 && state !== "ready") {
+      var strength = clamp((-impact.worstVn - 2.6) / 6, 0, 1);
+      sau.squash = Math.max(sau.squash, 0.35 + strength * 0.65);
+      impactCooldown = 0.14;
+      if (impact.type === "rim") {
+        sndRim();
+        burstSparks(impact.point.clone(), 16, 1.1);
+        vibrate(12);
+        if (!reducedMotion) shake = Math.max(shake, 0.12);
+      } else if (impact.type === "pan") {
+        sndThud(strength);
+        burstOil(impact.point.clone(), Math.round(10 + strength * 22), 0.7 + strength * 0.6);
+        steamBoost = Math.max(steamBoost, strength * 0.8);
+      } else if (impact.type === "floor") {
+        sndThud(strength);
+        burstOil(impact.point.clone(), 16, 0.8);
+      }
+    }
+    if (impactCooldown > 0) impactCooldown -= dt;
+
+    // heat / sizzle follow how close the pan is to the flame
+    var dHome = Math.hypot(panPos.x - HOME.x, panPos.z - HOME.y);
+    sau.heat = clamp(1 - dHome * 0.3 - Math.max(0, panPos.y - PAN_BASE_Y) * 0.42, 0, 1);
+    if (AC && state !== "over") {
+      setSizzle(sau.contactPan > 0 ? 0.004 + 0.03 * sau.heat : 0.003);
+    }
+
+    if (state === "play") {
+      var airborne = sau.contactPan === 0 && sau.contactFloor === 0;
+      var distXZ = Math.hypot(sau.pos.x - panPos.x, sau.pos.z - panPos.z);
+      // Wall climb: riding high on the pan wall arms the counter, and
+      // leaving the pan right after counts as a climb that launched.
+      _lp.copy(sau.pos).sub(panPos).applyQuaternion(_panQuatInv);
+      if (sau.contactPan > 0 && Math.hypot(_lp.x, _lp.z) > 1.45 && _lp.y > 0.55) {
+        wallArmed = 0.45;
+      } else {
+        wallArmed = Math.max(0, wallArmed - dt);
+      }
+      // Sliding around in the pan (the スケーター trick title).
+      if (sau.contactPan > 0) {
+        var slideSpeed = Math.hypot(sau.vel.x - panVel.x, sau.vel.z - panVel.z);
+        if (slideSpeed > 1.4) runStats.slideDist += slideSpeed * dt;
+      }
+      if (episode.active && impact.type === "rim") episode.rimHit = true;
+      if (airborne) {
+        if (!episode.active) {
+          episode.active = true;
+          episode.airTime = 0;
+          episode.airRot = 0;
+          episode.tumbleRot = 0;
+          episode.rollRot = 0;
+          episode.maxRelY = sau.pos.y - panPos.y;
+          episode.settleT = 0;
+          episode.catchT = 0;
+          episode.nextTick = Math.PI;
+          episode.ticks = 0;
+          episode.rimHit = false;
+          if (wallArmed > 0) { runStats.wallClimbs++; wallArmed = 0; }
+          if (sau.vel.y > 4) sndToss(clamp(sau.vel.y / 13, 0.15, 1));
+        }
+        episode.airTime += dt;
+        // Count both ways of turning in the air: end-over-end
+        // tumbling (the horizontal rotation component perpendicular
+        // to the sausage's long axis, local z) and rolling around
+        // that long axis. The two axes are perpendicular, so the
+        // counted rate is the magnitude of omega projected onto
+        // them — a combined spin counts once, not twice. Flat yaw
+        // (spinning like a compass needle) still does not count,
+        // and neither does rolling around inside the pan: this
+        // only runs while airborne, and flips bank on the catch.
+        _tmp.set(0, 0, 1).applyQuaternion(sau.quat);
+        var axisH = Math.hypot(_tmp.x, _tmp.z);
+        var tumbleRate = axisH > 0.05
+          ? Math.abs((sau.omega.x * _tmp.z - sau.omega.z * _tmp.x) / axisH)
+          : Math.hypot(sau.omega.x, sau.omega.z);
+        var rollRate = Math.abs(sau.omega.dot(_tmp));
+        episode.airRot += Math.hypot(tumbleRate, rollRate) * dt;
+        episode.tumbleRot += tumbleRate * dt;
+        episode.rollRot += rollRate * dt;
+        // Kept apart for the ドリル / 大車輪 titles, which care
+        // which way the sausage was turning, not just how much.
+        runStats.rollRot += rollRate * dt;
+        runStats.tumbleRot += tumbleRate * dt;
+        // Each half turn in the air pings and sparks, higher as this
+        // jump piles up turns.
+        while (episode.airRot >= episode.nextTick) {
+          episode.ticks++;
+          episode.nextTick += Math.PI;
+          sndFlipTick(episode.ticks);
+          burstSparks(sau.pos, 5 + episode.ticks * 2, 0.65 + episode.ticks * 0.12);
+        }
+        episode.maxRelY = Math.max(episode.maxRelY, sau.pos.y - panPos.y);
+        runStats.maxHeight = Math.max(runStats.maxHeight, episode.maxRelY);
+        episode.settleT = 0;
+        episode.catchT = Math.max(0, episode.catchT - dt * 0.7);
+      } else if (episode.active && sau.contactPan > 0) {
+        // back in the pan: bank once it has actually settled there
+        var relY = sau.pos.y - panPos.y;
+        var relSpeed = _tmp.copy(sau.vel).sub(panVel).length();
+        var inPan = distXZ < 1.75 && relY > 0.15 && relY < 1.4;
+        // bank when settled, or after it has stayed in the pan a while
+        // even while still rolling around in there
+        episode.catchT = inPan ? episode.catchT + dt : Math.max(0, episode.catchT - dt * 2);
+        if (inPan && relSpeed < 1.9 && sau.omega.length() < 2.7 && sau.contactPan >= 2) {
+          episode.settleT += dt;
+        } else {
+          episode.settleT = 0;
+        }
+        if (episode.settleT > 0.28 || episode.catchT > 0.5) bankEpisode();
+      }
+      if (sau.contactFloor > 0 && (distXZ > 1.15 || sau.pos.y < panPos.y + 0.1)) {
+        dropSausage();
+      } else if (sau.pos.y < -1.5 || Math.abs(sau.pos.x) > 10 || sau.pos.z < -8 || sau.pos.z > 8) {
+        sau.pos.y = Math.max(sau.pos.y, shape.radius * 0.85);
+        dropSausage();
+      }
+    } else if (state === "over" && overTimer > 0) {
+      overTimer -= dt;
+      if (overTimer <= 0) { overTimer = -1; showResult(); }
+    }
+
+    if (sau.squash > 0) sau.squash = Math.max(0, sau.squash - dt * 5);
+    if (shake > 0) shake = Math.max(0, shake - dt * 1.6);
+    steamBoost = Math.max(0, steamBoost - dt * 1.4);
+  }
+
+  // ---------- render ----------
+  function resize() {
+    var w = window.innerWidth, h = window.innerHeight;
+    renderer.setSize(w, h);
+    camera.aspect = w / h;
+    if (camera.aspect < 0.75) {          // tall phone: pan fills the width
+      camera.fov = 56;
+      camBase.set(0, 7.7, 7.5);
+      camLook.set(0, 0.15, -0.55);
+    } else if (camera.aspect < 1.2) {
+      camera.fov = 50;
+      camBase.set(0, 7.8, 7.8);
+      camLook.set(0, 0.1, -0.55);
+    } else {                              // wide: come closer so the pan stays the hero
+      camera.fov = 44;
+      camBase.set(0, 6.7, 6.6);
+      camLook.set(0, 0.05, -0.5);
+    }
+    camera.updateProjectionMatrix();
+    var dist = camBase.distanceTo(new THREE.Vector3(0, 0.4, HOME.y));
+    worldPerPx = (2 * dist * Math.tan(camera.fov * Math.PI / 360)) / h;
+  }
+  window.addEventListener("resize", resize);
+  resize();
+
+  var lastFrameT = performance.now();
+  var accumulator = 0;
+  var elapsed = 0;
+  var _axis = new THREE.Vector3(), _meshPos = new THREE.Vector3();
+
+  var _flameN = new THREE.Vector3();
+  function updateFlame(ring, t, amp) {
+    // Flame stops at the pan underside: a point covered by the pan is
+    // capped so the whole sprite stays below the (tilted) bottom plane,
+    // and only grows to full height once the pan moves off it.
+    _flameN.set(0, 1, 0).applyQuaternion(panQuat);
+    for (var i = 0; i < ring.seeds.length; i++) {
+      var s = ring.seeds[i];
+      var flick = 0.75 + 0.45 * Math.sin(t * 23 + s.ph) * Math.sin(t * 7.3 + s.ph * 2);
+      var fx = HOME.x + Math.cos(s.a) * s.r * (1 + 0.05 * Math.sin(t * 17 + s.ph));
+      var fz = HOME.y + Math.sin(s.a) * s.r * (1 + 0.05 * Math.cos(t * 15 + s.ph));
+      var fy = ring.baseY + amp * flick;
+      var dx = fx - panPos.x, dz = fz - panPos.z;
+      var cover = clamp((2.5 - Math.hypot(dx, dz)) / 0.6, 0, 1);
+      cover = cover * cover * (3 - 2 * cover);
+      if (cover > 0) {
+        var planeY = panPos.y + 0.02
+          - (_flameN.x * dx + _flameN.z * dz) / Math.max(_flameN.y, 0.5);
+        var capY = Math.max(planeY - ring.size * 0.5, 0.05);
+        fy = fy * (1 - cover) + Math.min(fy, capY) * cover;
+      }
+      ring.pos[i * 3] = fx;
+      ring.pos[i * 3 + 1] = fy;
+      ring.pos[i * 3 + 2] = fz;
+    }
+    ring.pts.geometry.attributes.position.needsUpdate = true;
+  }
+
+  function frame() {
+    requestAnimationFrame(frame);
+    if (document.hidden) { lastFrameT = performance.now(); return; }
+    try {
+      var nowT = performance.now();
+      var rawDt = Math.min((nowT - lastFrameT) / 1000, 0.05);
+      lastFrameT = nowT;
+      var dt = rawDt;
+      elapsed += dt;
+      accumulator += dt;
+      var h = 1 / 240;
+      var guard = 0;
+      while (accumulator >= h && guard < 20) { step(h); accumulator -= h; guard++; }
+      if (accumulator >= h) accumulator = 0;
+
+      // pan visual is exactly the collider the physics used
+      panGroup.position.copy(panPos);
+      panGroup.quaternion.copy(panQuat);
+
+      // sausage visual: mesh origin sits offset from the center of mass
+      var squashY = 1 - sau.squash * 0.32;
+      var squashXZ = 1 + sau.squash * 0.18;
+      _meshPos.copy(sau.comLocal).applyQuaternion(sau.quat);
+      sausage.position.copy(sau.pos).sub(_meshPos);
+      sausage.quaternion.copy(sau.quat);
+      sausage.scale.set(squashXZ, squashY, squashXZ);
+
+      // landing shadow: where the sausage will come down
+      var dxB = sau.pos.x - panPos.x, dzB = sau.pos.z - panPos.z;
+      var distB = Math.sqrt(dxB * dxB + dzB * dzB);
+      var overPan = distB < PAN_R;
+      var overStoveB = Math.abs(sau.pos.x) < 4.75 && sau.pos.z > -4.1 && sau.pos.z < 3.3;
+      var blobY = overPan ? panPos.y + PAN_FLOOR + 0.03 : (overStoveB ? 0.03 : -0.31);
+      var heightAbove = Math.max(0, sau.pos.y - blobY);
+      var blobScale = shape.length * (0.95 + heightAbove * 0.06);
+      blob.position.set(sau.pos.x, blobY, sau.pos.z);
+      blob.scale.set(blobScale * 0.6, blobScale, 1);
+      _axis.set(0, 0, 1).applyQuaternion(sau.quat);
+      blob.rotation.z = -Math.atan2(_axis.x, _axis.z);
+      // The shadow stays readable even at the top of a high toss, and
+      // reads darkest over the pan where the catch happens.
+      blob.material.opacity = overPan
+        ? clamp(0.64 - heightAbove * 0.045, 0.3, 0.64)
+        : clamp(0.5 - heightAbove * 0.05, 0.16, 0.5);
+      blob.visible = sau.contactFloor === 0;
+      // Catch ring: visible while airborne, brightest on the way down.
+      var showRing = state === "play" && sau.contactPan === 0 && sau.contactFloor === 0 && heightAbove > 0.55;
+      catchRing.visible = showRing;
+      if (showRing) {
+        var ringScale = shape.length * 0.46;
+        catchRing.position.set(sau.pos.x, blobY + 0.015, sau.pos.z);
+        catchRing.scale.set(ringScale, ringScale, 1);
+        catchRing.material.opacity = sau.vel.y < 0
+          ? clamp(0.75 - heightAbove * 0.08, 0.3, 0.75)
+          : 0.28;
+      }
+
+      // flame
+      updateFlame(flameOuter, elapsed, 0.26);
+      updateFlame(flameInner, elapsed * 1.13, 0.18);
+      flameLight.intensity = 4.2 + Math.sin(elapsed * 21) * 0.9 + Math.sin(elapsed * 7.7) * 0.6;
+
+      // steam
+      var steamOrigin = new THREE.Vector3(sau.pos.x, sau.pos.y + shape.radius * 0.7, sau.pos.z);
+      var steamRate = sau.contactPan > 0 ? 0.25 + 0.75 * sau.heat : 0.12;
+      for (var i = 0; i < STEAM_N; i++) {
+        var v = steamVel[i];
+        v.life -= dt * (0.55 + steamBoost * 0.8);
+        if (v.life <= 0) {
+          if (Math.random() < steamRate) resetSteam(i, steamOrigin, 0.55 + steamBoost * 0.5);
+          else { steamPos[i * 3 + 1] = -10; v.life = rand(0.2, 0.8); }
+          continue;
+        }
+        steamPos[i * 3] += (v.x + Math.sin(elapsed * 2.4 + i) * 0.1) * dt;
+        steamPos[i * 3 + 1] += v.y * dt * (1 + steamBoost * 0.7);
+        steamPos[i * 3 + 2] += v.z * dt;
+      }
+      steamGeo.attributes.position.needsUpdate = true;
+      steam.material.opacity = 0.15 + steamBoost * 0.2;
+
+      // oil droplets
+      for (var j = 0; j < OIL_N; j++) {
+        if (oilVel[j].life <= 0) continue;
+        oilVel[j].life -= dt;
+        oilVel[j].y -= GRAV * 0.85 * dt;
+        oilPos[j * 3] += oilVel[j].x * dt;
+        oilPos[j * 3 + 1] += oilVel[j].y * dt;
+        oilPos[j * 3 + 2] += oilVel[j].z * dt;
+        if (oilVel[j].life <= 0) oilPos[j * 3 + 1] = -10;
+      }
+      oilGeo.attributes.position.needsUpdate = true;
+
+      // sparks
+      for (var sj = 0; sj < SPARK_N; sj++) {
+        if (sparkVel[sj].life <= 0) continue;
+        sparkVel[sj].life -= dt;
+        sparkVel[sj].y -= GRAV * 0.45 * dt;
+        sparkVel[sj].x *= Math.exp(-1.6 * dt);
+        sparkVel[sj].z *= Math.exp(-1.6 * dt);
+        sparkPos[sj * 3] += sparkVel[sj].x * dt;
+        sparkPos[sj * 3 + 1] += sparkVel[sj].y * dt;
+        sparkPos[sj * 3 + 2] += sparkVel[sj].z * dt;
+        if (sparkVel[sj].life <= 0) sparkPos[sj * 3 + 1] = -10;
+      }
+      sparkGeo.attributes.position.needsUpdate = true;
+
+      // camera: gentle follow; a high toss pulls the camera back and
+      // lowers the angle a touch so the sausage stays in frame with
+      // some迫力, plus a whisper of roll against the pan tilt.
+      var targetLift = clamp((sau.pos.y - 1.3) * 0.22, 0, 1.5);
+      camLift += (targetLift - camLift) * Math.min(1, rawDt * 5);
+      var targetPull = sau.contactPan === 0 ? clamp((sau.pos.y - 2) * 0.2, 0, 1.15) : 0;
+      camPull += (targetPull - camPull) * Math.min(1, rawDt * 4);
+      var shakeX = shake > 0 ? (Math.random() - 0.5) * shake * 0.22 : 0;
+      var shakeY = shake > 0 ? (Math.random() - 0.5) * shake * 0.18 : 0;
+      var followX = state === "over" ? sau.pos.x * 0.3 : panPos.x * 0.2;
+      camera.position.set(camBase.x + followX + shakeX,
+        camBase.y + camLift * 0.78 + shakeY, camBase.z + camPull);
+      camera.lookAt(camLook.x + (state === "over" ? sau.pos.x * 0.38 : panPos.x * 0.28),
+        camLook.y + camLift * 0.85, camLook.z);
+      if (!reducedMotion) camera.rotation.z += clamp(-panRoll * 0.05, -0.032, 0.032);
+
+      renderer.render(scene, camera);
+      // Copy the just-rendered frame into the recording canvas in the
+      // same task, while the WebGL drawing buffer is still valid.
+      if (recState === "recording") { drawRecFrame(); takeSnapshot(nowT); }
+    } catch (e) {
+      showErr(e && e.message ? e.message : String(e));
+    }
+  }
+
+  newRun();
+  state = "play";
+  applyLang();
+  for (var i = 0; i < STEAM_N; i++) {
+    resetSteam(i, new THREE.Vector3(HOME.x, PAN_BASE_Y + PAN_FLOOR + 0.6, HOME.y), 0.8);
+    steamPos[i * 3 + 1] += Math.random() * 1.6;
+  }
+  requestAnimationFrame(frame);
+}
+// Load three.js after the document parses so first paint is never blocked
+// by the 3D library or scene setup.
+(function () {
+  function load() {
+    var s = document.createElement("script");
+    s.src = "three.min.js";
+    s.onload = function () { setTimeout(initGame, 0); };
+    s.onerror = function () {
+      var e = document.getElementById("err");
+      e.style.display = "block";
+      e.textContent = "Error: 3D library failed to load / 3Dライブラリを読み込めませんでした";
+    };
+    document.head.appendChild(s);
+  }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", load);
+  } else {
+    load();
+  }
+})();
+</script>
+
+<!-- tsukushi-emblem --><img src="/assets/emblem/icon-sprout.webp" alt="" aria-hidden="true" style="position:fixed;right:calc(10px + env(safe-area-inset-right));bottom:calc(10px + env(safe-area-inset-bottom));width:36px;height:36px;object-fit:contain;opacity:.5;pointer-events:none;z-index:5" loading="lazy">
+<section class="seo-desc">
+<h1>ソーセージフリップ</h1>
+<p>フライパンをドラッグで振って、ソーセージを空中で回して受け止める物理ミニゲームです。ボタンはありません。鍋を前後左右に動かすと、進む方向と反対側の縁が持ち上がり、その傾きと勢いだけでソーセージが滑り、壁を登り、跳んで回ります。空中で半回転するごとに1フリップ。受け止めた回転だけが合計に積み上がり、落としたらそこで終わりです。包丁で止める我慢の勝負でも、勢いで切り進む勝負でもなく、今度はフライパンの上で回し続ける勝負です。</p>
+<h3>包丁の次は、フライパン</h3>
+<p>ソーセージ系の3作目です。『ヒュンッ！ソーセージ』は降りてくる包丁をギリギリで止める精密さ、『ソーセージ、何本切れる？』は下スワイプ一回の勢いでした。こちらは切る前の姿に戻って、焼いている最中の話です。フライパンを振るという日常の動作そのものが操作になっていて、跳ぶかどうか、どちらへ回るかは物理が決めます。狙って跳ばせたつもりが縁で弾かれたり、三日月の偏りで予想と逆へ飛んだりします。その思い通りにいかなさを受け止めるのがこのゲームの核です。</p>
+<h3>遊び方</h3>
+<p>開いた瞬間から始まります。画面をドラッグするとフライパンが指についてきます。左右に動かせば左右へ、上へスワイプすれば奥へ押し、下へ引けば手前へ戻ります。進む方向と反対側の縁が持ち上がるので、鍋を揺らすとソーセージは傾いた床を滑って壁に当たり、勢いが付けば空中へ出ます。あとは落ちてくる影と金の輪に鍋を合わせて受け止めるだけです。受け止めたらまた振る、の繰り返しです。落として結果画面が出たら、画面をタップするだけですぐ次のソーセージが始まります。パソコンでは矢印キーやWASDでも鍋を動かせます。</p>
+<h3>回転の数え方</h3>
+<p>数えるのは、鍋から離れて空中で回って、鍋に受け止められた回転だけです。半回転で1フリップとして数え、一跳びで数えるのは最大6回分までです。縦にぐるりと回る回転も、長軸まわりにコロコロ転がるローリングも数えます。ただし水平にくるりと向きが変わるだけの横回転は数えません。鍋の中で滑って回るのも対象外です。低く小刻みに跳ばして半回転だけを繰り返す安全策もできますが、高く跳んで何回も回した一跳びの方が、キャッチの音も火花も派手になります。回転の途中では半回転ごとに高い音が鳴り、一跳びの中で回るほど音程が駆け上がります。</p>
+<h3>形は4種類、毎回ランダム</h3>
+<p>ソーセージの形は毎回ランダムで、まっすぐ、三日月、極太、ほっそり長めの4種類があります。まっすぐは素直に跳ねるので大きく振るのが向いています。三日月は反っている分だけ跳ね方が偏り、影を見て受けに行く必要があります。極太は重くて安定していて、壁際で跳ばせると大きく回ります。ほっそり長めはよく回る代わりに着地が読みにくいので、広く構えて受け止めるのがコツです。同じ形が連続で出にくいようになっているので、苦手な形が続いて終わることはあまりありません。どの形でも最高記録を狙えるよう、極端な有利不利は抑えてあります。結果画面には今回の形が表示されます。</p>
+<h3>高く跳ばすコツと受け止め方</h3>
+<p>コツは、鍋を止めずに大きく揺らすことです。小さく震わせてもソーセージは鍋の中で滑るだけで、回転は数えられません。左右か前後にしっかり振って、壁を登らせる勢いを作ってください。高く跳ぶとカメラが少し引いて、ソーセージと影の両方が見えるようになります。受け止めるときはソーセージ本体ではなく、鍋やコンロに落ちる影と金の輪を見てください。輪が明るくなるほど落下が近づいています。縁に当たって跳ね返っても、鍋の中に収まれば受け止めたことになります。連続で受け止めた回数、一跳び最大の回転、壁登りの回数といった内訳が結果画面に出るので、自分の振り方の癖も分かります。</p>
+<h3>称号と裏技称号</h3>
+<p>合計フリップ数に応じて「まだ生」から「ソーセージ神」まで称号が上がっていきます。結果には上位何%くらいの腕前かという目安も出ます。遊び方そのものに付く裏技称号もあって、一跳びで大きく縦回転すれば「大車輪」、高く跳ばせば「成層圏」、ローリング主体で回せば「ドリル」、鍋の中で滑らせ続ければ「スケーター」、縁で何度も救えば「縁の魔術師」が付きます。自己ベストと一跳び最大の記録は端末に残り、更新した瞬間には専用の音と火花で知らせます。結果画面のNEW RECORD表示もその合図です。</p>
+<h3>音と演出</h3>
+<p>コンロの青い炎、焼ける音、湯気と油の跳ねまで含めて、キッチンで焼いている場面そのものを再現しています。受け止めたときの音は、その一跳びで何回回したかで音程が変わります。半回転だけなら控えめに、多回転なら高く華やかに鳴ります。火花の量も回転数で増えます。音を消したいときは画面右上のボタンで止められます。画面右上のもう一つのボタンで、日本語・英語・韓国語・タイ語・繁体字中国語の5言語を切り替えられます。</p>
+<h3>シェアと記録</h3>
+<p>結果画面から、プレイの動画と文章でシェアできます。動画は最後の落下まで入るので、最高の一跳びとオチが一緒に入ります。シェア文には形、回数、称号、裏技称号が入ります。Safariなどブラウザで開いたほうが動画シェアは確実です。ランキングは用意していないので、記録は端末の自己ベストと一跳び最大だけが残ります。昨日の自分と比べる遊び方に向いています。</p>
+<h3>よくある質問</h3>
+<p>Q. ボタンで跳ばせますか。A. できません。跳ぶかどうかは鍋の振り方と物理だけで決まります。Q. 鍋の中で転がすだけでも数えられますか。A. 数えられません。空中で回って受け止めた分だけです。Q. 横に回るのは数えますか。A. 水平な横回転は数えません。縦回転とローリングが対象です。Q. 形は選べますか。A. 選べません。毎回ランダムで、同じ形は連続しにくくなっています。</p>
+<p>あわせて遊ぶなら、包丁を止める<a href="/sausage/">ヒュンッ！ソーセージ</a>、勢いで切る<a href="/sausage-rush/">ソーセージ、何本切れる？</a>、10秒で音速を目指す<a href="/muchi/">音速ムチ</a>、勝ち負けなしで眺める<a href="/owan/">玉を落とすだけ</a>もおすすめです。ほかのゲームは<a href="/">つくしゲームのトップ</a>、制作の記録は<a href="/diary/">開発日記</a>と<a href="/articles/">読みもの</a>、サイトについては<a href="/about/">このサイトについて</a>をご覧ください。</p>
+</section>
+<script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "5cd1abeb64fa4990a39903d5bd7a2610"}'></script>
+</body>
+</html>
