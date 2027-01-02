@@ -25,6 +25,8 @@ html,body{margin:0;overflow-x:hidden;background:#1c0f08;font-family:"Hiragino Sa
 .row button{flex:1;border:0;border-radius:999px;padding:14px 6px;font-weight:1000;font-size:15px;cursor:pointer}
 #retry{background:#ffb020;color:#2a1503}#vshare{background:#ff6b3d;color:#fff}#xshare{background:#111;color:#fff;border:1px solid #555!important}
 .note{font-size:12px;color:#e8c39a;margin-top:12px}
+#newCorner{position:absolute;left:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 82px);z-index:12;display:flex;align-items:center;min-height:40px;padding:8px 14px;border-radius:999px;background:rgba(20,11,7,.55);border:1px solid rgba(251,146,60,.55);color:#FED7AA;font-size:13px;font-weight:900;letter-spacing:.06em;text-decoration:none;text-shadow:0 1px 8px rgba(0,0,0,.9)}
+#newCorner:active{transform:scale(.95)}
 #origBtn,#newBtn{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;text-align:center;border-radius:999px;padding:11px 6px;font-weight:1000;font-size:13px;line-height:1.4;overflow-wrap:anywhere;text-decoration:none;background:rgba(255,247,237,.1);color:#fff7ed;border:1px solid rgba(255,190,120,.45)}
 .seo-desc{position:relative;z-index:2;margin-top:100dvh;max-width:720px;margin-left:auto;margin-right:auto;padding:28px 18px 48px;color:#fed7aa;line-height:1.85;font-size:14px;background:#140b07;touch-action:pan-y;user-select:text;-webkit-user-select:text}.seo-desc h1,.seo-desc h2{color:#fff7ed;font-size:20px}.seo-desc h3{color:#ffedd5;font-size:16px;margin-top:1.6em}.seo-desc a{color:#ffb26b}
 /* ranking box — shared by muchi / sausage result cards */
@@ -52,6 +54,7 @@ html,body{margin:0;overflow-x:hidden;background:#1c0f08;font-family:"Hiragino Sa
 </style></head><body>
 <canvas id="cv"></canvas>
 <button class="btn" id="langBtn">EN</button><button class="btn" id="muteBtn">♪</button>
+<a id="newCorner" href="https://tsukushigame.com/sausage-flip/">新作！ →</a>
 <div id="result"><div class="card">
 <div id="rTitle"></div><div id="rCount"></div><div id="rName"></div><div id="rSub"></div>
 <div class="row"><button id="retry"></button></div>
@@ -85,7 +88,8 @@ html,body{margin:0;overflow-x:hidden;background:#1c0f08;font-family:"Hiragino Sa
 "use strict";
 /* ==== 新作導線（差し替えはここだけ）====
    新作が出たら NEW_GAME の url と name（5言語）を書き換えるだけで、
-   結果画面の「新作：〜」ボタンが切り替わる。
+   結果画面の「新作：〜」ボタンと、プレイ画面左下の
+   「新作！ →」ピル（#newCorner）が切り替わる。
    「新作：」等の接頭辞は言語側（下の T[].newPrefix）が付けるので、
    name にはゲーム名だけを入れる。HTML側の href は finish() が
    NEW_GAME.url で上書きするので触らなくてよい。 */
@@ -105,11 +109,11 @@ var picked=normLang(q)||normLang(saved);if(picked){LANG=picked;return;}
 var navs=navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||'ja'];
 for(var i=0;i<navs.length;i++){var n=normLang(navs[i]);if(n){LANG=n;return;}}LANG='en';})();
 var T={
- ja:{hint:'下にスワイプ！',sub:'速さだけで決まる。上限なし！',retry:'もう一回',video:'動画でシェア',x:'Xでシェア',note:'Safariなどブラウザで開くと動画シェアできるよ',orig:'本家：ヒュンッ！ソーセージ',newPrefix:'新作：',best:'自己ベスト',result:'一本勝負の結果',next:'次の称号まであと',unit:'本',speed:'スワイプ速度 約',noVideo:'動画なし…Xでシェア',saved:'動画を保存したよ'},
- en:{hint:'Swipe down!',sub:'Speed only. No limit!',retry:'Retry',video:'Share video',x:'Share on X',note:'Open in Safari or a browser to share video',orig:'Original: Sausage Flinch',newPrefix:'New: ',best:'Best',result:'One-swipe result',next:'Next title in ',unit:'',speed:'Swipe speed ~',noVideo:'No video…share on X',saved:'Video saved'},
- ko:{hint:'아래로 스와이프!',sub:'속도만으로 결정. 상한 없음!',retry:'한 번 더',video:'동영상 공유',x:'X에 공유',note:'Safari 등 브라우저에서 열면 동영상 공유 가능',orig:'본가: 소시지 멈춰!',newPrefix:'신작: ',best:'최고 기록',result:'한 번 승부 결과',next:'다음 칭호까지 ',unit:'개',speed:'스와이프 속도 약 ',noVideo:'동영상 없음…X에 공유',saved:'동영상을 저장했어'},
- th:{hint:'ปัดลงเลย!',sub:'ตัดสินด้วยความเร็วเท่านั้น ไม่มีเพดาน!',retry:'อีกครั้ง',video:'แชร์วิดีโอ',x:'แชร์บน X',note:'เปิดใน Safari หรือเบราว์เซอร์เพื่อแชร์วิดีโอ',orig:'ต้นฉบับ: หยุดไส้กรอก!',newPrefix:'ใหม่: ',best:'สถิติสูงสุด',result:'ผลการปัดครั้งเดียว',next:'อีก ',unit:' อันถึงฉายาถัดไป',speed:'ความเร็วปัด ~',noVideo:'ไม่มีวิดีโอ…แชร์บน X',saved:'บันทึกวิดีโอแล้ว'},
- 'zh-TW':{hint:'向下滑！',sub:'只看速度。沒有上限！',retry:'再來一次',video:'分享影片',x:'分享到 X',note:'用 Safari 等瀏覽器開啟就能分享影片',orig:'本家：香腸停刀！',newPrefix:'新作：',best:'最佳紀錄',result:'一擊決勝結果',next:'距離下一個稱號還差 ',unit:' 根',speed:'滑動速度 約 ',noVideo:'沒有影片…分享到 X',saved:'影片已儲存'}
+ ja:{hint:'下にスワイプ！',sub:'速さだけで決まる。上限なし！',retry:'もう一回',video:'動画でシェア',x:'Xでシェア',note:'Safariなどブラウザで開くと動画シェアできるよ',orig:'本家：ヒュンッ！ソーセージ',newPrefix:'新作：',corner:'新作！ →',best:'自己ベスト',result:'一本勝負の結果',next:'次の称号まであと',unit:'本',speed:'スワイプ速度 約',noVideo:'動画なし…Xでシェア',saved:'動画を保存したよ'},
+ en:{hint:'Swipe down!',sub:'Speed only. No limit!',retry:'Retry',video:'Share video',x:'Share on X',note:'Open in Safari or a browser to share video',orig:'Original: Sausage Flinch',newPrefix:'New: ',corner:'New! →',best:'Best',result:'One-swipe result',next:'Next title in ',unit:'',speed:'Swipe speed ~',noVideo:'No video…share on X',saved:'Video saved'},
+ ko:{hint:'아래로 스와이프!',sub:'속도만으로 결정. 상한 없음!',retry:'한 번 더',video:'동영상 공유',x:'X에 공유',note:'Safari 등 브라우저에서 열면 동영상 공유 가능',orig:'본가: 소시지 멈춰!',newPrefix:'신작: ',corner:'신작! →',best:'최고 기록',result:'한 번 승부 결과',next:'다음 칭호까지 ',unit:'개',speed:'스와이프 속도 약 ',noVideo:'동영상 없음…X에 공유',saved:'동영상을 저장했어'},
+ th:{hint:'ปัดลงเลย!',sub:'ตัดสินด้วยความเร็วเท่านั้น ไม่มีเพดาน!',retry:'อีกครั้ง',video:'แชร์วิดีโอ',x:'แชร์บน X',note:'เปิดใน Safari หรือเบราว์เซอร์เพื่อแชร์วิดีโอ',orig:'ต้นฉบับ: หยุดไส้กรอก!',newPrefix:'ใหม่: ',corner:'เกมใหม่! →',best:'สถิติสูงสุด',result:'ผลการปัดครั้งเดียว',next:'อีก ',unit:' อันถึงฉายาถัดไป',speed:'ความเร็วปัด ~',noVideo:'ไม่มีวิดีโอ…แชร์บน X',saved:'บันทึกวิดีโอแล้ว'},
+ 'zh-TW':{hint:'向下滑！',sub:'只看速度。沒有上限！',retry:'再來一次',video:'分享影片',x:'分享到 X',note:'用 Safari 等瀏覽器開啟就能分享影片',orig:'本家：香腸停刀！',newPrefix:'新作：',corner:'新作！ →',best:'最佳紀錄',result:'一擊決勝結果',next:'距離下一個稱號還差 ',unit:' 根',speed:'滑動速度 約 ',noVideo:'沒有影片…分享到 X',saved:'影片已儲存'}
 };
 var TITLES=[
  [100000,'十万本斬りの神','God of a Hundred Thousand Cuts','십만 개 베기의 신','เทพตัดแสนอัน','十萬根斬之神'],
@@ -182,7 +186,7 @@ function fanfare(count){
    if(i===tier+1){tone(scale[i]/2,.7,'sine',.2);noise(.4,.12,7000,12000);}
  },i*95)})(i);
 }
-function reset(){state='ready';cut=0;knifeY=-34;vel=0;parts=[];squash=-1;wob=0;depth=0;target=0;cutTimes={};document.getElementById('result').style.display='none';}
+function reset(){document.getElementById('newCorner').style.display='';state='ready';cut=0;knifeY=-34;vel=0;parts=[];squash=-1;wob=0;depth=0;target=0;cutTimes={};document.getElementById('result').style.display='none';}
 function launch(v0){
  // speed only: count grows with the cube of swipe speed, no cap
  swipeSpeed=v0;
@@ -210,6 +214,7 @@ function finish(){
  document.getElementById('rNote').textContent=T[LANG].note;
  var ob=document.getElementById('origBtn');ob.textContent=T[LANG].orig;ob.href='https://tsukushigame.com/sausage/?lang='+LANG;
  var nb=document.getElementById('newBtn');nb.textContent=T[LANG].newPrefix+(NEW_GAME.name[LANG]||NEW_GAME.name.ja);nb.href=NEW_GAME.url;
+ document.getElementById('newCorner').style.display='none'; /* 結果カードに被せない */
  setTimeout(function(){document.getElementById('result').style.display='flex'},500);
  fanfare(cut);if(isNewBest&&cut>=100)setTimeout(function(){milestoneSound(Math.min(5,Math.floor(Math.log10(cut+1))+1))},420);
 }
@@ -414,13 +419,14 @@ document.getElementById('vshare').onclick=async function(){
  var a=document.createElement('a');a.href=URL.createObjectURL(recBlob);a.download=file.name;a.click();
  btn.textContent=T[LANG].saved;
 };
+function fillCorner(){var c=document.getElementById('newCorner');c.textContent=T[LANG].corner;c.href=NEW_GAME.url;}
 function langLabel(){var nx=LANGS[(LANGS.indexOf(LANG)+1)%LANGS.length];return {ja:'JP',en:'EN',ko:'KO',th:'TH','zh-TW':'繁'}[nx];}
 document.getElementById('langBtn').onclick=function(){
  LANG=LANGS[(LANGS.indexOf(LANG)+1)%LANGS.length];this.textContent=langLabel();
  try{localStorage.setItem('sausage-rush-lang',LANG)}catch(e){}
- document.documentElement.lang=LANG;if(state==='done')finish();};
+ document.documentElement.lang=LANG;fillCorner();if(state==='done')finish();};
 document.getElementById('muteBtn').onclick=function(){muted=!muted;this.textContent=muted?'×':'♪';};
-document.getElementById('langBtn').textContent=langLabel();document.documentElement.lang=LANG;
+document.getElementById('langBtn').textContent=langLabel();document.documentElement.lang=LANG;fillCorner();
 </script>
 <!-- tsukushi-emblem --><img src="/assets/emblem/icon-sprout.webp" alt="" aria-hidden="true" style="position:fixed;right:calc(10px + env(safe-area-inset-right));bottom:calc(10px + env(safe-area-inset-bottom));width:36px;height:36px;object-fit:contain;opacity:.5;pointer-events:none;z-index:5" loading="lazy">
 
