@@ -148,7 +148,7 @@
   <div id="toast" role="status"></div>
 
   <div id="tapHint">タップで止めろ！</div>
-  <a id="rushCorner" href="https://tsukushigame.com/sausage-rush/">新作！ →</a>
+  <a id="rushCorner" href="https://tsukushigame.com/sausage-flip/">新作！ →</a>
 
   <section id="resultScreen" class="overlay hidden">
     <div id="resultCard">
@@ -820,6 +820,7 @@ function startGame(fromGesture){
   $("tapHint").classList.remove("hidden");
   clearTimeout(promoTimer);hidePromo();
   $("resultScreen").classList.add("hidden");
+  $("rushCorner").classList.remove("hidden");
   $("hud").classList.remove("hidden");
   startRecording();
 }
@@ -856,7 +857,8 @@ function cutThrough(){
 var promoTimer=null,promoShown=false;
 /* ==== 新作導線（差し替えはここだけ）====
    新作が出たら NEW_GAME の url と names（5言語）を書き換えるだけで、
-   結果画面の「新作：〜」ボタン（#newBtn）が切り替わる。
+   結果画面の「新作：〜」ボタン（#newBtn）と、プレイ画面左下の
+   「新作！ →」ピル（#rushCorner）が切り替わる。
    「新作：」等の接頭辞は言語側（下の PROMO[].newPrefix）が付けるので、
    names にはゲーム名だけを入れる。HTML側の href は fillPromo() が
    NEW_GAME.url で上書きするので触らなくてよい。 */
@@ -884,7 +886,7 @@ function fillPromo(){
   $("newBtn").textContent=p.newPrefix+(NEW_GAME.names[LANG]||NEW_GAME.names.ja);
   $("newBtn").href=NEW_GAME.url;
   $("rushCorner").textContent=p.corner;
-  $("rushCorner").href=$("promoPlay").href;
+  $("rushCorner").href=NEW_GAME.url; /* 左下ピルも新作（NEW_GAME）へ */
 }
 function hidePromo(fromClose){$("promoPop").classList.add("hidden");if(fromClose){fillPromo();$("rushBtn").classList.remove("hidden");}}
 function maybeShowPromo(){
@@ -909,6 +911,7 @@ function showResult(){
   phase="result";
   stopRecording();
   fillResult();
+  $("rushCorner").classList.add("hidden"); /* 結果カードの名前入力に被せない */
   $("resultScreen").classList.remove("hidden");
   sndJingle(!r.cut&&r.gap<=2.2);
   stageTimers.push(setTimeout(function(){$("stage1").classList.add("on")},60));
