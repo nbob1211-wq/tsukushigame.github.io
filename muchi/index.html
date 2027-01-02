@@ -201,6 +201,7 @@
 .rankSubmit:disabled{opacity:.6}
 .rankNote{font-size:11px;opacity:.65;margin-top:6px}
 .rankMsg{font-size:13px;font-weight:700;margin-top:8px}
+.rankPos{font-size:12px;font-weight:700;opacity:.85;margin-top:8px}
 
 </style>
 </head>
@@ -1509,6 +1510,8 @@ requestAnimationFrame(frame);
 <p>開いた瞬間に10秒のカウントが始まります。そのまま画面をドラッグして持ち手を動かしてください。持ち手を上や後ろへ大きく引いて一瞬止め、勢いよく振り下ろして急に止めるか返すと先端に波が集まって速度が伸びます。画面上部に残り時間とこの回の最高速度が出ます。先端速度が十分に上がって落ちると1振りとして数えられ、10秒たつと自動で結果画面に進みます。振りの途中でも、その振りの最高速度は数えられます。結果は動画とスコアでシェアできます。動画シェアはSafariなどのブラウザで開くと使いやすくなります。1回遊んだ後の結果画面からは時間無制限モードも選べて、満足するまで振り続けて終わりは自分で決められます。</p>
 <h3 data-devnote="20261226">開発メモ</h3>
 <p>「しならせる」という動詞を物理シミュレーションで作った一作です。ムチは20点のロープ物理で、根元を重く先端を軽くする質量の偏りと空気抵抗により、急な切り返しで生じた波が先端へ濃縮されるときだけ音速に届くバランスにしました。普通の振り・上手い振り・回し続けや連打の速度分布をシミュレーションで確かめ、称号と上位%の物差しを決めています。2026年12月28日に絡んで失速する要素と開始画面を外し、開いた瞬間に振れる形にしました。同日に、ぶん回し続けるほうが速くなってしまう問題を直し、持ち手が同じ向きに回り続けると空気抵抗が増す物理に変えて、「引いて止めて返す」一振りが一番速くなるようシミュレーションで確かめ直しました。音速を超えた瞬間には一瞬の静止と衝撃波、ピキーんとドンの衝撃音を重ねました。その後、終わりのない形に終着点をつけるため、開いた瞬間に始まる10秒勝負にしました。10秒で何振りできるか、その中で一番速い一振りを出すゲームです。同日に称号を7段階から14段階へ細かくし、初心者から音速突破までの刻みを増やしました。その後、実機で1,900km/h程度が出ることが分かり、音速を超えた先の称号が薄かったため、1,225km/hから先の刻みを増やして最高称号のラインを引き上げました。その後、最高称号を1,950km/hとし、1,700km/hからは50km/h刻みにして称号名も格の順に並べ直しました。あわせてその後、実機で2,239km/h、自己ベスト2,442km/hが出ることが分かり、称号を2,500km/hまで50km/h刻みで伸ばして「音の向こう側」などの称号を加え。最高称号に到達したときの小言が「あと少し」と矛盾していた点も直しています。あわせて上位%の分布も見直し、1,000km/hはほぼ確実に出る水準として上位38%前後、音速突破でも上位22%程度と、実分布に寄せて緩やかな刻みにしました。その後、上位%の上側をさらに見直し、2,000km/hで上位0.5%、2,200km/hで0.2%、2,400km/hで0.1%を基準に、音速突破から先を滑らかにつなぐ分布にしました。その後、日本語・英語・韓国語・タイ語・繁体字中国語の5言語に対応し、ブラウザ言語の自動判定と切替ボタンを付けました。その後、Safariで結果画面の動画が「準備中」のまま進まない不具合を直しました。録画用に場面全体を毎フレーム描き直していたのを、本画面をコピーする形に変えて負荷を下げ、録画停止の応答が返らない場合も数秒で「動画を作る」ボタンへ切り替わるようにしています。その後も実機で準備中のままになる報告があったため、停止処理を何度呼んでも壊れない形にし、結果画面専用の独立した見張りと、準備中ボタンを押すこと自体が作り直しへの脱出路になる形を加えました。その後も実機で動画が作れない報告と、プレイ中画面の中央に振りの速度が二重に表示される指摘、左側ゲージが不要との指摘を受けたため、プレイ中の録画そのものをやめて約120ms間隔の静止画撮影だけにし、動画化は結果画面でまとめて行う形に変えました。あわせて速度表示は振り終わりのポップだけにし、左側の先端速度ゲージを外しました。その後、結果画面でカードの下部が切れてスクロールもできない指摘を受けたため、結果カード内ではタッチスクロールを止めない形にし、カードの高さ上限と短い画面での余白も見直して、ボタンまで1画面に収まるかスクロールで届くようにしました。プレイ中のスクロール禁止は維持しています。その後、動画シェアはソーセージと同じ方式に戻し、プレイ中にMediaRecorderで録画する形にしました。録画が空や失敗のときだけ、結果画面のボタンからスナップショット再生で作り直します。</p>
+<h3>ランキングの見方</h3>
+<p>結果画面から今週と歴代の上位10位を見られます。名前を入れて記録を送れば1人1枠で登録され、今週20位までは順位が分かります。それより下でも、20位まであと何km/hかと、送信した人の中で上位何%くらいかが出ます。無制限モードの記録はランキング対象外です。送らなければ何も送信されません。</p>
 <p>あわせて遊ぶなら <a href="/mochi/">餅つき</a>・<a href="/shabondama/">特大シャボン玉</a>・<a href="/iro/">この色、作れる？</a> もおすすめです。ほかのゲームは<a href="/">つくしゲームのトップ</a>、制作の記録は<a href="/diary/">開発日記</a>、サイトについては<a href="/about/">このサイトについて</a>をご覧ください。</p>
 </section>
 <script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "5cd1abeb64fa4990a39903d5bd7a2610"}'></script>
@@ -1526,11 +1529,11 @@ requestAnimationFrame(frame);
 (function(){
 "use strict";
 var STR={
- ja:{title:"ランキング",weekly:"今週",all:"歴代",namePh:"名前（12文字まで）",submit:"記録を送る",sending:"送信中…",sent:function(r){return "今週"+r+"位に登録！" },recorded:"登録しました",empty:"まだ記録がないよ。最初の一人になろう",loadFail:"ランキングサーバーダウン中…少し待ってからもう一度どうぞ",sendFail:"サーバーダウン中…少し待ってからもう一度どうぞ",nameNg:"その名前は使えないみたい。変えてみて",duplicate:"すでに登録済みだよ",rateLimited:"送りすぎ…少し待ってね",rejected:"記録を受け付けられなかった",needName:"名前を入れてね",note:"名前と記録を送ります（1人1枠）",open:"ランキングを見る",mobile:"スマホ",pc:"PC"},
- en:{title:"Ranking",weekly:"This week",all:"All time",namePh:"Name (max 12 chars)",submit:"Submit score",sending:"Sending…",sent:function(r){return "Ranked #"+r+" this week!"},recorded:"Recorded!",empty:"No records yet. Be the first!",loadFail:"Ranking server is down… please wait and try again",sendFail:"Server is down… please wait and try again",nameNg:"That name can't be used. Try another",duplicate:"Already registered",rateLimited:"Too many submissions… please wait a bit",rejected:"Score was not accepted",needName:"Enter a name",note:"Name & score only (one slot per player)",open:"View ranking",mobile:"Mobile",pc:"PC"},
- ko:{title:"랭킹",weekly:"이번 주",all:"역대",namePh:"이름 (12자까지)",submit:"기록 보내기",sending:"전송 중…",sent:function(r){return "이번 주 "+r+"위 등록!"},recorded:"기록했어요",empty:"아직 기록이 없어요. 첫 번째가 되어보세요",loadFail:"랭킹 서버가 다운됐어요… 잠시 후 다시 시도해 주세요",sendFail:"서버가 다운됐어요… 잠시 후 다시 시도해 주세요",nameNg:"그 이름은 사용할 수 없어요. 바꿔보세요",duplicate:"이미 등록됐어요",rateLimited:"너무 많이 보냈어요… 잠시 기다려 주세요",rejected:"기록을 받지 못했어요",needName:"이름을 입력해 주세요",note:"이름과 기록만 전송 (1인 1자리)",open:"랭킹 보기",mobile:"모바일",pc:"PC"},
- th:{title:"อันดับ",weekly:"สัปดาห์นี้",all:"ตลอดกาล",namePh:"ชื่อ (ไม่เกิน 12 ตัว)",submit:"ส่งคะแนน",sending:"กำลังส่ง…",sent:function(r){return "ติดอันดับ "+r+" ของสัปดาห์นี้!"},recorded:"บันทึกแล้ว",empty:"ยังไม่มีบันทึก เป็นคนแรกเลย",loadFail:"เซิร์ฟเวอร์อันดับล่มอยู่… รอสักครู่แล้วลองอีกครั้ง",sendFail:"เซิร์ฟเวอร์ล่มอยู่… รอสักครู่แล้วลองอีกครั้ง",nameNg:"ชื่อนี้ใช้ไม่ได้ ลองเปลี่ยนดู",duplicate:"ลงทะเบียนแล้ว",rateLimited:"ส่งบ่อยเกินไป… รอสักครู่",rejected:"ไม่รับคะแนนนี้",needName:"ใส่ชื่อก่อนนะ",note:"ส่งชื่อและคะแนน (คนละ 1 อันดับ)",open:"ดูอันดับ",mobile:"มือถือ",pc:"PC"},
- "zh-TW":{title:"排行榜",weekly:"本週",all:"歷代",namePh:"名字（12字以內）",submit:"送出紀錄",sending:"傳送中…",sent:function(r){return "本週第 "+r+" 名！"},recorded:"已紀錄",empty:"還沒有紀錄，來當第一個吧",loadFail:"排行榜伺服器當機中…請稍後再試一次",sendFail:"伺服器當機中…請稍後再試一次",nameNg:"這個名字不能用，換一個吧",duplicate:"已經登錄過了",rateLimited:"送太多次了…請稍等一下",rejected:"紀錄未被接受",needName:"請輸入名字",note:"只送出名字和紀錄（每人一格）",open:"看排行榜",mobile:"手機",pc:"PC"}
+ ja:{title:"ランキング",weekly:"今週",all:"歴代",namePh:"名前（12文字まで）",submit:"記録を送る",sending:"送信中…",sent:function(r){return "今週"+r+"位に登録！" },recorded:"登録しました",empty:"まだ記録がないよ。最初の一人になろう",loadFail:"ランキングサーバーダウン中…少し待ってからもう一度どうぞ",sendFail:"サーバーダウン中…少し待ってからもう一度どうぞ",nameNg:"その名前は使えないみたい。変えてみて",duplicate:"すでに登録済みだよ",rateLimited:"送りすぎ…少し待ってね",rejected:"記録を受け付けられなかった",needName:"名前を入れてね",note:"名前と記録を送ります（1人1枠）",open:"ランキングを見る",mobile:"スマホ",pc:"PC",pos:function(r){return "今の記録だと今週"+r+"位くらい"},to20:function(d){return "今週20位まであと"+d+"で並ぶ"},pct:function(x){return "送信した人の中で上位"+x+"%くらい"}},
+ en:{title:"Ranking",weekly:"This week",all:"All time",namePh:"Name (max 12 chars)",submit:"Submit score",sending:"Sending…",sent:function(r){return "Ranked #"+r+" this week!"},recorded:"Recorded!",empty:"No records yet. Be the first!",loadFail:"Ranking server is down… please wait and try again",sendFail:"Server is down… please wait and try again",nameNg:"That name can't be used. Try another",duplicate:"Already registered",rateLimited:"Too many submissions… please wait a bit",rejected:"Score was not accepted",needName:"Enter a name",note:"Name & score only (one slot per player)",open:"View ranking",mobile:"Mobile",pc:"PC",pos:function(r){return "That score is about #"+r+" this week"},to20:function(d){return "Within "+d+" of tying #20 this week"},pct:function(x){return "About top "+x+"% of submitters"}},
+ ko:{title:"랭킹",weekly:"이번 주",all:"역대",namePh:"이름 (12자까지)",submit:"기록 보내기",sending:"전송 중…",sent:function(r){return "이번 주 "+r+"위 등록!"},recorded:"기록했어요",empty:"아직 기록이 없어요. 첫 번째가 되어보세요",loadFail:"랭킹 서버가 다운됐어요… 잠시 후 다시 시도해 주세요",sendFail:"서버가 다운됐어요… 잠시 후 다시 시도해 주세요",nameNg:"그 이름은 사용할 수 없어요. 바꿔보세요",duplicate:"이미 등록됐어요",rateLimited:"너무 많이 보냈어요… 잠시 기다려 주세요",rejected:"기록을 받지 못했어요",needName:"이름을 입력해 주세요",note:"이름과 기록만 전송 (1인 1자리)",open:"랭킹 보기",mobile:"모바일",pc:"PC",pos:function(r){return "지금 기록이면 이번 주 "+r+"위 정도"},to20:function(d){return "이번 주 20위 동점까지 "+d},pct:function(x){return "제출한 사람 중 상위 "+x+"% 정도"}},
+ th:{title:"อันดับ",weekly:"สัปดาห์นี้",all:"ตลอดกาล",namePh:"ชื่อ (ไม่เกิน 12 ตัว)",submit:"ส่งคะแนน",sending:"กำลังส่ง…",sent:function(r){return "ติดอันดับ "+r+" ของสัปดาห์นี้!"},recorded:"บันทึกแล้ว",empty:"ยังไม่มีบันทึก เป็นคนแรกเลย",loadFail:"เซิร์ฟเวอร์อันดับล่มอยู่… รอสักครู่แล้วลองอีกครั้ง",sendFail:"เซิร์ฟเวอร์ล่มอยู่… รอสักครู่แล้วลองอีกครั้ง",nameNg:"ชื่อนี้ใช้ไม่ได้ ลองเปลี่ยนดู",duplicate:"ลงทะเบียนแล้ว",rateLimited:"ส่งบ่อยเกินไป… รอสักครู่",rejected:"ไม่รับคะแนนนี้",needName:"ใส่ชื่อก่อนนะ",note:"ส่งชื่อและคะแนน (คนละ 1 อันดับ)",open:"ดูอันดับ",mobile:"มือถือ",pc:"PC",pos:function(r){return "คะแนนนี้อยู่ประมาณอันดับ "+r+" ของสัปดาห์นี้"},to20:function(d){return "อีก "+d+" จะเสมออันดับ 20 สัปดาห์นี้"},pct:function(x){return "ประมาณท็อป "+x+"% ของคนที่ส่งคะแนน"}},
+ "zh-TW":{title:"排行榜",weekly:"本週",all:"歷代",namePh:"名字（12字以內）",submit:"送出紀錄",sending:"傳送中…",sent:function(r){return "本週第 "+r+" 名！"},recorded:"已紀錄",empty:"還沒有紀錄，來當第一個吧",loadFail:"排行榜伺服器當機中…請稍後再試一次",sendFail:"伺服器當機中…請稍後再試一次",nameNg:"這個名字不能用，換一個吧",duplicate:"已經登錄過了",rateLimited:"送太多次了…請稍等一下",rejected:"紀錄未被接受",needName:"請輸入名字",note:"只送出名字和紀錄（每人一格）",open:"看排行榜",mobile:"手機",pc:"PC",pos:function(r){return "這個紀錄大約是本週第 "+r+" 名"},to20:function(d){return "離本週第 20 名同分還差 "+d},pct:function(x){return "在送出紀錄的人之中大約前 "+x+"%"}}
 };
 var cfg=null,state={period:"weekly",platform:"mobile",entries:null,eligible:false,score:null,submittedId:null,busy:false,open:false};
 /* Request diet (2026-12-31): Workers Free caps at 100k requests/day and
@@ -1544,8 +1547,8 @@ var cfg=null,state={period:"weekly",platform:"mobile",entries:null,eligible:fals
 var caches={},gen=0,lastFailAt=0,observer=null;
 var CACHE_TTL=180000,FAIL_BACKOFF=60000;
 function cacheKey(){return cfg&&cfg.splitDevice?state.platform:"all"}
-function cache(){return caches[cacheKey()]||{weekly:null,all:null,at:0}}
-function setCache(weekly,all){caches[cacheKey()]={weekly:weekly,all:all,at:Date.now()}}
+function cache(){return caches[cacheKey()]||{weekly:null,all:null,hist:null,at:0}}
+function setCache(weekly,all,hist){caches[cacheKey()]={weekly:weekly,all:all,hist:hist||cache().hist,at:Date.now()}}
 function cacheFresh(){var c=cache();return c.weekly&&Date.now()-c.at<CACHE_TTL}
 function ownPlatform(){
   if(cfg.getPlatform){var p=cfg.getPlatform();if(p==="mobile"||p==="pc")return p;}
@@ -1557,6 +1560,45 @@ function ownPlatform(){
 }
 function T(){return STR[cfg.lang]||STR.en}
 function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+/* Position feedback (kon 2027-01-02, plans A+B+C): ranks 11-20 are shown,
+   below that the gap to 20th place plus an estimated percentile among
+   submitters (histogram counts submissions, not players; the wording
+   says so). Percentile is hidden until enough submissions exist. */
+var HIST_MIN=30;
+function pctText(score,hist,includeSelf){
+  if(!hist||!hist.counts||hist.total<HIST_MIN||score==null)return null;
+  var edges=hist.edges,counts=hist.counts,b=0;
+  while(b<edges.length&&score>=edges[b])b++;
+  var lo=b>0?edges[b-1]:null,hi=b<edges.length?edges[b]:null,frac=0.5;
+  if(lo!=null&&hi!=null){
+    if(hist.scale==="log")frac=(Math.log(score)-Math.log(lo))/(Math.log(hi)-Math.log(lo));
+    else frac=(score-lo)/(hi-lo);
+    frac=Math.max(0,Math.min(1,frac));
+  }
+  var better=0,i;
+  if(hist.dir==="ASC"){for(i=0;i<b;i++)better+=counts[i];better+=counts[b]*frac;}
+  else{for(i=b+1;i<counts.length;i++)better+=counts[i];better+=counts[b]*(1-frac);}
+  var total=hist.total+(includeSelf?0:1);
+  var pct=better/total*100;
+  pct=Math.max(0.1,Math.min(99,pct));
+  var shown=pct>=10?String(Math.round(pct)):String(Math.round(pct*10)/10);
+  return T().pct(shown);
+}
+function betterThan(a,b){return cfg.dir==="ASC"?a<b:a>b} // is score a better than b
+function positionText(){
+  // Pre-submit estimate from the cached weekly top-20 scores + histogram.
+  var weekly=cache().weekly;
+  if(!weekly||state.score==null)return null;
+  var better=0;
+  weekly.forEach(function(en){if(betterThan(en.score,state.score))better++;});
+  if(weekly.length<20||better<20)return T().pos(better+1);
+  var cut=weekly[19].score,diff=Math.abs(cut-state.score);
+  var parts=[];
+  if(diff>0)parts.push(T().to20(cfg.formatScore(diff)));
+  var pct=pctText(state.score,cache().hist,false);
+  if(pct)parts.push(pct);
+  return parts.length?parts.join("・"):null;
+}
 
 function render(){
   if(!cfg||!cfg.apiBase)return;
@@ -1593,7 +1635,7 @@ function render(){
   if(state.entries===null){list.appendChild(el("li","rankEmpty","…"));}
   else if(state.entries==="error"){list.appendChild(el("li","rankEmpty",T().loadFail));}
   else if(!state.entries.length){list.appendChild(el("li","rankEmpty",T().empty));}
-  else state.entries.forEach(function(en){
+  else state.entries.slice(0,10).forEach(function(en){
     var li=el("li","rankRow"+(state.submittedId&&en.id===state.submittedId?" mine":""));
     li.appendChild(el("span","rankNo",String(en.rank)));
     li.appendChild(el("span","rankName",en.name));
@@ -1601,6 +1643,10 @@ function render(){
     list.appendChild(li);
   });
   box.appendChild(list);
+  if(state.eligible&&!state.submittedId){
+    var pos=positionText();
+    if(pos)box.appendChild(el("div","rankPos",pos));
+  }
   }
 
   if(state.eligible&&!state.submittedId){
@@ -1625,10 +1671,10 @@ function load(){
   render();
   if(Date.now()-lastFailAt<FAIL_BACKOFF&&!cache().weekly)return;
   var myGen=gen,myKey=cacheKey();
-  fetch(cfg.apiBase+"/api/ranking?game="+encodeURIComponent(cfg.game)+"&period=both"+(cfg.splitDevice?"&platform="+state.platform:""))
+  fetch(cfg.apiBase+"/api/ranking?game="+encodeURIComponent(cfg.game)+"&period=both&v=2"+(cfg.splitDevice?"&platform="+state.platform:""))
     .then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})
     .then(function(d){
-      caches[myKey]={weekly:d.weekly||[],all:d.all||[],at:Date.now()};
+      caches[myKey]={weekly:d.weekly||[],all:d.all||[],hist:d.hist||null,at:Date.now()};
       if(myGen!==gen)return; // a submission landed meanwhile; its lists are newer
       if(myKey===cacheKey()){state.entries=cache()[state.period];render();}
     })
@@ -1671,7 +1717,7 @@ function submit(name){
   // text/plain keeps this a CORS "simple request": no preflight, so one
   // submission = one Worker request. The server parses the JSON body as-is.
   fetch(cfg.apiBase+"/api/ranking",{method:"POST",headers:{"Content-Type":"text/plain;charset=UTF-8"},
-    body:JSON.stringify({game:cfg.game,name:name,score:state.score,deviceId:deviceId(),platform:cfg.splitDevice?ownPlatform():undefined})})
+    body:JSON.stringify({game:cfg.game,name:name,score:state.score,deviceId:deviceId(),platform:cfg.splitDevice?ownPlatform():undefined,ver:cfg.ver})})
     .then(function(r){return r.json().catch(function(){return{}}).then(function(d){
       if(!r.ok){var e=new Error(d.error||r.status);e.status=r.status;e.code=d.error;throw e;}
       return d;})})
@@ -1680,11 +1726,26 @@ function submit(name){
       try{localStorage.setItem("tsukushi-rank-name",name)}catch(e){}
       gen++; // invalidate any in-flight GET so it cannot overwrite these lists
       if(cfg.splitDevice)state.platform=ownPlatform();
-      setCache(d.weekly||[],d.all||[]);
+      // POST returns the top 10; keep cached 11-20 scores for the next
+      // result screen's position estimate.
+      var prevWeekly=cache().weekly||[];
+      var merged=(d.weekly||[]).concat(prevWeekly.slice(10))
+        .map(function(en,i){var c={};for(var k in en)c[k]=en[k];c.rank=i+1;return c;});
+      setCache(merged,d.all||[],d.hist||cache().hist);
       state.entries=cache()[state.period];
-      // Show the rank only inside the weekly top 10 (kon 2026-12-30);
-      // 11th or lower — saved or not — just says registered.
-      state.msg=(d.saved!==false&&d.rank_weekly>=1&&d.rank_weekly<=10)?T().sent(d.rank_weekly):T().recorded;
+      // Rank shown through 20th (kon 2027-01-02); below that, the gap
+      // to 20th place and the submitter percentile instead.
+      if(d.rank_weekly>=1&&d.rank_weekly<=20)state.msg=T().sent(d.rank_weekly);
+      else{
+        var parts=[];
+        if(d.cut20_score!=null){
+          var diff=Math.abs(d.cut20_score-state.score);
+          if(diff>0)parts.push(T().to20(cfg.formatScore(diff)));
+        }
+        var pct=pctText(state.score,d.hist||cache().hist,true);
+        if(pct)parts.push(pct);
+        state.msg=T().recorded+(parts.length?"（"+parts.join("・")+"）":"");
+      }
       render();
     })
     .catch(function(e){
@@ -1721,7 +1782,7 @@ window.TsukushiRanking={
 (function(){
   var RANKING_API='https://tsukushigame-ranking.tsukushigame.workers.dev';
   TsukushiRanking.init({game:'muchi',apiBase:RANKING_API,lang:(typeof LANG!=="undefined"?LANG:"ja"),
-    formatScore:function(s){return fmtKmh(s)+" km/h"}});
+    dir:'DESC',formatScore:function(s){return fmtKmh(s)+" km/h"}});
   var lastResult=null;
   function maybeShow(){
     var rs=document.getElementById("resultScreen");
