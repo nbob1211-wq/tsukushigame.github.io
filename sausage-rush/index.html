@@ -75,7 +75,7 @@ html,body{margin:0;overflow-x:hidden;background:#1c0f08;font-family:"Hiragino Sa
 <h3>速く振るコツ</h3>
 <p>コツは、短く速く振り抜くことです。指を画面のなるべく上から置いて、ためらわずに下へ一気に振ります。途中で速度が落ちると、その分だけ記録も落ちます。指の腹全体でこするより、指先で軽く弾くように振る方が速さが出やすいです。画面の下端まで振り切る必要はありません。速さが最大になる区間を作ることが大事です。何回か振ってみて、自分の振り方が安定して速い形を探すのも楽しみ方の一つです。自己ベストは端末に残るので、昨日の自分と比べられます。</p>
 <h3>ランキングはスマホとPCで分離</h3>
-<p>結果画面のボタンからランキングを開けます。今週と歴代の上位10位が表示され、スマホとPCで枠が分かれています。スワイプの速さは端末や入力方法で条件が変わるため、同じ土俵で比べられるよう分けました。名前を入れて登録できますが、一人一枠で、自分の最高記録だけが残ります。今週20位に入らない記録は保存されませんが、その場合も20位まであと何本かと、送信した人の中で上位何%くらいかは表示されます。20位までは順位も分かります。通信できないときはサーバーダウン中の表示が出ますが、ゲーム自体はそのまま遊べます。</p>
+<p>結果画面のボタンからランキングを開けます。今週と歴代の上位10位が表示され、スマホとPCで枠が分かれています。スワイプの速さは端末や入力方法で条件が変わるため、同じ土俵で比べられるよう分けました。名前を入れて登録できますが、一人一枠で、自分の最高記録だけが残ります。今週20位に入らない記録は保存されませんが、その場合も20位まであと何本かと、今までに送った人の中で今何位くらいかは表示されます。20位までは順位も分かります。通信できないときはサーバーダウン中の表示が出ますが、ゲーム自体はそのまま遊べます。</p>
 <h3>音と演出</h3>
 <p>振り下ろすときの風切り音は本数で変わります。切れる本数が多いほど音程が駆け上がり、金属的な響きが重なっていきます。100本、1,000本、10,000本といった節目では小さなファンファーレが鳴ります。勢いが落ちてくるにつれて音程も下がり、最後に包丁が刺さる音と、肉汁が弾けるような音で締まります。自己ベストを更新したときは専用の音が鳴ります。音を消したいときは画面右上のボタンで止められます。結果の本数は桁が大きいほどアニメーションで駆け上がって表示されます。</p>
 <h3>本家との違い</h3>
@@ -442,11 +442,11 @@ document.getElementById('langBtn').textContent=langLabel();document.documentElem
 (function(){
 "use strict";
 var STR={
- ja:{title:"ランキング",weekly:"今週",all:"歴代",namePh:"名前（12文字まで）",submit:"記録を送る",sending:"送信中…",sent:function(r){return "今週"+r+"位に登録！" },recorded:"登録しました",empty:"まだ記録がないよ。最初の一人になろう",loadFail:"ランキングサーバーダウン中…少し待ってからもう一度どうぞ",sendFail:"サーバーダウン中…少し待ってからもう一度どうぞ",nameNg:"その名前は使えないみたい。変えてみて",duplicate:"すでに登録済みだよ",rateLimited:"送りすぎ…少し待ってね",rejected:"記録を受け付けられなかった",needName:"名前を入れてね",note:"名前と記録を送ります（1人1枠）",open:"ランキングを見る",mobile:"スマホ",pc:"PC",pos:function(r){return "今の記録だと今週"+r+"位くらい"},to20:function(d){return "今週20位まであと"+d},pct:function(x){return "送信した人の中で上位"+x+"%くらい"}},
- en:{title:"Ranking",weekly:"This week",all:"All time",namePh:"Name (max 12 chars)",submit:"Submit score",sending:"Sending…",sent:function(r){return "Ranked #"+r+" this week!"},recorded:"Recorded!",empty:"No records yet. Be the first!",loadFail:"Ranking server is down… please wait and try again",sendFail:"Server is down… please wait and try again",nameNg:"That name can't be used. Try another",duplicate:"Already registered",rateLimited:"Too many submissions… please wait a bit",rejected:"Score was not accepted",needName:"Enter a name",note:"Name & score only (one slot per player)",open:"View ranking",mobile:"Mobile",pc:"PC",pos:function(r){return "That score is about #"+r+" this week"},to20:function(d){return d+" away from #20 this week"},pct:function(x){return "About top "+x+"% of submitters"}},
- ko:{title:"랭킹",weekly:"이번 주",all:"역대",namePh:"이름 (12자까지)",submit:"기록 보내기",sending:"전송 중…",sent:function(r){return "이번 주 "+r+"위 등록!"},recorded:"기록했어요",empty:"아직 기록이 없어요. 첫 번째가 되어보세요",loadFail:"랭킹 서버가 다운됐어요… 잠시 후 다시 시도해 주세요",sendFail:"서버가 다운됐어요… 잠시 후 다시 시도해 주세요",nameNg:"그 이름은 사용할 수 없어요. 바꿔보세요",duplicate:"이미 등록됐어요",rateLimited:"너무 많이 보냈어요… 잠시 기다려 주세요",rejected:"기록을 받지 못했어요",needName:"이름을 입력해 주세요",note:"이름과 기록만 전송 (1인 1자리)",open:"랭킹 보기",mobile:"모바일",pc:"PC",pos:function(r){return "지금 기록이면 이번 주 "+r+"위 정도"},to20:function(d){return "이번 주 20위까지 "+d},pct:function(x){return "제출한 사람 중 상위 "+x+"% 정도"}},
- th:{title:"อันดับ",weekly:"สัปดาห์นี้",all:"ตลอดกาล",namePh:"ชื่อ (ไม่เกิน 12 ตัว)",submit:"ส่งคะแนน",sending:"กำลังส่ง…",sent:function(r){return "ติดอันดับ "+r+" ของสัปดาห์นี้!"},recorded:"บันทึกแล้ว",empty:"ยังไม่มีบันทึก เป็นคนแรกเลย",loadFail:"เซิร์ฟเวอร์อันดับล่มอยู่… รอสักครู่แล้วลองอีกครั้ง",sendFail:"เซิร์ฟเวอร์ล่มอยู่… รอสักครู่แล้วลองอีกครั้ง",nameNg:"ชื่อนี้ใช้ไม่ได้ ลองเปลี่ยนดู",duplicate:"ลงทะเบียนแล้ว",rateLimited:"ส่งบ่อยเกินไป… รอสักครู่",rejected:"ไม่รับคะแนนนี้",needName:"ใส่ชื่อก่อนนะ",note:"ส่งชื่อและคะแนน (คนละ 1 อันดับ)",open:"ดูอันดับ",mobile:"มือถือ",pc:"PC",pos:function(r){return "คะแนนนี้อยู่ประมาณอันดับ "+r+" ของสัปดาห์นี้"},to20:function(d){return "อีก "+d+" ถึงอันดับ 20 สัปดาห์นี้"},pct:function(x){return "ประมาณท็อป "+x+"% ของคนที่ส่งคะแนน"}},
- "zh-TW":{title:"排行榜",weekly:"本週",all:"歷代",namePh:"名字（12字以內）",submit:"送出紀錄",sending:"傳送中…",sent:function(r){return "本週第 "+r+" 名！"},recorded:"已紀錄",empty:"還沒有紀錄，來當第一個吧",loadFail:"排行榜伺服器當機中…請稍後再試一次",sendFail:"伺服器當機中…請稍後再試一次",nameNg:"這個名字不能用，換一個吧",duplicate:"已經登錄過了",rateLimited:"送太多次了…請稍等一下",rejected:"紀錄未被接受",needName:"請輸入名字",note:"只送出名字和紀錄（每人一格）",open:"看排行榜",mobile:"手機",pc:"PC",pos:function(r){return "這個紀錄大約是本週第 "+r+" 名"},to20:function(d){return "離本週第 20 名還差 "+d},pct:function(x){return "在送出紀錄的人之中大約前 "+x+"%"}}
+ ja:{title:"ランキング",weekly:"今週",all:"歴代",namePh:"名前（12文字まで）",submit:"記録を送る",sending:"送信中…",sent:function(r){return "今週"+r+"位に登録！" },recorded:"登録しました",empty:"まだ記録がないよ。最初の一人になろう",loadFail:"ランキングサーバーダウン中…少し待ってからもう一度どうぞ",sendFail:"サーバーダウン中…少し待ってからもう一度どうぞ",nameNg:"その名前は使えないみたい。変えてみて",duplicate:"すでに登録済みだよ",rateLimited:"送りすぎ…少し待ってね",rejected:"記録を受け付けられなかった",needName:"名前を入れてね",note:"名前と記録を送ります（1人1枠）",open:"ランキングを見る",mobile:"スマホ",pc:"PC",pos:function(r){return "今の記録だと今週"+r+"位くらい"},to20:function(d){return "今週20位まであと"+d},estRank:function(r){return "今までに送った人の中で今"+r+"位くらい"}},
+ en:{title:"Ranking",weekly:"This week",all:"All time",namePh:"Name (max 12 chars)",submit:"Submit score",sending:"Sending…",sent:function(r){return "Ranked #"+r+" this week!"},recorded:"Recorded!",empty:"No records yet. Be the first!",loadFail:"Ranking server is down… please wait and try again",sendFail:"Server is down… please wait and try again",nameNg:"That name can't be used. Try another",duplicate:"Already registered",rateLimited:"Too many submissions… please wait a bit",rejected:"Score was not accepted",needName:"Enter a name",note:"Name & score only (one slot per player)",open:"View ranking",mobile:"Mobile",pc:"PC",pos:function(r){return "That score is about #"+r+" this week"},to20:function(d){return d+" away from #20 this week"},estRank:function(r){return "About #"+r+" among everyone who has submitted so far"}},
+ ko:{title:"랭킹",weekly:"이번 주",all:"역대",namePh:"이름 (12자까지)",submit:"기록 보내기",sending:"전송 중…",sent:function(r){return "이번 주 "+r+"위 등록!"},recorded:"기록했어요",empty:"아직 기록이 없어요. 첫 번째가 되어보세요",loadFail:"랭킹 서버가 다운됐어요… 잠시 후 다시 시도해 주세요",sendFail:"서버가 다운됐어요… 잠시 후 다시 시도해 주세요",nameNg:"그 이름은 사용할 수 없어요. 바꿔보세요",duplicate:"이미 등록됐어요",rateLimited:"너무 많이 보냈어요… 잠시 기다려 주세요",rejected:"기록을 받지 못했어요",needName:"이름을 입력해 주세요",note:"이름과 기록만 전송 (1인 1자리)",open:"랭킹 보기",mobile:"모바일",pc:"PC",pos:function(r){return "지금 기록이면 이번 주 "+r+"위 정도"},to20:function(d){return "이번 주 20위까지 "+d},estRank:function(r){return "지금까지 제출한 사람 중 지금 "+r+"위 정도"}},
+ th:{title:"อันดับ",weekly:"สัปดาห์นี้",all:"ตลอดกาล",namePh:"ชื่อ (ไม่เกิน 12 ตัว)",submit:"ส่งคะแนน",sending:"กำลังส่ง…",sent:function(r){return "ติดอันดับ "+r+" ของสัปดาห์นี้!"},recorded:"บันทึกแล้ว",empty:"ยังไม่มีบันทึก เป็นคนแรกเลย",loadFail:"เซิร์ฟเวอร์อันดับล่มอยู่… รอสักครู่แล้วลองอีกครั้ง",sendFail:"เซิร์ฟเวอร์ล่มอยู่… รอสักครู่แล้วลองอีกครั้ง",nameNg:"ชื่อนี้ใช้ไม่ได้ ลองเปลี่ยนดู",duplicate:"ลงทะเบียนแล้ว",rateLimited:"ส่งบ่อยเกินไป… รอสักครู่",rejected:"ไม่รับคะแนนนี้",needName:"ใส่ชื่อก่อนนะ",note:"ส่งชื่อและคะแนน (คนละ 1 อันดับ)",open:"ดูอันดับ",mobile:"มือถือ",pc:"PC",pos:function(r){return "คะแนนนี้อยู่ประมาณอันดับ "+r+" ของสัปดาห์นี้"},to20:function(d){return "อีก "+d+" ถึงอันดับ 20 สัปดาห์นี้"},estRank:function(r){return "ประมาณอันดับ "+r+" ในบรรดาคนที่ส่งคะแนนมาทั้งหมด"}},
+ "zh-TW":{title:"排行榜",weekly:"本週",all:"歷代",namePh:"名字（12字以內）",submit:"送出紀錄",sending:"傳送中…",sent:function(r){return "本週第 "+r+" 名！"},recorded:"已紀錄",empty:"還沒有紀錄，來當第一個吧",loadFail:"排行榜伺服器當機中…請稍後再試一次",sendFail:"伺服器當機中…請稍後再試一次",nameNg:"這個名字不能用，換一個吧",duplicate:"已經登錄過了",rateLimited:"送太多次了…請稍等一下",rejected:"紀錄未被接受",needName:"請輸入名字",note:"只送出名字和紀錄（每人一格）",open:"看排行榜",mobile:"手機",pc:"PC",pos:function(r){return "這個紀錄大約是本週第 "+r+" 名"},to20:function(d){return "離本週第 20 名還差 "+d},estRank:function(r){return "在至今送出紀錄的人之中大約第 "+r+" 名"}}
 };
 var cfg=null,state={period:"weekly",platform:"mobile",entries:null,eligible:false,score:null,submittedId:null,busy:false,open:false};
 /* Request diet (2026-12-31): Workers Free caps at 100k requests/day and
@@ -474,13 +474,14 @@ function ownPlatform(){
 function T(){return STR[cfg.lang]||STR.en}
 function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
 /* Position feedback (kon 2027-01-02, plans A+B+C): ranks 11-20 are shown,
-   below that the gap to 20th place plus an estimated percentile among
-   submitters (histogram counts submissions, not players; the wording
-   says so). Percentile is hidden until enough submissions exist. */
+   below that the gap to 20th place plus an estimated rank among everyone
+   who has submitted so far (cumulative histogram; counts submissions,
+   not players, and the wording says "about"). Hidden until enough
+   submissions exist. */
 var HIST_MIN=30;
-function pctText(score,hist,includeSelf){
-  if(!hist||!hist.counts||hist.total<HIST_MIN||score==null)return null;
-  var edges=hist.edges,counts=hist.counts,b=0;
+function estRankText(score,hist,includeSelf){
+  if(!hist||!hist.allCounts||hist.allTotal<HIST_MIN||score==null)return null;
+  var edges=hist.edges,counts=hist.allCounts,b=0;
   while(b<edges.length&&score>=edges[b])b++;
   var lo=b>0?edges[b-1]:null,hi=b<edges.length?edges[b]:null,frac=0.5;
   if(lo!=null&&hi!=null){
@@ -491,11 +492,11 @@ function pctText(score,hist,includeSelf){
   var better=0,i;
   if(hist.dir==="ASC"){for(i=0;i<b;i++)better+=counts[i];better+=counts[b]*frac;}
   else{for(i=b+1;i<counts.length;i++)better+=counts[i];better+=counts[b]*(1-frac);}
-  var total=hist.total+(includeSelf?0:1);
-  var pct=better/total*100;
-  pct=Math.max(0.1,Math.min(99,pct));
-  var shown=pct>=10?String(Math.round(pct)):String(Math.round(pct*10)/10);
-  return T().pct(shown);
+  var total=hist.allTotal+(includeSelf?0:1);
+  var rank=Math.floor(better)+1;
+  rank=Math.max(1,Math.min(total,rank));
+  var shown=String(rank).replace(/\B(?=(\d{3})+(?!\d))/g,",");
+  return T().estRank(shown);
 }
 function betterThan(a,b){return cfg.dir==="ASC"?a<b:a>b} // is score a better than b
 function positionText(){
@@ -508,8 +509,8 @@ function positionText(){
   var cut=weekly[19].score,diff=Math.abs(cut-state.score);
   var parts=[];
   if(diff>0)parts.push(T().to20(cfg.formatScore(diff)));
-  var pct=pctText(state.score,cache().hist,false);
-  if(pct)parts.push(pct);
+  var est=estRankText(state.score,cache().hist,false);
+  if(est)parts.push(est);
   return parts.length?parts.join("・"):null;
 }
 
@@ -647,7 +648,7 @@ function submit(name){
       setCache(merged,d.all||[],d.hist||cache().hist);
       state.entries=cache()[state.period];
       // Rank shown through 20th (kon 2027-01-02); below that, the gap
-      // to 20th place and the submitter percentile instead.
+      // to 20th place and the estimated all-submitters rank instead.
       if(d.rank_weekly>=1&&d.rank_weekly<=20)state.msg=T().sent(d.rank_weekly);
       else{
         var parts=[];
@@ -655,8 +656,8 @@ function submit(name){
           var diff=Math.abs(d.cut20_score-state.score);
           if(diff>0)parts.push(T().to20(cfg.formatScore(diff)));
         }
-        var pct=pctText(state.score,d.hist||cache().hist,true);
-        if(pct)parts.push(pct);
+        var est=estRankText(state.score,d.hist||cache().hist,true);
+        if(est)parts.push(est);
         state.msg=T().recorded+(parts.length?"（"+parts.join("・")+"）":"");
       }
       render();
