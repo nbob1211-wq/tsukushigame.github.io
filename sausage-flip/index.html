@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark" />
 <link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" href="/favicon-192.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <title>ソーセージフリップ｜つくしゲーム</title>
-<meta name="description" content="フライパンをドラッグで振って、ソーセージを空中で回して受け止める物理ミニゲーム。半回転で1フリップ、ローリングも数える。形はまっすぐ・三日月・極太・ほっそり長めのランダム。落としたら終わり。">
+<meta name="description" content="フライパンをドラッグで振って、ソーセージを空中で回して受け止める物理ミニゲーム。半回転で1フリップ、ローリングも数える。形はまっすぐ・三日月・極太・ほっそり長め。最初の1本は三日月固定、2本目からランダム。落としたら終わり。">
 <link rel="canonical" href="https://tsukushigame.com/sausage-flip/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="ソーセージフリップ">
@@ -161,6 +161,27 @@
     .count-num.pop { animation: none; }
     #toast { transition: opacity .16s ease; }
   }
+/* ranking box — shared by muchi / sausage result cards */
+#rankingBox{margin:10px 0 12px;padding:12px 14px;border-radius:16px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);text-align:left}
+.rankHead{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.rankTitle{font-size:13px;font-weight:800;letter-spacing:.08em}
+.rankTabs{display:flex;gap:6px}
+.rankTab{border:1px solid rgba(255,255,255,.25);background:transparent;color:inherit;border-radius:999px;padding:4px 12px;font-size:12px;font-weight:700;cursor:pointer}
+.rankTab.on{background:rgba(255,255,255,.9);color:#111}
+.rankList{list-style:none;margin:0;padding:0}
+.rankRow{display:flex;gap:10px;align-items:baseline;padding:3px 6px;border-radius:8px;font-size:14px}
+.rankRow.mine{background:rgba(250,204,21,.22);font-weight:800}
+.rankNo{width:1.6em;text-align:right;opacity:.75;font-weight:800}
+.rankName{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rankScore{font-variant-numeric:tabular-nums;font-weight:700}
+.rankEmpty{font-size:13px;opacity:.75;padding:4px 6px}
+.rankForm{display:flex;gap:8px;margin-top:10px}
+.rankInput{flex:1;min-width:0;border-radius:12px;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.35);color:#fff;padding:10px 12px;font-size:16px}
+.rankSubmit{border:none;border-radius:12px;padding:10px 16px;font-weight:800;font-size:14px;background:linear-gradient(180deg,#FCD34D,#F59E0B);color:#451A03;cursor:pointer}
+.rankSubmit:disabled{opacity:.6}
+.rankNote{font-size:11px;opacity:.65;margin-top:6px}
+.rankMsg{font-size:13px;font-weight:700;margin-top:8px}
+
 </style>
 </head>
 <body>
@@ -202,6 +223,7 @@
     </div>
     <button class="big-btn" id="retryBtn" type="button">もう一回フリップする</button>
     <div class="video-note" id="videoNote">🎬 Safariなどブラウザで開くと動画シェアできるよ</div>
+    <div id="rankingBox"></div>
   </div>
 </div>
 
@@ -228,7 +250,7 @@ function initGame() {
     for (var i = 0; i < navs.length; i++) { var n = normLang(navs[i]); if (n) { LANG = n; return; } }
     LANG = "en";
   })();
-  var ANNOUNCE_URL = "";
+  var ANNOUNCE_URL = "https://x.com/tsukushi_game_/status/2139308527877579203";
   var T = {
     ja: {
       docTitle: "ソーセージフリップ｜つくしゲーム", flipLabel: "フリップ", unit: "回",
@@ -1353,11 +1375,11 @@ function initGame() {
     if (roll < 0.75) return "fat";
     return "thin";
   }
-  function rollShape() {
+  function rollShape(forceKind) {
     // The same shape rarely comes twice in a row, so a bad-luck shape
     // does not follow you into the next run.
-    var kind = pickKind();
-    for (var tries = 0; kind === lastKind && tries < 3; tries++) {
+    var kind = forceKind || pickKind();
+    for (var tries = 0; !forceKind && kind === lastKind && tries < 3; tries++) {
       if (Math.random() < 0.82) kind = pickKind();
       else break;
     }
@@ -1414,8 +1436,13 @@ function initGame() {
     sau.samples.forEach(function (sm) { sm.p.sub(sau.comLocal); });
   }
 
+  var runNumber = 0;
   function newRun() {
-    shape = rollShape();
+    runNumber++;
+    // First sausage of the session is always the crescent (kon
+    // 2027-01-02); from the second run on it is the usual random draw
+    // (lastKind is already "curved", so a repeat is unlikely).
+    shape = rollShape(runNumber === 1 ? "curved" : null);
     lastKind = shape.kind;
     runStats = freshStats();
     bestAnnounced = false;
@@ -2522,8 +2549,8 @@ function initGame() {
 <p>開いた瞬間から始まります。画面をドラッグするとフライパンが指についてきます。左右に動かせば左右へ、上へスワイプすれば奥へ押し、下へ引けば手前へ戻ります。進む方向と反対側の縁が持ち上がるので、鍋を揺らすとソーセージは傾いた床を滑って壁に当たり、勢いが付けば空中へ出ます。あとは落ちてくる影と金の輪に鍋を合わせて受け止めるだけです。受け止めたらまた振る、の繰り返しです。落として結果画面が出たら、画面をタップするだけですぐ次のソーセージが始まります。パソコンでは矢印キーやWASDでも鍋を動かせます。</p>
 <h3>回転の数え方</h3>
 <p>数えるのは、鍋から離れて空中で回って、鍋に受け止められた回転だけです。半回転で1フリップとして数え、一跳びで数えるのは最大6回分までです。縦にぐるりと回る回転も、長軸まわりにコロコロ転がるローリングも数えます。ただし水平にくるりと向きが変わるだけの横回転は数えません。鍋の中で滑って回るのも対象外です。低く小刻みに跳ばして半回転だけを繰り返す安全策もできますが、高く跳んで何回も回した一跳びの方が、キャッチの音も火花も派手になります。回転の途中では半回転ごとに高い音が鳴り、一跳びの中で回るほど音程が駆け上がります。</p>
-<h3>形は4種類、毎回ランダム</h3>
-<p>ソーセージの形は毎回ランダムで、まっすぐ、三日月、極太、ほっそり長めの4種類があります。まっすぐは素直に跳ねるので大きく振るのが向いています。三日月は反っている分だけ跳ね方が偏り、影を見て受けに行く必要があります。極太は重くて安定していて、壁際で跳ばせると大きく回ります。ほっそり長めはよく回る代わりに着地が読みにくいので、広く構えて受け止めるのがコツです。同じ形が連続で出にくいようになっているので、苦手な形が続いて終わることはあまりありません。どの形でも最高記録を狙えるよう、極端な有利不利は抑えてあります。結果画面には今回の形が表示されます。</p>
+<h3>形は4種類、最初は三日月</h3>
+<p>ソーセージの形は、最初の1本だけ三日月に固定で、2本目からはランダムです。形はまっすぐ、三日月、極太、ほっそり長めの4種類があります。まっすぐは素直に跳ねるので大きく振るのが向いています。三日月は反っている分だけ跳ね方が偏り、影を見て受けに行く必要があります。極太は重くて安定していて、壁際で跳ばせると大きく回ります。ほっそり長めはよく回る代わりに着地が読みにくいので、広く構えて受け止めるのがコツです。同じ形が連続で出にくいようになっているので、苦手な形が続いて終わることはあまりありません。どの形でも最高記録を狙えるよう、極端な有利不利は抑えてあります。結果画面には今回の形が表示されます。</p>
 <h3>高く跳ばすコツと受け止め方</h3>
 <p>コツは、鍋を止めずに大きく揺らすことです。小さく震わせてもソーセージは鍋の中で滑るだけで、回転は数えられません。左右か前後にしっかり振って、壁を登らせる勢いを作ってください。高く跳ぶとカメラが少し引いて、ソーセージと影の両方が見えるようになります。受け止めるときはソーセージ本体ではなく、鍋やコンロに落ちる影と金の輪を見てください。輪が明るくなるほど落下が近づいています。縁に当たって跳ね返っても、鍋の中に収まれば受け止めたことになります。連続で受け止めた回数、一跳び最大の回転、壁登りの回数といった内訳が結果画面に出るので、自分の振り方の癖も分かります。</p>
 <h3>称号と裏技称号</h3>
@@ -2531,11 +2558,244 @@ function initGame() {
 <h3>音と演出</h3>
 <p>コンロの青い炎、焼ける音、湯気と油の跳ねまで含めて、キッチンで焼いている場面そのものを再現しています。受け止めたときの音は、その一跳びで何回回したかで音程が変わります。半回転だけなら控えめに、多回転なら高く華やかに鳴ります。火花の量も回転数で増えます。音を消したいときは画面右上のボタンで止められます。画面右上のもう一つのボタンで、日本語・英語・韓国語・タイ語・繁体字中国語の5言語を切り替えられます。</p>
 <h3>シェアと記録</h3>
-<p>結果画面から、プレイの動画と文章でシェアできます。動画は最後の落下まで入るので、最高の一跳びとオチが一緒に入ります。シェア文には形、回数、称号、裏技称号が入ります。Safariなどブラウザで開いたほうが動画シェアは確実です。ランキングは用意していないので、記録は端末の自己ベストと一跳び最大だけが残ります。昨日の自分と比べる遊び方に向いています。</p>
+<p>結果画面から、プレイの動画と文章でシェアできます。動画は最後の落下まで入るので、最高の一跳びとオチが一緒に入ります。シェア文には形、回数、称号、裏技称号が入ります。Safariなどブラウザで開いたほうが動画シェアは確実です。結果画面の「ランキングを見る」ボタンから、今週と歴代の上位10位を見られます。名前を入れて記録を送れば1人1枠で登録され、11位以下は「登録しました」とだけ出ます。送らなければ何も送信されません。</p>
 <h3>よくある質問</h3>
-<p>Q. ボタンで跳ばせますか。A. できません。跳ぶかどうかは鍋の振り方と物理だけで決まります。Q. 鍋の中で転がすだけでも数えられますか。A. 数えられません。空中で回って受け止めた分だけです。Q. 横に回るのは数えますか。A. 水平な横回転は数えません。縦回転とローリングが対象です。Q. 形は選べますか。A. 選べません。毎回ランダムで、同じ形は連続しにくくなっています。</p>
+<p>Q. ボタンで跳ばせますか。A. できません。跳ぶかどうかは鍋の振り方と物理だけで決まります。Q. 鍋の中で転がすだけでも数えられますか。A. 数えられません。空中で回って受け止めた分だけです。Q. 横に回るのは数えますか。A. 水平な横回転は数えません。縦回転とローリングが対象です。Q. 形は選べますか。A. 選べません。最初の1本は三日月固定で、2本目からはランダムです。同じ形は連続しにくくなっています。</p>
 <p>あわせて遊ぶなら、包丁を止める<a href="/sausage/">ヒュンッ！ソーセージ</a>、勢いで切る<a href="/sausage-rush/">ソーセージ、何本切れる？</a>、10秒で音速を目指す<a href="/muchi/">音速ムチ</a>、勝ち負けなしで眺める<a href="/owan/">玉を落とすだけ</a>もおすすめです。ほかのゲームは<a href="/">つくしゲームのトップ</a>、制作の記録は<a href="/diary/">開発日記</a>と<a href="/articles/">読みもの</a>、サイトについては<a href="/about/">このサイトについて</a>をご覧ください。</p>
 </section>
 <script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "5cd1abeb64fa4990a39903d5bd7a2610"}'></script>
+
+<script>
+/* ranking (2027-01-02) — site version only; button-open like sausage-rush */
+/* TsukushiRanking — result-screen ranking box (muchi / sausage)
+   Usage:
+     TsukushiRanking.init({game:"muchi", apiBase:RANKING_API, lang:LANG,
+       formatScore:function(s){return Math.round(s).toLocaleString()+" km/h"}});
+     TsukushiRanking.show({eligible:true, score:G.result.best});  // on result
+     TsukushiRanking.setLang(LANG);                               // on language switch
+   If apiBase is empty the box stays hidden and no request is made. */
+(function(){
+"use strict";
+var STR={
+ ja:{title:"ランキング",weekly:"今週",all:"歴代",namePh:"名前（12文字まで）",submit:"記録を送る",sending:"送信中…",sent:function(r){return "今週"+r+"位に登録！" },recorded:"登録しました",empty:"まだ記録がないよ。最初の一人になろう",loadFail:"ランキングサーバーダウン中…少し待ってからもう一度どうぞ",sendFail:"サーバーダウン中…少し待ってからもう一度どうぞ",nameNg:"その名前は使えないみたい。変えてみて",duplicate:"すでに登録済みだよ",rateLimited:"送りすぎ…少し待ってね",rejected:"記録を受け付けられなかった",needName:"名前を入れてね",note:"名前と記録を送ります（1人1枠）",open:"ランキングを見る",mobile:"スマホ",pc:"PC"},
+ en:{title:"Ranking",weekly:"This week",all:"All time",namePh:"Name (max 12 chars)",submit:"Submit score",sending:"Sending…",sent:function(r){return "Ranked #"+r+" this week!"},recorded:"Recorded!",empty:"No records yet. Be the first!",loadFail:"Ranking server is down… please wait and try again",sendFail:"Server is down… please wait and try again",nameNg:"That name can't be used. Try another",duplicate:"Already registered",rateLimited:"Too many submissions… please wait a bit",rejected:"Score was not accepted",needName:"Enter a name",note:"Name & score only (one slot per player)",open:"View ranking",mobile:"Mobile",pc:"PC"},
+ ko:{title:"랭킹",weekly:"이번 주",all:"역대",namePh:"이름 (12자까지)",submit:"기록 보내기",sending:"전송 중…",sent:function(r){return "이번 주 "+r+"위 등록!"},recorded:"기록했어요",empty:"아직 기록이 없어요. 첫 번째가 되어보세요",loadFail:"랭킹 서버가 다운됐어요… 잠시 후 다시 시도해 주세요",sendFail:"서버가 다운됐어요… 잠시 후 다시 시도해 주세요",nameNg:"그 이름은 사용할 수 없어요. 바꿔보세요",duplicate:"이미 등록됐어요",rateLimited:"너무 많이 보냈어요… 잠시 기다려 주세요",rejected:"기록을 받지 못했어요",needName:"이름을 입력해 주세요",note:"이름과 기록만 전송 (1인 1자리)",open:"랭킹 보기",mobile:"모바일",pc:"PC"},
+ th:{title:"อันดับ",weekly:"สัปดาห์นี้",all:"ตลอดกาล",namePh:"ชื่อ (ไม่เกิน 12 ตัว)",submit:"ส่งคะแนน",sending:"กำลังส่ง…",sent:function(r){return "ติดอันดับ "+r+" ของสัปดาห์นี้!"},recorded:"บันทึกแล้ว",empty:"ยังไม่มีบันทึก เป็นคนแรกเลย",loadFail:"เซิร์ฟเวอร์อันดับล่มอยู่… รอสักครู่แล้วลองอีกครั้ง",sendFail:"เซิร์ฟเวอร์ล่มอยู่… รอสักครู่แล้วลองอีกครั้ง",nameNg:"ชื่อนี้ใช้ไม่ได้ ลองเปลี่ยนดู",duplicate:"ลงทะเบียนแล้ว",rateLimited:"ส่งบ่อยเกินไป… รอสักครู่",rejected:"ไม่รับคะแนนนี้",needName:"ใส่ชื่อก่อนนะ",note:"ส่งชื่อและคะแนน (คนละ 1 อันดับ)",open:"ดูอันดับ",mobile:"มือถือ",pc:"PC"},
+ "zh-TW":{title:"排行榜",weekly:"本週",all:"歷代",namePh:"名字（12字以內）",submit:"送出紀錄",sending:"傳送中…",sent:function(r){return "本週第 "+r+" 名！"},recorded:"已紀錄",empty:"還沒有紀錄，來當第一個吧",loadFail:"排行榜伺服器當機中…請稍後再試一次",sendFail:"伺服器當機中…請稍後再試一次",nameNg:"這個名字不能用，換一個吧",duplicate:"已經登錄過了",rateLimited:"送太多次了…請稍等一下",rejected:"紀錄未被接受",needName:"請輸入名字",note:"只送出名字和紀錄（每人一格）",open:"看排行榜",mobile:"手機",pc:"PC"}
+};
+var cfg=null,state={period:"weekly",platform:"mobile",entries:null,eligible:false,score:null,submittedId:null,busy:false,open:false};
+/* Request diet (2026-12-31): Workers Free caps at 100k requests/day and
+   2026-12-30 reached ~92.6k, almost all result-screen GETs. So: one GET
+   fetches both periods, the lists are reused for 3 minutes across result
+   screens and tab switches, the fetch only starts once the ranking box
+   scrolls into view, and submissions use a text/plain body to skip the
+   CORS preflight (a second request). Freshness cost: other players' new
+   records can take up to ~3 min to appear; your own submission is shown
+   immediately from the POST response. */
+var caches={},gen=0,lastFailAt=0,observer=null;
+var CACHE_TTL=180000,FAIL_BACKOFF=60000;
+function cacheKey(){return cfg&&cfg.splitDevice?state.platform:"all"}
+function cache(){return caches[cacheKey()]||{weekly:null,all:null,at:0}}
+function setCache(weekly,all){caches[cacheKey()]={weekly:weekly,all:all,at:Date.now()}}
+function cacheFresh(){var c=cache();return c.weekly&&Date.now()-c.at<CACHE_TTL}
+function ownPlatform(){
+  if(cfg.getPlatform){var p=cfg.getPlatform();if(p==="mobile"||p==="pc")return p;}
+  try{
+    if(window.matchMedia&&matchMedia("(pointer:coarse)").matches)return "mobile";
+    if(navigator.maxTouchPoints>0&&Math.min(screen.width,screen.height)<820)return "mobile";
+  }catch(e){}
+  return "pc";
+}
+function T(){return STR[cfg.lang]||STR.en}
+function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+
+function render(){
+  if(!cfg||!cfg.apiBase)return;
+  var box=cfg.mount;box.innerHTML="";
+  var head=el("div","rankHead");
+  head.appendChild(el("span","rankTitle","🏆 "+T().title));
+  var tabs=el("span","rankTabs");
+  ["weekly","all"].forEach(function(p){
+    var b=el("button","rankTab"+(state.period===p?" on":""),T()[p]);
+    b.type="button";
+    b.addEventListener("click",function(){if(state.period!==p){state.period=p;load();}});
+    tabs.appendChild(b);
+  });
+  if(cfg.collapsible&&!state.open){
+    head.appendChild(el("span","rankTabs"));
+    box.appendChild(head);
+    var ob=el("button","rankTab",T().open);ob.type="button";ob.style.width="100%";ob.style.padding="10px 12px";ob.style.fontSize="14px";
+    ob.addEventListener("click",function(){state.open=true;load();});
+    box.appendChild(ob);
+  }else{
+  head.appendChild(tabs);box.appendChild(head);
+  if(cfg.splitDevice){
+    var ptabs=el("div","rankTabs");ptabs.style.margin="0 0 8px";
+    ["mobile","pc"].forEach(function(p){
+      var b=el("button","rankTab"+(state.platform===p?" on":""),T()[p]);
+      b.type="button";
+      b.addEventListener("click",function(){if(state.platform!==p){state.platform=p;state.entries=cache()[state.period];load();}});
+      ptabs.appendChild(b);
+    });
+    box.appendChild(ptabs);
+  }
+
+  var list=el("ol","rankList");
+  if(state.entries===null){list.appendChild(el("li","rankEmpty","…"));}
+  else if(state.entries==="error"){list.appendChild(el("li","rankEmpty",T().loadFail));}
+  else if(!state.entries.length){list.appendChild(el("li","rankEmpty",T().empty));}
+  else state.entries.forEach(function(en){
+    var li=el("li","rankRow"+(state.submittedId&&en.id===state.submittedId?" mine":""));
+    li.appendChild(el("span","rankNo",String(en.rank)));
+    li.appendChild(el("span","rankName",en.name));
+    li.appendChild(el("span","rankScore",cfg.formatScore(en.score)));
+    list.appendChild(li);
+  });
+  box.appendChild(list);
+  }
+
+  if(state.eligible&&!state.submittedId){
+    var row=el("div","rankForm");
+    var input=document.createElement("input");
+    input.type="text";input.maxLength=12;input.placeholder=T().namePh;
+    input.className="rankInput";input.autocomplete="nickname";
+    try{input.value=localStorage.getItem("tsukushi-rank-name")||""}catch(e){}
+    var btn=el("button","rankSubmit",state.busy?T().sending:T().submit);
+    btn.type="button";btn.disabled=state.busy;
+    btn.addEventListener("click",function(){submit(input.value);});
+    input.addEventListener("keydown",function(e){if(e.key==="Enter")submit(input.value);});
+    row.appendChild(input);row.appendChild(btn);box.appendChild(row);
+    box.appendChild(el("div","rankNote",T().note));
+  }
+  if(state.msg)box.appendChild(el("div","rankMsg",state.msg));
+}
+
+function load(){
+  if(cacheFresh()){state.entries=cache()[state.period];render();return;}
+  if(cache().weekly)state.entries=cache()[state.period]; // stale copy while refreshing
+  render();
+  if(Date.now()-lastFailAt<FAIL_BACKOFF&&!cache().weekly)return;
+  var myGen=gen,myKey=cacheKey();
+  fetch(cfg.apiBase+"/api/ranking?game="+encodeURIComponent(cfg.game)+"&period=both"+(cfg.splitDevice?"&platform="+state.platform:""))
+    .then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})
+    .then(function(d){
+      caches[myKey]={weekly:d.weekly||[],all:d.all||[],at:Date.now()};
+      if(myGen!==gen)return; // a submission landed meanwhile; its lists are newer
+      if(myKey===cacheKey()){state.entries=cache()[state.period];render();}
+    })
+    .catch(function(){
+      lastFailAt=Date.now();
+      if(myGen!==gen)return;
+      state.entries=cache().weekly?cache()[state.period]:"error";render();
+    });
+}
+function loadWhenVisible(){
+  // Many players retry/share without scrolling to the ranking; fetching
+  // only when the box nears the viewport saves those requests entirely.
+  if(cacheFresh()||typeof IntersectionObserver==="undefined"||!cfg.mount){load();return;}
+  if(observer)observer.disconnect();
+  observer=new IntersectionObserver(function(es){
+    if(es.some(function(e){return e.isIntersecting})){
+      observer.disconnect();observer=null;load();
+    }
+  },{rootMargin:"300px"});
+  observer.observe(cfg.mount);
+}
+function deviceId(){
+  // Random per-browser id so one player takes one ranking slot.
+  // Server stores only a hash of it. Regenerated if storage is cleared.
+  try{
+    var id=localStorage.getItem("tsukushi-device-id");
+    if(!id){
+      id=(window.crypto&&crypto.randomUUID)?crypto.randomUUID()
+        :"d"+Date.now().toString(36)+Math.random().toString(36).slice(2,14);
+      localStorage.setItem("tsukushi-device-id",id);
+    }
+    return id;
+  }catch(e){return null;}
+}
+function submit(name){
+  name=(name||"").trim();
+  if(!name){state.msg=T().needName;render();return;}
+  if(state.busy)return;
+  state.busy=true;state.msg=null;render();
+  // text/plain keeps this a CORS "simple request": no preflight, so one
+  // submission = one Worker request. The server parses the JSON body as-is.
+  fetch(cfg.apiBase+"/api/ranking",{method:"POST",headers:{"Content-Type":"text/plain;charset=UTF-8"},
+    body:JSON.stringify({game:cfg.game,name:name,score:state.score,deviceId:deviceId(),platform:cfg.splitDevice?ownPlatform():undefined,ver:cfg.ver})})
+    .then(function(r){return r.json().catch(function(){return{}}).then(function(d){
+      if(!r.ok){var e=new Error(d.error||r.status);e.status=r.status;e.code=d.error;throw e;}
+      return d;})})
+    .then(function(d){
+      state.busy=false;state.submittedId=d.id||-1;
+      try{localStorage.setItem("tsukushi-rank-name",name)}catch(e){}
+      gen++; // invalidate any in-flight GET so it cannot overwrite these lists
+      if(cfg.splitDevice)state.platform=ownPlatform();
+      setCache(d.weekly||[],d.all||[]);
+      state.entries=cache()[state.period];
+      // Show the rank only inside the weekly top 10 (kon 2026-12-30);
+      // 11th or lower — saved or not — just says registered.
+      state.msg=(d.saved!==false&&d.rank_weekly>=1&&d.rank_weekly<=10)?T().sent(d.rank_weekly):T().recorded;
+      render();
+    })
+    .catch(function(e){
+      state.busy=false;
+      // 4xx = server rejected the input (not a server outage): show the reason.
+      // Network failure / 5xx = server down.
+      if(e&&e.status>=400&&e.status<500){
+        state.msg=e.code==="invalid name"?T().nameNg
+          :e.code==="duplicate"?T().duplicate
+          :e.code==="rate limited"?T().rateLimited
+          :T().rejected;
+      }else state.msg=T().sendFail;
+      render();
+    });
+}
+
+window.TsukushiRanking={
+  init:function(c){cfg=c;cfg.mount=document.getElementById(c.mountId||"rankingBox");
+    if(!cfg.apiBase||!cfg.mount){if(cfg.mount)cfg.mount.style.display="none";return;}
+    cfg.mount.style.display="";},
+  show:function(o){if(!cfg||!cfg.apiBase||!cfg.mount)return;
+    state.eligible=!!o.eligible;state.score=o.score;state.submittedId=null;state.msg=null;state.busy=false;
+    if(cfg.splitDevice)state.platform=ownPlatform();
+    if(cfg.collapsible){state.open=false;render();return;} // list hidden until button; fetch only when opened
+    if(cacheFresh()){state.entries=cache()[state.period];render();}
+    else{
+      state.entries=cache().weekly?cache()[state.period]:null;render();
+      loadWhenVisible();
+    }},
+  setLang:function(lang){if(cfg){cfg.lang=lang;if(cfg.mount&&cfg.mount.innerHTML)render();}}
+};
+})();
+
+(function(){
+  var RANKING_API='https://tsukushigame-ranking.tsukushigame.workers.dev';
+  var UNITS={ja:" 回",en:" flips",ko:" 번",th:" ครั้ง","zh-TW":" 次"};
+  var curLang=document.documentElement.lang||"ja";
+  TsukushiRanking.init({game:'sausage-flip',apiBase:RANKING_API,lang:curLang,
+    formatScore:function(s){return Math.round(s).toLocaleString()+(UNITS[curLang]||"")},
+    collapsible:true});
+  var box=document.getElementById("rankingBox");
+  // Result overlay retries on any tap; ranking controls must not bubble.
+  // Space also retries, so keystrokes in the name field stay in the box.
+  box.addEventListener("click",function(e){e.stopPropagation();});
+  box.addEventListener("keydown",function(e){e.stopPropagation();});
+  var overlay=document.getElementById("overOverlay");
+  var wasHidden=true;
+  new MutationObserver(function(){
+    var hidden=overlay.hidden;
+    if(wasHidden&&!hidden){
+      var score=parseInt(document.getElementById("resultNum").textContent,10)||0;
+      TsukushiRanking.show({eligible:score>=1,score:score});
+    }
+    wasHidden=hidden;
+  }).observe(overlay,{attributes:true,attributeFilter:["hidden"]});
+  new MutationObserver(function(){
+    curLang=document.documentElement.lang||"ja";
+    TsukushiRanking.setLang(curLang);
+  }).observe(document.documentElement,{attributes:true,attributeFilter:["lang"]});
+})();
+</script>
 </body>
 </html>
