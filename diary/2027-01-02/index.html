@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="canonical" href="https://tsukushigame.com/diary/2027-01-02/">
+<link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" href="/favicon-192.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<title>開発日記 2027-01-02 ソーセージフリップを公開 | つくしゲーム</title>
+<meta name="description" content="36本目ソーセージフリップを公開しました。フライパンをドラッグで振って、ソーセージを空中で回して受け止める物理ミニゲームです。半回転で1フリップ、ローリングも数え、落としたら終わりです。">
+<meta property="og:title" content="開発日記 2027-01-02 ソーセージフリップを公開">
+<meta property="og:description" content="36本目ソーセージフリップを公開しました。フライパンをドラッグで振って、ソーセージを空中で回して受け止める物理ミニゲームです。半回転で1フリップ、ローリングも数え、落としたら終わりです。">
+<meta property="og:type" content="article">
+<meta property="og:image" content="https://tsukushigame.com/sausage-flip/image.jpeg?v=1">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://tsukushigame.com/sausage-flip/image.jpeg?v=1">
+
+<style>body{font-family:"Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif;background:#fff8ec;color:#3a2e22;margin:0;padding:24px 16px 48px;line-height:1.9}main{max-width:680px;margin:0 auto}h1{font-size:23px;line-height:1.5;margin:0 0 6px}h2{font-size:17px;margin:32px 0 6px}p,li{font-size:15px}a{color:#c96a1e}time,.meta{color:#8a7a63;font-size:13px}img{max-width:100%;height:auto;border-radius:12px}.nav{margin-top:40px;border-top:1px solid #e5d5bd;padding-top:16px}</style>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4277262427491860" crossorigin="anonymous"></script>
+</head>
+<body>
+<main>
+<p class="meta"><a href="/">つくしゲーム</a> ＞ <a href="/diary/">開発日記</a></p>
+<img src="/assets/emblem/icon-sprout.webp" alt="" width="140" height="207" style="width:44px;height:auto;display:block;margin-bottom:6px">
+<h1>開発日記 2027-01-02 ソーセージフリップを公開</h1>
+<p class="meta"><time datetime="2027-01-02">2027年1月2日</time>・つくしゲーム開発記録</p>
+
+<p>36本目<a href="/sausage-flip/">ソーセージフリップ</a>を公開しました。フライパンをドラッグで前後左右に動かして振り、ソーセージを空中で回して受け止める物理ミニゲームです。ボタンはなく、跳ぶかどうかも回り方も物理が決めます。鍋を進める方向と反対側の縁が持ち上がるので、上へスワイプして奥へ押すと手前側が上がり、下へ引くと奥側が上がります。</p>
+<p>スコアは空中回転を受け止めた合計です。半回転で1フリップとして数え、長軸まわりのローリングも含みます。水平な横回転と、鍋の中で滑って回る分は数えません。落としたら終わりで、結果画面をタップすればすぐ次のソーセージが始まります。</p>
+<p>形はまっすぐ、三日月、極太、ほっそり長めの4種類がランダムで出ます。同じ形は連続しにくくなっています。結果画面には形、称号、上位%の目安、一跳び最大、連続キャッチ、受け止め回数、壁登りの内訳が出ます。遊び方に付く裏技称号「ドリル」「スケーター」「成層圏」「大車輪」もあります。</p>
+
+<h2>包丁の次は、フライパン</h2>
+<p>ソーセージ系はこれで3作目です。<a href="/sausage/">ヒュンッ！ソーセージ</a>は降りてくる包丁を止める精密さ、<a href="/sausage-rush/">ソーセージ、何本切れる？</a>は下スワイプ一回の勢いでした。今回は切る前の、焼いている最中の話です。フライパンを振るという日常の動作そのものが操作で、思い通りに跳ばない分を受け止めるのが勝負になります。</p>
+<p>調整では、傾きの強さ、鍋の深さ、ソーセージの大きさ、視点の高さを実機の感触で詰めました。開始時のポップアップと操作中の案内文字は置かず、開いた瞬間から振れる形にしています。低く小刻みに跳ばす安全策だけが最適解にならないよう、一跳びの回転量でキャッチ音のピッチと火花が増えるようにしました。高く跳ぶとカメラが引いて影が見えるので、受け止める位置も読みやすくなっています。</p>
+<p>日本語・英語・韓国語・タイ語・繁体字中国語の5言語に対応し、結果は動画と文章でシェアできます。自己ベストと一跳び最大は端末に残ります。ランキングは用意していないので、昨日の自分と比べる遊び方です。</p>
+<p class="meta">前の日記：<a href="/diary/2027-01-01/">2027-01-01 玉を落とすだけを公開</a></p>
+<div class="nav"><p><a href="/articles/">読みもの一覧へ</a>　<a href="/diary/">開発日記</a>　<a href="/">トップへ戻る</a></p></div>
+</main>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "5cd1abeb64fa4990a39903d5bd7a2610"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>
